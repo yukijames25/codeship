@@ -19,3 +19,15 @@ function toDayNumber(ymd: string): number {
 export function daysRemaining(targetEndDate: string, now: Date = new Date()): number {
   return toDayNumber(targetEndDate) - toDayNumber(todayInTokyo(now));
 }
+
+const tokyoTimeFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tokyo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** 日本時間の時刻（HH:MM）。 */
+export function timeInTokyo(iso: string | Date): string {
+  return tokyoTimeFormat.format(typeof iso === "string" ? new Date(iso) : iso);
+}
