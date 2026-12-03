@@ -19,10 +19,13 @@ function defaultDir(): string {
 }
 
 export function loadAllAssignments(dir: string = defaultDir()): Assignment[] {
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".yaml"))
-    .sort();
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(dir);
+  } catch (e) {
+    throw new AssignmentFileError(dir, `課題ディレクトリを読めません（${(e as Error).message}）`);
+  }
+  const files = entries.filter((f) => f.endsWith(".yaml")).sort();
   const byId = new Map<string, string>();
   const list: Assignment[] = [];
 
@@ -71,6 +74,8 @@ export function loadAllAssignments(dir: string = defaultDir()): Assignment[] {
 let cache: Assignment[] | null = null;
 
 export function getAssignment(id: string): Assignment | null {
-  cache ??= loadAllAssignments();
-  return cache.find((a) => a.id === id) ?? null;
+  // 開発中は YAML の編集をすぐ反映するため、本番だけキャッシュする。
+  const list =
+    process.env.NODE_ENV === "production" ? (cache ??= loadAllAssignments()) : loadAllAssignments();
+  return list.find((a) => a.id === id) ?? null;
 }

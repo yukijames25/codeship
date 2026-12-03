@@ -34,6 +34,20 @@ describe("loadAllAssignments", () => {
     expect(() => loadAllAssignments(fixtureDir("dup-criteria"))).toThrow(/c1/);
   });
 
+  test.each([
+    ["bad-regex", /bad-regex\/x\.yaml.*正規表現/],
+    ["bad-flags", /bad-flags\/x\.yaml.*正規表現/],
+    ["bad-node", /bad-node\/x\.yaml.*node/],
+    ["unknown-key", /unknown-key\/x\.yaml/],
+  ])("不正な %s はファイル名つきでエラー", (name, re) => {
+    expect(() => loadAllAssignments(fixtureDir(name))).toThrow(re);
+    expect(() => loadAllAssignments(fixtureDir(name))).toThrow(AssignmentFileError);
+  });
+
+  test("ディレクトリが無ければ AssignmentFileError", () => {
+    expect(() => loadAllAssignments(fixtureDir("nope"))).toThrow(AssignmentFileError);
+  });
+
   test("実際の課題は読み込め、js-01-loop の基準が決まった形をしている", () => {
     const list = loadAllAssignments();
     expect(list.map((a) => a.id)).toEqual(["html-01-heading", "css-01-color", "js-01-loop"]);

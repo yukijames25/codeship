@@ -36,9 +36,11 @@ export interface Assignment {
   contentVersion: string;
 }
 
+const NODE_NAME = /^[A-Z][A-Za-z]+$/;
+
 const checkSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("js_uses"), node: z.string().min(1) }).strict(),
-  z.object({ type: z.literal("js_not_uses"), node: z.string().min(1) }).strict(),
+  z.object({ type: z.literal("js_uses"), node: z.string().regex(NODE_NAME) }).strict(),
+  z.object({ type: z.literal("js_not_uses"), node: z.string().regex(NODE_NAME) }).strict(),
   z.object({ type: z.literal("console_equals"), lines: z.array(z.string()) }).strict(),
   z.object({ type: z.literal("text_includes"), text: z.string().min(1) }).strict(),
   z
@@ -64,6 +66,13 @@ const checkSchema = z.discriminatedUnion("type", [
       violated_when: z.enum(["match", "no_match"]),
     })
     .strict()
+    .superRefine((c, ctx) => {
+      try {
+        new RegExp(c.pattern, c.flags);
+      } catch (e) {
+        ctx.addIssue({ code: "custom", message: `正規表現が不正です（${(e as Error).message}）` });
+      }
+    })
     .transform(({ violated_when, ...rest }) => ({ ...rest, violatedWhen: violated_when })),
   z.object({ type: z.literal("ai") }).strict(),
 ]);
