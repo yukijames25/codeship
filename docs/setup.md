@@ -64,7 +64,9 @@
 
 ## 第2部（データベースの準備ができたら。開発側から連絡します）
 
-6. Supabase の「SQL Editor」で、リポジトリの `supabase/migrations/` にある SQL ファイルの中身を貼って「Run」する。
+6. Supabase の「SQL Editor」→「New query」で、リポジトリの `supabase/migrations/20261203000000_r1_core.sql` の中身を全部貼って「Run」する。
+   - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
+   - 成功すると「Table Editor」に `profiles` `drafts` `submissions` `stumbles` の4つが出る。
 7. メンター（Yuki）のアカウント作成: 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。その後 SQL Editor で次を実行する。
    ```sql
    update profiles set role = 'mentor', display_name = 'Yuki'
