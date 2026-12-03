@@ -30,17 +30,17 @@ const MAX_ENTRY_CHARS = 1000;
 const MAX_BODY_CHARS = 20000;
 /** 学習者スクリプトの開始を知らせるためのガード呼び出しの番号 */
 const START_MARK = -1;
-/** 学習者スクリプトの1行目が srcdoc の何行目かを後から埋めるための目印（改行を含まない） */
-const LINE_OFFSET_PLACEHOLDER = "__CODESHIP_LINE_OFFSET__";
+/** 学習者の JS を動かす関数（srcdoc の中だけで使う） */
+const RUN_LEARNER_FN = "__codeshipRunLearner";
 
-/** `<script>` の中に安全に埋め込める JSON 値 */
+/** `<script>` の中に安全に埋め込める JSON 値（`<` をすべて \u003c にするので HTML の字句解析に影響しない） */
 function jsonForScript(v: unknown): string {
   return JSON.stringify(v).replace(/</g, "\\u003c");
 }
 
-/** `</tag` を `<\/tag` に置き換えて、要素の途中で閉じられないようにする */
-function escapeClosingTag(text: string, tag: "script" | "style"): string {
-  return text.replace(new RegExp(`</(${tag})`, "gi"), "<\\/$1");
+/** `</style` を `<\/style` に置き換えて、要素の途中で閉じられないようにする */
+function escapeClosingStyle(text: string): string {
+  return text.replace(/<\/(style)/gi, "<\\/$1");
 }
 
 /** 結果を集めるスクリプト（iframe の中で最初に動く）。 */
@@ -50,6 +50,7 @@ function collectorScript(runId: string): string {
   var RUN_ID = ${jsonForScript(runId)};
   var TYPE = ${jsonForScript(RUN_RESULT_MESSAGE)};
   var GUARD = ${jsonForScript(LOOP_GUARD_FN)};
+  var RUN_LEARNER = ${jsonForScript(RUN_LEARNER_FN)};
   var LIMIT = ${jsonForScript(LOOP_LIMIT_ERROR)};
   var MAX_ITERATIONS = ${LOOP_MAX_ITERATIONS};
   var MAX_MS = ${LOOP_MAX_MS};
@@ -57,10 +58,11 @@ function collectorScript(runId: string): string {
   var MAX_ENTRY_CHARS = ${MAX_ENTRY_CHARS};
   var MAX_BODY_CHARS = ${MAX_BODY_CHARS};
   var START_MARK = ${START_MARK};
-  var LINE_OFFSET = ${LINE_OFFSET_PLACEHOLDER};
   var logs = [];
   var errors = [];
-  var now = function () { return performance.now(); };
+  // 学習者のコードが上書きしても影響を受けないよう、先に取っておく。
+  var now = performance.now.bind(performance);
+  var schedule = window.setTimeout.bind(window);
   var post = parent.postMessage.bind(parent);
 
   function clip(s, max) { return s.length > max ? s.slice(0, max) : s; }
@@ -84,26 +86,33 @@ function collectorScript(runId: string): string {
   console.info = function () { push(logs, join(arguments)); };
   console.error = function () { push(errors, join(arguments)); };
 
-  // ループガード: ループごとの反復回数と、学習者スクリプト開始からの経過時間を見る。
-  // 一度止めたら以後の呼び出しはすべて止める（try/catch で外側のループを続けさせない）。
+  // ループガード。上限はタスク（マクロタスク）ごと: タスク内で最初に呼ばれた時刻からの経過時間と、
+  // ループごとの反復回数を見る。setTimeout(0) でタスクの終わりに数え直す（無限ループは処理を
+  // 手放さないので、その間に数え直しは起きない）。一度止めたらそのタスクの中では止め続ける
+  // （try/catch で外側のループを続けさせない）。
   var counts = Object.create(null);
   var startedAt = null;
   var tripped = false;
+  var recorded = false;
+  function reset() { counts = Object.create(null); startedAt = null; tripped = false; }
   function trip() {
-    if (!tripped) { tripped = true; push(errors, LIMIT); }
+    tripped = true;
+    if (!recorded) { recorded = true; push(errors, LIMIT); }
     throw new Error(LIMIT);
   }
   function guard(n) {
+    if (startedAt === null) { startedAt = now(); schedule(reset, 0); }
     if (tripped) trip();
-    if (n === START_MARK) { if (startedAt === null) startedAt = now(); return; }
-    if (startedAt === null) startedAt = now();
+    if (n === START_MARK) return;
     var c = (counts[n] || 0) + 1;
     counts[n] = c;
     if (c > MAX_ITERATIONS || now() - startedAt > MAX_MS) trip();
   }
   Object.defineProperty(window, GUARD, { value: guard, writable: false, configurable: false });
 
-  // 学習者のスクリプトは別オリジン扱いで Cookie を読めない（読むと例外になる）ので、空の Cookie に見せる。
+  // sandbox（allow-same-origin なし）の文書は不透明なオリジンなので、本来の document.cookie は
+  // 読むだけで SecurityError になる。初心者のコードが落ちないよう、この文書だけ空の Cookie に見せる。
+  // 親（codeship）の Cookie にはどちらにしても届かない。
   try {
     Object.defineProperty(document, "cookie", {
       get: function () { return ""; },
@@ -112,13 +121,14 @@ function collectorScript(runId: string): string {
     });
   } catch (e) {}
 
+  var inLearnerScript = false;
   window.addEventListener("error", function (e) {
     var err = e.error;
     if (isError(err) && err.message === LIMIT) return;
     var text = isError(err) ? err.name + ": " + err.message : String(e.message || "Error");
-    if (isError(err) && err.name === "SyntaxError" && e.lineno) {
-      var line = e.lineno - LINE_OFFSET;
-      if (line >= 1) text += " (" + line + "行目)";
+    // 学習者の JS は単独の script 要素として差し込むので、行番号はその JS の中の行になる。
+    if (inLearnerScript && isError(err) && err.name === "SyntaxError" && e.lineno >= 1) {
+      text += " (" + e.lineno + "行目)";
     }
     push(errors, text);
   });
@@ -128,6 +138,22 @@ function collectorScript(runId: string): string {
     push(errors, fmt(r));
   });
 
+  // 学習者の JS を HTML の字句解析に通さず、script 要素の textContent として差し込んで動かす。
+  var ran = false;
+  function runLearner(code) {
+    if (ran) return;
+    ran = true;
+    var loader = document.currentScript;
+    if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+    try { guard(START_MARK); } catch (e) { return; }
+    var script = document.createElement("script");
+    script.textContent = String(code);
+    inLearnerScript = true;
+    try { (document.body || document.documentElement).appendChild(script); }
+    finally { inLearnerScript = false; }
+  }
+  Object.defineProperty(window, RUN_LEARNER, { value: runLearner, writable: false, configurable: false });
+
   var sent = false;
   function send() {
     if (sent) return;
@@ -136,7 +162,8 @@ function collectorScript(runId: string): string {
     try { body = document.body ? String(document.body.innerText) : ""; } catch (e) {}
     post({ type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: clip(body, MAX_BODY_CHARS) }, "*");
   }
-  window.addEventListener("load", function () { setTimeout(send, 300); });
+  // 画像などの読み込み（load）は待たない。HTML の解析が終わってから 300ms 後に送る。
+  document.addEventListener("DOMContentLoaded", function () { schedule(send, 300); });
 
   // runId を学習者のコードから読めないように、このスクリプト要素を取り除く。
   var self = document.currentScript;
@@ -146,7 +173,11 @@ function collectorScript(runId: string): string {
 
 /**
  * iframe の srcdoc を組み立てる。並び:
- * ①結果を集めるスクリプト ②学習者の HTML ③`<style>`（CSS） ④`<script>`（ガード入りの JS）
+ * ①結果を集めるスクリプト ②学習者の HTML ③`<style>`（CSS） ④`<script>`（ガード入りの JS を動かす）
+ *
+ * ④の JS は `<` をエスケープした JSON 文字列として埋め込み、①が用意した関数で script 要素を作って
+ * 差し込む。学習者の JS が HTML の字句解析に触れないので、`</script>` や `<!--<script` が文字列中に
+ * あっても壊れない。
  */
 export function buildSrcdoc(
   files: { html: string; css: string; js: string },
@@ -156,16 +187,12 @@ export function buildSrcdoc(
   // 差し込みに失敗したら元の JS をそのまま入れ、ブラウザ自身の構文エラーを拾わせる。
   const js = instrumented.ok ? instrumented.code : files.js;
 
-  const head =
+  return (
     `<!doctype html><html><head><meta charset="utf-8">` +
     `<script>${collectorScript(runId)}</script></head><body>` +
     `${files.html}\n` +
-    `<style>${escapeClosingTag(files.css, "style")}</style>` +
-    `<script>${LOOP_GUARD_FN}(${START_MARK});</script>` +
-    `<script>`;
-  const lineOffset = head.split("\n").length - 1;
-  return (
-    head.replace(LINE_OFFSET_PLACEHOLDER, String(lineOffset)) +
-    `${escapeClosingTag(js, "script")}</script></body></html>`
+    `<style>${escapeClosingStyle(files.css)}</style>` +
+    `<script>${RUN_LEARNER_FN}(${jsonForScript(js)});</script>` +
+    `</body></html>`
   );
 }

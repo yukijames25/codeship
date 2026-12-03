@@ -42,26 +42,32 @@ describe("buildSrcdoc", () => {
     expect(doc).toContain(`${LOOP_GUARD_FN}(0)`);
   });
 
-  test("構文エラーの JS はそのまま入る", () => {
+  test("構文エラーの JS はそのまま（JSON 文字列として）入る", () => {
     const doc = buildSrcdoc(files({ js: "for(" }), "r1");
-    expect(doc).toMatch(/<script>for\(<\/script>/);
+    expect(doc).toContain('__codeshipRunLearner("for(");');
   });
 
-  test("JS 中の </script> は <\\/script> に置き換わる", () => {
+  test("JS は < をエスケープした JSON 文字列として埋め込み、閉じタグが割り込まない", () => {
     const js = 'var s = "</script><script>alert(1)</script>";';
     const doc = buildSrcdoc(files({ js }), "r1");
     expect(doc).not.toContain("</script><script>alert(1)");
-    expect(doc).toContain('"<\\/script><script>alert(1)<\\/script>"');
+    expect(doc).toContain("\\u003c/script>\\u003cscript>alert(1)\\u003c/script>");
+  });
+
+  test("JS 中の <!-- も HTML の字句解析に触れない", () => {
+    const doc = buildSrcdoc(files({ js: 'var s = "<!--<script>";' }), "r1");
+    expect(doc).not.toContain("<!--");
+    expect(doc).toContain("\\u003c!--\\u003cscript>");
+  });
+
+  test("大文字の </SCRIPT> も割り込まない", () => {
+    const doc = buildSrcdoc(files({ js: 'var s = "</SCRIPT>";' }), "r1");
+    expect(doc).not.toContain('"</SCRIPT>"');
   });
 
   test("CSS 中の </style> は <\\/style> に置き換わる", () => {
     const doc = buildSrcdoc(files({ css: "p{}</style><script>alert(1)</script>" }), "r1");
     expect(doc).toContain("p{}<\\/style><script>alert(1)</script></style>");
-  });
-
-  test("閉じタグの置き換えは大文字小文字を区別しない", () => {
-    const doc = buildSrcdoc(files({ js: 'var s = "</SCRIPT>";' }), "r1");
-    expect(doc).toContain('"<\\/SCRIPT>"');
   });
 
   test("runId に引用符があっても収集スクリプトを壊さない", () => {
