@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // 課題 YAML は実行時に fs で読むので、トレースに明示的に含める
+  outputFileTracingIncludes: { "/*": ["./content/assignments/**/*"] },
   async headers() {
     return [
       {

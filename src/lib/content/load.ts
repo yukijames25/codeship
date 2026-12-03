@@ -15,7 +15,7 @@ export class AssignmentFileError extends Error {
 }
 
 function defaultDir(): string {
-  return path.join(process.cwd(), "content/assignments");
+  return path.join(/*turbopackIgnore: true*/ process.cwd(), "content/assignments");
 }
 
 export function loadAllAssignments(dir: string = defaultDir()): Assignment[] {
