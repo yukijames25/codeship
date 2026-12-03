@@ -385,6 +385,69 @@ describe("drafts", () => {
   });
 });
 
+describe("drafts の楽観的排他制御（saveDraft と同じ SQL の形）", () => {
+  /** PostgREST が JSON で返す updated_at の文字列（to_json と同じ形） */
+  async function readUpdatedAt(): Promise<string> {
+    const { rows } = await t.db.query<{ u: string }>(
+      "select to_json(updated_at) #>> '{}' as u from drafts where user_id = $1 and assignment_id = 'html-01'",
+      [A],
+    );
+    return rows[0].u;
+  }
+
+  /** saveDraft の update: 自分の行で、updated_at が基準と同じときだけ */
+  async function conditionalUpdate(html: string, newUpdatedAt: string, base: string) {
+    return t.db.query<{ u: string }>(
+      `update drafts set html = $1, updated_at = $2
+       where user_id = $3 and assignment_id = 'html-01' and updated_at = $4::timestamptz
+       returning to_json(updated_at) #>> '{}' as u`,
+      [html, newUpdatedAt, A, base],
+    );
+  }
+
+  test("読み込んだときの updated_at（DB 既定の now() でマイクロ秒まである）で更新でき、古い基準では0行", async () => {
+    await insertDraft(A);
+    await t.asUser(A);
+    const loaded = await readUpdatedAt();
+
+    const first = await conditionalUpdate("tab1", "2030-01-01T00:00:00.123Z", loaded);
+    expect(first.affectedRows).toBe(1);
+    // 返ってきた文字列（+00:00 の形）を次の基準にできる
+    const savedAt = first.rows[0].u;
+    expect(savedAt).toBe("2030-01-01T00:00:00.123+00:00");
+    expect((await conditionalUpdate("tab1-again", "2030-01-01T00:00:01.000Z", savedAt)).affectedRows).toBe(1);
+
+    // 古い画面（最初に読み込んだ基準のまま）の保存は0行 = 上書きしない
+    expect((await conditionalUpdate("stale", "2030-01-01T00:00:02.000Z", loaded)).affectedRows).toBe(0);
+    expect((await conditionalUpdate("stale", "2030-01-01T00:00:02.000Z", savedAt)).affectedRows).toBe(0);
+    const { rows } = await t.db.query<{ html: string }>("select html from drafts where user_id = $1", [A]);
+    expect(rows).toEqual([{ html: "tab1-again" }]);
+  });
+
+  test("下書きが無いつもりの insert は、ほかの画面が先に作っていたら一意制約違反（23505）", async () => {
+    await insertDraft(A);
+    await t.asUser(A);
+    await expect(
+      t.db.query("insert into drafts(user_id, assignment_id, html) values ($1, 'html-01', 'x') returning updated_at", [A]),
+    ).rejects.toMatchObject({ code: "23505" });
+  });
+
+  test("他人の下書きは、基準が合っていても更新できない（0行）", async () => {
+    await insertDraft(B);
+    await t.asService();
+    const { rows } = await t.db.query<{ u: string }>(
+      "select to_json(updated_at) #>> '{}' as u from drafts where user_id = $1",
+      [B],
+    );
+    await t.asUser(A);
+    const res = await t.db.query(
+      "update drafts set html = 'x' where user_id = $1 and assignment_id = 'html-01' and updated_at = $2::timestamptz",
+      [B, rows[0].u],
+    );
+    expect(res.affectedRows).toBe(0);
+  });
+});
+
 describe("anon（未ログイン）", () => {
   test.each(TABLES)("anon は %s を読めない", async (table) => {
     await insertSubmission(A);

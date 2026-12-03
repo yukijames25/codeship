@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/auth";
+import { LogoutForm } from "./logout-form";
 
 async function logout() {
   "use server";
@@ -35,11 +36,7 @@ export function Nav({ profile }: { profile: Profile }) {
         )}
         <span className="ml-auto flex items-center gap-3">
           <span className="text-sm">{profile.displayName}</span>
-          <form action={logout}>
-            <button type="submit" className="rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100">
-              ログアウト
-            </button>
-          </form>
+          <LogoutForm logout={logout} />
         </span>
       </div>
     </nav>

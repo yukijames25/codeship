@@ -139,4 +139,68 @@ describe("createDraftSaver", () => {
     await vi.advanceTimersByTimeAsync(DELAY + RETRY);
     expect(save).not.toHaveBeenCalled();
   });
+
+  test("dispose のあとは、変更や flush があっても二度と保存しない", async () => {
+    const save = vi.fn(async () => true);
+    const s = createDraftSaver<string>(save, { delayMs: DELAY, retryMs: RETRY });
+    s.dispose();
+    s.change("a");
+    s.flush();
+    await vi.advanceTimersByTimeAsync(DELAY + RETRY);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test("hasUnsaved: 未送信の変更か、送って結果を待っている保存があれば true", async () => {
+    const first = deferred();
+    const save = vi.fn(() => first.promise);
+    const s = createDraftSaver<string>(save, { delayMs: DELAY, retryMs: RETRY });
+    expect(s.hasUnsaved()).toBe(false);
+    s.change("a");
+    expect(s.hasUnsaved()).toBe(true);
+    s.flush();
+    // 送った直後は dirty ではないが、まだ届いたか分からない
+    expect(s.isDirty()).toBe(false);
+    expect(s.hasUnsaved()).toBe(true);
+    first.resolve(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.hasUnsaved()).toBe(false);
+  });
+
+  test("hasUnsaved: 保存に失敗した内容が残っていれば true", async () => {
+    const save = vi.fn(async () => false);
+    const s = createDraftSaver<string>(save, { delayMs: DELAY, retryMs: RETRY });
+    s.change("a");
+    s.flush();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.hasUnsaved()).toBe(true);
+  });
+
+  test("settle: 未送信の変更を送り、送った保存がすべて終わるまで待つ。全部保存できたら true", async () => {
+    const first = deferred();
+    const save = vi.fn(() => first.promise);
+    const s = createDraftSaver<string>(save, { delayMs: DELAY, retryMs: RETRY });
+    s.change("a");
+    let settled: boolean | undefined;
+    void s.settle().then((v) => (settled = v));
+    expect(save).toHaveBeenCalledWith("a");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBeUndefined();
+    first.resolve(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(true);
+  });
+
+  test("settle: 保存に失敗したら false（自動の再送は待たない）", async () => {
+    const save = vi.fn(async () => false);
+    const s = createDraftSaver<string>(save, { delayMs: DELAY, retryMs: RETRY });
+    s.change("a");
+    await expect(s.settle()).resolves.toBe(false);
+  });
+
+  test("settle: 何も無ければすぐ true", async () => {
+    const save = vi.fn(async () => true);
+    const s = createDraftSaver<string>(save, { delayMs: DELAY, retryMs: RETRY });
+    await expect(s.settle()).resolves.toBe(true);
+    expect(save).not.toHaveBeenCalled();
+  });
 });

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dateTimeInTokyo } from "@/lib/dates";
 import { postSubmission } from "@/lib/submissions/client";
+import { hasUnsavedEdits } from "@/lib/pending-saves";
+import { markRenderSeen } from "@/lib/render-once";
 import { HISTORY_LIMIT, type SubmissionSummary } from "@/lib/submissions/history";
 import { ResultView, scoreLabel } from "./result-view";
 import { Workspace, type Files, type SubmissionInput, type SubmitOutcome } from "./workspace";
@@ -11,6 +13,7 @@ const RESULT_HEADING_ID = "result-score";
 
 /** エディタ・実行・提出と、採点結果・提出履歴（クライアント） */
 export function SubmissionArea({
+  renderId,
   assignmentId,
   reflectionPrompt,
   initialFiles,
@@ -19,6 +22,8 @@ export function SubmissionArea({
   initialHistory,
   historyError,
 }: {
+  /** サーバーが描画のたびに作る ID。戻る・進むで古い描画が使い回されたかを見分ける */
+  renderId: string;
   assignmentId: string;
   reflectionPrompt: string;
   initialFiles: Files;
@@ -32,6 +37,30 @@ export function SubmissionArea({
   // 提出したら、その結果の見出しへ移る
   const [justSubmitted, setJustSubmitted] = useState(0);
   const resultRef = useRef<HTMLElement>(null);
+  // 古い内容を表示しないよう、ページを読み込み直している
+  const [reloading, setReloading] = useState(false);
+  const renderChecked = useRef(false);
+
+  // ブラウザの「戻る・進む」では、Next.js が前に受け取った描画（＝その時点の下書きと提出履歴）を使い回す。
+  // そのまま編集すると古い内容から書き直すことになるので、同じ描画を2回目に見たら読み込み直す。
+  useEffect(() => {
+    if (renderChecked.current) return;
+    renderChecked.current = true;
+    // 読み込み直すまでの一瞬に編集されても、古い基準の保存はサーバーが衝突として断る
+    if (markRenderSeen(renderId)) window.location.reload();
+  }, [renderId]);
+
+  // ブラウザの戻る・進むのキャッシュ（bfcache）から復元されたときも、未保存の変更が無ければ読み込み直す。
+  // 未保存の変更があるときは消さない（別の画面で新しく保存されていれば、保存のときに衝突として分かる）
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || hasUnsavedEdits()) return;
+      setReloading(true);
+      window.location.reload();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   useEffect(() => {
     if (justSubmitted === 0) return;
@@ -61,6 +90,14 @@ export function SubmissionArea({
   );
 
   const selected = history.find((h) => h.id === selectedId) ?? null;
+
+  if (reloading) {
+    return (
+      <p role="status" className="text-gray-700">
+        最新の内容を読み込んでいます…
+      </p>
+    );
+  }
 
   return (
     <>

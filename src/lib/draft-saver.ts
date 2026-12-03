@@ -8,7 +8,11 @@ export interface DraftSaver<D> {
   flush: () => void;
   /** まだ保存できていない内容があるか（保存に失敗した内容も含む）。 */
   isDirty: () => boolean;
-  /** 予約している保存と再送を取り消す。 */
+  /** isDirty に加えて、送ったがまだ結果が返っていない保存があるか（画面を離れる前の確認に使う）。 */
+  hasUnsaved: () => boolean;
+  /** 未送信の変更を今すぐ送り、送った保存がすべて終わるまで待つ。全部保存できたら true。 */
+  settle: () => Promise<boolean>;
+  /** 予約している保存と再送を取り消し、以後は何も保存しない。 */
   dispose: () => void;
 }
 
@@ -28,6 +32,8 @@ export function createDraftSaver<D>(
   let retryUsed = false;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
+  /** 送ったがまだ結果が返っていない保存 */
+  const inFlight = new Set<Promise<unknown>>();
 
   const debouncer = createDebouncer(() => flush(), delayMs);
 
@@ -39,6 +45,7 @@ export function createDraftSaver<D>(
   function change(draft: D) {
     latest = draft;
     dirty = true;
+    if (disposed) return;
     retryUsed = false;
     clearRetry();
     debouncer.call();
@@ -47,7 +54,7 @@ export function createDraftSaver<D>(
   function flush() {
     debouncer.cancel();
     clearRetry();
-    if (!dirty) return;
+    if (!dirty || disposed) return;
     dirty = false;
     const draft = latest as D;
     const mySeq = ++seq;
@@ -58,7 +65,7 @@ export function createDraftSaver<D>(
     } catch {
       pending = Promise.resolve(false);
     }
-    void pending
+    const done = pending
       .catch(() => false)
       .then((ok) => {
         // 成功した / あとから別の保存を送った / その後に変更があった（dirty で latest は新しい）なら何もしない
@@ -70,6 +77,17 @@ export function createDraftSaver<D>(
           retryTimer = setTimeout(flush, retryMs);
         }
       });
+    inFlight.add(done);
+    void done.finally(() => inFlight.delete(done));
+  }
+
+  async function settle(): Promise<boolean> {
+    flush();
+    // 待っている間に増えた保存も待つ
+    while (inFlight.size > 0) {
+      await Promise.all([...inFlight]);
+    }
+    return !dirty;
   }
 
   function dispose() {
@@ -78,7 +96,7 @@ export function createDraftSaver<D>(
     clearRetry();
   }
 
-  return { change, flush, isDirty: () => dirty, dispose };
+  return { change, flush, isDirty: () => dirty, hasUnsaved: () => dirty || inFlight.size > 0, settle, dispose };
 }
 
 /**

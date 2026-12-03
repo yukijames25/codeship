@@ -6,7 +6,9 @@ import { timeInTokyo } from "@/lib/dates";
 import { runInIframe } from "@/lib/runner/run-in-iframe";
 import { LOOP_LIMIT_ERROR, type RunResult } from "@/lib/runner/srcdoc";
 import { useDraftSaver } from "@/lib/draft-saver";
-import { saveDraft, type SaveDraftResult } from "./actions";
+import { createVersionedSave } from "@/lib/draft-version";
+import { registerPendingSaves } from "@/lib/pending-saves";
+import { saveDraft } from "./actions";
 import type { EditorLanguage } from "./code-editor";
 
 // CodeMirror はブラウザだけで動かす
@@ -26,6 +28,8 @@ export interface Files {
 const SAVE_DELAY_MS = 1500;
 /** 保存に失敗したとき、自動で1回だけ送り直すまでの時間 */
 const SAVE_RETRY_MS = 5000;
+/** 提出の前に、送った保存の結果を待つ最大の時間 */
+const SETTLE_BEFORE_SUBMIT_MS = 5000;
 
 type Draft = Files & { reflection: string };
 
@@ -38,6 +42,8 @@ export interface SubmissionInput {
 export type SubmitOutcome = { ok: true } | { ok: false; message: string };
 
 const SUBMIT_FAILED = "提出できませんでした。通信状態を確かめてもう一度試してください";
+const CONFLICT_FALLBACK = "別の画面（タブ）で新しい内容が保存されています。ページを再読み込みしてください";
+const SUBMIT_BLOCKED_BY_CONFLICT = "提出する前に、ページを再読み込みしてください（別の画面で新しい内容が保存されています）";
 
 const TABS: { key: EditorLanguage; label: string }[] = [
   { key: "html", label: "HTML" },
@@ -88,6 +94,16 @@ export function Workspace({
   const [canStop, setCanStop] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  /** 別の画面（タブ）で新しい下書きが保存されていた。以後は自動保存しない */
+  const [conflict, setConflict] = useState<string | null>(null);
+  /** 「再読み込み」ボタンで離れるときは、未保存の確認を出さない */
+  const skipUnloadPrompt = useRef(false);
+
+  // 楽観的排他制御: 読み込んだときの updated_at を覚えて保存のたびに送り、ほかで新しく保存されていたら上書きしない。
+  // 画面ごとに1つだけ作る（あとから props が変わっても基準を取り替えない）
+  const [versioned] = useState(() =>
+    createVersionedSave<Draft>((draft, base) => saveDraft(assignmentId, draft, base), initialSavedAt),
+  );
 
   // 保存の呼び出しごとに番号を振り、最後に送った分の結果だけを表示する
   const saveSeq = useRef(0);
@@ -96,11 +112,13 @@ export function Workspace({
     async (draft: Draft): Promise<boolean> => {
       const seq = ++saveSeq.current;
       setSaveStatus({ kind: "saving" });
-      let result: SaveDraftResult;
-      try {
-        result = await saveDraft(assignmentId, draft);
-      } catch {
-        result = { ok: false, message: "", showToUser: false };
+      const result = await versioned.save(draft);
+      // 衝突のあとは送っていない（表示は衝突のお知らせに任せる）
+      if (result === null) return false;
+      if (!result.ok && result.conflict) {
+        setConflict(result.message || CONFLICT_FALLBACK);
+        setSaveStatus({ kind: "error", message: null });
+        return false;
       }
       if (seq === saveSeq.current) {
         setSaveStatus(
@@ -111,10 +129,18 @@ export function Workspace({
       }
       return result.ok;
     },
-    [assignmentId],
+    [versioned],
   );
   // 失敗した内容は未保存のまま残り、次の flush（実行・提出・画面を離れるとき）や自動の再送で送り直す
   const saver = useDraftSaver(save, SAVE_DELAY_MS, SAVE_RETRY_MS);
+
+  // 衝突したら自動保存を止める（新しい下書きを古い内容で上書きしない）
+  useEffect(() => {
+    if (conflict) saver.dispose();
+  }, [conflict, saver]);
+
+  // ログアウトボタンなどが、離れる前に保存を待てるようにする
+  useEffect(() => registerPendingSaves({ hasUnsaved: saver.hasUnsaved, settle: saver.settle }), [saver]);
 
   // 保存に送る最新の内容（state の更新を待たずに読めるように ref にも持つ）
   const latest = useRef<Draft>({ ...initialFiles, reflection: initialReflection });
@@ -141,10 +167,15 @@ export function Workspace({
     [saver],
   );
 
-  // ページを離れる前に、まだ送っていない変更を送ってみる（届くとは限らない）
+  // ページを離れる（閉じる・再読み込み・別のサイトへ移る）前に:
+  // 保存できていない変更や結果待ちの保存があれば、ブラウザの確認を出す。送っていない変更は送ってみる（届くとは限らない）
   useEffect(() => {
-    const onBeforeUnload = () => {
-      if (saver.isDirty()) saver.flush();
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (skipUnloadPrompt.current || !saver.hasUnsaved()) return;
+      saver.flush();
+      event.preventDefault();
+      // 古いブラウザ向け（preventDefault だけでは確認が出ないもの）
+      event.returnValue = "";
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
@@ -198,12 +229,22 @@ export function Workspace({
   // 画面を離れたら実行中のコードを止める
   useEffect(() => () => stopRef.current?.(), []);
 
+  function reloadPage() {
+    skipUnloadPrompt.current = true;
+    window.location.reload();
+  }
+
   async function submit() {
     if (!onSubmit || submitting) return;
-    saver.flush();
     setSubmitting(true);
     setSubmitError(null);
     try {
+      // 先に下書きの保存を終わらせる（別の画面での保存との衝突を、提出の前に分かるように）
+      await Promise.race([saver.settle(), new Promise((resolve) => setTimeout(resolve, SETTLE_BEFORE_SUBMIT_MS))]);
+      if (versioned.inConflict()) {
+        setSubmitError(SUBMIT_BLOCKED_BY_CONFLICT);
+        return;
+      }
       // 提出する内容で1回実行し、その結果を一緒に送る
       const { html, css, js, reflection: r } = latest.current;
       const runResult = await execute();
@@ -222,6 +263,7 @@ export function Workspace({
 
   return (
     <div className="space-y-8">
+      {conflict && <ConflictNotice message={conflict} onReload={reloadPage} announce />}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* エディタ */}
         <section aria-labelledby="editor-heading" className="min-w-0">
@@ -327,7 +369,7 @@ export function Workspace({
         <button
           type="button"
           onClick={submit}
-          disabled={!onSubmit || submitting}
+          disabled={!onSubmit || submitting || conflict !== null}
           className="rounded bg-green-700 px-6 py-2 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? "提出しています…" : "提出"}
@@ -341,9 +383,44 @@ export function Workspace({
           )}
         </p>
         <p aria-live="polite" className="ml-auto text-sm">
-          <SaveStatusText status={saveStatus} />
+          {conflict ? (
+            <span className="text-red-700">自動保存を止めました（別の画面で新しい内容が保存されています）</span>
+          ) : (
+            <SaveStatusText status={saveStatus} />
+          )}
         </p>
       </div>
+      {/* 提出ボタンの近くにも出す（上のお知らせを見落としても気づけるように） */}
+      {conflict && <ConflictNotice message={conflict} onReload={reloadPage} announce={false} />}
+    </div>
+  );
+}
+
+/** 別の画面（タブ）で新しい下書きが保存されていたときのお知らせ */
+function ConflictNotice({
+  message,
+  onReload,
+  announce,
+}: {
+  message: string;
+  onReload: () => void;
+  /** 読み上げは1か所だけにする */
+  announce: boolean;
+}) {
+  return (
+    <div role={announce ? "alert" : undefined} className="rounded border-2 border-red-700 bg-red-50 p-4 text-red-900">
+      <p className="font-bold">{message}</p>
+      <p className="mt-1 text-sm">
+        この画面で書いた内容は保存されていません（新しい内容を消さないように、自動保存を止めました）。
+        残したい部分があれば、コピーしてから再読み込みしてください。
+      </p>
+      <button
+        type="button"
+        onClick={onReload}
+        className="mt-3 rounded bg-red-700 px-4 py-2 font-bold text-white hover:bg-red-800"
+      >
+        再読み込み
+      </button>
     </div>
   );
 }
