@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { MAX_FILE_CHARS, MAX_REFLECTION_CHARS } from "@/config/limits";
-import { requireUser } from "@/lib/auth";
+import { getUserIdOrNull } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,6 +16,7 @@ export interface DraftInput {
 export type SaveDraftResult = { ok: true; savedAt: string } | { ok: false; message: string };
 
 const SAVE_FAILED = "下書きを保存できませんでした";
+const SESSION_EXPIRED = "ログインが切れました。書いた内容をコピーしてから、もう一度ログインしてください";
 
 function tooLong(max: number): string {
   return `文字数が多すぎます（上限 ${max.toLocaleString("ja-JP")} 文字）`;
@@ -31,10 +32,11 @@ const draftSchema = z.object({
 
 /** 自分の下書きを保存する（無ければ作る）。失敗しても例外にせず ok:false を返す。 */
 export async function saveDraft(assignmentId: string, draft: DraftInput): Promise<SaveDraftResult> {
-  // 未ログインならここで /login へ（redirect は握りつぶさない）
-  const { userId } = await requireUser();
-
   try {
+    // クライアントから自動で呼ばれるので、未ログインでも redirect しない（画面の内容を失わないため）
+    const userId = await getUserIdOrNull();
+    if (!userId) return { ok: false, message: SESSION_EXPIRED };
+
     if (typeof assignmentId !== "string" || !getAssignment(assignmentId)) {
       return { ok: false, message: "課題が見つかりません" };
     }

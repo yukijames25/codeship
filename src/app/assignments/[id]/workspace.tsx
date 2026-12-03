@@ -24,6 +24,8 @@ export interface Files {
 }
 
 const SAVE_DELAY_MS = 1500;
+/** 学習者に理由まで見せる保存エラー（文字数オーバー・ログイン切れ） */
+const SHOWN_SAVE_MESSAGES = /^(文字数|ログイン)/;
 
 const TABS: { key: EditorLanguage; label: string }[] = [
   { key: "html", label: "HTML" },
@@ -329,7 +331,7 @@ function SaveStatusText({ status }: { status: SaveStatus }) {
       return (
         <span className="text-red-700">
           保存に失敗しました（書いた内容はこの画面に残っています）
-          {status.message.startsWith("文字数") && <span className="block">{status.message}</span>}
+          {SHOWN_SAVE_MESSAGES.test(status.message) && <span className="block">{status.message}</span>}
         </span>
       );
   }

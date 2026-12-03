@@ -33,6 +33,17 @@ function toProfile(row: ProfileRow): Profile {
   };
 }
 
+/**
+ * ログイン中のユーザー ID。未ログインなら null（redirect しない）。
+ * クライアントから呼ぶ Server Action で、画面を離れさせたくないときに使う。
+ */
+export async function getUserIdOrNull(): Promise<string | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  return data.user.id;
+}
+
 /** ログイン中のユーザーとプロフィールを返す。未ログインなら /login へ。 */
 export async function requireUser(): Promise<{ userId: string; profile: Profile }> {
   const supabase = await createSupabaseServerClient();

@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const upsert = vi.fn();
 const from = vi.fn(() => ({ upsert }));
 const createSupabaseServerClient = vi.fn(async () => ({ from }));
-const requireUser = vi.fn(async () => ({ userId: "user-1", profile: {} }));
+const getUserIdOrNull = vi.fn<() => Promise<string | null>>(async () => "user-1");
 const getAssignment = vi.fn((id: string) => (id === "js-01-loop" ? { id } : null));
 
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
-vi.mock("@/lib/auth", () => ({ requireUser }));
+vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
 vi.mock("@/lib/content/load", () => ({ getAssignment }));
 
 const { saveDraft } = await import("@/app/assignments/[id]/actions");
@@ -21,7 +21,7 @@ beforeEach(() => {
   upsert.mockResolvedValue({ error: null });
   from.mockClear();
   createSupabaseServerClient.mockClear();
-  requireUser.mockClear();
+  getUserIdOrNull.mockClear();
   getAssignment.mockClear();
 });
 
@@ -33,7 +33,7 @@ describe("saveDraft", () => {
   test("成功時: 自分の user_id と updated_at を付けて drafts に upsert し、savedAt を返す", async () => {
     const result = await saveDraft("js-01-loop", draft);
     expect(result).toEqual({ ok: true, savedAt: "2026-12-03T03:04:05.000Z" });
-    expect(requireUser).toHaveBeenCalledTimes(1);
+    expect(getUserIdOrNull).toHaveBeenCalledTimes(1);
     expect(from).toHaveBeenCalledWith("drafts");
     expect(upsert).toHaveBeenCalledWith(
       {
@@ -54,10 +54,21 @@ describe("saveDraft", () => {
     expect(upsert.mock.calls[0][0].user_id).toBe("user-1");
   });
 
-  test("requireUser を最初に呼ぶ（未ログインならそこで止まる）", async () => {
-    requireUser.mockRejectedValueOnce(new Error("REDIRECT:/login"));
-    await expect(saveDraft("js-01-loop", draft)).rejects.toThrow("REDIRECT:/login");
+  test("未ログインなら redirect せず、ログイン切れのメッセージで ok:false（何も保存しない）", async () => {
+    getUserIdOrNull.mockResolvedValueOnce(null);
+    const result = await saveDraft("js-01-loop", draft);
+    expect(result).toEqual({
+      ok: false,
+      message: "ログインが切れました。書いた内容をコピーしてから、もう一度ログインしてください",
+    });
     expect(getAssignment).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  test("ログイン確認で例外が出ても ok:false（例外にしない）", async () => {
+    getUserIdOrNull.mockRejectedValueOnce(new Error("env"));
+    const result = await saveDraft("js-01-loop", draft);
+    expect(result.ok).toBe(false);
     expect(upsert).not.toHaveBeenCalled();
   });
 
