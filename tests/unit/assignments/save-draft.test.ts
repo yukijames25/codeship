@@ -60,6 +60,7 @@ describe("saveDraft", () => {
     expect(result).toEqual({
       ok: false,
       message: "ログインが切れました。書いた内容をコピーしてから、もう一度ログインしてください",
+      showToUser: true,
     });
     expect(getAssignment).not.toHaveBeenCalled();
     expect(upsert).not.toHaveBeenCalled();
@@ -83,13 +84,13 @@ describe("saveDraft", () => {
     expect(ok.ok).toBe(true);
     upsert.mockClear();
     const result = await saveDraft("js-01-loop", { ...draft, [key]: "a".repeat(50_001) });
-    expect(result).toEqual({ ok: false, message: "文字数が多すぎます（上限 50,000 文字）" });
+    expect(result).toEqual({ ok: false, message: "文字数が多すぎます（上限 50,000 文字）", showToUser: true });
     expect(upsert).not.toHaveBeenCalled();
   });
 
   test("考察が 5,000 文字を超えたら保存しない", async () => {
     const result = await saveDraft("js-01-loop", { ...draft, reflection: "あ".repeat(5_001) });
-    expect(result).toEqual({ ok: false, message: "文字数が多すぎます（上限 5,000 文字）" });
+    expect(result).toEqual({ ok: false, message: "文字数が多すぎます（上限 5,000 文字）", showToUser: true });
     expect(upsert).not.toHaveBeenCalled();
   });
 
@@ -102,7 +103,7 @@ describe("saveDraft", () => {
   test("DB エラーなら ok:false（例外にしない）", async () => {
     upsert.mockResolvedValue({ error: { message: "boom" } });
     const result = await saveDraft("js-01-loop", draft);
-    expect(result.ok).toBe(false);
+    expect(result).toEqual({ ok: false, message: "下書きを保存できませんでした", showToUser: false });
   });
 
   test("クライアント作成で例外が出ても ok:false", async () => {

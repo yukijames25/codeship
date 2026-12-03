@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { timeInTokyo } from "@/lib/dates";
 import { runInIframe } from "@/lib/runner/run-in-iframe";
 import { LOOP_LIMIT_ERROR, type RunResult } from "@/lib/runner/srcdoc";
-import { useDebouncedCallback } from "@/lib/use-debounced-callback";
-import { saveDraft } from "./actions";
+import { useDraftSaver } from "@/lib/draft-saver";
+import { saveDraft, type SaveDraftResult } from "./actions";
 import type { EditorLanguage } from "./code-editor";
 
 // CodeMirror はブラウザだけで動かす
@@ -24,8 +24,10 @@ export interface Files {
 }
 
 const SAVE_DELAY_MS = 1500;
-/** 学習者に理由まで見せる保存エラー（文字数オーバー・ログイン切れ） */
-const SHOWN_SAVE_MESSAGES = /^(文字数|ログイン)/;
+/** 保存に失敗したとき、自動で1回だけ送り直すまでの時間 */
+const SAVE_RETRY_MS = 5000;
+
+type Draft = Files & { reflection: string };
 
 const TABS: { key: EditorLanguage; label: string }[] = [
   { key: "html", label: "HTML" },
@@ -37,7 +39,7 @@ type SaveStatus =
   | { kind: "idle" }
   | { kind: "saving" }
   | { kind: "saved"; savedAt: string }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string | null };
 
 type RunState =
   | { kind: "idle" }
@@ -71,54 +73,70 @@ export function Workspace({
     initialSavedAt ? { kind: "saved", savedAt: initialSavedAt } : { kind: "idle" },
   );
   const [runState, setRunState] = useState<RunState>({ kind: "idle" });
+  // 実行結果の iframe が残っているか（setInterval などが動き続けていることがあるので、停止で消せるようにする）
+  const [canStop, setCanStop] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // 保存の呼び出しごとに番号を振り、最後に送った分の結果だけを表示する
   const saveSeq = useRef(0);
-  const dirty = useRef(false);
 
   const save = useCallback(
-    async (draft: Files & { reflection: string }) => {
+    async (draft: Draft): Promise<boolean> => {
       const seq = ++saveSeq.current;
-      dirty.current = false;
       setSaveStatus({ kind: "saving" });
-      let result: Awaited<ReturnType<typeof saveDraft>>;
+      let result: SaveDraftResult;
       try {
         result = await saveDraft(assignmentId, draft);
       } catch {
-        result = { ok: false, message: "" };
+        result = { ok: false, message: "", showToUser: false };
       }
-      if (seq !== saveSeq.current) return;
-      setSaveStatus(result.ok ? { kind: "saved", savedAt: result.savedAt } : { kind: "error", message: result.message });
+      if (seq === saveSeq.current) {
+        setSaveStatus(
+          result.ok
+            ? { kind: "saved", savedAt: result.savedAt }
+            : { kind: "error", message: result.showToUser ? result.message : null },
+        );
+      }
+      return result.ok;
     },
     [assignmentId],
   );
-  const debouncer = useDebouncedCallback(save, SAVE_DELAY_MS);
+  // 失敗した内容は未保存のまま残り、次の flush（実行・提出・画面を離れるとき）や自動の再送で送り直す
+  const saver = useDraftSaver(save, SAVE_DELAY_MS, SAVE_RETRY_MS);
 
-  function edit(nextFiles: Files, nextReflection: string) {
-    dirty.current = true;
-    debouncer.call({ ...nextFiles, reflection: nextReflection });
-  }
+  // 保存に送る最新の内容（state の更新を待たずに読めるように ref にも持つ）
+  const latest = useRef<Draft>({ ...initialFiles, reflection: initialReflection });
 
-  function changeFile(key: EditorLanguage, value: string) {
-    const next = { ...files, [key]: value };
-    setFiles(next);
-    edit(next, reflection);
-  }
+  const changeFile = useCallback(
+    (key: EditorLanguage, value: string) => {
+      setFiles((prev) => ({ ...prev, [key]: value }));
+      latest.current = { ...latest.current, [key]: value };
+      saver.change(latest.current);
+    },
+    [saver],
+  );
+  const changeHtml = useCallback((v: string) => changeFile("html", v), [changeFile]);
+  const changeCss = useCallback((v: string) => changeFile("css", v), [changeFile]);
+  const changeJs = useCallback((v: string) => changeFile("js", v), [changeFile]);
+  const onChangeByKey: Record<EditorLanguage, (v: string) => void> = { html: changeHtml, css: changeCss, js: changeJs };
 
-  function changeReflection(value: string) {
-    setReflection(value);
-    edit(files, value);
-  }
+  const changeReflection = useCallback(
+    (value: string) => {
+      setReflection(() => value);
+      latest.current = { ...latest.current, reflection: value };
+      saver.change(latest.current);
+    },
+    [saver],
+  );
 
   // ページを離れる前に、まだ送っていない変更を送ってみる（届くとは限らない）
   useEffect(() => {
     const onBeforeUnload = () => {
-      if (dirty.current) debouncer.flush();
+      if (saver.isDirty()) saver.flush();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [debouncer]);
+  }, [saver]);
 
   // 実行
   const previewRef = useRef<HTMLDivElement>(null);
@@ -128,25 +146,34 @@ export function Workspace({
   async function run() {
     const container = previewRef.current;
     if (!container) return;
-    debouncer.flush();
+    saver.flush();
     const seq = ++runSeq.current;
     const { result, stop } = runInIframe(container, files);
     stopRef.current = stop;
+    setCanStop(true);
     setRunState({ kind: "running" });
     const r = await result;
     // 新しい実行や停止ボタンで置き換わっていたら、古い結果は表示しない
     if (seq !== runSeq.current) return;
-    stopRef.current = null;
+    if (r.timedOut) {
+      // 時間切れのときは runInIframe が iframe を消している
+      stopRef.current = null;
+      setCanStop(false);
+    }
     setRunState({ kind: "done", result: r });
   }
 
   function stop() {
     const s = stopRef.current;
     if (!s) return;
-    runSeq.current++;
     stopRef.current = null;
+    setCanStop(false);
+    if (runState.kind === "running") {
+      runSeq.current++;
+      setRunState({ kind: "stopped" });
+    }
+    // 実行が終わったあとなら、出力はそのまま残して iframe だけを消す
     s();
-    setRunState({ kind: "stopped" });
   }
 
   // 画面を離れたら実行中のコードを止める
@@ -154,7 +181,7 @@ export function Workspace({
 
   async function submit() {
     if (!onSubmit) return;
-    debouncer.flush();
+    saver.flush();
     setSubmitting(true);
     try {
       await onSubmit(files, reflection);
@@ -162,8 +189,6 @@ export function Workspace({
       setSubmitting(false);
     }
   }
-
-  const running = runState.kind === "running";
 
   return (
     <div className="space-y-8">
@@ -204,7 +229,7 @@ export function Workspace({
                 language={t.key}
                 label={`${t.label} のコード`}
                 value={files[t.key]}
-                onChange={(v) => changeFile(t.key, v)}
+                onChange={onChangeByKey[t.key]}
               />
             </div>
           ))}
@@ -226,7 +251,7 @@ export function Workspace({
             <button
               type="button"
               onClick={stop}
-              disabled={!running}
+              disabled={!canStop}
               className="rounded border border-gray-400 px-4 py-1 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               停止
@@ -243,6 +268,7 @@ export function Workspace({
             出力
           </h3>
           <div
+            role="log"
             aria-labelledby="output-heading"
             aria-live="polite"
             className="min-h-24 overflow-auto rounded border border-gray-400 bg-gray-50 p-2 font-mono text-sm whitespace-pre-wrap break-words"
@@ -331,7 +357,7 @@ function SaveStatusText({ status }: { status: SaveStatus }) {
       return (
         <span className="text-red-700">
           保存に失敗しました（書いた内容はこの画面に残っています）
-          {SHOWN_SAVE_MESSAGES.test(status.message) && <span className="block">{status.message}</span>}
+          {status.message && <span className="block">{status.message}</span>}
         </span>
       );
   }

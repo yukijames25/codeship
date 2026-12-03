@@ -13,7 +13,10 @@ export interface DraftInput {
   reflection: string;
 }
 
-export type SaveDraftResult = { ok: true; savedAt: string } | { ok: false; message: string };
+export type SaveDraftResult =
+  | { ok: true; savedAt: string }
+  /** showToUser: 学習者が自分で直せる理由（文字数オーバー・ログイン切れ）なら true。画面に message をそのまま見せる */
+  | { ok: false; message: string; showToUser: boolean };
 
 const SAVE_FAILED = "下書きを保存できませんでした";
 const SESSION_EXPIRED = "ログインが切れました。書いた内容をコピーしてから、もう一度ログインしてください";
@@ -35,15 +38,16 @@ export async function saveDraft(assignmentId: string, draft: DraftInput): Promis
   try {
     // クライアントから自動で呼ばれるので、未ログインでも redirect しない（画面の内容を失わないため）
     const userId = await getUserIdOrNull();
-    if (!userId) return { ok: false, message: SESSION_EXPIRED };
+    if (!userId) return { ok: false, message: SESSION_EXPIRED, showToUser: true };
 
     if (typeof assignmentId !== "string" || !getAssignment(assignmentId)) {
-      return { ok: false, message: "課題が見つかりません" };
+      return { ok: false, message: "課題が見つかりません", showToUser: false };
     }
     const parsed = draftSchema.safeParse(draft);
     if (!parsed.success) {
       const issue = parsed.error.issues.find((i) => i.code === "too_big");
-      return { ok: false, message: issue?.message ?? "入力内容が正しくありません" };
+      if (issue) return { ok: false, message: issue.message, showToUser: true };
+      return { ok: false, message: "入力内容が正しくありません", showToUser: false };
     }
     const { html, css, js, reflection } = parsed.data;
     const savedAt = new Date().toISOString();
@@ -64,11 +68,11 @@ export async function saveDraft(assignmentId: string, draft: DraftInput): Promis
     );
     if (error) {
       console.error("saveDraft failed", error.code, error.message);
-      return { ok: false, message: SAVE_FAILED };
+      return { ok: false, message: SAVE_FAILED, showToUser: false };
     }
     return { ok: true, savedAt };
   } catch (e) {
     console.error("saveDraft failed", e);
-    return { ok: false, message: SAVE_FAILED };
+    return { ok: false, message: SAVE_FAILED, showToUser: false };
   }
 }
