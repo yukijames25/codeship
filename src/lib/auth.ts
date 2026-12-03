@@ -44,6 +44,23 @@ export async function getUserIdOrNull(): Promise<string | null> {
   return data.user.id;
 }
 
+/**
+ * ログイン中のユーザー ID と役割。未ログイン・プロフィールが読めないときは null（redirect しない）。
+ * Server Action で「ログイン切れ」をメッセージで返したいときに使う。
+ */
+export async function getUserRoleOrNull(): Promise<{ userId: string; role: Profile["role"] } | null> {
+  const supabase = await createSupabaseServerClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) return null;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userData.user.id)
+    .single<{ role: Profile["role"] }>();
+  if (error || !data) return null;
+  return { userId: userData.user.id, role: data.role };
+}
+
 /** ログイン中のユーザーとプロフィールを返す。未ログインなら /login へ。 */
 export async function requireUser(): Promise<{ userId: string; profile: Profile }> {
   const supabase = await createSupabaseServerClient();

@@ -2,7 +2,9 @@
 
 import { useId, useState, useTransition } from "react";
 import type { StumbleInput } from "@/lib/stumbles";
-import { createStumble, updateStumble } from "./actions";
+import { createStumble, updateStumble, type StumbleResult } from "./actions";
+
+const NETWORK_ERROR = "保存できませんでした。通信状態を確かめて、もう一度お試しください（書いた内容は残っています）";
 
 interface Props {
   /** 編集するときだけ渡す */
@@ -30,7 +32,14 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
     setMessage(null);
     setDone(null);
     startTransition(async () => {
-      const result = stumbleId ? await updateStumble(stumbleId, values) : await createStumble(values);
+      let result: StumbleResult;
+      try {
+        result = stumbleId ? await updateStumble(stumbleId, values) : await createStumble(values);
+      } catch {
+        // 通信エラーなど。フォームの内容は消さない
+        setMessage(NETWORK_ERROR);
+        return;
+      }
       if (result.ok) {
         if (stumbleId) {
           onDone?.();

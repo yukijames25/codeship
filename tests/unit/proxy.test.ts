@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase/env", () => ({
   readSupabasePublicEnv: () => ({ url: "https://x.supabase.co", publishableKey: "pk" }),
 }));
 
-const { proxy, shouldRedirectToLogin } = await import("@/proxy");
+const { isServerActionRequest, proxy, shouldRedirectToLogin } = await import("@/proxy");
 
 beforeEach(() => {
   getClaims.mockReset();
@@ -33,6 +33,20 @@ describe("shouldRedirectToLogin", () => {
   test("/api で始まるだけのページは送る", () => {
     expect(shouldRedirectToLogin("/apix", false)).toBe(true);
   });
+  test("Server Action の呼び出しは送らない（アクションがログイン切れのメッセージを返す）", () => {
+    expect(shouldRedirectToLogin("/stumbles", false, { serverAction: true })).toBe(false);
+    expect(shouldRedirectToLogin("/stumbles", false, { serverAction: false })).toBe(true);
+  });
+});
+
+describe("isServerActionRequest", () => {
+  test("next-action ヘッダー付きの POST だけが Server Action", () => {
+    const h = (init: Record<string, string>) => new Headers(init);
+    expect(isServerActionRequest({ method: "POST", headers: h({ "next-action": "abc" }) })).toBe(true);
+    expect(isServerActionRequest({ method: "POST", headers: h({ "Next-Action": "abc" }) })).toBe(true);
+    expect(isServerActionRequest({ method: "POST", headers: h({}) })).toBe(false);
+    expect(isServerActionRequest({ method: "GET", headers: h({ "next-action": "abc" }) })).toBe(false);
+  });
 });
 
 describe("proxy", () => {
@@ -42,6 +56,25 @@ describe("proxy", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("location")).toBeNull();
     expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  test("未ログインの Server Action（next-action 付き POST）はリダイレクトせず通す", async () => {
+    for (const path of ["/assignments/x", "/stumbles", "/mentor/invite"]) {
+      const res = await proxy(
+        new NextRequest(`https://codeship.example${path}`, {
+          method: "POST",
+          headers: { "next-action": "0123abcd", "content-type": "text/plain;charset=UTF-8" },
+        }),
+      );
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get("location"), path).toBeNull();
+      expect(res.headers.get("x-middleware-next"), path).toBe("1");
+    }
+  });
+
+  test("未ログインで next-action の無い POST は /login へリダイレクト", async () => {
+    const res = await proxy(new NextRequest("https://codeship.example/stumbles", { method: "POST" }));
+    expect(res.status).toBe(307);
   });
 
   test("未ログインのページは /login へリダイレクト", async () => {

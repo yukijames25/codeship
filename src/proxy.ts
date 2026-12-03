@@ -7,12 +7,29 @@ function isPublicPath(pathname: string): boolean {
   return pathname === "/login" || pathname === "/auth" || pathname.startsWith("/auth/");
 }
 
+/** Next.js が Server Action の呼び出しに付けるヘッダー（next/dist/client/components/app-router-headers の ACTION_HEADER） */
+const ACTION_HEADER = "next-action";
+
+/**
+ * Server Action の呼び出しか（ページの URL への POST で、next-action ヘッダーが付く）。
+ * リダイレクトすると、クライアントは結果を受け取れずに例外になる（入力中の内容が消える）。
+ */
+export function isServerActionRequest(request: { method: string; headers: Headers }): boolean {
+  return request.method === "POST" && request.headers.has(ACTION_HEADER);
+}
+
 /**
  * 未ログインのとき /login へ送るか。
  * /api/* は送らない（fetch がリダイレクト先の HTML を受け取ってしまうため）。各 API が 401 の JSON を返す。
+ * Server Action も送らない。各アクションがログイン切れを ok:false のメッセージで返す。
  */
-export function shouldRedirectToLogin(pathname: string, signedIn: boolean): boolean {
+export function shouldRedirectToLogin(
+  pathname: string,
+  signedIn: boolean,
+  { serverAction = false }: { serverAction?: boolean } = {},
+): boolean {
   if (signedIn) return false;
+  if (serverAction) return false;
   if (pathname === "/api" || pathname.startsWith("/api/")) return false;
   return !isPublicPath(pathname);
 }
@@ -50,7 +67,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
 
-  if (shouldRedirectToLogin(request.nextUrl.pathname, signedIn)) {
+  if (shouldRedirectToLogin(request.nextUrl.pathname, signedIn, { serverAction: isServerActionRequest(request) })) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
