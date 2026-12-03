@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // 本番（または Preview）に向けた通し確認。
-// E2E_BASE_URL / E2E_EMAIL / E2E_PASSWORD が無いときは playwright.config.ts の testIgnore で対象外になる。
+// E2E_BASE_URL が無いときは playwright.config.ts の testIgnore で対象外になる（スキップを決めるのは E2E_BASE_URL だけ）。
+// E2E_EMAIL / E2E_PASSWORD が足りないときは、下で分かりやすいエラーにする。
 // 実行例: E2E_BASE_URL=https://... E2E_EMAIL=... E2E_PASSWORD=... npx playwright test tests/browser/smoke.spec.ts
 const baseURL = process.env.E2E_BASE_URL;
 const email = process.env.E2E_EMAIL;
@@ -43,5 +44,5 @@ test("ログイン → 課題一覧 → js-01-loop を解いて提出し、暫�
   await page.getByLabel(/^考察/).fill("繰り返しを使って、1から10まで順に表示できました。");
   await page.getByRole("button", { name: "提出", exact: true }).click();
 
-  await expect(page.getByText("暫定 20/20点")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: /暫定 20\/20点/ })).toBeVisible({ timeout: 60_000 });
 });

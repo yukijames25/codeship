@@ -90,19 +90,17 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 
 1. **テスト用の学習者を作る**: Supabase の「Authentication」→「Users」→「Add user」→「Create new user」で、テスト用のメールとパスワードを入れ、「Auto Confirm User」を ON にする。
 2. **通し確認を流す**（クラウドの Claude セッションから）:
-   - Yuki がクラウドセッションに伝えるのは、テストアカウントの**メールだけ**。パスワードは Yuki が環境変数（`E2E_PASSWORD`）に設定し、チャットには貼らない。
-   - 流すコマンド: `E2E_BASE_URL=https://codeship-ten.vercel.app E2E_EMAIL=<テストのメール> E2E_PASSWORD=<環境変数から> npx playwright test tests/browser/smoke.spec.ts`
+   - Yuki がクラウドセッションに伝えるのは、テストアカウントの**メールだけ**。パスワードはチャットに書かない。Yuki が自分の側で環境変数 `E2E_PASSWORD` に設定しておき、セッションは「設定されているか」を確認するだけにする。
+   - 流すコマンド: `E2E_BASE_URL=https://codeship-ten.vercel.app E2E_EMAIL=<テストのメール> npx playwright test tests/browser/smoke.spec.ts`
    - 「ログイン → 課題一覧 → js-01-loop → 入力 → 実行 → 提出 → 暫定 20/20点」が PASS すれば OK。
 3. **クラウドセッションからサイトに届かないとき**は、Yuki が手で確認する: テスト学習者でログイン → 課題「1から10までを表示する」（js-01-loop）を開く → JS タブに `for(let i=1;i<=10;i++){console.log(i)}` を貼る → 「実行」→ 考察を一言書く → 「提出」→ 「暫定 20/20点」が出ること。
-4. **後片付け**: SQL Editor で次を実行し、そのあと「Authentication」→「Users」でテストユーザーを削除する。`<テストのメール>` は Yuki が書き換える。
-   ```sql
-   with t as (select id from auth.users where email = '<テストのメール>')
-   delete from submissions where user_id in (select id from t);
-   with t as (select id from auth.users where email = '<テストのメール>')
-   delete from drafts where user_id in (select id from t);
-   with t as (select id from auth.users where email = '<テストのメール>')
-   delete from stumbles where user_id in (select id from t);
-   ```
+4. **後片付け**: 「Authentication」→「Users」でテストユーザーを削除する。提出・下書き・つまずきは、ユーザーの削除と一緒に自動で消える（`profiles` は `auth.users` から、他のテーブルは `profiles` から連鎖削除される）。
+   - （任意）テストユーザーを残したまま、データだけ消したいとき。`<テストのメール>` は Yuki が書き換える。
+     ```sql
+     delete from submissions where user_id = (select id from auth.users where email = '<テストのメール>');
+     delete from drafts where user_id = (select id from auth.users where email = '<テストのメール>');
+     delete from stumbles where user_id = (select id from auth.users where email = '<テストのメール>');
+     ```
 
 ### 10. 学習者を招待する
 
