@@ -1,17 +1,19 @@
 # codeship
 
-プログラミング未経験者が1ヶ月で自分のWebアプリを完成させるための学習支援アプリ。
+プログラミング未経験者が、約2ヶ月（基礎期 約3週間 + 開発期 約5週間。1日30〜60分）で自分の Web アプリを完成させるための、招待制の学習支援アプリ。
 
-- 基礎期: HTML/CSS/JavaScriptの課題をブラウザ上で解き、AIが採点基準に沿って採点・解説する
-- 開発期: 企画 → 要件定義 → 設計 → タスク分解 → 実装 → 振り返りを、AIのレビューを受けながら進める
-- メンター画面: 学習者の進捗とAIの採点結果を確認できる
+- 基礎期: HTML/CSS/JavaScript の課題をブラウザ上で解き、採点基準に沿った採点と解説を受ける
+- 開発期（R2 以降）: 企画 → 要件定義 → 設計 → タスク分解 → 実装 → 振り返りを、AI のレビューを受けながら進める
+- メンター: 学習者を招待し、進捗と採点結果を確認する（進捗画面は R2 以降）
 
-技術構成（予定）: Next.js + Supabase + Vercel、AI採点は Claude API
+いまのリリース（R1）では、機械的に判定できる基準だけをプログラムで採点する。AI による採点・レビューは R2 以降で、**Groq の無料枠**を使う（有料の API は使わない）。
 
-設計ドキュメント: `docs/superpowers/specs/`（作成予定）
+技術構成: Next.js（App Router）+ Supabase（RLS）+ Vercel。運用費は0円（すべて無料枠）。
+
+設計ドキュメント:
+- 仕様: [docs/superpowers/specs/2026-12-03-codeship-design.md](docs/superpowers/specs/2026-12-03-codeship-design.md)
+- R1 の実装計画: [docs/superpowers/plans/2026-12-03-codeship-r1.md](docs/superpowers/plans/2026-12-03-codeship-r1.md)
 
 ## 本番の準備
 
-codeship は、プログラミング未経験者が HTML/CSS/JavaScript の課題をブラウザ上で解き、メンターが進捗を確認できる招待制の学習支援アプリです。
-
-Supabase・Vercel の準備、メンターのアカウント作成、学習者の招待、本番での通し確認の手順は [docs/setup.md](docs/setup.md) を参照してください。
+Supabase・Vercel の準備、メンターのアカウント作成、学習者の招待、本番での通し確認、ログインできなくなった学習者への対応（パスワード再設定リンク）の手順は [docs/setup.md](docs/setup.md) を参照してください。
