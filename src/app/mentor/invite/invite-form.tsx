@@ -147,7 +147,7 @@ export function InviteForm() {
             </p>
           )}
           <label htmlFor="invite-url" className="text-sm text-gray-700">
-            このリンクを LINE で学習者に送ってください。リンクは1回だけ使えて、有効期限は24時間です
+            このリンクを LINE で学習者に送ってください。リンクは1回だけ使えます。有効期限は Supabase の設定どおり（手順書 §2-4 の設定後は24時間）です
           </label>
           <div className="flex gap-2">
             <input
