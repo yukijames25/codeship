@@ -1,0 +1,58 @@
+import { notFound, redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export interface Profile {
+  id: string;
+  displayName: string;
+  role: "learner" | "mentor";
+  purpose: "job_hunting" | "other";
+  startDate: string | null;
+  targetEndDate: string | null;
+  phase: "basics" | "development";
+}
+
+interface ProfileRow {
+  id: string;
+  display_name: string;
+  role: Profile["role"];
+  purpose: Profile["purpose"];
+  start_date: string | null;
+  target_end_date: string | null;
+  phase: Profile["phase"];
+}
+
+function toProfile(row: ProfileRow): Profile {
+  return {
+    id: row.id,
+    displayName: row.display_name,
+    role: row.role,
+    purpose: row.purpose,
+    startDate: row.start_date,
+    targetEndDate: row.target_end_date,
+    phase: row.phase,
+  };
+}
+
+/** ログイン中のユーザーとプロフィールを返す。未ログインなら /login へ。 */
+export async function requireUser(): Promise<{ userId: string; profile: Profile }> {
+  const supabase = await createSupabaseServerClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) redirect("/login");
+
+  const userId = userData.user.id;
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, display_name, role, purpose, start_date, target_end_date, phase")
+    .eq("id", userId)
+    .single<ProfileRow>();
+  if (error || !data) redirect("/login");
+
+  return { userId, profile: toProfile(data) };
+}
+
+/** メンターだけが通れる。メンターでなければ 404。 */
+export async function requireMentor(): Promise<{ userId: string; profile: Profile }> {
+  const result = await requireUser();
+  if (result.profile.role !== "mentor") notFound();
+  return result;
+}

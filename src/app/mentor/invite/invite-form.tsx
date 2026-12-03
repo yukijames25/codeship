@@ -1,0 +1,155 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import type { InviteInput } from "@/lib/invite";
+import { createInvite } from "./actions";
+
+export function InviteForm() {
+  const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [purpose, setPurpose] = useState<InviteInput["purpose"]>("job_hunting");
+  const [startDate, setStartDate] = useState("");
+  const [url, setUrl] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [copyStatus, setCopyStatus] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage(null);
+    setUrl(null);
+    setCopyStatus(null);
+    startTransition(async () => {
+      const result = await createInvite({
+        email,
+        displayName,
+        purpose,
+        startDate: startDate === "" ? null : startDate,
+      });
+      if (result.ok) {
+        setUrl(result.url);
+        setEmail("");
+        setDisplayName("");
+        setStartDate("");
+      } else {
+        setMessage(result.message);
+      }
+    });
+  }
+
+  async function handleCopy() {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus("コピーしました");
+    } catch {
+      setCopyStatus("コピーできませんでした。リンクを選択してコピーしてください");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <label htmlFor="invite-email" className="font-medium">
+            メールアドレス
+          </label>
+          <input
+            id="invite-email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="rounded border border-gray-400 px-3 py-2"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="invite-display-name" className="font-medium">
+            表示名
+          </label>
+          <input
+            id="invite-display-name"
+            type="text"
+            required
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            className="rounded border border-gray-400 px-3 py-2"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="invite-purpose" className="font-medium">
+            目的
+          </label>
+          <select
+            id="invite-purpose"
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value as InviteInput["purpose"])}
+            className="rounded border border-gray-400 px-3 py-2"
+          >
+            <option value="job_hunting">就活</option>
+            <option value="other">その他</option>
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="invite-start-date" className="font-medium">
+            開始日（任意）
+          </label>
+          <input
+            id="invite-start-date"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            aria-describedby="invite-start-date-help"
+            className="rounded border border-gray-400 px-3 py-2"
+          />
+          <p id="invite-start-date-help" className="text-sm text-gray-600">
+            入力すると、終了予定日（開始日から60日後）も設定されます。
+          </p>
+        </div>
+        {message && (
+          <p role="alert" className="text-red-700">
+            {message}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={pending}
+          className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+        >
+          {pending ? "作成中…" : "招待リンクを作成"}
+        </button>
+      </form>
+
+      {url && (
+        <section aria-labelledby="invite-url-heading" className="flex flex-col gap-2 rounded border border-green-700 p-4">
+          <h2 id="invite-url-heading" className="font-bold">
+            招待リンクができました
+          </h2>
+          <label htmlFor="invite-url" className="text-sm text-gray-700">
+            このリンクを LINE で学習者に送ってください
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="invite-url"
+              type="text"
+              readOnly
+              value={url}
+              onFocus={(e) => e.currentTarget.select()}
+              className="min-w-0 flex-1 rounded border border-gray-400 px-3 py-2 font-mono text-sm"
+            />
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="rounded border border-gray-500 px-4 py-2 font-medium hover:bg-gray-100"
+            >
+              コピー
+            </button>
+          </div>
+          <p aria-live="polite" className="text-sm text-green-800">
+            {copyStatus}
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
