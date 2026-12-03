@@ -4,9 +4,15 @@ import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
+import {
+  HISTORY_COLUMNS,
+  HISTORY_LIMIT,
+  toSubmissionSummary,
+  type SubmissionHistoryRow,
+} from "@/lib/submissions/history";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../_components/nav";
-import { Workspace } from "./workspace";
+import { SubmissionArea } from "./submission-area";
 
 // ログイン中のユーザーの下書きを見るので、ビルド時に静的生成しない
 export const dynamic = "force-dynamic";
@@ -44,6 +50,19 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
     .maybeSingle<DraftRow>();
   // 読めないまま初期コードで始めると、自動保存で下書きを上書きしてしまうので止める
   if (error) throw new Error(`下書きを読めませんでした: ${error.message}`);
+
+  // 自分の提出履歴（新しい順）。RLS でも自分の行だけになるが、メンターは全員分を読めるので user_id で絞る
+  const { data: historyRows, error: historyError } = await supabase
+    .from("submissions")
+    .select(HISTORY_COLUMNS)
+    .eq("user_id", userId)
+    .eq("assignment_id", assignment.id)
+    .order("created_at", { ascending: false })
+    .limit(HISTORY_LIMIT)
+    .overrideTypes<SubmissionHistoryRow[], { merge: false }>();
+  // 履歴が読めなくても、エディタと提出は使えるようにする
+  if (historyError) console.error("submission history failed", historyError.code, historyError.message);
+  const history = (historyRows ?? []).map(toSubmissionSummary);
 
   const { starter } = assignment;
   const initialFiles = draft
@@ -88,12 +107,14 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
           </section>
         </div>
 
-        <Workspace
+        <SubmissionArea
           assignmentId={assignment.id}
           reflectionPrompt={assignment.reflectionPrompt}
           initialFiles={initialFiles}
           initialReflection={draft?.reflection ?? ""}
           initialSavedAt={draft?.updated_at ?? null}
+          initialHistory={history}
+          historyError={historyError !== null}
         />
       </main>
     </>

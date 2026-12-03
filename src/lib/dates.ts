@@ -31,3 +31,19 @@ const tokyoTimeFormat = new Intl.DateTimeFormat("en-GB", {
 export function timeInTokyo(iso: string | Date): string {
   return tokyoTimeFormat.format(typeof iso === "string" ? new Date(iso) : iso);
 }
+
+/**
+ * 日本時間のその日（YYYY-MM-DD）の範囲。start 以上 end 未満で絞る。
+ * 日本時間には夏時間が無いので、オフセットは常に +09:00。
+ */
+export function tokyoDayRange(ymd: string): { start: string; end: string } {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return { start: `${ymd}T00:00:00+09:00`, end: `${next}T00:00:00+09:00` };
+}
+
+/** 日本時間の日時（YYYY/MM/DD HH:MM）。 */
+export function dateTimeInTokyo(iso: string | Date): string {
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  return `${todayInTokyo(d).replaceAll("-", "/")} ${timeInTokyo(d)}`;
+}

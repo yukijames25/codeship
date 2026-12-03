@@ -29,6 +29,16 @@ const SAVE_RETRY_MS = 5000;
 
 type Draft = Files & { reflection: string };
 
+/** 提出する内容（実行結果は提出の直前にこの画面で1回動かしたもの） */
+export interface SubmissionInput {
+  files: Files;
+  reflection: string;
+  run: RunResult;
+}
+export type SubmitOutcome = { ok: true } | { ok: false; message: string };
+
+const SUBMIT_FAILED = "提出できませんでした。通信状態を確かめてもう一度試してください";
+
 const TABS: { key: EditorLanguage; label: string }[] = [
   { key: "html", label: "HTML" },
   { key: "css", label: "CSS" },
@@ -64,7 +74,8 @@ export function Workspace({
   initialFiles: Files;
   initialReflection: string;
   initialSavedAt: string | null;
-  onSubmit?: (files: Files, reflection: string) => Promise<void>;
+  /** 提出する。失敗したら画面に出すメッセージを返す（エディタの内容は消さない） */
+  onSubmit?: (input: SubmissionInput) => Promise<SubmitOutcome>;
 }) {
   const [files, setFiles] = useState<Files>(initialFiles);
   const [reflection, setReflection] = useState(initialReflection);
@@ -76,6 +87,7 @@ export function Workspace({
   // 実行結果の iframe が残っているか（setInterval などが動き続けていることがあるので、停止で消せるようにする）
   const [canStop, setCanStop] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // 保存の呼び出しごとに番号を振り、最後に送った分の結果だけを表示する
   const saveSeq = useRef(0);
@@ -143,24 +155,31 @@ export function Workspace({
   const stopRef = useRef<(() => void) | null>(null);
   const runSeq = useRef(0);
 
-  async function run() {
+  /** 実行して結果を表示する。別の実行や停止で置き換わったら null */
+  async function execute(): Promise<RunResult | null> {
     const container = previewRef.current;
-    if (!container) return;
-    saver.flush();
+    if (!container) return null;
     const seq = ++runSeq.current;
-    const { result, stop } = runInIframe(container, files);
+    const { html, css, js } = latest.current;
+    const { result, stop } = runInIframe(container, { html, css, js });
     stopRef.current = stop;
     setCanStop(true);
     setRunState({ kind: "running" });
     const r = await result;
     // 新しい実行や停止ボタンで置き換わっていたら、古い結果は表示しない
-    if (seq !== runSeq.current) return;
+    if (seq !== runSeq.current) return null;
     if (r.timedOut) {
       // 時間切れのときは runInIframe が iframe を消している
       stopRef.current = null;
       setCanStop(false);
     }
     setRunState({ kind: "done", result: r });
+    return r;
+  }
+
+  async function run() {
+    saver.flush();
+    await execute();
   }
 
   function stop() {
@@ -180,11 +199,19 @@ export function Workspace({
   useEffect(() => () => stopRef.current?.(), []);
 
   async function submit() {
-    if (!onSubmit) return;
+    if (!onSubmit || submitting) return;
     saver.flush();
     setSubmitting(true);
+    setSubmitError(null);
     try {
-      await onSubmit(files, reflection);
+      // 提出する内容で1回実行し、その結果を一緒に送る
+      const { html, css, js, reflection: r } = latest.current;
+      const runResult = await execute();
+      if (!runResult) return;
+      const outcome = await onSubmit({ files: { html, css, js }, reflection: r, run: runResult });
+      if (!outcome.ok) setSubmitError(outcome.message);
+    } catch {
+      setSubmitError(SUBMIT_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -244,14 +271,15 @@ export function Workspace({
             <button
               type="button"
               onClick={run}
-              className="rounded bg-blue-700 px-4 py-1 font-bold text-white hover:bg-blue-800"
+              disabled={submitting}
+              className="rounded bg-blue-700 px-4 py-1 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               実行
             </button>
             <button
               type="button"
               onClick={stop}
-              disabled={!canStop}
+              disabled={!canStop || submitting}
               className="rounded border border-gray-400 px-4 py-1 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               停止
@@ -297,16 +325,18 @@ export function Workspace({
           type="button"
           onClick={submit}
           disabled={!onSubmit || submitting}
-          aria-describedby={onSubmit ? undefined : "submit-note"}
           className="rounded bg-green-700 px-6 py-2 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          提出
+          {submitting ? "提出しています…" : "提出"}
         </button>
-        {!onSubmit && (
-          <p id="submit-note" className="text-sm text-gray-700">
-            提出はまもなく使えるようになります
-          </p>
-        )}
+        <p role="alert" className="text-sm text-red-700">
+          {submitError && (
+            <>
+              {submitError}
+              <span className="block text-gray-700">書いた内容はこの画面に残っています</span>
+            </>
+          )}
+        </p>
         <p aria-live="polite" className="ml-auto text-sm">
           <SaveStatusText status={saveStatus} />
         </p>

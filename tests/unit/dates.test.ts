@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { daysRemaining, timeInTokyo, todayInTokyo } from "@/lib/dates";
+import { dateTimeInTokyo, daysRemaining, timeInTokyo, todayInTokyo, tokyoDayRange } from "@/lib/dates";
 
 describe("todayInTokyo", () => {
   test("UTC 2026-12-10T16:00Z は日本時間で 2026-12-11", () => {
@@ -30,5 +30,35 @@ describe("timeInTokyo", () => {
     expect(timeInTokyo("2026-12-03T03:04:05.000Z")).toBe("12:04");
     expect(timeInTokyo("2026-12-02T15:00:00.000Z")).toBe("00:00");
     expect(timeInTokyo("2026-12-03T14:59:59.000Z")).toBe("23:59");
+  });
+});
+
+describe("tokyoDayRange", () => {
+  test("日本時間のその日の 0:00 から翌日の 0:00 まで", () => {
+    expect(tokyoDayRange("2026-12-03")).toEqual({
+      start: "2026-12-03T00:00:00+09:00",
+      end: "2026-12-04T00:00:00+09:00",
+    });
+  });
+  test("月末は翌月1日に繰り上がる", () => {
+    expect(tokyoDayRange("2026-11-30").end).toBe("2026-12-01T00:00:00+09:00");
+    expect(tokyoDayRange("2027-02-28").end).toBe("2027-03-01T00:00:00+09:00");
+  });
+  test("うるう年の 2月28日の翌日は 2月29日", () => {
+    expect(tokyoDayRange("2028-02-28").end).toBe("2028-02-29T00:00:00+09:00");
+  });
+  test("年末は翌年1月1日に繰り上がる", () => {
+    expect(tokyoDayRange("2026-12-31").end).toBe("2027-01-01T00:00:00+09:00");
+  });
+  test("範囲は UTC では前日 15:00 から（日本時間 0:00〜9:00 の提出も今日に入る）", () => {
+    const { start, end } = tokyoDayRange("2026-12-04");
+    expect(new Date(start).toISOString()).toBe("2026-12-03T15:00:00.000Z");
+    expect(new Date(end).toISOString()).toBe("2026-12-04T15:00:00.000Z");
+  });
+});
+
+describe("dateTimeInTokyo", () => {
+  test("日本時間の YYYY/MM/DD HH:MM（UTC では前日でも日本の日付）", () => {
+    expect(dateTimeInTokyo("2026-12-03T15:30:00.000Z")).toBe("2026/12/04 00:30");
   });
 });
