@@ -8,7 +8,9 @@
 
 ---
 
-## 第1部（今すぐできる）
+## 第1部（今すぐできる）　完了（2026-12-03）
+
+Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Production と Preview に設定済み、Supabase の Site URL と Redirect URLs も設定済みです。
 
 ### 1. Supabase のプロジェクトを作る
 
@@ -64,12 +66,54 @@
 
 ## 第2部（データベースの準備ができたら。開発側から連絡します）
 
-6. Supabase の「SQL Editor」→「New query」で、リポジトリの `supabase/migrations/20261203000000_r1_core.sql` の中身を全部貼って「Run」する。
+### 6. データベースを作る（1回だけ）
+
+1. Supabase の「SQL Editor」→「New query」を開く。
+2. リポジトリの `supabase/migrations/20261203000000_r1_core.sql` の中身を全部貼って「Run」する。
    - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
-   - 成功すると「Table Editor」に `profiles` `drafts` `submissions` `stumbles` の4つが出る。
-7. メンター（Yuki）のアカウント作成: 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。その後 SQL Editor で次を実行する。
+3. 「Table Editor」に `profiles` `drafts` `submissions` `stumbles` の4つが出ていることを確認する。
+
+### 7. メンター（Yuki）のアカウントを作る
+
+1. 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。パスワードはチャットに出さず、Yuki が自分で入力する。
+2. SQL Editor で次を実行する。`<Yukiのメール>` の部分は、Yuki 本人が自分のメールに書き換える（文書やチャットには本物のメールを書かない）。
    ```sql
    update profiles set role = 'mentor', display_name = 'Yuki'
    where id = (select id from auth.users where email = '<Yukiのメール>');
    ```
-8. 学習者の招待: codeship にメンターでログインし、`/mentor/invite` でメール・表示名・目的（就活）・開始日を入れる。出てきた URL を LINE で送る（有効期限は24時間）。
+
+### 8. 再デプロイする（環境変数を変えたあと）
+
+`NEXT_PUBLIC_*` の値はビルド時に埋め込まれるため、環境変数を追加・変更したら再デプロイが必要。Vercel の Project → Deployments → 一番上（最新）のデプロイの「…」→「Redeploy」を押し、完了を待つ。
+
+### 9. 学習者を招待する前に、本番で通し確認をする
+
+1. **テスト用の学習者を作る**: Supabase の「Authentication」→「Users」→「Add user」→「Create new user」で、テスト用のメールとパスワードを入れ、「Auto Confirm User」を ON にする。
+2. **通し確認を流す**（クラウドの Claude セッションから）:
+   - Yuki がクラウドセッションに伝えるのは、テストアカウントの**メールだけ**。パスワードは Yuki が環境変数（`E2E_PASSWORD`）に設定し、チャットには貼らない。
+   - 流すコマンド: `E2E_BASE_URL=https://codeship-ten.vercel.app E2E_EMAIL=<テストのメール> E2E_PASSWORD=<環境変数から> npx playwright test tests/browser/smoke.spec.ts`
+   - 「ログイン → 課題一覧 → js-01-loop → 入力 → 実行 → 提出 → 暫定 20/20点」が PASS すれば OK。
+3. **クラウドセッションからサイトに届かないとき**は、Yuki が手で確認する: テスト学習者でログイン → 課題「1から10までを表示する」（js-01-loop）を開く → JS タブに `for(let i=1;i<=10;i++){console.log(i)}` を貼る → 「実行」→ 考察を一言書く → 「提出」→ 「暫定 20/20点」が出ること。
+4. **後片付け**: SQL Editor で次を実行し、そのあと「Authentication」→「Users」でテストユーザーを削除する。`<テストのメール>` は Yuki が書き換える。
+   ```sql
+   with t as (select id from auth.users where email = '<テストのメール>')
+   delete from submissions where user_id in (select id from t);
+   with t as (select id from auth.users where email = '<テストのメール>')
+   delete from drafts where user_id in (select id from t);
+   with t as (select id from auth.users where email = '<テストのメール>')
+   delete from stumbles where user_id in (select id from t);
+   ```
+
+### 10. 学習者を招待する
+
+1. codeship にメンターでログインし、`/mentor/invite` で メール・表示名・目的（就活）・開始日（2026-12-11）を入れる。
+2. 出てきた URL を LINE で送る。
+   - リンクの有効期限は24時間。期限が切れたら、同じメールでもう一度招待すると新しいリンクが出る（承諾前なら、再招待で新しいリンクに置き換わる）。
+   - リンクを開くと「招待を受ける」ボタンのページが出る。ボタンを押すまで招待は使われないので、LINE のリンクプレビューで消費されることはない。
+
+---
+
+## 補足
+
+- **Secret key の更新（都合のよいときに）**: 画面に一度表示されたので、入れ替えておくと安心。Supabase で新しい Secret key を発行 → Vercel の `SUPABASE_SECRET_KEY` を置き換え → 再デプロイ（第8項）→ 古いキーを削除、の順。
+- **main への反映**: main は本番ブランチ。Yuki の確認が取れてからだけマージする。
