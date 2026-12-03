@@ -1,4 +1,6 @@
 id: a
+write_in: html
+lesson: day1-html
 title: タイトルa
 day: 1
 order: 2

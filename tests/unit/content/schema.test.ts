@@ -4,6 +4,8 @@ import { assignmentFileSchema } from "@/lib/content/schema";
 function fileWith(check: Record<string, unknown>) {
   return {
     id: "x",
+    write_in: "html",
+    lesson: "day1-html",
     title: "t",
     day: 1,
     order: 1,
@@ -49,4 +51,29 @@ describe("css_has の selector", () => {
       expect(JSON.stringify(r.error?.issues)).toContain("セレクタ");
     },
   );
+});
+
+describe("write_in と lesson", () => {
+  const base: Record<string, unknown> = fileWith({ type: "ai" });
+  delete base.write_in;
+  delete base.lesson;
+  const parse = (extra: Record<string, unknown>) => assignmentFileSchema.safeParse({ ...base, ...extra });
+
+  test("write_in がなければ失敗", () => {
+    expect(parse({ lesson: "day1-html" }).success).toBe(false);
+  });
+  test("lesson がなければ失敗", () => {
+    expect(parse({ write_in: "html" }).success).toBe(false);
+  });
+  test("write_in: py は失敗", () => {
+    expect(parse({ write_in: "py", lesson: "day1-html" }).success).toBe(false);
+  });
+  test("lesson の id 形式が不正なら失敗", () => {
+    expect(parse({ write_in: "html", lesson: "Bad_ID" }).success).toBe(false);
+  });
+  test("正しければ writeIn / lesson に変換される", () => {
+    const r = parse({ write_in: "css", lesson: "day3-css" });
+    expect(r.success && r.data.writeIn).toBe("css");
+    expect(r.success && r.data.lesson).toBe("day3-css");
+  });
 });

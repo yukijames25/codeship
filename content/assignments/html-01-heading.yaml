@@ -10,6 +10,8 @@ statement: |
   - 一言あいさつは `<p>` タグで書きます。
 
   右側の「実行」を押すと、ブラウザでどう見えるか確認できます。
+write_in: html
+lesson: day1-html
 reflection_prompt: "`<h1>` と `<p>` は、それぞれ何のためのタグだと思いますか。自分の言葉で説明してください。"
 starter:
   html: ""

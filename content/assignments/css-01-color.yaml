@@ -11,6 +11,8 @@ statement: |
   - `!important` は使わないでください。
 
   「実行」を押して、色が変わったか確認しましょう。
+write_in: css
+lesson: day3-css
 reflection_prompt: "CSS の `h1 { color: red; }` のうち、`h1` と `color` と `red` はそれぞれ何を表していますか。"
 starter:
   html: "<h1>こんにちは</h1>"

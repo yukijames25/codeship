@@ -8,6 +8,7 @@ import { EMPTY_RUN_RESULT } from "@/lib/runner/srcdoc";
 function assignmentWith(o: { points: number; deducts: number[]; ai?: boolean }): Assignment {
   return {
     id: "t", title: "t", day: 1, order: 0, points: o.points, statement: "s", reflectionPrompt: "r",
+    writeIn: "html", lesson: "day1-html",
     starter: { html: "", css: "", js: "" }, contentVersion: "v",
     criteria: [
       ...o.deducts.map((d, i) => ({

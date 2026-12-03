@@ -9,6 +9,8 @@ const assignment: Assignment = {
   order: 0,
   points: 100,
   statement: "s",
+  writeIn: "html",
+  lesson: "day1-html",
   reflectionPrompt: "r",
   starter: { html: "", css: "", js: "" },
   contentVersion: "abc123def456",

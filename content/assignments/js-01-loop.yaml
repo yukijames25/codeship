@@ -8,6 +8,8 @@ statement: |
   `while` 文は使わないこと。
 
   `console.log(3)` と書くと、3 が1行表示されます。実行すると、出力が下の欄に出ます。
+write_in: js
+lesson: day6-loop
 reflection_prompt: "for 文の3つの部分（初期化・条件・更新）がそれぞれ何をしているか説明しなさい。"
 starter:
   html: ""
