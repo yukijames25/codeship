@@ -126,6 +126,41 @@ describe("profiles", () => {
     ).rejects.toThrow(/permission denied/);
   });
 
+  test("user_metadata に role があっても learner になり、表示名だけ使われる", async () => {
+    const X = "00000000-0000-4000-8000-0000000000fe";
+    await t.reset();
+    await t.db.query(
+      "insert into auth.users(id, email, raw_user_meta_data) values ($1, 'x@example.com', $2)",
+      [X, { role: "mentor", display_name: "X" }],
+    );
+    const { rows } = await t.db.query<{ role: string; display_name: string }>(
+      "select role, display_name from profiles where id = $1",
+      [X],
+    );
+    expect(rows).toEqual([{ role: "learner", display_name: "X" }]);
+  });
+
+  test("学習者は profiles に upsert できない", async () => {
+    await t.asUser(A);
+    await expect(
+      t.db.query(
+        `insert into profiles(id, role) values ($1, 'mentor')
+         on conflict (id) do update set role = excluded.role`,
+        [A],
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  test("学習者は自分の profile の id を変えられない", async () => {
+    await t.asUser(A);
+    await expect(
+      t.db.query("update profiles set id = $1 where id = $2", [
+        "00000000-0000-4000-8000-0000000000ee",
+        A,
+      ]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
   test("学習者は profiles を insert / delete できない", async () => {
     await t.asUser(A);
     await expect(
@@ -362,6 +397,45 @@ describe("anon（未ログイン）", () => {
   test.each(TABLES)("anon は %s に書き込めない", async (table) => {
     await t.asAnon();
     await expect(t.db.query(`delete from ${table}`)).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("関数の実行権限", () => {
+  test("anon は is_mentor() を実行できない", async () => {
+    await t.asAnon();
+    await expect(t.db.query("select public.is_mentor()")).rejects.toThrow(
+      /permission denied for function is_mentor/,
+    );
+  });
+
+  test("authenticated は handle_new_user() を実行できない", async () => {
+    await t.asUser(A);
+    await expect(t.db.query("select public.handle_new_user()")).rejects.toThrow(
+      /permission denied for function handle_new_user/,
+    );
+    const { rows } = await t.db.query<{ ok: boolean }>(
+      "select has_function_privilege('public.handle_new_user()', 'execute') as ok",
+    );
+    expect(rows).toEqual([{ ok: false }]);
+  });
+});
+
+describe("日時列", () => {
+  test("日時列は not null で既定値 now() を持つ", async () => {
+    const { rows } = await t.db.query<{ col: string; is_nullable: string; column_default: string }>(
+      `select table_name || '.' || column_name as col, is_nullable, column_default
+       from information_schema.columns
+       where table_schema = 'public' and data_type = 'timestamp with time zone'
+       order by 1`,
+    );
+    expect(rows).toEqual(
+      [
+        "drafts.updated_at",
+        "profiles.created_at",
+        "stumbles.created_at",
+        "submissions.created_at",
+      ].map((col) => ({ col, is_nullable: "NO", column_default: "now()" })),
+    );
   });
 });
 

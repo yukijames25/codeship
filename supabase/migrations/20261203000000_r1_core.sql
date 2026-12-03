@@ -30,7 +30,7 @@ create table public.drafts (
   css text,
   js text,
   reflection text,
-  updated_at timestamptz default now(),
+  updated_at timestamptz not null default now(),
   primary key (user_id, assignment_id)
 );
 
@@ -48,7 +48,7 @@ create table public.submissions (
   score int not null,
   max_score int not null,
   status text not null check (status in ('graded', 'partial')),
-  created_at timestamptz default now()
+  created_at timestamptz not null default now()
 );
 
 create index submissions_user_id_created_at_idx on public.submissions (user_id, created_at);
@@ -63,7 +63,7 @@ create table public.stumbles (
   external_ai text not null default '',
   resolution text not null default '',
   resolved boolean not null default false,
-  created_at timestamptz default now()
+  created_at timestamptz not null default now()
 );
 
 create index stumbles_user_id_idx on public.stumbles (user_id);
