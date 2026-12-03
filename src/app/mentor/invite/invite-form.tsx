@@ -2,14 +2,18 @@
 
 import { useState, useTransition } from "react";
 import type { InviteInput } from "@/lib/invite";
-import { createInvite } from "./actions";
+import { createInvite, type CreateInviteResult } from "./actions";
+
+type CreatedLink = Extract<CreateInviteResult, { ok: true }>;
+
+const NETWORK_ERROR = "リンクを作成できませんでした。通信状態を確かめて、もう一度お試しください（入力した内容は残っています）";
 
 export function InviteForm() {
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [purpose, setPurpose] = useState<InviteInput["purpose"]>("job_hunting");
   const [startDate, setStartDate] = useState("");
-  const [url, setUrl] = useState<string | null>(null);
+  const [created, setCreated] = useState<CreatedLink | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -17,17 +21,24 @@ export function InviteForm() {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
-    setUrl(null);
+    setCreated(null);
     setCopyStatus(null);
     startTransition(async () => {
-      const result = await createInvite({
-        email,
-        displayName,
-        purpose,
-        startDate: startDate === "" ? null : startDate,
-      });
+      let result: CreateInviteResult;
+      try {
+        result = await createInvite({
+          email,
+          displayName,
+          purpose,
+          startDate: startDate === "" ? null : startDate,
+        });
+      } catch {
+        // 通信エラーなど。入力した内容は消さない
+        setMessage(NETWORK_ERROR);
+        return;
+      }
       if (result.ok) {
-        setUrl(result.url);
+        setCreated(result);
         setEmail("");
         setDisplayName("");
         setStartDate("");
@@ -38,9 +49,9 @@ export function InviteForm() {
   }
 
   async function handleCopy() {
-    if (!url) return;
+    if (!created) return;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(created.url);
       setCopyStatus("コピーしました");
     } catch {
       setCopyStatus("コピーできませんでした。リンクを選択してコピーしてください");
@@ -114,26 +125,36 @@ export function InviteForm() {
         <button
           type="submit"
           disabled={pending}
+          aria-describedby="invite-submit-help"
           className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
         >
           {pending ? "作成中…" : "招待リンクを作成"}
         </button>
+        <p id="invite-submit-help" className="text-sm text-gray-600">
+          登録済みのメールアドレスなら、代わりに「パスワード再設定リンク」を作ります（学習者の記録は消えません）。
+        </p>
       </form>
 
-      {url && (
+      {created && (
         <section aria-labelledby="invite-url-heading" className="flex flex-col gap-2 rounded border border-green-700 p-4">
           <h2 id="invite-url-heading" className="font-bold">
-            招待リンクができました
+            {created.kind === "recovery" ? "パスワード再設定リンクができました" : "招待リンクができました"}
           </h2>
+          {created.kind === "recovery" && (
+            <p className="text-sm text-gray-900">
+              このメールアドレスは登録済みなので、招待リンクではなく<strong>パスワード再設定リンク</strong>
+              を作りました。表示名・目的・開始日は変わっていません。
+            </p>
+          )}
           <label htmlFor="invite-url" className="text-sm text-gray-700">
-            このリンクを LINE で学習者に送ってください
+            このリンクを LINE で学習者に送ってください。リンクは1回だけ使えて、有効期限は24時間です
           </label>
           <div className="flex gap-2">
             <input
               id="invite-url"
               type="text"
               readOnly
-              value={url}
+              value={created.url}
               onFocus={(e) => e.currentTarget.select()}
               className="min-w-0 flex-1 rounded border border-gray-400 px-3 py-2 font-mono text-sm"
             />

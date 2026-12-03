@@ -24,7 +24,7 @@ export async function setPassword(_prev: SetPasswordState, formData: FormData): 
     const supabase = await createSupabaseServerClient();
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) {
-      return { message: "ログインの有効期限が切れました。招待リンクをもう一度開いてください" };
+      return { message: "ログインの有効期限が切れました。メンターに新しいリンクをもらってください" };
     }
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {

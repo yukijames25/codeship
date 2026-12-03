@@ -28,10 +28,23 @@ export function addDays(date: string, days: number): string {
   return base.toISOString().slice(0, 10);
 }
 
-/** 招待リンク（/auth/accept）の URL を組み立てる。 */
-export function buildAcceptUrl(siteUrl: string, hashedToken: string): string {
+/** /auth/accept で受け付けるリンクの種類。invite = 招待、recovery = パスワード再設定 */
+export type AcceptType = "invite" | "recovery";
+
+/** URL やフォームの type を AcceptType にする。recovery 以外はすべて invite（決まった値だけを通す）。 */
+export function parseAcceptType(raw: unknown): AcceptType {
+  return raw === "recovery" ? "recovery" : "invite";
+}
+
+/** /auth/accept のパス（クエリ付き）。行き先はこの固定パスだけ。 */
+export function buildAcceptPath(hashedToken: string, type: AcceptType = "invite"): string {
+  return `/auth/accept?token_hash=${encodeURIComponent(hashedToken)}&type=${type}`;
+}
+
+/** 招待リンク・パスワード再設定リンク（/auth/accept）の URL を組み立てる。 */
+export function buildAcceptUrl(siteUrl: string, hashedToken: string, type: AcceptType = "invite"): string {
   const base = siteUrl.replace(/\/+$/, "");
-  return `${base}/auth/accept?token_hash=${encodeURIComponent(hashedToken)}&type=invite`;
+  return `${base}${buildAcceptPath(hashedToken, type)}`;
 }
 
 export interface InviteInput {

@@ -1,15 +1,44 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { parseAcceptType, type AcceptType } from "@/lib/invite";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { logoutBeforeAccept } from "./actions";
 import { AcceptForm } from "./accept-form";
 
 export const metadata: Metadata = {
-  title: "招待を受ける | codeship",
+  title: "リンクの確認 | codeship",
   robots: { index: false, follow: false },
 };
+// ログイン中かどうかを見るので、ビルド時に静的生成しない
+export const dynamic = "force-dynamic";
 
-const INVALID_LINK_MESSAGE = "招待リンクが無効か期限切れです。メンターに新しいリンクをもらってください";
+const TEXT: Record<AcceptType, { heading: string; lead: string; invalid: string }> = {
+  invite: {
+    heading: "codeship への招待",
+    lead: "メンターから codeship に招待されています。下のボタンを押すと、パスワードの設定に進みます。",
+    invalid: "招待リンクが無効か期限切れです。メンターに新しいリンクをもらってください",
+  },
+  recovery: {
+    heading: "パスワードの再設定",
+    lead: "メンターからパスワード再設定のリンクが届いています。下のボタンを押すと、新しいパスワードの設定に進みます。",
+    invalid: "パスワード再設定リンクが無効か期限切れです。メンターに新しいリンクをもらってください",
+  },
+};
+
+/** ログイン中のユーザーのメールアドレス。未ログイン・確認できないときは null。 */
+async function currentUserEmail(): Promise<string | null> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data?.user) return null;
+    return data.user.email ?? "（メールアドレス不明）";
+  } catch {
+    return null;
+  }
+}
 
 /**
- * 招待リンクの着地ページ。表示するだけで、ここでは招待トークンを使わない
+ * 招待リンク・パスワード再設定リンクの着地ページ。表示するだけで、ここではトークンを使わない
  * （LINE のリンクプレビューが GET してもトークンが無効にならないように）。
  * トークンはボタンを押したとき（Server Action）にだけ検証する。
  * Cache-Control / X-Robots-Tag / Referrer-Policy は next.config.ts の headers() で付ける。
@@ -19,23 +48,54 @@ export default async function AcceptInvitePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { token_hash: raw } = await searchParams;
+  const { token_hash: raw, type: rawType } = await searchParams;
   const tokenHash = typeof raw === "string" ? raw : "";
+  const type = parseAcceptType(rawType);
+  const text = TEXT[type];
+
+  if (!tokenHash) {
+    return (
+      <main className="mx-auto w-full max-w-sm p-8">
+        <h1 className="mb-2 text-2xl font-bold">{text.heading}</h1>
+        <p role="alert" className="mb-4 text-red-700">
+          {text.invalid}
+        </p>
+        <Link href="/login" className="underline">
+          ログイン画面へ
+        </Link>
+      </main>
+    );
+  }
+
+  const signedInAs = await currentUserEmail();
 
   return (
     <main className="mx-auto w-full max-w-sm p-8">
-      <h1 className="mb-2 text-2xl font-bold">codeship への招待</h1>
-      {tokenHash ? (
+      <h1 className="mb-2 text-2xl font-bold">{text.heading}</h1>
+      {signedInAs ? (
         <>
-          <p className="mb-6 text-gray-700">
-            メンターから codeship に招待されています。下のボタンを押すと、パスワードの設定に進みます。
+          <p role="alert" className="mb-4 text-red-700">
+            いま {signedInAs} でログイン中です。このリンクは、受け取った本人が開いてください。
           </p>
-          <AcceptForm tokenHash={tokenHash} />
+          <p className="mb-6 text-gray-700">
+            本人の場合は、ログアウトしてから続けてください（このリンクはまだ使われていません）。
+          </p>
+          <form action={logoutBeforeAccept}>
+            <input type="hidden" name="token_hash" value={tokenHash} />
+            <input type="hidden" name="type" value={type} />
+            <button
+              type="submit"
+              className="rounded border border-gray-500 px-4 py-2 font-medium hover:bg-gray-100"
+            >
+              ログアウトして続ける
+            </button>
+          </form>
         </>
       ) : (
-        <p role="alert" className="text-red-700">
-          {INVALID_LINK_MESSAGE}
-        </p>
+        <>
+          <p className="mb-6 text-gray-700">{text.lead}</p>
+          <AcceptForm tokenHash={tokenHash} type={type} />
+        </>
       )}
     </main>
   );

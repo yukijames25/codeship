@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addDays, buildAcceptUrl, inviteInputSchema, isUserCreatedSince } from "@/lib/invite";
+import { addDays, buildAcceptUrl, inviteInputSchema, isUserCreatedSince, parseAcceptType } from "@/lib/invite";
 
 describe("buildAcceptUrl", () => {
   test("/auth/accept に token_hash と type=invite を付ける", () => {
@@ -14,6 +14,12 @@ describe("buildAcceptUrl", () => {
       "https://codeship.example.com/auth/accept?token_hash=a%2Bb%2Fc%3Dd%26e%20f&type=invite",
     );
     expect(new URL(url).searchParams.get("token_hash")).toBe("a+b/c=d&e f");
+  });
+
+  test("パスワード再設定リンクは type=recovery", () => {
+    expect(buildAcceptUrl("https://codeship.example.com", "t", "recovery")).toBe(
+      "https://codeship.example.com/auth/accept?token_hash=t&type=recovery",
+    );
   });
 
   test("siteUrl の末尾に / があっても // にならない", () => {
@@ -117,5 +123,15 @@ describe("isUserCreatedSince", () => {
   test("created_at が無い・読めないなら false（消さない側に倒す）", () => {
     expect(isUserCreatedSince(undefined, start)).toBe(false);
     expect(isUserCreatedSince("garbage", start)).toBe(false);
+  });
+});
+
+describe("parseAcceptType", () => {
+  test("recovery だけを recovery とし、それ以外はすべて invite", () => {
+    expect(parseAcceptType("recovery")).toBe("recovery");
+    expect(parseAcceptType("invite")).toBe("invite");
+    for (const other of [undefined, null, "", "signup", "magiclink", "email_change", "RECOVERY", ["recovery"]]) {
+      expect(parseAcceptType(other)).toBe("invite");
+    }
   });
 });
