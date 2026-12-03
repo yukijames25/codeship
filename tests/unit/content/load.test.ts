@@ -37,8 +37,8 @@ describe("loadAllAssignments", () => {
   test.each([
     ["bad-regex", /bad-regex\/x\.yaml.*正規表現/],
     ["bad-flags", /bad-flags\/x\.yaml.*正規表現/],
-    ["bad-node", /bad-node\/x\.yaml.*node/],
-    ["unknown-key", /unknown-key\/x\.yaml/],
+    ["bad-node", /bad-node\/x\.yaml.*criteria\.0\.check\.node.*Invalid string/],
+    ["unknown-key", /unknown-key\/x\.yaml.*deduc/],
   ])("不正な %s はファイル名つきでエラー", (name, re) => {
     expect(() => loadAllAssignments(fixtureDir(name))).toThrow(re);
     expect(() => loadAllAssignments(fixtureDir(name))).toThrow(AssignmentFileError);

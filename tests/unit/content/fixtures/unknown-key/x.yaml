@@ -10,4 +10,4 @@ starter:
   css: ""
   js: ""
 criteria:
-  - {id: c1, condition: 条件, deduc: 5, explain: 説明, check: {type: ai}}
+  - {id: c1, condition: 条件, deduct: 5, deduc: 5, explain: 説明, check: {type: ai}}
