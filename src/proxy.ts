@@ -8,6 +8,16 @@ function isPublicPath(pathname: string): boolean {
 }
 
 /**
+ * 未ログインのとき /login へ送るか。
+ * /api/* は送らない（fetch がリダイレクト先の HTML を受け取ってしまうため）。各 API が 401 の JSON を返す。
+ */
+export function shouldRedirectToLogin(pathname: string, signedIn: boolean): boolean {
+  if (signedIn) return false;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return false;
+  return !isPublicPath(pathname);
+}
+
+/**
  * Supabase のセッション（Cookie）を更新し、未ログインなら /login へ送る。
  * 認可の最終判断は各ページ・Server Action（requireUser / requireMentor）で行う。
  */
@@ -40,7 +50,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
 
-  if (!signedIn && !isPublicPath(request.nextUrl.pathname)) {
+  if (shouldRedirectToLogin(request.nextUrl.pathname, signedIn)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

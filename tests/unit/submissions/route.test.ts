@@ -10,11 +10,25 @@ vi.mock("@/lib/submissions/supabase-deps", () => ({ createSubmissionDeps }));
 
 const route = await import("@/app/api/submissions/route");
 
-function post(body: string): Request {
+function post(body: string, headers: Record<string, string> = {}): Request {
   return new Request("http://localhost/api/submissions", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", host: "localhost", ...headers },
     body,
+  });
+}
+
+/** Content-Length を偽って申告するリクエスト（本文は小さい） */
+function postWithDeclaredLength(length: string): Request {
+  const req = post("{}");
+  const headers = new Headers(req.headers);
+  headers.set("content-length", length);
+  return new Proxy(req, {
+    get(target, prop) {
+      if (prop === "headers") return headers;
+      const v = Reflect.get(target, prop, target);
+      return typeof v === "function" ? v.bind(target) : v;
+    },
   });
 }
 
@@ -68,5 +82,59 @@ describe("POST /api/submissions", () => {
     getUserIdOrNull.mockRejectedValue(new Error("env missing"));
     const res = await route.POST(post("{}"));
     expect(res.status).toBe(500);
+  });
+
+  test("本文が 4,000,000 文字を超えたら 400（処理しない）", async () => {
+    const res = await route.POST(post(JSON.stringify({ a: "x".repeat(4_000_000) })));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ message: "提出内容が大きすぎるか、形が正しくありません" });
+    expect(handleSubmission).not.toHaveBeenCalled();
+  });
+
+  test("Content-Length が 4,000,000 を超えると申告されたら、読む前に 400", async () => {
+    const res = await route.POST(postWithDeclaredLength("4000001"));
+    expect(res.status).toBe(400);
+    expect(handleSubmission).not.toHaveBeenCalled();
+  });
+
+  test("4,000,000 文字ちょうどまでは受け付ける", async () => {
+    handleSubmission.mockResolvedValue({ status: 400, body: { message: "x" } });
+    const body = JSON.stringify({ a: "" });
+    const res = await route.POST(post(JSON.stringify({ a: "x".repeat(4_000_000 - body.length) })));
+    expect(res.status).toBe(400);
+    expect(handleSubmission).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([["text/plain"], ["application/x-www-form-urlencoded"], ["multipart/form-data; boundary=x"]])(
+    "Content-Type が %s なら 415",
+    async (type) => {
+      const res = await route.POST(post("{}", { "content-type": type }));
+      expect(res.status).toBe(415);
+      expect(await res.json()).toEqual({ message: "提出内容の形が正しくありません" });
+      expect(handleSubmission).not.toHaveBeenCalled();
+    },
+  );
+
+  test("Content-Type が application/json; charset=utf-8 なら通す", async () => {
+    handleSubmission.mockResolvedValue({ status: 404, body: { message: "課題が見つかりません" } });
+    const res = await route.POST(post("{}", { "content-type": "application/json; charset=utf-8" }));
+    expect(res.status).toBe(404);
+  });
+
+  test.each([["https://evil.example"], ["http://localhost.evil.example"], ["null"]])(
+    "Origin（%s）が Host と違えば 403",
+    async (origin) => {
+      const res = await route.POST(post("{}", { origin }));
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ message: "不正なリクエストです" });
+      expect(getUserIdOrNull).not.toHaveBeenCalled();
+      expect(handleSubmission).not.toHaveBeenCalled();
+    },
+  );
+
+  test("Origin が Host と同じなら通す", async () => {
+    handleSubmission.mockResolvedValue({ status: 404, body: { message: "課題が見つかりません" } });
+    const res = await route.POST(post("{}", { origin: "http://localhost" }));
+    expect(res.status).toBe(404);
   });
 });

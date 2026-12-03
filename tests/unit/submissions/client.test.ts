@@ -42,4 +42,20 @@ describe("postSubmission", () => {
     const out = await postSubmission(body, vi.fn(async () => new Response("<html>", { status: 502 })));
     expect(out).toEqual({ ok: false, message: "提出できませんでした。通信状態を確かめてもう一度試してください" });
   });
+
+  test("ログイン画面へリダイレクトされたらログイン切れのメッセージ", async () => {
+    const res = new Response("<html>login</html>", { status: 200 });
+    Object.defineProperty(res, "redirected", { value: true });
+    Object.defineProperty(res, "url", { value: "https://codeship.example/login" });
+    const out = await postSubmission(body, vi.fn(async () => res));
+    expect(out).toEqual({ ok: false, message: "ログインが切れました。もう一度ログインしてください" });
+  });
+
+  test("ログイン画面以外へのリダイレクトは通信エラーと同じメッセージ", async () => {
+    const res = new Response(JSON.stringify({ id: "x" }), { status: 200 });
+    Object.defineProperty(res, "redirected", { value: true });
+    Object.defineProperty(res, "url", { value: "https://codeship.example/somewhere" });
+    const out = await postSubmission(body, vi.fn(async () => res));
+    expect(out).toEqual({ ok: false, message: "提出できませんでした。通信状態を確かめてもう一度試してください" });
+  });
 });

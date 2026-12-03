@@ -207,7 +207,10 @@ export function Workspace({
       // 提出する内容で1回実行し、その結果を一緒に送る
       const { html, css, js, reflection: r } = latest.current;
       const runResult = await execute();
-      if (!runResult) return;
+      if (!runResult) {
+        setSubmitError(SUBMIT_FAILED);
+        return;
+      }
       const outcome = await onSubmit({ files: { html, css, js }, reflection: r, run: runResult });
       if (!outcome.ok) setSubmitError(outcome.message);
     } catch {
