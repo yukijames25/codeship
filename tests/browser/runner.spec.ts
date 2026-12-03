@@ -113,17 +113,19 @@ test("無限ループは CODESHIP_LOOP_LIMIT で止まり、親は固まらな�
 const HEAVY_LOOP_JS =
   "const a = new Array(1e6).fill(1); let n = 0; while (true) { a.map((x) => x + 1); n++; }";
 
-/** 子が重いループを回している間（LOOP_MAX_MS 近く）に、親がすぐ応答するかを測る */
-async function expectParentResponsiveWhileChildBusy(page: Page, resultPromise: Promise<unknown>) {
-  let settled = false;
-  void resultPromise.then(() => (settled = true));
-  // 子のループが始まるまで少し待つ（ループは LOOP_MAX_MS 続く）
-  await page.waitForTimeout(500);
-  const t0 = Date.now();
-  expect(await page.evaluate(() => 1 + 1)).toBe(2);
-  const took = Date.now() - t0;
-  expect(settled).toBe(false); // まだ子はループ中
-  expect(took).toBeLessThan(LOOP_MAX_MS / 4);
+/** srcdoc の iframe を置いたままにし、子からの { probe } メッセージを window.probes に集める */
+async function mountWithProbes(page: Page, srcdoc: string) {
+  await page.evaluate((srcdoc) => {
+    const w = window as unknown as { probes: unknown[] };
+    w.probes = [];
+    window.addEventListener("message", (e) => {
+      if (e.data && e.data.probe) w.probes.push(e.data);
+    });
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts");
+    iframe.srcdoc = srcdoc;
+    document.getElementById("box")!.appendChild(iframe);
+  }, srcdoc);
 }
 
 test("反復回数が少なくても時間の上限で止まる", async ({ page }) => {
@@ -135,26 +137,71 @@ test("反復回数が少なくても時間の上限で止まる", async ({ page 
   expect(r.elapsedMs).toBeLessThan(RUN_TIMEOUT_MS);
 });
 
-// 既知の制約: この環境の Chromium は srcdoc の sandbox iframe を親と同じレンダラープロセス
-// （同じメインスレッド）で動かす。子が JS を回している間は親も応答しない（実測で約 1.5 秒待たされた。
-// --enable-features=IsolateSandboxedIframes を付けても同じ）。ガード入りのループは LOOP_MAX_MS で
-// 止まるので親の固まりもそこまでで済むが、「子のループ中も親が応答する」は成り立たない。
-// 期待どおり失敗することを test.fail で記録しておく（プロセスが分かれたらこのテストが知らせる）。
-test.fail("子が重いループを回している間も親はすぐ応答する（現状は同じプロセスのため失敗する）", async ({ page }) => {
+// この環境の Chromium は srcdoc の sandbox iframe を親と同じレンダラープロセス（同じメインスレッド）で
+// 動かすので、子がループしている間は親も待たされる（実測で約 1.5 秒）。ガードがあるので待たされるのは
+// LOOP_MAX_MS までで、その後は親が応答し、結果も届く。これが守れる約束。
+async function expectParentRecovers(page: Page, startedAt: number) {
+  expect(await page.evaluate(() => 1 + 1)).toBe(2);
+  expect(Date.now() - startedAt).toBeLessThan(LOOP_MAX_MS + 1000);
+}
+
+test("重い無限ループでも親は LOOP_MAX_MS ほどで応答を取り戻し、結果も届く", async ({ page }) => {
   const resultPromise = runInPage(page, files({ js: HEAVY_LOOP_JS }));
-  await expectParentResponsiveWhileChildBusy(page, resultPromise);
-  await resultPromise;
+  await page.waitForTimeout(300); // 子のループが始まるのを待つ
+  await expectParentRecovers(page, Date.now() - 300);
+  const r = await resultPromise;
+  expect(r.timedOut).toBe(false);
+  expect(r.errors).toEqual(["CODESHIP_LOOP_LIMIT"]);
 });
 
-// 同じ理由で、ガードの入らない HTML 内の <script> の無限ループは親のページごと固める
-// （親のタイマーも動かないので timedOut にもならない）。30 秒以上固まるので実行はしない。
-test.fixme("HTML 内の（ガードの入らない）無限ループは時間切れになり、親は固まらない", async ({ page }) => {
+test("HTML 内の <script> の無限ループも CODESHIP_LOOP_LIMIT で止まる", async ({ page }) => {
   const started = Date.now();
-  const resultPromise = runInPage(page, files({ html: "<p>x</p><script>while (true) {}</script>" }));
-  await expectParentResponsiveWhileChildBusy(page, resultPromise);
-  const r = await resultPromise;
-  expect(r.timedOut).toBe(true);
-  expect(Date.now() - started).toBeLessThan(RUN_TIMEOUT_MS + 1000);
+  const r = await runInPage(page, files({ html: "<p>x</p><script>while(true){}</script>" }));
+  await expectParentRecovers(page, started);
+  expect(r.timedOut).toBe(false);
+  expect(r.errors).toEqual(["CODESHIP_LOOP_LIMIT"]);
+  expect(r.bodyText).toBe("x");
+});
+
+test("HTML 内の <script> の重い無限ループでも親は応答を取り戻す", async ({ page }) => {
+  const started = Date.now();
+  const r = await runInPage(page, files({ html: `<script>${HEAVY_LOOP_JS}</script>` }));
+  await expectParentRecovers(page, started);
+  expect(r.timedOut).toBe(false);
+  expect(r.errors).toEqual(["CODESHIP_LOOP_LIMIT"]);
+});
+
+test("onclick 属性の無限ループも止まり、結果に入る", async ({ page }) => {
+  const r = await runInPage(
+    page,
+    files({
+      html: '<button id="b" onclick="while(true){}">押す</button>',
+      js: 'document.getElementById("b").click(); console.log("after");',
+    }),
+  );
+  expect(r.timedOut).toBe(false);
+  expect(r.errors).toEqual(["CODESHIP_LOOP_LIMIT"]);
+  expect(r.logs).toEqual(["after"]);
+});
+
+test("読み込み後に実際にクリックした onclick の重い無限ループも止まり、親は応答を取り戻す", async ({ page }) => {
+  const srcdoc = buildSrcdoc(
+    files({
+      html:
+        "<button id=\"b\" onclick=\"try { const a = new Array(1e6).fill(1); while (true) { a.map((x) => x + 1); } }" +
+        " catch (e) { parent.postMessage({ probe: e.message }, '*'); }\">押す</button>",
+    }),
+    "onclick-run",
+  );
+  await mountWithProbes(page, srcdoc);
+  await page.waitForTimeout(500);
+  const started = Date.now();
+  await page.frameLocator("#box iframe").locator("#b").click();
+  await expectParentRecovers(page, started);
+  await page.waitForFunction(() => (window as unknown as { probes: unknown[] }).probes.length > 0);
+  expect(await page.evaluate(() => (window as unknown as { probes: unknown[] }).probes)).toEqual([
+    { probe: "CODESHIP_LOOP_LIMIT" },
+  ]);
 });
 
 test("ループの上限は1つのタスクごと: 300×300 は通り、1つのループで 200,000 回は止まる", async ({ page }) => {
@@ -204,17 +251,7 @@ test("2.5 秒後のクリックで動くループも止まらない", async ({ p
     }),
     "click-run",
   );
-  await page.evaluate((srcdoc) => {
-    const w = window as unknown as { probes: unknown[] };
-    w.probes = [];
-    window.addEventListener("message", (e) => {
-      if (e.data && e.data.probe) w.probes.push(e.data);
-    });
-    const iframe = document.createElement("iframe");
-    iframe.setAttribute("sandbox", "allow-scripts");
-    iframe.srcdoc = srcdoc;
-    document.getElementById("box")!.appendChild(iframe);
-  }, srcdoc);
+  await mountWithProbes(page, srcdoc);
   await page.waitForTimeout(2500);
   await page.frameLocator("#box iframe").locator("#b").click();
   await page.waitForFunction(() => (window as unknown as { probes: unknown[] }).probes.length > 0);

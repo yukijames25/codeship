@@ -116,4 +116,24 @@ describe("instrumentLoops", () => {
     run("for(let i=0;i<2;i++) for(let j=0;j<2;j++) ;", "0", calls);
     expect(calls).toEqual([0, 1, 1, 0, 1, 1]);
   });
+  test("loops に差し込んだループの数を返す", () => {
+    const r = instrumentLoops("for(;;){ while(x){} } do {} while(y)");
+    expect(r.ok && r.loops).toBe(3);
+    const none = instrumentLoops("let a = 1;");
+    expect(none.ok && none.loops).toBe(0);
+  });
+
+  test("firstId で番号をずらせる", () => {
+    const r = instrumentLoops("for(;;){ while(x){} }", { firstId: 5 });
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.code).toContain(`${LOOP_GUARD_FN}(5)`);
+    expect(r.code).toContain(`${LOOP_GUARD_FN}(6)`);
+    expect(r.code).not.toContain(`${LOOP_GUARD_FN}(0)`);
+  });
+
+  test("allowReturnOutsideFunction で関数の外の return を許す（イベントハンドラ属性用）", () => {
+    expect(instrumentLoops("while(a){ return false }").ok).toBe(false);
+    const r = instrumentLoops("while(a){ return false }", { allowReturnOutsideFunction: true });
+    expect(r.ok).toBe(true);
+  });
 });

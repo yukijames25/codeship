@@ -1,4 +1,5 @@
 import { LOOP_MAX_ITERATIONS, LOOP_MAX_MS } from "@/config/limits";
+import { instrumentHtml } from "@/lib/runner/instrument-html";
 import { instrumentLoops, LOOP_GUARD_FN } from "@/lib/runner/instrument";
 
 export const RUN_RESULT_MESSAGE = "codeship:run-result";
@@ -173,7 +174,7 @@ function collectorScript(runId: string): string {
 
 /**
  * iframe の srcdoc を組み立てる。並び:
- * ①結果を集めるスクリプト ②学習者の HTML ③`<style>`（CSS） ④`<script>`（ガード入りの JS を動かす）
+ * ①結果を集めるスクリプト ②学習者の HTML（インライン JS にもガード入り） ③`<style>`（CSS） ④`<script>`（ガード入りの JS を動かす）
  *
  * ④の JS は `<` をエスケープした JSON 文字列として埋め込み、①が用意した関数で script 要素を作って
  * 差し込む。学習者の JS が HTML の字句解析に触れないので、`</script>` や `<!--<script` が文字列中に
@@ -186,11 +187,13 @@ export function buildSrcdoc(
   const instrumented = instrumentLoops(files.js);
   // 差し込みに失敗したら元の JS をそのまま入れ、ブラウザ自身の構文エラーを拾わせる。
   const js = instrumented.ok ? instrumented.code : files.js;
+  // HTML の中のインライン JS（<script> と on* 属性）にもガードを入れる。番号は JS の続きから。
+  const html = instrumentHtml(files.html, instrumented.ok ? instrumented.loops : 0).html;
 
   return (
     `<!doctype html><html><head><meta charset="utf-8">` +
     `<script>${collectorScript(runId)}</script></head><body>` +
-    `${files.html}\n` +
+    `${html}\n` +
     `<style>${escapeClosingStyle(files.css)}</style>` +
     `<script>${RUN_LEARNER_FN}(${jsonForScript(js)});</script>` +
     `</body></html>`

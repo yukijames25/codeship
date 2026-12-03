@@ -42,6 +42,19 @@ describe("buildSrcdoc", () => {
     expect(doc).toContain(`${LOOP_GUARD_FN}(0)`);
   });
 
+  test("HTML 内の <script> と on* 属性にも、JS の続きの番号でガードが入る", () => {
+    const doc = buildSrcdoc(
+      files({
+        html: '<button onclick="while(true){}">b</button><script>for(;;){}</script>',
+        js: "while(a){} while(b){}",
+      }),
+      "r1",
+    );
+    expect(doc).toContain(`onclick="while(true){${LOOP_GUARD_FN}(2);}"`);
+    expect(doc).toContain(`<script>for(;;){${LOOP_GUARD_FN}(3);}</script>`);
+    expect(doc).toContain(`while(a){${LOOP_GUARD_FN}(0);} while(b){${LOOP_GUARD_FN}(1);}`);
+  });
+
   test("構文エラーの JS はそのまま（JSON 文字列として）入る", () => {
     const doc = buildSrcdoc(files({ js: "for(" }), "r1");
     expect(doc).toContain('__codeshipRunLearner("for(");');
