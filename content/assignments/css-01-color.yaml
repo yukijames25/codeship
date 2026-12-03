@@ -1,0 +1,34 @@
+id: css-01-color
+title: 見出しの文字の色を変える
+day: 3
+order: 1
+points: 10
+statement: |
+  CSS で、見出し（`<h1>`）の文字の色を好きな色に変えなさい。
+
+  - HTML には `<h1>` がすでに書いてあります。
+  - CSS では `color` を使います。`h1 { color: red; }` のように書きます。
+  - `!important` は使わないでください。
+
+  「実行」を押して、色が変わったか確認しましょう。
+reflection_prompt: "CSS の `h1 { color: red; }` のうち、`h1` と `color` と `red` はそれぞれ何を表していますか。"
+starter:
+  html: "<h1>こんにちは</h1>"
+  css: ""
+  js: ""
+criteria:
+  - id: has-color
+    condition: "h1 に color が指定されていない"
+    deduct: 5
+    explain: "文字の色は `color` で指定します。`h1 { color: red; }` のように、h1 の中に書きます。"
+    check: { type: css_has, property: color, selector: h1 }
+  - id: no-important
+    condition: "`!important` を使っている"
+    deduct: 3
+    explain: "`!important` は強引に上書きする書き方なので、使わない指示です。"
+    check: { type: regex, target: css, pattern: "!important", violated_when: match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    deduct: 2
+    explain: "考察では、セレクタ・プロパティ・値の役割を説明してください。"
+    check: { type: ai }

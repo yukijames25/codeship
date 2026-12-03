@@ -1,0 +1,13 @@
+id: a-day1-1
+title: タイトルa-day1-1
+day: 1
+order: 1
+points: 10
+statement: 課題文
+reflection_prompt: "考察の問い"
+starter:
+  html: ""
+  css: ""
+  js: ""
+criteria:
+  - {id: c1, condition: 条件, deduct: 5, explain: 説明, check: {type: ai}}

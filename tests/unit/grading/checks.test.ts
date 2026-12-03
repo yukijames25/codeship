@@ -1,0 +1,117 @@
+import { describe, expect, test } from "vitest";
+import type { Check } from "@/lib/content/schema";
+import { runCheck, type CheckInput } from "@/lib/grading/checks";
+import { EMPTY_RUN_RESULT, LOOP_LIMIT_ERROR } from "@/lib/runner/srcdoc";
+
+function input(p: Partial<Omit<CheckInput, "run">> & { run?: Partial<CheckInput["run"]> } = {}): CheckInput {
+  const { run, ...rest } = p;
+  return { html: "", css: "", js: "", reflection: "", ...rest, run: { ...EMPTY_RUN_RESULT, ...run } };
+}
+
+describe("js_uses / js_not_uses", () => {
+  test("js_uses ok / violated", () => {
+    const c = { type: "js_uses", node: "ForStatement" } as const;
+    expect(runCheck(c, input({ js: "for(let i=0;i<3;i++){}" })).status).toBe("ok");
+    expect(runCheck(c, input({ js: "let a=1" })).status).toBe("violated");
+  });
+  test("js_not_uses ok / violated", () => {
+    const c = { type: "js_not_uses", node: "WhileStatement" } as const;
+    expect(runCheck(c, input({ js: "let a=1" })).status).toBe("ok");
+    expect(runCheck(c, input({ js: "while(false){}" })).status).toBe("violated");
+  });
+  test("JS 構文エラーは js_uses を違反にし、行番号つきの理由を付ける", () => {
+    const o = runCheck({ type: "js_uses", node: "ForStatement" }, input({ js: "for(" }));
+    expect(o).toEqual({ status: "violated", note: expect.stringMatching(/構文エラー.*1行目/) });
+  });
+  test("構文エラーは js_not_uses も違反にする", () => {
+    const o = runCheck({ type: "js_not_uses", node: "WhileStatement" }, input({ js: "a\nb\nfor(" }));
+    expect(o).toEqual({ status: "violated", note: expect.stringMatching(/構文エラー.*3行目/) });
+  });
+  test("module としてなら解析できるコードは通る", () => {
+    const c = { type: "js_uses", node: "ImportDeclaration" } as const;
+    expect(runCheck(c, input({ js: "import x from 'y'" })).status).toBe("ok");
+  });
+});
+
+describe("console_equals", () => {
+  const c: Check = { type: "console_equals", lines: ["1", "2"] };
+  test("ok（前後の空白は無視）", () => {
+    expect(runCheck(c, input({ run: { logs: [" 1", "2 "] } })).status).toBe("ok");
+  });
+  test("violated", () => {
+    expect(runCheck(c, input({ run: { logs: ["1", "3"] } })).status).toBe("violated");
+    expect(runCheck(c, input({ run: { logs: ["1"] } })).status).toBe("violated");
+  });
+  test("時間切れは違反", () => {
+    expect(runCheck(c, input({ run: { logs: ["1", "2"], timedOut: true } }))).toEqual({
+      status: "violated",
+      note: "実行が止まらなかったので中断しました",
+    });
+  });
+  test("ループ上限エラーは違反", () => {
+    const o = runCheck(c, input({ run: { logs: ["1", "2"], errors: [LOOP_LIMIT_ERROR] } }));
+    expect(o).toEqual({ status: "violated", note: "実行が止まらなかったので中断しました" });
+  });
+});
+
+describe("text_includes", () => {
+  const c = { type: "text_includes", text: "こんにちは 世界" } as const;
+  test("ok（空白を正規化）", () => {
+    expect(runCheck(c, input({ run: { bodyText: "A こんにちは \n  世界 B" } })).status).toBe("ok");
+  });
+  test("violated", () => {
+    expect(runCheck(c, input({ run: { bodyText: "さようなら" } })).status).toBe("violated");
+  });
+});
+
+describe("html_has", () => {
+  test("ok / violated / min", () => {
+    const html = "<h1>a</h1><p>x</p><p>y</p>";
+    expect(runCheck({ type: "html_has", selector: "h1" }, input({ html })).status).toBe("ok");
+    expect(runCheck({ type: "html_has", selector: "h2" }, input({ html })).status).toBe("violated");
+    expect(runCheck({ type: "html_has", selector: "p", min: 2 }, input({ html })).status).toBe("ok");
+    expect(runCheck({ type: "html_has", selector: "p", min: 3 }, input({ html })).status).toBe("violated");
+  });
+  test("不正なセレクタでも例外を投げない", () => {
+    const o = runCheck({ type: "html_has", selector: "<<<" }, input({ html: "<p></p>" }));
+    expect(o.status).toBe("violated");
+  });
+});
+
+describe("css_has", () => {
+  const css = "h1 {\n color: red;\n}\n.a  .b { margin: 0 }";
+  test("property のみ", () => {
+    expect(runCheck({ type: "css_has", property: "color" }, input({ css })).status).toBe("ok");
+    expect(runCheck({ type: "css_has", property: "padding" }, input({ css })).status).toBe("violated");
+  });
+  test("selector 指定（空白正規化）", () => {
+    expect(runCheck({ type: "css_has", property: "margin", selector: ".a .b" }, input({ css })).status).toBe("ok");
+    expect(runCheck({ type: "css_has", property: "color", selector: ".a .b" }, input({ css })).status).toBe("violated");
+  });
+  test("構文エラーは違反＋note", () => {
+    const o = runCheck({ type: "css_has", property: "color" }, input({ css: "h1 { color: red" }));
+    expect(o.status).toBe("violated");
+    expect(o.note).toMatch(/CSS/);
+  });
+});
+
+describe("regex", () => {
+  test("match / no_match と対象", () => {
+    const m = { type: "regex", target: "reflection", pattern: "初期化", violatedWhen: "no_match" } as const;
+    expect(runCheck(m, input({ reflection: "初期化する" })).status).toBe("ok");
+    expect(runCheck(m, input({ reflection: "" })).status).toBe("violated");
+    const n = { type: "regex", target: "js", pattern: "eval\\(", flags: "i", violatedWhen: "match" } as const;
+    expect(runCheck(n, input({ js: "EVAL(1)" })).status).toBe("violated");
+    expect(runCheck(n, input({ js: "1" })).status).toBe("ok");
+  });
+  test("g フラグでも結果が安定する", () => {
+    const c = { type: "regex", target: "html", pattern: "a", flags: "g", violatedWhen: "match" } as const;
+    const i = input({ html: "a" });
+    expect(runCheck(c, i).status).toBe("violated");
+    expect(runCheck(c, i).status).toBe("violated");
+  });
+});
+
+test("ai は pending", () => {
+  expect(runCheck({ type: "ai" }, input()).status).toBe("pending");
+});

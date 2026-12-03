@@ -1,0 +1,52 @@
+import { describe, expect, test } from "vitest";
+import { assignmentFileSchema } from "@/lib/content/schema";
+
+function fileWith(check: Record<string, unknown>) {
+  return {
+    id: "x",
+    title: "t",
+    day: 1,
+    order: 1,
+    points: 10,
+    statement: "s",
+    reflection_prompt: "r",
+    starter: { html: "", css: "", js: "" },
+    criteria: [{ id: "c1", condition: "c", deduct: 1, explain: "e", check }],
+  };
+}
+
+const valid = (check: Record<string, unknown>) => assignmentFileSchema.safeParse(fileWith(check)).success;
+
+describe("html_has の selector", () => {
+  test.each(["h1", "p", "ul > li", "#main .item", "a[href]", "li:first-child", "h1, h2"])("正しいセレクタは通る: %s", (selector) => {
+    expect(valid({ type: "html_has", selector })).toBe(true);
+  });
+
+  test.each(["h1[", "p:nth-child(", "a,,b", "h1 {", "h1}", "p::before"])(
+    "判定に使えないセレクタは content:check の時点で落とす: %s",
+    (selector) => {
+      const r = assignmentFileSchema.safeParse(fileWith({ type: "html_has", selector }));
+      expect(r.success).toBe(false);
+      expect(JSON.stringify(r.error?.issues)).toContain("セレクタ");
+    },
+  );
+});
+
+describe("css_has の selector", () => {
+  test.each(["h1", "ul > li", ".box:hover", "p::before", "h1, h2"])("正しいセレクタは通る: %s", (selector) => {
+    expect(valid({ type: "css_has", property: "color", selector })).toBe(true);
+  });
+
+  test("selector を省略してもよい", () => {
+    expect(valid({ type: "css_has", property: "color" })).toBe(true);
+  });
+
+  test.each(["h1 {", "h1}", "h1[", "a { color: red } b", "/* c */ h1", "h1;"])(
+    "CSS のセレクタとして読めないものは落とす: %s",
+    (selector) => {
+      const r = assignmentFileSchema.safeParse(fileWith({ type: "css_has", property: "color", selector }));
+      expect(r.success).toBe(false);
+      expect(JSON.stringify(r.error?.issues)).toContain("セレクタ");
+    },
+  );
+});

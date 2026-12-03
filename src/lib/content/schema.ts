@@ -1,0 +1,148 @@
+import { parse as parseHtml } from "node-html-parser";
+import postcss from "postcss";
+import { z } from "zod";
+
+export type FileKind = "html" | "css" | "js";
+export type Check =
+  | { type: "js_uses"; node: string }
+  | { type: "js_not_uses"; node: string }
+  | { type: "console_equals"; lines: string[] }
+  | { type: "text_includes"; text: string }
+  | { type: "html_has"; selector: string; min?: number }
+  | { type: "css_has"; property: string; selector?: string }
+  | {
+      type: "regex";
+      target: FileKind | "reflection";
+      pattern: string;
+      flags?: string;
+      violatedWhen: "match" | "no_match";
+    }
+  | { type: "ai" };
+export interface Criterion {
+  id: string;
+  condition: string;
+  deduct: number;
+  explain: string;
+  check: Check;
+}
+export interface Assignment {
+  id: string;
+  title: string;
+  day: number;
+  order: number;
+  points: number;
+  statement: string;
+  reflectionPrompt: string;
+  starter: { html: string; css: string; js: string };
+  criteria: Criterion[];
+  contentVersion: string;
+}
+
+const NODE_NAME = /^[A-Z][A-Za-z]+$/;
+
+/**
+ * html_has のセレクタが、採点で使う node-html-parser で使えるか。
+ * 使えないセレクタは採点のたびに「判定中にエラー」で減点になるので、content:check の時点で落とす。
+ */
+function htmlSelectorError(selector: string): string | null {
+  try {
+    parseHtml("<p></p>").querySelectorAll(selector);
+    return null;
+  } catch (e) {
+    return `html_has のセレクタが不正です: "${selector}"（${(e as Error).message}）`;
+  }
+}
+
+/** css_has のセレクタが、CSS のルール1つのセレクタとして読めるか（採点では postcss で読んだセレクタと比べる）。 */
+function cssSelectorError(selector: string): string | null {
+  const message = `css_has のセレクタが不正です: "${selector}"`;
+  try {
+    const root = postcss.parse(`${selector}{}`);
+    const [only] = root.nodes;
+    if (root.nodes.length !== 1 || only.type !== "rule" || only.selector !== selector.trim() || only.nodes.length > 0) {
+      return message;
+    }
+    return null;
+  } catch (e) {
+    return `${message}（${(e as Error).message}）`;
+  }
+}
+
+const checkSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("js_uses"), node: z.string().regex(NODE_NAME) }).strict(),
+  z.object({ type: z.literal("js_not_uses"), node: z.string().regex(NODE_NAME) }).strict(),
+  z.object({ type: z.literal("console_equals"), lines: z.array(z.string()) }).strict(),
+  z.object({ type: z.literal("text_includes"), text: z.string().min(1) }).strict(),
+  z
+    .object({
+      type: z.literal("html_has"),
+      selector: z.string().min(1),
+      min: z.number().int().min(1).optional(),
+    })
+    .strict()
+    .superRefine((c, ctx) => {
+      const error = htmlSelectorError(c.selector);
+      if (error) ctx.addIssue({ code: "custom", path: ["selector"], message: error });
+    }),
+  z
+    .object({
+      type: z.literal("css_has"),
+      property: z.string().min(1),
+      selector: z.string().min(1).optional(),
+    })
+    .strict()
+    .superRefine((c, ctx) => {
+      const error = c.selector === undefined ? null : cssSelectorError(c.selector);
+      if (error) ctx.addIssue({ code: "custom", path: ["selector"], message: error });
+    }),
+  z
+    .object({
+      type: z.literal("regex"),
+      target: z.enum(["html", "css", "js", "reflection"]),
+      pattern: z.string().min(1),
+      flags: z.string().optional(),
+      violated_when: z.enum(["match", "no_match"]),
+    })
+    .strict()
+    .superRefine((c, ctx) => {
+      try {
+        new RegExp(c.pattern, c.flags);
+      } catch (e) {
+        ctx.addIssue({ code: "custom", message: `正規表現が不正です（${(e as Error).message}）` });
+      }
+    })
+    .transform(({ violated_when, ...rest }) => ({ ...rest, violatedWhen: violated_when })),
+  z.object({ type: z.literal("ai") }).strict(),
+]);
+
+const criterionSchema = z
+  .object({
+    id: z.string().min(1),
+    condition: z.string().min(1),
+    deduct: z.number().int().min(0),
+    explain: z.string().min(1),
+    check: checkSchema,
+  })
+  .strict();
+
+/** YAML（snake_case）を検証し、camelCase の Assignment（contentVersion を除く）に変換する。 */
+export const assignmentFileSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+    title: z.string().min(1),
+    day: z.number().int().min(1),
+    order: z.number().int().min(0),
+    points: z.number().int().min(1),
+    statement: z.string().min(1),
+    reflection_prompt: z.string().min(1),
+    starter: z
+      .object({
+        html: z.string().default(""),
+        css: z.string().default(""),
+        js: z.string().default(""),
+      })
+      .strict(),
+    criteria: z.array(criterionSchema).min(1),
+  })
+  .strict()
+  .transform(({ reflection_prompt, ...rest }) => ({ ...rest, reflectionPrompt: reflection_prompt }));
