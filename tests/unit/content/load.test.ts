@@ -37,6 +37,8 @@ describe("loadAllAssignments", () => {
   test.each([
     ["bad-regex", /bad-regex\/x\.yaml.*正規表現/],
     ["bad-flags", /bad-flags\/x\.yaml.*正規表現/],
+    ["bad-selector", /bad-selector\/x\.yaml.*セレクタ/],
+    ["bad-css-selector", /bad-css-selector\/x\.yaml.*セレクタ/],
     ["bad-node", /bad-node\/x\.yaml.*criteria\.0\.check\.node.*Invalid string/],
     ["unknown-key", /unknown-key\/x\.yaml.*deduc/],
   ])("不正な %s はファイル名つきでエラー", (name, re) => {

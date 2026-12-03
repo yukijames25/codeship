@@ -1,3 +1,5 @@
+import { parse as parseHtml } from "node-html-parser";
+import postcss from "postcss";
 import { z } from "zod";
 
 export type FileKind = "html" | "css" | "js";
@@ -38,6 +40,34 @@ export interface Assignment {
 
 const NODE_NAME = /^[A-Z][A-Za-z]+$/;
 
+/**
+ * html_has のセレクタが、採点で使う node-html-parser で使えるか。
+ * 使えないセレクタは採点のたびに「判定中にエラー」で減点になるので、content:check の時点で落とす。
+ */
+function htmlSelectorError(selector: string): string | null {
+  try {
+    parseHtml("<p></p>").querySelectorAll(selector);
+    return null;
+  } catch (e) {
+    return `html_has のセレクタが不正です: "${selector}"（${(e as Error).message}）`;
+  }
+}
+
+/** css_has のセレクタが、CSS のルール1つのセレクタとして読めるか（採点では postcss で読んだセレクタと比べる）。 */
+function cssSelectorError(selector: string): string | null {
+  const message = `css_has のセレクタが不正です: "${selector}"`;
+  try {
+    const root = postcss.parse(`${selector}{}`);
+    const [only] = root.nodes;
+    if (root.nodes.length !== 1 || only.type !== "rule" || only.selector !== selector.trim() || only.nodes.length > 0) {
+      return message;
+    }
+    return null;
+  } catch (e) {
+    return `${message}（${(e as Error).message}）`;
+  }
+}
+
 const checkSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("js_uses"), node: z.string().regex(NODE_NAME) }).strict(),
   z.object({ type: z.literal("js_not_uses"), node: z.string().regex(NODE_NAME) }).strict(),
@@ -49,14 +79,22 @@ const checkSchema = z.discriminatedUnion("type", [
       selector: z.string().min(1),
       min: z.number().int().min(1).optional(),
     })
-    .strict(),
+    .strict()
+    .superRefine((c, ctx) => {
+      const error = htmlSelectorError(c.selector);
+      if (error) ctx.addIssue({ code: "custom", path: ["selector"], message: error });
+    }),
   z
     .object({
       type: z.literal("css_has"),
       property: z.string().min(1),
       selector: z.string().min(1).optional(),
     })
-    .strict(),
+    .strict()
+    .superRefine((c, ctx) => {
+      const error = c.selector === undefined ? null : cssSelectorError(c.selector);
+      if (error) ctx.addIssue({ code: "custom", path: ["selector"], message: error });
+    }),
   z
     .object({
       type: z.literal("regex"),

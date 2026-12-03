@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
+/*
+ * R1 は明るい配色だけで作っている（各部品が白・薄い灰色の背景を前提にしている）。
+ * OS がダークモードでも文字が読めなくならないように、ライト表示に固定する。
+ */
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -8,13 +13,6 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
