@@ -45,7 +45,9 @@ export async function requireUser(): Promise<{ userId: string; profile: Profile 
     .select("id, display_name, role, purpose, start_date, target_end_date, phase")
     .eq("id", userId)
     .single<ProfileRow>();
-  if (error || !data) redirect("/login");
+  // ログイン済みなのにプロフィールが無い場合、/login に戻すとループするので理由つきで戻す
+  // （/login は error=profile のときログイン済みでも / へ送り返さない）
+  if (error || !data) redirect("/login?error=profile");
 
   return { userId, profile: toProfile(data) };
 }

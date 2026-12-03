@@ -50,3 +50,18 @@ export const inviteInputSchema: z.ZodType<InviteInput> = z.object({
     .refine((s) => parseCalendarDate(s) !== null, { error: "開始日は YYYY-MM-DD 形式で入力してください" })
     .nullable(),
 });
+
+/** サーバーと Supabase の時計のずれとして許す幅 */
+const CLOCK_SKEW_MS = 5_000;
+
+/**
+ * generateLink(type: "invite") は未確認の既存ユーザーを使い回すことがある。
+ * user.created_at が呼び出し開始時刻（から時計のずれを引いた時刻）以降なら、この呼び出しで作られたとみなす。
+ * 読めないときは false（＝消さない側に倒す）。
+ */
+export function isUserCreatedSince(createdAt: string | undefined, startedAtMs: number): boolean {
+  if (!createdAt) return false;
+  const created = Date.parse(createdAt);
+  if (Number.isNaN(created)) return false;
+  return created >= startedAtMs - CLOCK_SKEW_MS;
+}

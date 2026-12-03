@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addDays, buildAcceptUrl, inviteInputSchema } from "@/lib/invite";
+import { addDays, buildAcceptUrl, inviteInputSchema, isUserCreatedSince } from "@/lib/invite";
 
 describe("buildAcceptUrl", () => {
   test("/auth/accept に token_hash と type=invite を付ける", () => {
@@ -95,5 +95,27 @@ describe("addDays", () => {
   test("不正な日付は例外", () => {
     expect(() => addDays("2026/12/03", 1)).toThrow();
     expect(() => addDays("2026-02-30", 1)).toThrow();
+  });
+});
+
+describe("isUserCreatedSince", () => {
+  const start = Date.parse("2026-12-03T10:00:00.000Z");
+
+  test("呼び出し開始後に作られたユーザーは true", () => {
+    expect(isUserCreatedSince("2026-12-03T10:00:01.000Z", start)).toBe(true);
+  });
+
+  test("数秒の時計のずれは許す", () => {
+    expect(isUserCreatedSince("2026-12-03T09:59:57.000Z", start)).toBe(true);
+  });
+
+  test("以前から居るユーザーは false", () => {
+    expect(isUserCreatedSince("2026-12-03T09:50:00.000Z", start)).toBe(false);
+    expect(isUserCreatedSince("2026-11-30T10:00:00.000Z", start)).toBe(false);
+  });
+
+  test("created_at が無い・読めないなら false（消さない側に倒す）", () => {
+    expect(isUserCreatedSince(undefined, start)).toBe(false);
+    expect(isUserCreatedSince("garbage", start)).toBe(false);
   });
 });
