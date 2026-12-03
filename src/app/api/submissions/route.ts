@@ -21,16 +21,22 @@ function json(status: RouteStatus, body: unknown): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-/** Origin があるなら、リクエストの Host と同じでなければならない（CSRF の多重防御） */
+/**
+ * Origin があるなら、その host が x-forwarded-host（先頭の値）か Host と同じでなければならない
+ * （CSRF の多重防御。プロキシやカスタムドメインで Host が変わっても誤って拒否しないよう、Server Actions と同じく両方を見る）
+ */
 function isCrossOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (origin === null) return false;
-  const host = request.headers.get("host") ?? new URL(request.url).host;
+  let originHost: string;
   try {
-    return new URL(origin).host !== host;
+    originHost = new URL(origin).host;
   } catch {
     return true; // "null" など
   }
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = request.headers.get("host") ?? new URL(request.url).host;
+  return originHost !== forwardedHost && originHost !== host;
 }
 
 /** 提出（採点して保存）。user_id はセッションの値だけを使い、本文の値は使わない。 */

@@ -137,4 +137,23 @@ describe("POST /api/submissions", () => {
     const res = await route.POST(post("{}", { origin: "http://localhost" }));
     expect(res.status).toBe(404);
   });
+
+  test("Origin が x-forwarded-host（先頭の値）と同じなら、Host が違っても通す", async () => {
+    handleSubmission.mockResolvedValue({ status: 404, body: { message: "課題が見つかりません" } });
+    const res = await route.POST(
+      post("{}", {
+        origin: "https://codeship-ten.vercel.app",
+        host: "internal.local",
+        "x-forwarded-host": "codeship-ten.vercel.app, other.example",
+      }),
+    );
+    expect(res.status).toBe(404);
+  });
+
+  test("Origin が x-forwarded-host とも Host とも違えば 403", async () => {
+    const res = await route.POST(
+      post("{}", { origin: "https://evil.example", host: "internal.local", "x-forwarded-host": "codeship-ten.vercel.app" }),
+    );
+    expect(res.status).toBe(403);
+  });
 });
