@@ -1,0 +1,53 @@
+import type { Lesson } from "./content/lesson";
+import type { Assignment } from "./content/schema";
+
+export type CourseItem =
+  | { kind: "lesson"; lesson: Lesson }
+  | { kind: "assignment"; assignment: Assignment };
+
+export interface CourseDay {
+  day: number;
+  items: CourseItem[];
+}
+
+function itemId(i: CourseItem): string {
+  return i.kind === "lesson" ? i.lesson.id : i.assignment.id;
+}
+function itemOrder(i: CourseItem): number {
+  return i.kind === "lesson" ? i.lesson.order : i.assignment.order;
+}
+
+function compareItems(a: CourseItem, b: CourseItem): number {
+  if (itemOrder(a) !== itemOrder(b)) return itemOrder(a) - itemOrder(b);
+  if (a.kind !== b.kind) return a.kind === "lesson" ? -1 : 1;
+  const ia = itemId(a);
+  const ib = itemId(b);
+  return ia < ib ? -1 : ia > ib ? 1 : 0;
+}
+
+export function buildCourse(assignments: Assignment[], lessons: Lesson[]): CourseDay[] {
+  const byDay = new Map<number, CourseItem[]>();
+  const push = (day: number, item: CourseItem) => {
+    const list = byDay.get(day);
+    if (list) list.push(item);
+    else byDay.set(day, [item]);
+  };
+  for (const lesson of lessons) push(lesson.day, { kind: "lesson", lesson });
+  for (const assignment of assignments) push(assignment.day, { kind: "assignment", assignment });
+  return [...byDay.keys()]
+    .sort((a, b) => a - b)
+    .map((day) => ({ day, items: byDay.get(day)!.sort(compareItems) }));
+}
+
+export function nextAfterLesson(
+  course: CourseDay[],
+  lessonId: string,
+): { kind: "lesson" | "assignment"; id: string; title: string } | null {
+  const flat = course.flatMap((d) => d.items);
+  const idx = flat.findIndex((i) => i.kind === "lesson" && i.lesson.id === lessonId);
+  if (idx < 0 || idx + 1 >= flat.length) return null;
+  const next = flat[idx + 1];
+  return next.kind === "lesson"
+    ? { kind: "lesson", id: next.lesson.id, title: next.lesson.title }
+    : { kind: "assignment", id: next.assignment.id, title: next.assignment.title };
+}
