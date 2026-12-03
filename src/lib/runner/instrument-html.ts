@@ -188,7 +188,8 @@ function decodeAttribute(raw: string): string | null {
     }
     if (ref[0] === "#") {
       const code = ref[1] === "x" || ref[1] === "X" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
-      if (!(code > 0 && code <= 0x10ffff) || (code >= 0xd800 && code <= 0xdfff)) {
+      // 0・C1 制御文字域（ブラウザは Windows-1252 として読み替える）・サロゲート・範囲外は扱わない
+      if (!(code > 0 && code <= 0x10ffff) || (code >= 0x80 && code <= 0x9f) || (code >= 0xd800 && code <= 0xdfff)) {
         failed = true;
         return whole;
       }

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { LOOP_GUARD_FN } from "@/lib/runner/instrument";
 import { buildSrcdoc, EMPTY_RUN_RESULT, RUN_RESULT_MESSAGE } from "@/lib/runner/srcdoc";
 import { LOOP_MAX_ITERATIONS, LOOP_MAX_MS } from "@/config/limits";
@@ -53,6 +53,20 @@ describe("buildSrcdoc", () => {
     expect(doc).toContain(`onclick="while(true){${LOOP_GUARD_FN}(2);}"`);
     expect(doc).toContain(`<script>for(;;){${LOOP_GUARD_FN}(3);}</script>`);
     expect(doc).toContain(`while(a){${LOOP_GUARD_FN}(0);} while(b){${LOOP_GUARD_FN}(1);}`);
+  });
+
+  test("HTML のガード差し込みが例外を投げても元の HTML で組み立てる", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/runner/instrument-html", () => ({
+      instrumentHtml: () => {
+        throw new Error("boom");
+      },
+    }));
+    const mod = await import("@/lib/runner/srcdoc");
+    const doc = mod.buildSrcdoc(files({ html: "<p id=orig>for(;;){}</p>" }), "r1");
+    expect(doc).toContain("<p id=orig>for(;;){}</p>");
+    vi.doUnmock("@/lib/runner/instrument-html");
+    vi.resetModules();
   });
 
   test("構文エラーの JS はそのまま（JSON 文字列として）入る", () => {

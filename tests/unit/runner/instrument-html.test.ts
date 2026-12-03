@@ -93,4 +93,10 @@ describe("instrumentHtml", () => {
     const r = instrumentHtml("<script>while(1){}", 0);
     expect(r.html).toBe(`<script>while(1){${G}(0);}`);
   });
+  test("C1 制御文字域（0x80〜0x9F）・0・サロゲート・範囲外の数値参照がある属性はそのまま", () => {
+    for (const ref of ["&#128;", "&#x9F;", "&#0;", "&#xD800;", "&#x110000;"]) {
+      const html = `<b onclick="while(x){ s = '${ref}' }">y</b>`;
+      expect(instrumentHtml(html, 0)).toEqual({ html, loops: 0 });
+    }
+  });
 });

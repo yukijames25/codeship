@@ -146,6 +146,8 @@ function collectorScript(runId: string): string {
     ran = true;
     var loader = document.currentScript;
     if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+    // HTML 内の <script> が同じタスクでループ上限に達していても、JS 欄のコードは新しい枠で動かす。
+    reset();
     try { guard(START_MARK); } catch (e) { return; }
     var script = document.createElement("script");
     script.textContent = String(code);
@@ -188,7 +190,13 @@ export function buildSrcdoc(
   // 差し込みに失敗したら元の JS をそのまま入れ、ブラウザ自身の構文エラーを拾わせる。
   const js = instrumented.ok ? instrumented.code : files.js;
   // HTML の中のインライン JS（<script> と on* 属性）にもガードを入れる。番号は JS の続きから。
-  const html = instrumentHtml(files.html, instrumented.ok ? instrumented.loops : 0).html;
+  // 差し込みで思わぬ例外が出ても実行は止めず、元の HTML をそのまま使う。
+  let html = files.html;
+  try {
+    html = instrumentHtml(files.html, instrumented.ok ? instrumented.loops : 0).html;
+  } catch {
+    html = files.html;
+  }
 
   return (
     `<!doctype html><html><head><meta charset="utf-8">` +

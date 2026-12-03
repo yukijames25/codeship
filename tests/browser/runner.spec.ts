@@ -163,6 +163,13 @@ test("HTML 内の <script> の無限ループも CODESHIP_LOOP_LIMIT で止ま�
   expect(r.bodyText).toBe("x");
 });
 
+test("HTML 内の <script> がループ上限で止まっても、JS 欄のコードは動く", async ({ page }) => {
+  const r = await runInPage(page, files({ html: "<p>x</p><script>while(true){}</script>", js: 'console.log("main ran")' }));
+  expect(r.timedOut).toBe(false);
+  expect(r.logs).toContain("main ran");
+  expect(r.errors.filter((e) => e === "CODESHIP_LOOP_LIMIT")).toHaveLength(1);
+});
+
 test("HTML 内の <script> の重い無限ループでも親は応答を取り戻す", async ({ page }) => {
   const started = Date.now();
   const r = await runInPage(page, files({ html: `<script>${HEAVY_LOOP_JS}</script>` }));
