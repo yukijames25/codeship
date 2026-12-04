@@ -141,6 +141,10 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - mini-01 has-list: `<li>カレー<li>` は、ブラウザが空の `<li>` を1つ補うので、点が1つ増えて見えるのに満点（r3 の F4。`blind-li-missing-slash`）。基準は変えない。
 - mini-02 の deduct の合計は、いまは 23 点（配点は 20 点）。`td-count`（1）と `no-fullwidth-space-in-tag`（2）を足したため。すべてを同時に外すことはまれなので、このままにした。
 
+**C7 ⚠FN. 3週目の js-07-function で、採点が見ない形（計画6c Task 6）。** 保存庫には `blind-` の `correct` として入れた。
+- js-07 `output`・`defines-pay`・`uses-return`: `function pay(hours)` と `return` を書いても、`for` の中で `pay(...)` を呼ばずに `wage * shifts[i].hours` を直接書くと、出力が同じなので満点になる（`blind-pay-not-used`）。関数を作っただけで使っていない。確かめ方の 2.（`wage` を変える）でも全部の行が変わるので、考察でも気づきにくい。直す案: 定義の外に `pay(` の呼び出しがあるかを見る。
+- js-07 `no-hardcode`: `function pay(hours) { return 1100 * hours; }` のように `pay` の中に時給の 1100 を直接書くと、5500・7700・4400・17600 は出てこないので満点になる（`blind-wage-written-in-pay`）。確かめ方の 2. で `wage` を変えても行が変わらないので、正直な考察なら気づける。
+
 ### P4: wording and edge cases
 
 **D1 ⚠FP. css-01 `color-value-english` scans the whole CSS.** It flags a `background-color: 黄色` in another rule, and `color: red /* 赤 */;`. Source: Task 4 #2.

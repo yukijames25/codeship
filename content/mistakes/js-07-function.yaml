@@ -1,0 +1,1495 @@
+assignment: js-07-function
+entries:
+  - id: correct-function-expression
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      let pay = function (hours) {
+        return wage * hours;
+      };
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`let pay = function (hours) { … };` も、関数を作る書き方です。この講座では `function pay(hours) { … }` と書きます。"
+
+  - id: correct-call-before-define
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+      function pay(hours) {
+        return wage * hours;
+      }
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`function pay(hours) { … }` の形は、書いた場所より前でも呼べます。ただ、読む人のために、呼ぶ前に書くほうがわかりやすいです。"
+
+  - id: correct-const-function
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      const pay = function (hours) {
+        return wage * hours;
+      };
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`const` は、あとで入れかえない箱を作る書き方です。この講座では `let` を使います。"
+
+  - id: correct-pay-in-variable
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        let money = pay(shifts[i].hours);
+        console.log(shifts[i].date + "は" + money + "円");
+        total = total + money;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`pay(…)` の答えを箱 `money` に入れておくと、表示と合計で同じ答えを使えます。"
+
+  - id: correct-for-of
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (const s of shifts) {
+        console.log(s.date + "は" + pay(s.hours) + "円");
+        total = total + pay(s.hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`for (const s of shifts)` は、配列を1つずつ `s` に入れて回す書き方です。この講座では番号 `i` で回します。"
+
+  - id: correct-template-literal
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(`${shifts[i].date}は${pay(shifts[i].hours)}円`);
+        total = total + pay(shifts[i].hours);
+      }
+      console.log(`合計${total}円`);
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`` `${…}` ``（テンプレート文字列）も、文字をつなぐ書き方です。この講座では `+` でつなぎます。"
+
+  - id: correct-foreach-arrow
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      shifts.forEach((s) => {
+        console.log(s.date + "は" + pay(s.hours) + "円");
+        total = total + pay(s.hours);
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`forEach` と `=>` を、`pay` の外で使っています。`pay` は `function` で作れているので、減点されません。"
+
+  - id: correct-middle-variable
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        let money = wage * hours;
+        return money;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。いったん箱 `money` に入れてから `return` で返す書き方です。答えは同じです。"
+
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      // 合計は17600円になるはず
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    explain: "正解です。`//` のあとはコメントなので、予想の 17600 を書いても減点されません。"
+
+  - id: blind-pay-not-used
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + wage * shifts[i].hours + "円");
+        total = total + wage * shifts[i].hours;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。同じ計算を何度も書かなくてよいのがうれしいです。
+    explain: "採点では減点されませんが、`pay` を作っただけで、使っていません。`wage * shifts[i].hours` を直接書いています。表示と合計では `pay(shifts[i].hours)` を呼びましょう。"
+
+  - id: blind-wage-written-in-pay
+    type: correct
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return 1100 * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは1か所でした。関数にしておくと、計算が1か所にまとまります。
+    explain: "採点では減点されませんが、`pay` の中に時給の 1100 を直接書いています。2. で `wage` を変えても、給料が変わりません。`wage * hours` と、箱 `wage` を使いましょう。"
+
+  - id: typo-fucntion
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      fucntion pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output, defines-pay]
+    explain: "`function` を `fucntion` と打っています。つづりを直して `function pay(hours) { … }` にしましょう。"
+
+  - id: typo-retrun
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        retrun wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output, uses-return]
+    explain: "`return` を `retrun` と打っています。つづりを直して `return wage * hours;` にしましょう。"
+
+  - id: typo-wage-spelled
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wag * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "時給の箱の名前は `wage` です。`wag` だと、そんな箱は無いというエラーになります。"
+
+  - id: typo-hours-spelled
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hour;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "引数の名前は `hours`（s が付く）です。`( )` に書いた名前と、中で使う名前をそろえましょう。"
+
+  - id: typo-consol
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        consol.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`console` を `consol` と打っています。`console.log` と書きましょう。"
+
+  - id: typo-missing-plus
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出て、何も出ませんでした。
+    hits: [output]
+    explain: "`shifts[i].date` と `\"は\"` の間に `+` がありません。文字をつなぐときは `+` を書きます。"
+
+  - id: typo-pai
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pai(shifts[i].hours) + "円");
+        total = total + pai(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "関数の名前は `pay` です。`pai` と呼ぶと、そんな関数は無いというエラーになります。"
+
+  - id: typo-missing-close-brace
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      何も出ませんでした。
+    hits: [output]
+    explain: "関数の `{` を閉じる `}` がありません。`return` の行のあとに `}` を書きましょう。"
+
+  - id: typo-length-parens
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length(); i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`length` には `( )` を付けません。`shifts.length()` だと「関数ではない」というエラーで止まります。"
+
+  - id: typo-semicolon-after-params
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours); {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`function pay(hours)` のあとに `;` は付けません。すぐ `{` を続けましょう。"
+
+  - id: typo-shift-singular
+    type: typo
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shift[i].date + "は" + pay(shift[i].hours) + "円");
+        total = total + pay(shift[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "箱の名前は `shifts`（s が付く）です。`shift` だと、そんな箱は無いというエラーになります。"
+
+  - id: fullwidth-parens-function
+    type: fullwidth
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay（hours） {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output, defines-pay, uses-return]
+    explain: "`（ ）` が全角です。半角の `( )` で `function pay(hours)` と打ちましょう。"
+
+  - id: fullwidth-brace-function
+    type: fullwidth
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) ｛
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`｛` が全角です。半角の `{` で打ち直しましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + “は” + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`“は”` の引用符が全角です。半角の `\"` で囲み直しましょう。"
+
+  - id: fullwidth-semicolon-return
+    type: fullwidth
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours；
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "行の終わりの `；` が全角です。半角の `;` にしましょう。"
+
+  - id: fullwidth-space-in-text
+    type: fullwidth
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は　" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      出力に空白が入って、見本と合いませんでした。
+    hits: [output]
+    explain: "`\"は　\"` の中に全角の空白が入っています。課題文の形は空白なしです。消しましょう。"
+
+  - id: fullwidth-asterisk
+    type: fullwidth
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage ＊ hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`＊` が全角です。かけ算は半角の `*` で書きます。"
+
+  - id: fullwidth-dot
+    type: fullwidth
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i]．date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`．` が全角になっています。半角の `.` で `shifts[i].date` と打ちましょう。"
+
+  - id: misconception-no-return
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      undefined が出ました。
+    hits: [output, uses-return]
+    explain: "計算しても、`return` が無いと答えを返しません。`return wage * hours;` と書きましょう。"
+
+  - id: misconception-log-inside-function
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        console.log(wage * hours);
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      数と undefined が混ざって出ました。
+    hits: [output, uses-return]
+    explain: "関数の中の `console.log` は、その場で出すだけで、答えを返しません。`return wage * hours;` で呼んだ場所に返しましょう。"
+
+  - id: misconception-pay-without-param
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay() {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`( )` の中が空なので、`hours` を受け取れません。`function pay(hours)` と、材料の名前を書きましょう。"
+
+  - id: misconception-pass-object
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i]) + "円");
+        total = total + pay(shifts[i]);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      NaN が並びました。
+    hits: [output]
+    explain: "`pay` に渡すのは時間です。`shifts[i]` だと日付と時間のオブジェクトなので、計算できずに `NaN` になります。`.hours` を付けましょう。"
+
+  - id: misconception-pay-no-parens
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      関数の文字が出ました。
+    hits: [output]
+    explain: "`pay` だけでは、関数を呼べません。`pay(shifts[i].hours)` と、`( )` と材料を付けて呼びます。"
+
+  - id: misconception-return-only-wage
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      全部の日が同じ金額になりました。
+    hits: [output]
+    explain: "`return wage;` だと、時給がそのまま返ります。時間をかけて `return wage * hours;` にしましょう。"
+
+  - id: misconception-plus-instead-of-times
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage + hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      金額が少なくなりました。
+    hits: [output]
+    explain: "給料は、時給に時間を「かける」ので、`+` ではなく `*` です。"
+
+  - id: misconception-total-in-loop
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      for (let i = 0; i < shifts.length; i++) {
+        let total = 0;
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計の行でエラーが出ました。
+    hits: [output]
+    explain: "`let total = 0;` を for 文の中に書くと、`{ }` の外では使えません。for 文の前に書きましょう。"
+
+  - id: misconception-total-adds-hours
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + shifts[i].hours;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計が16円になりました。
+    hits: [output]
+    explain: "`total` に足すのは、時間ではなく給料です。`total = total + pay(shifts[i].hours);` と、`pay(…)` の答えを足しましょう。"
+
+  - id: misconception-total-pay-no-arg
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay();
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計が NaN になりました。
+    hits: [output]
+    explain: "`pay()` に時間を渡していません。`pay(shifts[i].hours)` と、材料を渡して呼びます。"
+
+  - id: misconception-let-pay-after-loop
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+      let pay = function (hours) {
+        return wage * hours;
+      };
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`let pay = function …` は、書いた行まで動かないと、使えません。呼ぶより前に書きましょう。`function pay(hours) { … }` の形なら、後ろに書いても動きます。"
+
+  - id: misconception-two-args
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(wage, shifts[i].hours) + "円");
+        total = total + pay(wage, shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      金額がとても大きくなりました。
+    hits: [output]
+    explain: "`pay(hours)` は、材料を1つだけ受け取ります。`wage, shifts[i].hours` と2つ渡すと、1つ目の時給が時間として使われます。"
+
+  - id: misconception-total-log-inside-loop
+    type: misconception
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+        console.log("合計" + total + "円");
+      }
+    reflection: |
+      合計の行が何回も出ました。
+    hits: [output]
+    explain: "合計の `console.log` が for 文の中にあるので、1回ごとに出ます。`}` のあと、for 文の外で1回だけ出しましょう。"
+
+  - id: off-by-one-lte-length
+    type: off-by-one
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i <= shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`<=` だと、番号が `length` と同じ `3` まで回ります。`shifts[3]` は無いので、エラーになります。`i < shifts.length` にしましょう。"
+
+  - id: off-by-one-start-at-one
+    type: off-by-one
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 1; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      12/20の行が出ませんでした。
+    hits: [output]
+    explain: "番号は0から始まります。`let i = 1` だと、1つ目の 12/20 を飛ばします。`let i = 0` にしましょう。"
+
+  - id: off-by-one-length-minus-one
+    type: off-by-one
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length - 1; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      12/24の行が出ませんでした。
+    hits: [output]
+    explain: "`<` なので、`i < shifts.length` だけで最後の番号まで回ります。`- 1` を付けると最後の日が抜けます。"
+
+  - id: misread-forgot-to-revert-wage
+    type: misread
+    js: |
+      let wage = 1200; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を1200に変えたら、全部の行が変わりました。直したのは1か所でした。
+    hits: [output]
+    explain: "確かめ方の 2. で変えた `1200` が、そのまま残っています。見終わったら `1100` に戻して、もう一度実行しましょう。"
+
+  - id: misread-wage-reassigned-below
+    type: misread
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      wage = 1200;
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えると、全部の行が変わりました。
+    hits: [output]
+    explain: "`wage = 1200;` の行が残っています。確かめ方の 2. を見終わったら、消して元に戻しましょう。"
+
+  - id: misread-space-before-wa
+    type: misread
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + " は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    hits: [output]
+    explain: "`12/20は5500円` のように、日付と `は` の間に空白は入れません。課題文の形のとおりに出しましょう。"
+
+  - id: misread-colon-after-total
+    type: misread
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計: " + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    hits: [output]
+    explain: "`合計17600円` のように、`合計` と数の間に `:` や空白は入れません。課題文の形のとおりに出しましょう。"
+
+  - id: misread-show-hours
+    type: misread
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + shifts[i].hours + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    hits: [output]
+    explain: "表示するのは、働いた時間ではなく、給料です。`pay(shifts[i].hours)` の答えを表示しましょう。"
+
+  - id: misread-title-line
+    type: misread
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      console.log("給料の一覧");
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    hits: [output]
+    explain: "課題の出力は4行だけです。見出しの行を足すと、1行増えて形が変わります。"
+
+  - id: misread-no-function
+    type: misread
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + wage * shifts[i].hours + "円");
+        total = total + wage * shifts[i].hours;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えると全部の行が変わりました。
+    hits: [defines-pay, uses-return]
+    explain: "出力は合っていますが、関数 `pay` を作っていません。`function pay(hours) { return wage * hours; }` を作って、for 文の中で呼びましょう。"
+
+  - id: incomplete-no-total
+    type: incomplete
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+    reflection: |
+      合計が出ませんでした。
+    hits: [output]
+    explain: "最後の `console.log(\"合計\" + total + \"円\");` がありません。for 文の外に足しましょう。"
+
+  - id: incomplete-function-only
+    type: incomplete
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+    reflection: |
+      関数を作りました。
+    hits: [output]
+    explain: "関数は、作っただけでは動きません。for 文の中で `pay(shifts[i].hours)` と呼んで、表示しましょう。"
+
+  - id: incomplete-nothing-written
+    type: incomplete
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+    reflection: |
+      まだ書けていません。
+    hits: [output, defines-pay, uses-return]
+    explain: "「ここに書きます」の下に、まだ何も書けていません。まず `function pay(hours) { … }` を作ってから、for 文で呼びましょう。"
+
+  - id: incomplete-first-only
+    type: incomplete
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      console.log(shifts[0].date + "は" + pay(shifts[0].hours) + "円");
+    reflection: |
+      1行だけ出ました。
+    hits: [output]
+    explain: "1日分だけ表示しています。for 文で `shifts[i]` を1つずつ取り出して、全部を表示しましょう。"
+
+  - id: copied-four-logs
+    type: copied
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      console.log("12/20は5500円");
+      console.log("12/22は7700円");
+      console.log("12/24は4400円");
+      console.log("合計17600円");
+    reflection: |
+      課題文の4行をそのまま表示しました。
+    hits: [defines-pay, uses-return, no-hardcode]
+    explain: "4行を `console.log` で書き並べています。`pay` の関数を作り、for 文で呼んで、合計も計算させましょう。"
+
+  - id: copied-hardcoded-total-line
+    type: copied
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計17600円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    hits: [no-hardcode]
+    explain: "合計の 17600 を自分で書いています。`total` に足した答えを `\"合計\" + total + \"円\"` で表示しましょう。"
+
+  - id: copied-lesson-readdays
+    type: copied
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function readDays(pages) {
+        return pages / 50;
+      }
+      console.log(readDays(400));
+      console.log(readDays(250));
+    reflection: |
+      解説の例を動かすと 8 と 5 が出ました。
+    hits: [output, defines-pay]
+    explain: "解説の `readDays` の例のままです。関数の名前を `pay`、材料を `hours` にして、`wage * hours` を返し、for 文で呼びましょう。"
+
+  - id: off-syllabus-arrow-function
+    type: off-syllabus
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      let pay = (hours) => wage * hours;
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算が1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。
+    hits: [defines-pay, uses-return]
+    explain: "`=>` を使うアロー関数は、今回は使いません。`function pay(hours) { return wage * hours; }` と書きましょう。"
+
+  - id: off-syllabus-locale-string
+    type: off-syllabus
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours).toLocaleString() + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total.toLocaleString() + "円");
+    reflection: |
+      金額が読みやすいように区切りを付けました。
+    hits: [output]
+    explain: "`toLocaleString()` は、1000 以上の数に `,` を付けます。課題文の形に `,` は無いので、`+` でつなぐだけにしましょう。"
+
+  - id: reflection-describes-code-only
+    type: reflection-mismatch
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      function で pay を作り、return で給料を返しました。for 文で呼んで、合計17600円が出ました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。時給を変えたとき、直したのが何か所か、関数にしておくと何がうれしいかを書きましょう。"
+
+  - id: reflection-says-many-places
+    type: reflection-mismatch
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      時給を変えると、日ごとの行と合計の行の、全部で4か所を直しました。関数にしても、特にうれしいことはないと思います。
+    hits: [reflection]
+    explain: "`wage` の1か所を変えただけで、全部の行が変わるはずです。2. を実際に動かして、見たとおりに書きましょう。関数にすると、計算の直しが1か所ですむことにもふれます。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    js: |
+      let wage = 1100; // 時給（円）
+      let shifts = [
+        { date: "12/20", hours: 5 },
+        { date: "12/22", hours: 7 },
+        { date: "12/24", hours: 4 },
+      ];
+      // ここに書きます
+      function pay(hours) {
+        return wage * hours;
+      }
+      let total = 0;
+      for (let i = 0; i < shifts.length; i++) {
+        console.log(shifts[i].date + "は" + pay(shifts[i].hours) + "円");
+        total = total + pay(shifts[i].hours);
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      むずかしかったです。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。直した場所の数と、関数にしておくとうれしいことを書きましょう。"

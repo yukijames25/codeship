@@ -1,0 +1,1285 @@
+assignment: js-06-object
+entries:
+  - id: correct-for-of-destructuring
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (const { item, price } of expenses) {
+        console.log(item + "に" + price + "円");
+        total = total + price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    explain: "正解です。`for (const { item, price } of expenses)` は、1つずつ取り出して、中身をすぐ `item` と `price` に分ける書き方です。この講座では `expenses[i].item` と書きます。"
+
+  - id: correct-foreach-arrow
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      expenses.forEach((e) => {
+        console.log(e.item + "に" + e.price + "円");
+        total = total + e.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    explain: "正解です。`forEach` と `=>`（アロー関数）も、配列を1つずつ回す書き方です。この講座では for 文で書きます。"
+
+  - id: correct-template-literal
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    explain: "正解です。`` `${…}` ``（テンプレート文字列）も、文字をつなぐ書き方です。この講座では `+` でつなぎます。"
+
+  - id: correct-bracket-names
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i]["item"] + "に" + expenses[i]["price"] + "円");
+        total = total + expenses[i]["price"];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    explain: "正解です。`expenses[i][\"item\"]` のように `[ ]` と文字で取り出す書き方も、`.item` と同じ結果になります。この講座では `.名前` で書きます。"
+
+  - id: correct-reduce-total
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      let total = expenses.reduce(function (sum, e) {
+        return sum + e.price;
+      }, 0);
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    explain: "正解です。`reduce` も、配列から合計を作る書き方です。この講座では、for 文の中で `total` に足していきます。"
+
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      // 合計は1100円になるはず
+      console.log("合計" + total + "円");
+    reflection: |
+      確かめ方の 2. で 600 が出ました。数の配列は金額だけですが、今日のは1つの出費に品名と金額の両方を持たせられるので、「昼ごはんに600円」のように表示できました。
+    explain: "正解です。`//` のあとはコメントなので、予想の 1100 を書いても減点されません。合計は `total` で計算できています。"
+
+  - id: correct-const-expenses-push
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      const lines = [];
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        const e = expenses[i];
+        console.log(e.item + "に" + e.price + "円");
+        total = total + e.price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    explain: "正解です。`const e = expenses[i];` で、1つの出費を短い名前に入れておく書き方です。この講座では `let` と `expenses[i].item` で書きます。"
+
+  - id: blind-hardcoded-parts-sum
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      let total = 600 + 220 + 150 + 130;
+      console.log("合計" + total + "円");
+    reflection: |
+      確かめ方の 2. で 600 が出ました。品名と金額を1つにまとめて持てます。
+    explain: "採点では減点されませんが、合計の式に金額を1つずつ書いています。出費が増えても合計は変わりません。for 文の中で `total = total + expenses[i].price;` と足しましょう。"
+
+  - id: typo-puhs
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.puhs({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出て、何も表示されませんでした。
+    hits: [output, uses-push]
+    explain: "`push` を `puhs` と打っています。つづりを直して `expenses.push(…)` にしましょう。"
+
+  - id: typo-itme
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].itme + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      品名のところに undefined が出ました。
+    hits: [output]
+    explain: "`item` を `itme` と打っています。名前をまちがえると `undefined` が出ます。引き出しの名前は `item` です。"
+
+  - id: typo-expense-singular
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expense[i].item + "に" + expense[i].price + "円");
+        total = total + expense[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "箱の名前は `expenses`（s が付く）です。`expense` だと、そんな箱は無いというエラーになります。"
+
+  - id: typo-consol
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        consol.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      動かしたらエラーが出ました。
+    hits: [output]
+    explain: "`console` を `consol` と打っています。`console.log` と書きましょう。"
+
+  - id: typo-missing-plus
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出て、何も出ませんでした。
+    hits: [output]
+    explain: "`expenses[i].item` と `\"に\"` の間に `+` がありません。文字をつなぐときは `+` を書きます。"
+
+  - id: typo-length-parens
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length(); i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`length` には `( )` を付けません。`expenses.length()` だと「関数ではない」というエラーで止まります。"
+
+  - id: typo-missing-comma-in-push
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ" price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出て、何も表示されませんでした。
+    hits: [output]
+    explain: "`item: \"おやつ\"` と `price: 130` の間に `,` がありません。オブジェクトの中は `,` で区切ります。"
+
+  - id: typo-equals-instead-of-colon
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item = "おやつ", price = 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "オブジェクトの名前と中身の間は `=` ではなく `:`（コロン）です。`{ item: \"おやつ\", price: 130 }` と書きましょう。"
+
+  - id: typo-push-missing-close
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 );
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`{` を閉じる `}` がありません。`130 }` のあとに `)` を書きましょう。"
+
+  - id: typo-missing-comma-starter
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 }
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      動かしたら何も出ませんでした。
+    hits: [output]
+    explain: "オブジェクトの間の `,` が消えています。`{ … }, { … }` のように、オブジェクトの間は `,` で区切ります。"
+
+  - id: fullwidth-colon-in-push
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item： "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`item：` の `：` が全角です。日本語入力を切って、半角の `:` で打ち直しましょう。"
+
+  - id: fullwidth-dot
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i]．item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`．` が全角になっています。半角の `.` で `expenses[i].item` と打ちましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + “に” + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`“に”` の引用符が全角です。半角の `\"` で囲み直しましょう。"
+
+  - id: fullwidth-digits-in-push
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: １３０ });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`１３０` が全角の数字です。半角の `130` で打ちましょう。"
+
+  - id: fullwidth-semicolon
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 })；
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出て、何も出ませんでした。
+    hits: [output]
+    explain: "行の終わりの `；` が全角です。半角の `;` にしましょう。"
+
+  - id: fullwidth-space-in-text
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に　" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      出力に空白が入って、見本と合いませんでした。
+    hits: [output]
+    explain: "`\"に　\"` の中に全角の空白が入っています。課題文の形は空白なしです。消しましょう。"
+
+  - id: fullwidth-plus
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item ＋ "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`＋` が全角です。半角の `+` に直しましょう。"
+
+  - id: fullwidth-parens-push
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push（{ item: "おやつ", price: 130 }）;
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output, uses-push]
+    explain: "`（ ）` が全角です。半角の `( )` で `expenses.push({ … });` と打ちましょう。"
+
+  - id: misconception-array-dot-price
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses.item + "に" + expenses.price + "円");
+        total = total + expenses.price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      undefined が並んで、合計も NaN になりました。
+    hits: [output]
+    explain: "`expenses` は配列なので、`.price` を付けても `undefined` です。まず `expenses[i]` で1つ取り出してから `.price` を付けます。"
+
+  - id: misconception-log-whole-object
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i]);
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      品名も金額も入った { } の形が出ました。
+    hits: [output]
+    explain: "`expenses[i]` だけだと、オブジェクトまるごとが出ます。ほしい引き出しだけを `.item` と `.price` で取り出して、`+` でつなぎましょう。"
+
+  - id: misconception-item-without-quotes
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: おやつ, price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`おやつ` を `\"` で囲んでいません。文字は `\"おやつ\"` と囲みます。囲まないと、おやつという名前の箱を探してエラーになります。"
+
+  - id: misconception-price-string
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: "130" });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計が大きな数になりました。
+    hits: [output]
+    explain: "`\"130\"` と囲むと文字になります。足し算ではなく文字のつなぎになるので、合計がおかしくなります。数は `130` と囲まずに書きます。"
+
+  - id: misconception-total-adds-object
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計がおかしな文字になりました。
+    hits: [output]
+    explain: "`total` に足すのは、オブジェクトではなく金額です。`total = total + expenses[i].price;` と、`.price` を付けましょう。"
+
+  - id: misconception-two-arrays
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let items = ["昼ごはん", "電車", "ノート", "おやつ"];
+      let prices = [600, 220, 150, 130];
+      let total = 0;
+      for (let i = 0; i < items.length; i++) {
+        console.log(items[i] + "に" + prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      品名と金額を別々の配列に分けても、同じように出せました。
+    hits: [uses-push, uses-dot]
+    explain: "品名と金額を2つの配列に分けると、順番がずれたときにまちがえます。1つの出費を1つのオブジェクトにして、`expenses` の中身を `.item` と `.price` で取り出しましょう。"
+
+  - id: misconception-total-declared-in-loop
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      for (let i = 0; i < expenses.length; i++) {
+        let total = 0;
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計の行でエラーが出ました。
+    hits: [output]
+    explain: "`let total = 0;` を for 文の中に書くと、`{ }` の外では使えません。for 文の前に書いて、箱を for 文の外に置きましょう。"
+
+  - id: misconception-push-after-loop
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      expenses.push({ item: "おやつ", price: 130 });
+      console.log("合計" + total + "円");
+    reflection: |
+      おやつの行が出ませんでした。
+    hits: [output]
+    explain: "`push` が for 文のあとなので、おやつを足す前に表示が終わっています。for 文より前で足しましょう。"
+
+  - id: misconception-total-log-inside-loop
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+        console.log("合計" + total + "円");
+      }
+    reflection: |
+      合計の行が何回も出ました。
+    hits: [output]
+    explain: "合計の `console.log` が for 文の中にあるので、1回ごとに出ます。`}` のあと、for 文の外で1回だけ出しましょう。"
+
+  - id: misconception-no-ni
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      品名と金額がくっついて出ました。
+    hits: [output]
+    explain: "品名と金額の間に `\"に\"` がありません。`+ \"に\" +` を入れて、「昼ごはんに600円」の形にしましょう。"
+
+  - id: misconception-index-numbers
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i][0] + "に" + expenses[i][1] + "円");
+        total = total + expenses[i][1];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      undefined が並びました。
+    hits: [output, uses-dot]
+    explain: "オブジェクトは、配列と違って `[0]` では取り出せません。`.item` や `.price` のように、名前をつけて取り出します。"
+
+  - id: misconception-push-array
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push(["おやつ", 130]);
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      おやつの行が undefined になりました。
+    hits: [output, uses-push]
+    explain: "足すのは `[ ]` ではなく、`{ item: \"おやつ\", price: 130 }` のオブジェクトです。名前をつけて持たせましょう。"
+
+  - id: misconception-push-two-args
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push("おやつ", 130);
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      おやつの行が undefined になりました。
+    hits: [output, uses-push]
+    explain: "`push` に品名と金額を別々に渡すと、2つの文字や数が配列に入ります。1つのオブジェクト `{ item: \"おやつ\", price: 130 }` にまとめて渡しましょう。"
+
+  - id: misconception-push-variable
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let snack = { item: "おやつ", price: 130 };
+      expenses.push(snack);
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      5行が出ました。
+    hits: [uses-push]
+    explain: "動きは正しいのですが、課題の約束は `expenses.push({ item: \"おやつ\", price: 130 });` のように、`push` の `( )` の中にオブジェクトを直接書く形です。"
+
+  - id: off-by-one-lte-length
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i <= expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。
+    hits: [output]
+    explain: "`<=` だと、番号が `length` と同じ `4` まで回ります。`expenses[4]` は無いので、エラーになります。`i < expenses.length` にしましょう。"
+
+  - id: off-by-one-start-at-one
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 1; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      1行目の昼ごはんが出ませんでした。
+    hits: [output]
+    explain: "番号は0から始まります。`let i = 1` だと、1つ目の昼ごはんを飛ばします。`let i = 0` にしましょう。"
+
+  - id: off-by-one-length-minus-one
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length - 1; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      おやつの行が出ませんでした。合計は970円でした。
+    hits: [output]
+    explain: "`<` なので、`i < expenses.length` だけで最後の番号まで回ります。`- 1` を付けると最後のおやつが抜けます。"
+
+  - id: off-by-one-next-index
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i + 1].item + "に" + expenses[i + 1].price + "円");
+        total = total + expenses[i + 1].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      1つ目が出ず、最後に赤いエラーが出ました。
+    hits: [output]
+    explain: "`expenses[i + 1]` だと、いつも1つ右の出費を取り出します。`i` が番号そのものなので、`expenses[i]` にしましょう。"
+
+  - id: misread-forgot-to-remove-log
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+      console.log(expenses[0].price);
+    reflection: |
+      確かめ方の 2. で 600 が出ました。そのままにして出しました。
+    hits: [output]
+    explain: "確かめ方の 2. で足した `console.log(expenses[0].price);` が残っています。見終わったら、その1行を消して、もう一度実行しましょう。"
+
+  - id: misread-snack-in-starter
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+        { item: "おやつ", price: 130 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    hits: [uses-push]
+    explain: "おやつを、初期コードの配列に書き足しています。配列はそのままにして、`expenses.push({ item: \"おやつ\", price: 130 });` で後ろに足しましょう。"
+
+  - id: misread-colon-after-total
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計: " + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    hits: [output]
+    explain: "`合計1100円` のように、`合計` と数の間に `:` や空白は入れません。課題文の形のとおりに出しましょう。"
+
+  - id: misread-title-line
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      console.log("出費の一覧");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    hits: [output]
+    explain: "課題の出力は5行だけです。見出しの行を足すと、1行増えて形が変わります。"
+
+  - id: misread-yen-before-number
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に円" + expenses[i].price);
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    hits: [output]
+    explain: "`円` は金額の後ろです。`\"に\"`、金額、`\"円\"` の順に `+` でつなぎます。"
+
+  - id: misread-no-total-word
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log(total + "円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    hits: [output]
+    explain: "最後の行は `合計1100円` です。`\"合計\"` を先頭につなぎ忘れています。"
+
+  - id: incomplete-no-total
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+    reflection: |
+      合計が出ませんでした。
+    hits: [output]
+    explain: "最後の `console.log(\"合計\" + total + \"円\");` がありません。for 文の外に足しましょう。"
+
+  - id: incomplete-no-push
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      おやつの行が出ませんでした。
+    hits: [output, uses-push]
+    explain: "おやつを足す `expenses.push({ item: \"おやつ\", price: 130 });` がありません。for 文の前に足しましょう。"
+
+  - id: incomplete-nothing-written
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+    reflection: |
+      まだ書けていません。
+    hits: [output, uses-push, uses-dot]
+    explain: "「ここに書きます」の下に、まだ何も書けていません。まず `push` でおやつを足してから、for 文で1つずつ表示しましょう。"
+
+  - id: incomplete-first-only
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      console.log(expenses[0].item + "に" + expenses[0].price + "円");
+    reflection: |
+      1行だけ出ました。
+    hits: [output]
+    explain: "1つ目だけ表示しています。for 文で `expenses[i]` を1つずつ取り出して、全部を表示しましょう。"
+
+  - id: copied-five-logs
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      console.log("昼ごはんに600円");
+      console.log("電車に220円");
+      console.log("ノートに150円");
+      console.log("おやつに130円");
+      console.log("合計1100円");
+    reflection: |
+      課題文の5行をそのまま表示しました。
+    hits: [uses-push, uses-dot, no-hardcode]
+    explain: "5行を `console.log` で書き並べています。`push` で足し、for 文で `.item` と `.price` を取り出し、合計も計算させましょう。"
+
+  - id: copied-hardcoded-total-line
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計1100円");
+    reflection: |
+      2. で expenses[0].price を出すと 600 が出ました。数だけの配列では金額しか持てませんでしたが、オブジェクトの配列だと、品名と金額を1つの出費にまとめて持てます。
+    hits: [no-hardcode]
+    explain: "合計の 1100 を自分で書いています。`total` に足した答えを `\"合計\" + total + \"円\"` で表示しましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let books = [
+        { title: "吾輩は猫である", pages: 400 },
+        { title: "坊っちゃん", pages: 250 },
+      ];
+      books.push({ title: "こころ", pages: 330 });
+      console.log(books.length);
+    reflection: |
+      解説の本の例を動かすと 3 と出ました。
+    hits: [output, uses-dot]
+    explain: "解説の本の例のままです。`books` を `expenses`、`title` を `item`、`pages` を `price` にして、おやつを足し、1つずつ表示しましょう。"
+
+  - id: off-syllabus-locale-string
+    type: off-syllabus
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price.toLocaleString() + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total.toLocaleString() + "円");
+    reflection: |
+      金額が読みやすいように区切りを付けました。
+    hits: [output]
+    explain: "`toLocaleString()` は、1000 以上の数に `,` を付けます。課題文の形に `,` は無いので、`+` でつなぐだけにしましょう。"
+
+  - id: off-syllabus-json-stringify
+    type: off-syllabus
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(JSON.stringify(expenses[i]));
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      オブジェクトの中身をそのまま見せました。
+    hits: [output]
+    explain: "`JSON.stringify` はオブジェクトを文字にする書き方で、{ } の形のまま出ます。課題の形にするには、`.item` と `.price` を取り出して `+` でつなぎます。"
+
+  - id: reflection-describes-code-only
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      push でおやつを足して、for 文で1つずつ表示しました。total に足して、合計1100円が出ました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。数の配列と、オブジェクトの配列で、1つの出費について持てる情報がどうちがうかを書きましょう。"
+
+  - id: reflection-says-numbers-hold-names
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      数の配列でも、品名と金額の両方を持てると思います。オブジェクトの配列と同じでした。
+    hits: [reflection]
+    explain: "数だけの配列に入るのは数だけで、品名は入りません。オブジェクトにすると、品名と金額を1つの出費にまとめて持てます。確かめ方の 2.（`expenses[0].price`）にもふれましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      expenses.push({ item: "おやつ", price: 130 });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      むずかしかったです。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。1つの出費について持てる情報が、数の配列と今日のオブジェクトの配列でどうちがうかを書きましょう。"
