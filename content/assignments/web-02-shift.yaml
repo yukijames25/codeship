@@ -40,7 +40,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dD](?:\s[^>]*)?>(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?画面に出す)(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dD]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:バックエンド|DB|(?<![A-Za-z])db(?![A-Za-z])|ＤＢ|データベース))(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド))'
+      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dDhH](?:\s[^>]*)?>(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?画面に出す)(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dDhH]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:バックエンド|DB|db|ＤＢ|データベース))(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド))'
       violated_when: no_match
   - id: login
     condition: "「ログインした人が職場の人か確かめる」の行の2列目に、正しい場所（バックエンド）が1つだけ書かれていない"
@@ -50,7 +50,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dD](?:\s[^>]*)?>(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?職場の人か)(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dD]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド|DB|(?<![A-Za-z])db(?![A-Za-z])|ＤＢ|データベース))(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:バックエンド))'
+      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dDhH](?:\s[^>]*)?>(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?職場の人か)(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dDhH]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド|DB|db|ＤＢ|データベース))(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:バックエンド))'
       violated_when: no_match
   - id: store
     condition: "「シフトをしまって、みんなが見られるようにする」の行の2列目に、正しい場所（DB）が1つだけ書かれていない"
@@ -60,7 +60,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dD](?:\s[^>]*)?>(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?しまって)(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dD]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド|バックエンド))(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:DB|(?<![A-Za-z])db(?![A-Za-z])|ＤＢ|データベース))'
+      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dDhH](?:\s[^>]*)?>(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?しまって)(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dDhH]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド|バックエンド))(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:DB|db|ＤＢ|データベース))'
       violated_when: no_match
   - id: encrypt
     condition: "「名前を暗号化する」の行の2列目に、正しい場所（フロントエンド）が1つだけ書かれていない"
@@ -70,7 +70,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dD](?:\s[^>]*)?>(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?暗号化)(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dD]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:バックエンド|DB|(?<![A-Za-z])db(?![A-Za-z])|ＤＢ|データベース))(?=(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド))'
+      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dDhH](?:\s[^>]*)?>(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?暗号化)(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dDhH]>)?\s*<[tT][dD](?:\s[^>]*)?>(?!(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:バックエンド|DB|db|ＤＢ|データベース))(?=(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*?(?:フロントエンド))'
       violated_when: no_match
   - id: detail
     condition: "3列目（何をする）が空の行がある"
@@ -80,7 +80,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dD](?:\s[^>]*)?>(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dD]>)?\s*<[tT][dD](?:\s[^>]*)?>(?:(?!</[tT][dDrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dD]>)?\s*(?:<[tT][dD](?:\s[^>]*)?>\s*(?:<!--[\s\S]*?-->\s*)?(?:</[tT][dD]>|</[tT][rR]>|<[tT][rR](?:\s[^>]*)?>|</[tT][aA][bB][lL][eE]>)|</[tT][rR]>|<[tT][rR](?:\s[^>]*)?>|</[tT][aA][bB][lL][eE]>)'
+      pattern: '<[tT][rR](?:\s[^>]*)?>\s*<[tT][dDhH](?:\s[^>]*)?>(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dDhH]>)?\s*<[tT][dD](?:\s[^>]*)?>(?:(?!</[tT][dDhHrR]>|<[tT][dDhHrR][\s>])[\s\S])*(?:</[tT][dD]>)?\s*(?:<[tT][dD](?:\s[^>]*)?>\s*(?:<!--[\s\S]*?-->\s*)?(?:</[tT][dD]>|</[tT][rR]>|<[tT][rR](?:\s[^>]*)?>|</[tT][aA][bB][lL][eE]>)|</[tT][rR]>|<[tT][rR](?:\s[^>]*)?>|</[tT][aA][bB][lL][eE]>)'
       violated_when: match
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
