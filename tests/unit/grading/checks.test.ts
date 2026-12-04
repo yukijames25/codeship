@@ -62,6 +62,13 @@ describe("console_equals", () => {
     expect(runCheck(c, input({ run: { logs: ["1", "3"] } })).status).toBe("violated");
     expect(runCheck(c, input({ run: { logs: ["1"] } })).status).toBe("violated");
   });
+  test("前後の全角の空白は消さない（半角の空白・タブ・改行だけ無視）", () => {
+    const one: Check = { type: "console_equals", lines: ["1"] };
+    expect(runCheck(one, input({ run: { logs: ["1\u3000"] } })).status).toBe("violated");
+    expect(runCheck(one, input({ run: { logs: ["\u30001"] } })).status).toBe("violated");
+    expect(runCheck(one, input({ run: { logs: [" 1\t"] } })).status).toBe("ok");
+    expect(runCheck(one, input({ run: { logs: ["\r\n1\n"] } })).status).toBe("ok");
+  });
   test("時間切れは違反", () => {
     expect(runCheck(c, input({ run: { logs: ["1", "2"], timedOut: true } }))).toEqual({
       status: "violated",
@@ -206,6 +213,17 @@ describe("regex", () => {
     const c = { type: "regex", target: "html", pattern: "</h1\\s*>", violatedWhen: "no_match" } as const;
     expect(runCheck(c, input({ html: "<h1>a<!-- </h1> -->" })).status).toBe("violated");
     expect(runCheck(c, input({ html: "<h1>a</h1>" })).status).toBe("ok");
+  });
+  test("js はコメントを除いて調べる", () => {
+    const c = {
+      type: "regex",
+      target: "js",
+      pattern: "console\\.log[\\s\\S]*console\\.log",
+      violatedWhen: "match",
+    } as const;
+    expect(runCheck(c, input({ js: "// console.log で表示\nconsole.log(1)" })).status).toBe("ok");
+    expect(runCheck(c, input({ js: "/* console.log */ console.log(1)" })).status).toBe("ok");
+    expect(runCheck(c, input({ js: "console.log(1)\nconsole.log(2)" })).status).toBe("violated");
   });
   test("reflection はコメントを除かない", () => {
     const c = { type: "regex", target: "reflection", pattern: "<!--", violatedWhen: "no_match" } as const;

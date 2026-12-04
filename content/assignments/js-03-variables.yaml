@@ -31,9 +31,9 @@ criteria:
     explain: "`ミケは4歳です` を、空白や「。」を付けずに1行で表示してください。`console.log` は1回だけ使います。`,` で区切ると、間に空白が入ります。`+` でつなぎましょう。"
     check: { type: console_equals, lines: ["ミケは4歳です"] }
   - id: uses-let
-    condition: "名前と年齢を、それぞれ `let` で作った変数に入れていない"
+    condition: "名前と年齢を、半角英字の名前の `let` の変数に、それぞれ入れていない（年齢は `\"` を付けずに数で入れる）"
     deduct: 2
-    explain: "`let name = \"ミケ\";` と `let age = 4;` のように、名前と年齢をそれぞれ `let` で作った変数に入れてください。"
+    explain: "`let name = \"ミケ\";` と `let age = 4;` のように書きます。変数の名前は半角の英字で、年齢の 4 は `\"` で囲まずに数として入れます。"
     check: { type: regex, target: js, pattern: "^(?![\\s\\S]*\\blet\\s+[A-Za-z_$][\\w$]*\\s*=\\s*[\"']ミケ[\"'])|^(?![\\s\\S]*\\blet\\s+[A-Za-z_$][\\w$]*\\s*=\\s*4(?![\\w.]))", violated_when: match }
   - id: uses-plus
     condition: "`+` で文をつないでいない"

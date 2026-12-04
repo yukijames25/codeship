@@ -37,6 +37,32 @@ entries:
     hits: []
     explain: '年齢の変数を先に作っていますが、表示する順番は `+` でつなぐ順番で決まるので、問題ありません。'
 
+  - id: misread-sentence-in-comment
+    type: correct
+    js: |
+      // ここに書きます
+      // ミケは4歳です と出す
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      " で囲んだ "ミケ" は文字列で、4 は数です。数は計算に使えます。
+    hits: []
+    explain: '`//` のメモに出したい文を書いていますが、メモはコードとして動きません。コードでは「ミケ」と 4 を `let` の行に1回ずつ書いているので、正解です。'
+
+  - id: correct-memo-mentions-mike
+    type: correct
+    js: |
+      // ここに書きます
+      // ミケは猫
+      let name = "ミケ";
+      let age = 4; // 年齢は 4
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は " で囲んだ文字列で、4 は " のない数です。数は計算に使えますが、文字列は + でつなぐだけです。
+    hits: []
+    explain: 'メモに「ミケ」や 4 を書いていますが、`//` のメモはコードとして動きません。変数を2つ作って `+` でつないでいるので、正解です。'
+
   # ---------- typo ----------
   - id: typo-variable-name
     type: typo
@@ -195,6 +221,18 @@ entries:
     hits: [output]
     explain: '`console.log` の行の最後の `;` が全角になっています。構文エラーで JS が動かないので、何も出力されません。セミコロンも半角で打ちましょう。'
 
+  - id: fullwidth-space-in-suffix
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です　");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。文字列と数を + でつなぎました。
+    hits: [output]
+    explain: '`"歳です　"` の最後に全角の空白が入っているので、出力の最後にも空白が付いています。空白を消しましょう。'
+
   # ---------- misconception ----------
   - id: misconception-comma-args
     type: misconception
@@ -271,6 +309,18 @@ entries:
     hits: [output, uses-plus]
     explain: '`console.log` 1つで1行なので、4行に分かれて出力されています。`+` でつないで、`console.log` 1回で表示しましょう。'
 
+  - id: misconception-commented-out-let-age
+    type: misconception
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      // let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。年齢の行はメモにしておきました。
+    hits: [output, uses-let]
+    explain: '`let age = 4;` の行が `//` のメモになっているので、変数 `age` が作られず、出力の欄にエラーが出ます。`//` を消しましょう。'
+
   # ---------- misread ----------
   - id: misread-age-inside-string
     type: misread
@@ -330,18 +380,17 @@ entries:
     hits: [uses-let]
     explain: '変数の名前が日本語になっています。課題文のとおり、変数の名前は `name` のように半角の英字で付けましょう。'
 
-  - id: misread-sentence-in-comment
+  - id: misread-unit-in-age-string
     type: misread
     js: |
       // ここに書きます
-      // ミケは4歳です と出す
       let name = "ミケ";
-      let age = 4;
-      console.log(name + "は" + age + "歳です");
+      let age = "4歳";
+      console.log(name + "は" + age + "です");
     reflection: |
-      " で囲んだ "ミケ" は文字列で、4 は数です。数は計算に使えます。
-    hits: [no-direct-name]
-    explain: 'コードは合っていますが、`//` のメモに「ミケ」と 4 が書いてあります。課題文のとおり、メモにも書かないでください。'
+      "ミケ" も "4歳" も " で囲んだので文字列です。年齢に「歳」も入れておくと便利だと思いました。
+    hits: [uses-let]
+    explain: '出力は合っていますが、年齢の変数に「歳」まで入れて文字列にしています。年齢には数の `4` だけを、`"` を付けずに入れましょう。'
 
   - id: misread-written-in-html-tab
     type: misread

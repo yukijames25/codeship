@@ -18,7 +18,14 @@ describe("stripComments", () => {
   test("css の閉じていない /* は最後まで消す", () => {
     expect(stripComments("h1 { color: red; } /* p { padding: 1px; }", "css")).toBe("h1 { color: red; }  ");
   });
-  test("js はいまはそのまま", () => {
-    expect(stripComments("// a\n/* b */ x <!-- c -->", "js")).toBe("// a\n/* b */ x <!-- c -->");
+  test("js の // コメントは空白1つに置きかえ、文字列の中の // は残す", () => {
+    expect(stripComments('let u = "https://x"; // console.log', "js")).toBe('let u = "https://x";  ');
+  });
+  test("js の /* */ コメントは空白1つに置きかえる", () => {
+    expect(stripComments("/* a */b", "js")).toBe(" b");
+    expect(stripComments("// a\n/* b */ x", "js")).toBe(" \n  x");
+  });
+  test("js が字句として読めないときはそのまま返す", () => {
+    expect(stripComments("let a = 1；// x", "js")).toBe("let a = 1；// x");
   });
 });

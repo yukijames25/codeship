@@ -149,8 +149,8 @@ function evaluate(check: Check, input: CheckInput): CheckOutcome {
       if (run.timedOut || run.errors.includes(LOOP_LIMIT_ERROR)) {
         return { status: "violated", note: "実行が止まらなかったので中断しました" };
       }
-      const got = run.logs.map((l) => l.trim());
-      const want = check.lines.map((l) => l.trim());
+      const got = run.logs.map(trimAscii);
+      const want = check.lines.map(trimAscii);
       const same = got.length === want.length && got.every((l, i) => l === want[i]);
       return { status: same ? "ok" : "violated" };
     }
@@ -177,4 +177,9 @@ export function runCheck(check: Check, input: CheckInput): CheckOutcome {
   } catch {
     return { status: "violated", note: "判定中にエラーが起きたため判定できませんでした" };
   }
+}
+
+/** 前後の半角の空白・タブ・改行だけを消す。全角の空白（U+3000）は残す */
+function trimAscii(s: string): string {
+  return s.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
 }

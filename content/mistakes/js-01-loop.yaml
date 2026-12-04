@@ -46,6 +46,44 @@ entries:
     explain: >-
       `;` のあとに全角の空白が入っています。今回はたまたま動きますが、全角の空白はコードには入れないようにしましょう。HTML や CSS では、全角の空白があると読まれなくなります。
 
+  - id: correct-memo-mentions-log
+    type: correct
+    js: |
+      // ここに書きます
+      // console.log で1行ずつ表示する
+      for (let i = 1; i <= 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化の let i = 1 で 1 から数え始めます。条件の i <= 10 で 10 までくり返し、更新の i++ で 1 ずつ増やします。
+    explain: >-
+      正解です。メモに `console.log` と書いてありますが、`//` のメモはコードとして動かないので、`console.log` は1回だけです。
+  - id: correct-block-comment-with-log
+    type: correct
+    js: |
+      // ここに書きます
+      /* for 文の { } の中で
+         console.log(i) を10回動かす */
+      for (let i = 1; i <= 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 1 にして、条件の i <= 10 で 10 まで続け、更新の i++ で 1 ずつ増やします。
+    explain: >-
+      正解です。`/* */` のメモはコードとして動かないので、コードの `console.log` は1回だけです。
+  - id: correct-two-logs-one-commented-out
+    type: correct
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        // console.log("i は " + i);
+        console.log(i);
+      }
+    reflection: |
+      はじめは「i は」も付けて表示していましたが、数だけにしました。i は 1 から始まり、10 以下のあいだ、i++ で 1 ずつ増えます。
+    explain: >-
+      正解です。前に書いた `console.log` を `//` でメモにしたので、動いている `console.log` は1回だけです。
+
   # ---------- typo ----------
   - id: typo-consle
     type: typo
@@ -216,6 +254,31 @@ entries:
     hits: [output]
     explain: >-
       for のかっこの中の2つ目の区切りだけが、全角の `；` になっています。構文エラーで JS が動かないので、何も出力されません。半角の `;` に直します。
+
+  - id: fullwidth-space-after-number
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i + "　");
+      }
+    reflection: |
+      初期化で i を 1 にして、i <= 10 のあいだくり返し、i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      数のうしろに全角の空白を付けたので、出力にも空白が付いています。数だけを出すので、`console.log(i);` と書きます。
+  - id: fullwidth-space-before-number
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log("　" + i);
+      }
+    reflection: |
+      初期化の let i = 1 で始め、条件の i <= 10 で 10 まで続け、更新の i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      数の前に全角の空白を付けたので、出力の数が1文字ずつ右にずれています。全角の空白も文字です。`console.log(i);` と書きます。
 
   # ---------- misconception ----------
   - id: misconception-quoted-i
@@ -394,6 +457,19 @@ entries:
     hits: [output]
     explain: >-
       更新の `i++` が書かれていないので、i はずっと 1 のままで止まりません。2つ目の `;` のあとに `i++` を書きます。
+
+  - id: incomplete-loop-commented-out
+    type: incomplete
+    js: |
+      // ここに書きます
+      // for (let i = 1; i <= 10; i++) {
+      //   console.log(i);
+      // }
+    reflection: |
+      初期化で i を 1 にして、条件で 10 以下のあいだくり返し、更新で i を 1 ずつ増やします。
+    hits: [uses-for, output]
+    explain: >-
+      for 文の行がすべて `//` のメモになっているので、何も動いていません。出力の欄にも何も出ません。それぞれの行の `//` を消しましょう。
 
   # ---------- misread ----------
   - id: misread-ten-logs
