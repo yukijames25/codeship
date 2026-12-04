@@ -1,7 +1,7 @@
 {
-  "html": "<h1>こんにちは</h1>",
-  "css": "h1 {\n  color: red;\n}",
+  "html": "<h1>今日のごはん</h1>\n<p>カレーライスを作りました。</p>\n",
+  "css": "/* ここに書きます */\nh1 {\n  color: red;\n}\n",
   "js": "",
-  "reflection": "h1 はどの部分に付けるかを選ぶセレクタ、color は変えたい性質（プロパティ）、red はその値（色）を表しています。",
-  "run": { "logs": [], "errors": [], "bodyText": "こんにちは", "timedOut": false }
+  "reflection": "セレクタは h1 で、どのタグに注文するかを表しています。プロパティは color で、文字の色を変えることを表しています。値は red で、赤にすることを表しています。",
+  "run": { "logs": [], "errors": [], "bodyText": "今日のごはん カレーライスを作りました。", "timedOut": false }
 }

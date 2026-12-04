@@ -1,36 +1,38 @@
 id: css-01-color
 title: 見出しの文字の色を変える
 day: 3
-order: 1
+order: 2
 points: 10
 statement: |
-  CSS で、見出し（`<h1>`）の文字の色を好きな色に変えなさい。
+  CSS で、見出し（`<h1>`）の文字の色を、好きな色に変えなさい。
 
-  - HTML には `<h1>` がすでに書いてあります。
-  - CSS では `color` を使います。`h1 { color: red; }` のように書きます。
-  - `!important` は使わないでください。
-
-  「実行」を押して、色が変わったか確認しましょう。
+  - **書く場所**: CSS タブに CSS で書きます。HTML タブには、見出しと文章がもう書いてあります。HTML は書きかえなくて大丈夫です。
+  - **使う書き方**: 文字の色を変えるプロパティ（何を変えるか）は `color` です。セレクタ（どのタグに注文するか）は `h1` にします。「セレクタ `{` プロパティ `:` 値 `;` `}`」の順に書きます。解説『CSS で見た目を変える』の「CSS の書き方: 3つの部品」と「文字の色を変える: color」を見ましょう。
+  - 色は `red` や `blue` のような、英語の色の名前で書きます。記号はすべて半角で打ちます。
+  - **確かめ方**: 「実行」を押すと、「実行結果」の欄にページが出ます。見出しの色だけが変わり、下の文章は黒いままなら成功です。
 write_in: css
 lesson: day3-css
-reflection_prompt: "CSS の `h1 { color: red; }` のうち、`h1` と `color` と `red` はそれぞれ何を表していますか。"
+reflection_prompt: "あなたが書いた CSS の中で、セレクタ・プロパティ・値はそれぞれどれですか。それぞれが何を表しているかも、自分の言葉で説明してください。"
 starter:
-  html: "<h1>こんにちは</h1>"
-  css: ""
+  html: |
+    <h1>今日のごはん</h1>
+    <p>カレーライスを作りました。</p>
+  css: |
+    /* ここに書きます */
   js: ""
 criteria:
   - id: has-color
     condition: "h1 に color が指定されていない"
     deduct: 5
-    explain: "文字の色は `color` で指定します。`h1 { color: red; }` のように、h1 の中に書きます。"
+    explain: "文字の色は `color` で指定します。CSS タブに `h1 { color: red; }` のように、セレクタを `h1` にして書きます。記号が全角になっていないかも確かめましょう。"
     check: { type: css_has, property: color, selector: h1 }
-  - id: no-important
-    condition: "`!important` を使っている"
+  - id: css-in-css-tab
+    condition: "色の指定を HTML タブに書いている"
     deduct: 3
-    explain: "`!important` は強引に上書きする書き方なので、使わない指示です。"
-    check: { type: regex, target: css, pattern: "!important", violated_when: match }
+    explain: "CSS は CSS タブに書きます。HTML タブに書いた `color:` を消して、CSS タブに書き直しましょう。"
+    check: { type: regex, target: html, pattern: "color\\s*:", flags: "i", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 2
-    explain: "考察では、セレクタ・プロパティ・値の役割を説明してください。"
+    explain: "考察では、自分の CSS のどれがセレクタ・プロパティ・値かと、それぞれの役割を説明してください。"
     check: { type: ai }
