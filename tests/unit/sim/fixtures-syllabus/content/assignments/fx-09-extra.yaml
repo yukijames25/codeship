@@ -1,0 +1,17 @@
+id: fx-09-extra
+title: 9日目の課題
+day: 9
+order: 1
+points: 10
+statement: 9日目の課題 をしましょう。
+reflection_prompt: "何をしたか書いてください。"
+write_in: html
+lesson: day9-extra
+starter:
+  html: ""
+criteria:
+  - id: c1
+    condition: "h1 がない"
+    deduct: 4
+    explain: "h1 を書きます。"
+    check: { type: html_has, selector: h1 }
