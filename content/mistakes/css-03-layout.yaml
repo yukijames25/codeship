@@ -375,53 +375,6 @@ entries:
       1. では品名と金額の欄とボタンが縦に並んでいました。2. で横に並び、すきまはありませんでした。3. で gap を足すと、8px のすきまができました。
     explain: "採点では減点されませんが、最初からあった `/* ここに書きます */` が消えています。このコメントは目印なので、消しても採点には関係ありません。残しておくと、どこに書き足すかが分かります。"
 
-  - id: misconception-capital-row-selector
-    type: misconception
-    html: |
-      <h1>出費メモ</h1>
-      <div class="row">
-        <div>
-          <label for="item">品名</label>
-          <input type="text" id="item">
-        </div>
-        <div>
-          <label for="price">金額</label>
-          <input type="number" id="price">
-        </div>
-        <button type="button" id="add">追加</button>
-      </div>
-      <table>
-        <tr>
-          <th>品名</th>
-          <th>金額</th>
-        </tr>
-        <tr>
-          <td>昼ごはん</td>
-          <td>600円</td>
-        </tr>
-        <tr>
-          <td>ノート</td>
-          <td>150円</td>
-        </tr>
-        <tr>
-          <td>電車</td>
-          <td>220円</td>
-        </tr>
-      </table>
-    css: |
-      /* ここに書きます */
-      .Row {
-        display: flex;
-        gap: 8px;
-      }
-      table, th, td {
-        border: 1px solid gray;
-      }
-    reflection: |
-      1. は縦でした。2. で .Row { display: flex; } を書いても縦のままでした。3. も変わりませんでした。
-    hits: [row-display]
-    explain: "CSS の class の名前は、大文字と小文字を区別します。`.Row` は `class=\"row\"` に届かないので、HTML と同じ `.row` と書きましょう。"
-
   # ---------- typo ----------
   - id: typo-flexbox
     type: typo
@@ -1505,6 +1458,53 @@ entries:
       1. は縦に並んでいました。2. で横一列になり、3. ですきまができました。
     hits: [border]
     explain: "`border-color` は線の色だけで、線の種類が無いので線は出ません。`border` に、太さ・線の種類・色の3つを書きましょう。"
+
+  - id: misconception-capital-row-selector
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .Row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦でした。2. で .Row { display: flex; } を書いても縦のままでした。3. も変わりませんでした。
+    hits: [row-display]
+    explain: "CSS の class の名前は、大文字と小文字を区別します。`.Row` は `class=\"row\"` に届かないので、HTML と同じ `.row` と書きましょう。"
 
   # ---------- misread ----------
   - id: misread-flex-on-table

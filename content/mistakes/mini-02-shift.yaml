@@ -179,67 +179,6 @@ entries:
     explain: "正解です。`forEach` も配列を回す書き方で、`` `${h}時間` ``（テンプレート文字列）も文字をつなぐ書き方です。この講座では for 文と `+` で書きます。"
 
   # ---------- blind（採点では当たらない） ----------
-  - id: misconception-capital-row-selector
-    type: misconception
-    html: |
-      <!-- ここに書きます -->
-      <h1>12月のシフト</h1>
-      <table>
-        <tr>
-          <th>日付</th>
-          <th>時間</th>
-        </tr>
-        <tr>
-          <td>12/2</td>
-          <td>5時間</td>
-        </tr>
-        <tr>
-          <td>12/4</td>
-          <td>7時間</td>
-        </tr>
-        <tr>
-          <td>12/6</td>
-          <td>4時間</td>
-        </tr>
-        <tr>
-          <td>12/8</td>
-          <td>9時間</td>
-        </tr>
-      </table>
-      <div class="row">
-        <label for="time">時間</label>
-        <input type="number" id="time">
-        <button type="button">追加</button>
-      </div>
-    css: |
-      /* ここに書きます */
-      .Row {
-        display: flex;
-      }
-      table, th, td {
-        border: 1px solid gray;
-      }
-    js: |
-      // 1週間のシフトの時間（初期コードのまま使います）
-      let hours = [5, 7, 4, 9];
-      // ここに書きます
-      let total = 0;
-      for (let i = 0; i < hours.length; i++) {
-        if (hours[i] > 8) {
-          console.log(hours[i] + "時間は休憩1時間");
-        } else if (hours[i] > 6) {
-          console.log(hours[i] + "時間は休憩45分");
-        } else {
-          console.log(hours[i] + "時間は休憩なし");
-        }
-        total = total + hours[i];
-      }
-      console.log("合計" + total + "時間");
-    reflection: |
-      時間は、HTML の表のマスと、JS の配列 hours の2か所に書きました。時間が変わったら、両方を直す必要があります。来週は、配列から表を作れるようになって、配列だけ直せばよくなると思います。
-    hits: [row-display]
-    explain: "CSS の class の名前は、大文字と小文字を区別します。`.Row` は `class=\"row\"` に届かないので、HTML と同じ `.row` と書きましょう。"
-
   - id: blind-gte-instead-of-gt
     type: correct
     html: |
@@ -1855,6 +1794,67 @@ entries:
       時間は、HTML の表のマスと、JS の配列 hours の2か所に書きました。時間が変わったら、両方を直す必要があります。来週は、配列から表を作れるようになって、配列だけ直せばよくなると思います。
     hits: [row-display]
     explain: "`display: flex;` は、並べたい欄やボタンではなく、外側の箱の `.row` に書きます。`.row { display: flex; }` にしましょう。"
+
+  - id: misconception-capital-row-selector
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>12月のシフト</h1>
+      <table>
+        <tr>
+          <th>日付</th>
+          <th>時間</th>
+        </tr>
+        <tr>
+          <td>12/2</td>
+          <td>5時間</td>
+        </tr>
+        <tr>
+          <td>12/4</td>
+          <td>7時間</td>
+        </tr>
+        <tr>
+          <td>12/6</td>
+          <td>4時間</td>
+        </tr>
+        <tr>
+          <td>12/8</td>
+          <td>9時間</td>
+        </tr>
+      </table>
+      <div class="row">
+        <label for="time">時間</label>
+        <input type="number" id="time">
+        <button type="button">追加</button>
+      </div>
+    css: |
+      /* ここに書きます */
+      .Row {
+        display: flex;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    js: |
+      // 1週間のシフトの時間（初期コードのまま使います）
+      let hours = [5, 7, 4, 9];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < hours.length; i++) {
+        if (hours[i] > 8) {
+          console.log(hours[i] + "時間は休憩1時間");
+        } else if (hours[i] > 6) {
+          console.log(hours[i] + "時間は休憩45分");
+        } else {
+          console.log(hours[i] + "時間は休憩なし");
+        }
+        total = total + hours[i];
+      }
+      console.log("合計" + total + "時間");
+    reflection: |
+      時間は、HTML の表のマスと、JS の配列 hours の2か所に書きました。時間が変わったら、両方を直す必要があります。来週は、配列から表を作れるようになって、配列だけ直せばよくなると思います。
+    hits: [row-display]
+    explain: "CSS の class の名前は、大文字と小文字を区別します。`.Row` は `class=\"row\"` に届かないので、HTML と同じ `.row` と書きましょう。"
 
   # ---------- off-by-one ----------
   - id: off-by-one-lte-length
