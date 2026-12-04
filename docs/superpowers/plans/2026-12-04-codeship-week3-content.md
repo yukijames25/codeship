@@ -82,7 +82,7 @@
 ### Task 5: 15日目（day15-storage、js-10-storage、day15-review、mini-03-expense）
 **Files:** Create `content/lessons/day15-storage.md`、`content/lessons/day15-review.md`、`content/assignments/js-10-storage.yaml`、`content/assignments/mini-03-expense.yaml`、`tests/fixtures/solutions/js-10-storage.json`、`tests/fixtures/solutions/mini-03-expense.json`
 **Interfaces:** 解説 `day15-storage`（order 0）・`day15-review`（order 2）。課題 `js-10-storage`（order 1、10点、`write_in: js`、`lesson: day15-storage`）、`mini-03-expense`（order 3、20点、`write_in: html`、`lesson: day15-review`、3つのタブ）。基準 id は spec §5.3 の2つの表。
-- [ ] Step 1〜6: Task 1 と同じ流れ。day15-review は spec §5.4 のとおり基礎期全体のふりかえりと開発期への案内。16・17日目「Webアプリのしくみ」（別の計画で入る）へ続くことを最後に1文で書く（「このあと16・17日目で、アプリがどこで動くかを読みます」）。コミット `content: 15日目の解説と課題（計画6c）`。
+- [ ] Step 1〜6: Task 1 と同じ流れ。day15-review は spec §5.4 のとおり基礎期全体のふりかえりと開発期への案内。16・17日目「Webアプリのしくみ」（別の計画で入る）へ続くことを書く（最終レビューで「開発期へ」の節にまとめた: 16・17日目は基礎期の終わりの解説と課題で、開発期はそのあと）。コミット `content: 15日目の解説と課題（計画6c）`。
 
 ### Tasks 6〜8: 保存庫（2問ずつ）
 - **Task 6:** `js-06-object`、`js-07-function`（js-07 の「pay を作ったが使わない」は `blind-` で入れ、`docs/superpowers/notes/2026-12-04-grader-blind-spots.md` に足す）
@@ -98,3 +98,11 @@
 - [ ] **Step 4:** `npm run content:check`・`npm run mistakes:stats -- --strict` → 終了コード0。`npm run grading:baseline`。
 - [ ] **Step 5:** コミット `content: <課題id>, <課題id> の間違い方を追加（計画6c）`。報告に、捨てたもの、spec の予想と Chromium が食いちがったもの、意外な採点の動き。
 - [ ] **Step 6（Task 8 だけ）: 全体の確かめ。** `npm run lint`、`npm run typecheck`、`npx vitest run`、`npm run content:check`、`npm run mistakes:stats -- --strict`、`npx playwright test --trace off`、ビルド（node_modules がリンクなので、ビルドは scratch のコピーで）。`git diff --stat origin/main...HEAD` に `src/`・`scripts/`・`tests/helpers/`・`tests/browser/` の変更が無い。
+
+### 最終レビューの直し（final-review.md・banks-review.md）
+コントローラーの裁定で、次のとおり spec の写しを変えた（spec の該当の行にも書いた）。
+- mini-03 の `run_steps`: `click: "#clear"` の直後に `reload: true` を足す（確かめ方 3. と同じにする）。保存庫は Chromium の結果でラベルを付け直す（捕まるようになった `blind-` はふつうの型に、見えなくなったものは `blind-` に）。notes C9。
+- js-06 `uses-push`: 正規表現を `\.push\(` に広げる。保存庫の `misconception-push-variable` は `correct-push-variable` に。
+- js-10・day15-storage: この画面の保存は `setItem`・`getItem`・`removeItem` で書くこと（`localStorage.名前 = …`・`localStorage["名前"]`・`sessionStorage` は残らない）を、解説と restores-first の explain に書く。
+- js-08 `correct-document-write` は `blind-document-write` に。js-08 の `blind-` 5件と js-06 の `blind-hardcoded-parts-sum` を notes C10 に書く。
+- 解説の「動かしてみる」で HTML が要る例は、1つの ```` ```try ```` に `--- html` と `--- js` で入れる（13・14日目）。
