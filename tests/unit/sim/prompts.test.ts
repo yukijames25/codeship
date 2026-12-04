@@ -21,6 +21,7 @@ describe("learnerSystemPrompt", () => {
           "報告するためだけに止まってはいけません",
           "sim の命令は1回に1つだけ打ち、結果を読んでから次を打ちます",
           "合言葉",
+          "sim では試せなかった",
         ]) {
           expect(text).toContain(w);
         }
@@ -91,6 +92,12 @@ describe("learnerSystemPrompt", () => {
       const t = learnerSystemPrompt("literal");
       expect(t).toContain("例に出てくる値（名前、数、文章）は、自分の言葉に変えずに、そのままコピーします");
       expect(t).toContain("課題に「あなたの◯◯」とはっきり書いてあるときだけ使います。そうでなければ、例の値をそのまま写します。");
+    });
+    it("literal だけ、ファイルの中身は自分で開いて読んだものだけを信じる", () => {
+      const line = "自分でファイルを開いて読んだときに見えたものだけを信じます";
+      expect(learnerSystemPrompt("literal")).toContain(line);
+      expect(learnerSystemPrompt("skimmer")).not.toContain(line);
+      expect(learnerSystemPrompt("ime")).not.toContain(line);
     });
     it("skimmer と ime は、課題で自分の情報を使う", () => {
       for (const p of ["skimmer", "ime"] as const) {

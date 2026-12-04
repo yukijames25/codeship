@@ -9,6 +9,7 @@ import {
   TESTED_CLAUDE_VERSION,
   canContinue,
   checkWorkDir,
+  clearStaleLock,
   claudeVersionWarning,
   decideState,
   parseClaudeVersion,
@@ -22,9 +23,11 @@ import {
   pendingMentorQuestion,
   waitGroupGone,
 } from "../../../scripts/sim/learner/run-learner";
-import { checkInit, hasInit, isInside, scanTranscript } from "../../../scripts/sim/learner/transcript";
+import { checkInit, hasInit, isInside, scanTranscript, transcriptItems } from "../../../scripts/sim/learner/transcript";
+import { SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE } from "../../../scripts/sim/same-turn";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
 import { shellKeyOf } from "../../../scripts/sim/app";
+import { transcriptLines } from "./helpers/transcript-lines";
 
 const SID = "11111111-2222-3333-4444-555555555555";
 
@@ -211,6 +214,15 @@ describe("wrapperScript", () => {
     expect(script).toContain('export SIM_SHELL_PID="$PPID"\n');
   });
 
+  it("呼ばれた時刻（ms）を SIM_CALLED_AT で渡す。PATH の行のあと、exec の前", () => {
+    const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
+    const lines = script.split("\n");
+    const at = lines.indexOf('export SIM_CALLED_AT="$(date +%s%3N)"');
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBeGreaterThan(lines.findIndex((l) => l.startsWith("export PATH=")));
+    expect(at).toBeLessThan(lines.findIndex((l) => l.startsWith("exec ")));
+  });
+
   it("ペルソナを SIM_PERSONA で sim に渡す", () => {
     const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
     expect(script).toContain("export SIM_PERSONA='skimmer'\n");
@@ -342,23 +354,7 @@ describe("checkInit", () => {
 
 describe("scanTranscript", () => {
   const work = "/tmp/codeship-sim/r/literal";
-  let n = 0;
-  /** messageId を省くと、呼び出しごとに別の発言（message.id）になる */
-  function use(name: string, input: Record<string, unknown>, messageId?: string): string {
-    n += 1;
-    return JSON.stringify({
-      type: "assistant",
-      message: { id: messageId ?? `m-auto-${n}`, content: [{ type: "tool_use", id: `t${n}`, name, input }] },
-    });
-  }
-  /** id が "t-last" なら、直前の use の呼び出しへの結果 */
-  function result(id: string, text: string, isError: boolean): string {
-    const toolUseId = id === "t-last" ? `t${n}` : id;
-    return JSON.stringify({
-      type: "user",
-      message: { content: [{ type: "tool_result", tool_use_id: toolUseId, content: text, ...(isError ? { is_error: true } : {}) }] },
-    });
-  }
+  const { use, result, lastId } = transcriptLines();
   function scan(...lines: string[]) {
     return scanTranscript(lines, work);
   }
@@ -489,13 +485,13 @@ describe("scanTranscript", () => {
   });
   it("許可で断られた tool_result を、呼び出しと対にして deniedAttempts に入れる", () => {
     const bash = use("Bash", { command: "cat x" }, "m1");
-    const bashId = `t${n}`;
+    const bashId = lastId();
     const read = use("Read", { file_path: "/x" }, "m2");
-    const readId = `t${n}`;
+    const readId = lastId();
     const missing = use("Read", { file_path: "nope.txt" }, "m3");
-    const missingId = `t${n}`;
+    const missingId = lastId();
     const ok = use("Bash", { command: "sim course" }, "m4");
-    const okId = `t${n}`;
+    const okId = lastId();
     const results = JSON.stringify({
       type: "user",
       message: {
@@ -568,6 +564,100 @@ describe("scanTranscript", () => {
   });
   it("結果の無い（途中で止まった）呼び出しは、実行されたものとして見る", () => {
     expect(scan(use("Bash", { command: "ls" }, "m1")).violations).toHaveLength(1);
+  });
+  it("sim; sim で、2つ目を sim が同じシェルで止めたら deniedAttempts（valid は true）", () => {
+    const r = scan(
+      use("Bash", { command: "sim course; sim lesson day1-html" }, "m1", "t1"),
+      result("t1", `…\n${SAME_SHELL_MESSAGE}\n次の命令を打ちます: sim lesson day1-html`, true),
+    );
+    expect(r.violations).toEqual([]);
+    expect(r.deniedAttempts).toHaveLength(1);
+    expect(r.deniedAttempts[0].reason).toBe("つないだ2つ目からを、sim が止めた");
+    expect(r.valid).toBe(true);
+  });
+  it("つないだ中に sim 以外があるか、止めた文が無ければ、今のとおり違反", () => {
+    const stopped = `${SAME_SHELL_MESSAGE}\n次の命令を打ちます: sim b`;
+    const withLs = scan(use("Bash", { command: "sim a; ls" }, "m1", "t1"), result("t1", stopped, true));
+    expect(withLs.violations).toHaveLength(1);
+    expect(withLs.deniedAttempts).toEqual([]);
+    const pipe = scan(use("Bash", { command: "sim a && sim b | cat" }, "m1", "t1"), result("t1", stopped, true));
+    expect(pipe.violations).toHaveLength(1);
+    const noText = scan(use("Bash", { command: "sim a; sim b" }, "m1", "t1"), result("t1", "ok", false));
+    expect(noText.violations).toHaveLength(1);
+    expect(noText.deniedAttempts).toEqual([]);
+    const noResult = scan(use("Bash", { command: "sim a; sim b" }, "m1", "t1"));
+    expect(noResult.violations).toHaveLength(1);
+    expect(noResult.valid).toBe(false);
+  });
+  it("同じ発言の2つ目からが、どれも SAME_TURN_MESSAGE で止まっていれば deniedAttempts に1件。1つでも動いていれば違反1件", () => {
+    const stopped = `${SAME_TURN_MESSAGE}\n次の命令を打ちます: sim x`;
+    const r = scan(
+      use("Bash", { command: "sim a" }, "m1", "t1"),
+      use("Bash", { command: "sim b" }, "m1", "t2"),
+      use("Bash", { command: "sim c" }, "m1", "t3"),
+      result("t1", "出力", false),
+      result("t2", stopped, true),
+      result("t3", stopped, true),
+    );
+    expect(r.violations).toEqual([]);
+    expect(r.deniedAttempts).toEqual([{ tool: "Bash", input: "sim a\nsim b\nsim c", reason: "同じ発言の2つ目からを、sim が止めた" }]);
+    expect(r.valid).toBe(true);
+
+    const ran = scan(
+      use("Bash", { command: "sim a" }, "m1", "t1"),
+      use("Bash", { command: "sim b" }, "m1", "t2"),
+      use("Bash", { command: "sim c" }, "m1", "t3"),
+      result("t1", "出力", false),
+      result("t2", stopped, true),
+      result("t3", "動いた", false),
+    );
+    expect(ran.violations).toHaveLength(1);
+    expect(ran.deniedAttempts).toEqual([]);
+    expect(ran.valid).toBe(false);
+  });
+  it("sim が止めたつなぎと、同じ発言で動いた Bash があれば違反1件（止めたつなぎだけなら違反なし）", () => {
+    const chain = "sim course; sim lesson day1-html";
+    const stoppedChain = `${SAME_SHELL_MESSAGE}\n次の命令を打ちます: sim lesson day1-html`;
+    const mixed = scan(
+      use("Bash", { command: chain }, "m1", "t1"),
+      use("Bash", { command: "sim course" }, "m1", "t2"),
+      result("t1", stoppedChain, true),
+      result("t2", "動いた", false),
+    );
+    expect(mixed.violations).toHaveLength(1);
+    expect(mixed.violations[0].reason).toContain("同じ発言");
+    expect(mixed.valid).toBe(false);
+
+    const bothStopped = scan(
+      use("Bash", { command: chain }, "m1", "t1"),
+      use("Bash", { command: "sim course" }, "m1", "t2"),
+      result("t1", stoppedChain, true),
+      result("t2", `${SAME_TURN_MESSAGE}\n次の命令を打ちます: sim course`, true),
+    );
+    expect(bothStopped.violations).toEqual([]);
+    expect(bothStopped.valid).toBe(true);
+  });
+  it("transcriptItems は、道具の呼び出しと assistant の文を出た順に返し、結果を対にする", () => {
+    const lines = [
+      JSON.stringify({ type: "assistant", message: { id: "m1", content: [{ type: "text", text: "やってみます" }, { type: "tool_use", id: "t1", name: "Bash", input: { command: "sim course" } }] } }),
+      "not json",
+      JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: [{ type: "text", text: "結果" }] }] } }),
+      JSON.stringify({ type: "assistant", message: { id: "m2", content: [{ type: "tool_use", id: "t2", name: "Read", input: { file_path: "a" } }, { type: "text", text: "つぎ" }] } }),
+      JSON.stringify({ type: "assistant", message: { id: "m3", content: [{ type: "tool_use", id: "t3", name: "Bash", input: { command: "cat x" } }] } }),
+      JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t3", is_error: true, content: "Permission to use Bash has been denied." }] } }),
+    ];
+    const items = transcriptItems(lines);
+    expect(items.map((i) => (i.kind === "text" ? `text:${i.text}` : `tool:${i.call.name}`))).toEqual([
+      "text:やってみます",
+      "tool:Bash",
+      "tool:Read",
+      "text:つぎ",
+      "tool:Bash",
+    ]);
+    const calls = items.flatMap((i) => (i.kind === "tool" ? [i.call] : []));
+    expect(calls[0]).toEqual({ id: "t1", messageId: "m1", name: "Bash", input: { command: "sim course" }, result: "結果", isError: false, denied: false });
+    expect(calls[1]).toMatchObject({ id: "t2", messageId: "m2", result: null, isError: false, denied: false });
+    expect(calls[2]).toMatchObject({ id: "t3", isError: true, denied: true });
   });
 });
 
@@ -713,5 +803,21 @@ describe("claude のバージョン", () => {
     expect(claudeVersionWarning("2.1.336")).toBeNull();
     expect(claudeVersionWarning("2.2.0")).toContain("2.2.0");
     expect(claudeVersionWarning(null)).not.toBeNull();
+  });
+});
+
+describe("clearStaleLock（落とされた sim の sim.lock）", () => {
+  it("あれば消し、無くても投げない", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stale-lock-"));
+    try {
+      const lock = path.join(dir, "sim.lock");
+      fs.writeFileSync(lock, "");
+      clearStaleLock(dir);
+      expect(fs.existsSync(lock)).toBe(false);
+      expect(() => clearStaleLock(dir)).not.toThrow();
+      expect(() => clearStaleLock(path.join(dir, "nothing-here"))).not.toThrow();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
