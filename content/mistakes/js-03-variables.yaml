@@ -86,7 +86,7 @@ entries:
     reflection: |
       " があると文字列になって、ないと数になります。数は計算に使えます。
     hits: [output]
-    explain: '最後の `"歳です` の `"` が閉じていません。文字列は `"` で始めたら `"` で終わります。構文エラーで JS が動かないので、何も出力されません。'
+    explain: '最後の `"歳です` の `"` が閉じていません。文字列は `"` で始めたら `"` で終わります。構文エラーで JS が動かないので、出力の欄にはエラーだけが出ます。'
 
   - id: typo-capital-let
     type: typo
@@ -98,7 +98,7 @@ entries:
     reflection: |
       "ミケ" は文字なので " を付けます。4 は数なので付けません。
     hits: [output, uses-let]
-    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。構文エラーで JS が動かないので、何も出力されません。'
+    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。構文エラーで JS が動かないので、出力の欄にはエラーだけが出ます。'
 
   - id: typo-missing-plus
     type: typo
@@ -110,7 +110,7 @@ entries:
     reflection: |
       "ミケ" は文字列、4 は数です。文字列と数を + でつなぐと、数も文字としてつながります。
     hits: [output]
-    explain: '`"は"` と `age` のあいだに `+` がないので、構文エラーになり何も出力されません。つなぐもの同士のあいだには、必ず `+` を書きます。'
+    explain: '`"は"` と `age` のあいだに `+` がないので、構文エラーになり、出力の欄にはエラーだけが出ます。つなぐもの同士のあいだには、必ず `+` を書きます。'
 
   - id: typo-missing-quote-after-name
     type: typo
@@ -122,7 +122,7 @@ entries:
     reflection: |
       " で囲んだ "ミケ" は文字列で、4 は数です。文字列と数を + でつなぎました。
     hits: [output]
-    explain: '`"は` のあとの `"` がありません。そのため文字列の区切りがずれて構文エラーになり、何も出力されません。`"は" + age` のように、`"は"` を閉じましょう。'
+    explain: '`"は` のあとの `"` がありません。そのため文字列の区切りがずれて構文エラーになり、出力の欄にはエラーだけが出ます。`"は" + age` のように、`"は"` を閉じましょう。'
 
   - id: typo-comma-instead-of-plus
     type: typo
@@ -147,7 +147,7 @@ entries:
     reflection: |
       "ミケ" は文字列なので " で囲みました。4 は数なので囲みません。
     hits: [output, uses-let]
-    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。構文エラーで JS が動かないので、何も出力されません。'
+    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。構文エラーで JS が動かないので、出力の欄にはエラーだけが出ます。'
 
   - id: fullwidth-plus
     type: fullwidth
@@ -159,7 +159,7 @@ entries:
     reflection: |
       " を付けると文字列、付けないと数です。数は計算に使えます。
     hits: [output, uses-plus]
-    explain: '`+` がすべて全角の `＋` になっています。全角の `＋` は `+` として読まれないので、構文エラーになり何も出力されません。`+` は半角で打ちましょう。'
+    explain: '`+` がすべて全角の `＋` になっています。全角の `＋` は `+` として読まれないので、構文エラーになり、出力の欄にはエラーだけが出ます。`+` は半角で打ちましょう。'
 
   - id: fullwidth-plus-one
     type: fullwidth
@@ -171,7 +171,7 @@ entries:
     reflection: |
       " を付けると文字列、付けないと数です。文字列と数を + でつなぎました。
     hits: [output]
-    explain: '`name` のすぐあとの `+` だけが全角の `＋` になっています。構文エラーで JS が動かないので、何も出力されません。`+` は半角で打ちましょう。'
+    explain: '`name` のすぐあとの `+` だけが全角の `＋` になっています。構文エラーで JS が動かないので、出力の欄にはエラーだけが出ます。`+` は半角で打ちましょう。'
 
   - id: fullwidth-digit-four
     type: fullwidth
@@ -183,7 +183,7 @@ entries:
     reflection: |
       "ミケ" は文字列で、４ は数です。数には " を付けません。
     hits: [output, uses-let]
-    explain: '年齢の 4 が全角の数字になっています。全角の数字は数として読まれないので、構文エラーになり何も出力されません。半角で打ちましょう。'
+    explain: '年齢の 4 が全角の数字になっています。全角の数字は数として読まれないので、構文エラーになり、出力の欄にはエラーだけが出ます。半角で打ちましょう。'
 
   - id: fullwidth-space-in-string
     type: fullwidth
@@ -207,7 +207,7 @@ entries:
     reflection: |
       "ミケ" には " を付けて文字列にしました。4 は数なので、" を付けないで書きました。
     hits: [output]
-    explain: '`let name` の行の最後の `;` が全角になっています。構文エラーで JS が動かないので、何も出力されません。セミコロンも半角で打ちましょう。'
+    explain: '`let name` の行の最後の `;` が全角になっています。構文エラーで JS が動かないので、出力の欄にはエラーだけが出ます。セミコロンも半角で打ちましょう。'
 
   - id: fullwidth-semicolon-last-line
     type: fullwidth
@@ -219,7 +219,7 @@ entries:
     reflection: |
       "ミケ" は " で囲んだので文字列です。4 は数なので、" を付けずに書きました。
     hits: [output]
-    explain: '`console.log` の行の最後の `;` が全角になっています。構文エラーで JS が動かないので、何も出力されません。セミコロンも半角で打ちましょう。'
+    explain: '`console.log` の行の最後の `;` が全角になっています。構文エラーで JS が動かないので、出力の欄にはエラーだけが出ます。セミコロンも半角で打ちましょう。'
 
   - id: fullwidth-space-in-suffix
     type: fullwidth
@@ -281,7 +281,7 @@ entries:
     reflection: |
       名前は文字なので、かぎかっこで囲みました。4 は数なので囲みません。
     hits: [output, uses-let]
-    explain: '文字列を日本語のかぎかっこ「」で囲んでいます。JavaScript の文字列は、半角の `"` で囲みます。構文エラーで JS が動かないので、何も出力されません。'
+    explain: '文字列を日本語のかぎかっこ「」で囲んでいます。JavaScript の文字列は、半角の `"` で囲みます。構文エラーで JS が動かないので、出力の欄にはエラーだけが出ます。'
 
   - id: misconception-quoted-variable-names
     type: misconception
