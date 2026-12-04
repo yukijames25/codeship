@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { noticeSuspicions, reflectionsBeforeRun } from "../../../scripts/sim/transcript-checks";
 import type { CommandRecord } from "../../../scripts/sim/state";
+import { SAME_TURN_MESSAGE } from "../../../scripts/sim/same-turn";
 import { transcriptLines } from "./helpers/transcript-lines";
 
 const SLIP_KEY = "html:html-drop-slash#0";
@@ -67,6 +68,16 @@ describe("noticeSuspicions", () => {
       tool("Edit", { file_path: FILE, old_string: "<h1>はると<h1>", new_string: "x" }, "m3", "t3"),
     ];
     expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([]);
+  });
+
+  it("sim が断った sim run は run に数えない（あとの Edit は、入れた run のあとの Edit のまま）", () => {
+    const lines = [
+      ...ran(),
+      tool("Bash", { command: "sim run a1 a1" }, "m2", "t2"),
+      result("t2", `${SAME_TURN_MESSAGE}\n`, true),
+      tool("Edit", { file_path: FILE, old_string: "<h1>はると<h1>", new_string: "<h1>はると</h1>" }, "m3", "t3"),
+    ];
+    expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "edit" }]);
   });
 
   it("output の最後の行が transcript に無ければ調べない", () => {

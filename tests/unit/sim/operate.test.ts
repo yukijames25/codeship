@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { formatOperations, type OperationFacts } from "../../../scripts/sim/operate";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { OPERATE_BUDGET_MS, formatOperations, operateAfter, type OperationFacts } from "../../../scripts/sim/operate";
+import type { RunResult } from "../../../src/lib/runner/srcdoc";
 
 const HEAD = "■ 操作の結果（道具が、同じコードをもう一度動かして試しました。採点には入りません）";
 const empty: OperationFacts = { labels: [], numbers: [], buttons: [] };
@@ -72,5 +73,52 @@ describe("formatOperations", () => {
     expect(lines[1]).toContain("名札");
     expect(lines[2]).toContain("あ");
     expect(lines[3]).toContain("ボタン");
+  });
+});
+
+describe("operateAfter", () => {
+  afterEach(() => vi.useRealTimers());
+  const graded = { timedOut: false, logs: ["x"], errors: [] } as unknown as RunResult;
+  const pageOf = (frame: unknown) =>
+    ({ locator: () => ({ elementHandle: async () => ({ contentFrame: async () => frame }) }) }) as never;
+  // 何も無いページ: probe は空の事実で終わる
+  const emptyFrame = {
+    evaluate: async () => [],
+    evaluateHandle: async () => ({ getProperties: async () => new Map() }),
+    waitForTimeout: async () => undefined,
+  };
+
+  it("基準: 再実行が済み、試しも通れば onOperations が呼ばれ、graded は同じ", async () => {
+    const seen: OperationFacts[] = [];
+    const out = await operateAfter(pageOf(emptyFrame), async () => ({ timedOut: false }) as RunResult, graded, (f) => seen.push(f));
+    expect(out).toBe(graded);
+    expect(seen).toEqual([{ labels: [], numbers: [], buttons: [] }]);
+  });
+  it("再実行が時間切れなら、onOperations を呼ばず graded は同じ", async () => {
+    const onOps = vi.fn();
+    const out = await operateAfter(pageOf(emptyFrame), async () => ({ timedOut: true }) as RunResult, graded, onOps);
+    expect(onOps).not.toHaveBeenCalled();
+    expect(out).toBe(graded);
+  });
+  it("probe が投げたら、onOperations を呼ばず graded は同じ", async () => {
+    const onOps = vi.fn();
+    const frame = {
+      ...emptyFrame,
+      evaluate: async () => {
+        throw new Error("frame detached");
+      },
+    };
+    const out = await operateAfter(pageOf(frame), async () => ({ timedOut: false }) as RunResult, graded, onOps);
+    expect(onOps).not.toHaveBeenCalled();
+    expect(out).toBe(graded);
+  });
+  it("上限（OPERATE_BUDGET_MS）を超えたら、onOperations を呼ばず graded は同じ", async () => {
+    vi.useFakeTimers();
+    const onOps = vi.fn();
+    const hung = { ...emptyFrame, evaluate: () => new Promise(() => undefined) };
+    const p = operateAfter(pageOf(hung), async () => ({ timedOut: false }) as RunResult, graded, onOps);
+    await vi.advanceTimersByTimeAsync(OPERATE_BUDGET_MS + 1);
+    expect(await p).toBe(graded);
+    expect(onOps).not.toHaveBeenCalled();
   });
 });

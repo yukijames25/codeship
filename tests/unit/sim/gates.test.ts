@@ -1028,7 +1028,8 @@ describe("前の sim との間（gapMs・lastEndedAt）", () => {
     deps.withRunner = () => {
       throw new Error("boom");
     };
-    await runCommand(["try", "day3-multi", "1"], deps).catch(() => undefined);
+    const r = await runCommand(["try", "day3-multi", "1"], deps);
+    expect(r.exitCode).toBe(2);
     expect(fs.existsSync(path.join(deps.stateDir, "sim.lock"))).toBe(false);
   });
   it("depsFromEnv は SIM_CALLED_AT を calledAt にする（13桁の数だけ。それ以外は null）", () => {

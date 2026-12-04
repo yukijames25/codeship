@@ -9,6 +9,7 @@ import {
   TESTED_CLAUDE_VERSION,
   canContinue,
   checkWorkDir,
+  clearStaleLock,
   claudeVersionWarning,
   decideState,
   parseClaudeVersion,
@@ -802,5 +803,21 @@ describe("claude のバージョン", () => {
     expect(claudeVersionWarning("2.1.336")).toBeNull();
     expect(claudeVersionWarning("2.2.0")).toContain("2.2.0");
     expect(claudeVersionWarning(null)).not.toBeNull();
+  });
+});
+
+describe("clearStaleLock（落とされた sim の sim.lock）", () => {
+  it("あれば消し、無くても投げない", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stale-lock-"));
+    try {
+      const lock = path.join(dir, "sim.lock");
+      fs.writeFileSync(lock, "");
+      clearStaleLock(dir);
+      expect(fs.existsSync(lock)).toBe(false);
+      expect(() => clearStaleLock(dir)).not.toThrow();
+      expect(() => clearStaleLock(path.join(dir, "nothing-here"))).not.toThrow();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

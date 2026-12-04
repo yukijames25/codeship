@@ -1,5 +1,6 @@
 import path from "node:path";
 import { isSlipKey, type InjectedMistake } from "./inject";
+import { SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE } from "./same-turn";
 import { transcriptItems, type ToolCall, type TranscriptItem } from "./learner/transcript";
 import type { CommandRecord } from "./state";
 
@@ -17,9 +18,10 @@ function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
-/** `sim run <id> <dir>` なら、その id と dir */
+/** `sim run <id> <dir>` なら、その id と dir。sim が同じ回・同じシェル・ロックで断った run は、動いていないので入れない */
 function simRun(call: ToolCall): { id: string; dir: string } | null {
   if (call.name !== "Bash" || call.denied) return null;
+  if (call.result !== null && (call.result.includes(SAME_TURN_MESSAGE) || call.result.includes(SAME_SHELL_MESSAGE))) return null;
   const m = /^\s*sim\s+run\s+(\S+)\s+(\S+)/.exec(str(call.input.command));
   return m ? { id: m[1], dir: m[2] } : null;
 }
