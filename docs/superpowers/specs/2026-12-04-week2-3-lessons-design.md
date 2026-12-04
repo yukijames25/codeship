@@ -336,10 +336,13 @@ run_steps:
   | row-display | .row に、ブラウザが読める display が無い | 2 | `css_has` `display`、selector `.row` |
   | row-flex | display の値が flex になっていない | 1 | `regex` css `display\s*:\s*(inline-)?flex\b`、no_match |
   | border | ブラウザが読める枠線が無い | 1 | `css_has`（css-03 と同じ一覧） |
-  | output | 5行が、この形と順番で表示されない | 5 | `console_equals` |
+  | output | 5行が、この形と順番で表示されない | 3 | `console_equals` |
   | uses-if | 条件分岐（if）を使っていない | 1 | `js_uses` [IfStatement, ConditionalExpression] |
   | uses-loop | 繰り返し（for）を使っていない | 1 | 繰り返しの regex |
+  | no-hardcode | 合計の 25 を自分で計算して書いている | 2 | `regex` js `(?<![\w.])25(?![\w.])`、match |
   | reflection | 考察が課題と合っていない | 3 | `ai` |
+
+  （no-hardcode は計画6a Task 4 のコントローラーの決定で足した。`console.log("合計25時間")` と手で書いても2点しか減らないのを防ぐため、js-05 と同じ形にした。2点は output の 5 から移し、合計は20点のまま。）
 
 - **考察**: 「表の時間と、JS の配列の時間を、2か所に書きました。もし時間が変わったら、どこを直す必要がありますか。来週、これをどう楽にできそうか、予想を書いてください。」（3週目の「データから画面を作る」への橋渡し）
 - **間違いの種**: js-04・js-05 の種に加えて、配列を `[5, 7, 4, 9, 6]` に書きかえる（output）／JS を HTML タブに書く（output。画面に文字が出る）／JS タブに `<script>` を書く（構文エラー）／CSS タブに `<style>` ごと書く（row-display）／`hour` と書きまちがえる（ReferenceError。output）／合計を if の中で足す（output）／`.row` を `class="Row"` にする（row-*）／見た目は合っているが表が4行（has-rows）。

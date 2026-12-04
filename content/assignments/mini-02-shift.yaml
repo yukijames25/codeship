@@ -1,0 +1,114 @@
+id: mini-02-shift
+title: "ミニ制作2: シフト表のページ"
+day: 10
+order: 3
+points: 20
+statement: |
+  この課題は、HTML・CSS・JS の3つのタブに書きます。
+
+  2週目のまとめとして、アルバイトのシフト表のページを作りましょう。1週間に4日働き、勤務時間は 5時間・7時間・4時間・9時間です。ページには表と入力欄の行を置き、JS では、日ごとの休憩と、勤務時間の合計を表示します。
+
+  **書く場所**: まず HTML タブに中身を書きます。次に CSS タブで見た目を書きます。最後に JS タブで計算を書きます。どのタブも、最初から入っている行は1文字も変えずに残して、その下に書きましょう。JS タブの `let hours = [5, 7, 4, 9];` も、そのまま使います。
+
+  **HTML タブ**（解説「入力欄・ボタン・表」）:
+
+  - 見出しを1つ書きます（例: `<h1>12月のシフト</h1>`）。
+  - シフトの表を書きます。1行目は `<th>` で `日付` と `時間` の見出し、2行目からは `<td>` で4日分です。日付は自分で決めてかまいません。時間は、上から `5時間`・`7時間`・`4時間`・`9時間` にします。見出しの行と合わせて、`<tr>` は5つになります（「表: table・tr・th・td」）。
+  - 表の下に、入力欄の行を `<div class="row">` で書きます。中には、名札（`<label>`）・入力欄（`<input>`）・ボタン（`<button type="button">`）を入れます。ボタンは、まだ押しても何も起きなくてかまいません（「入力欄: input」「名札: label」「ボタン: button」）。
+
+  **CSS タブ**（解説「横に並べる・表の枠線（class・flex）」）:
+
+  - `.row` に `display: flex;` を書いて、名札・入力欄・ボタンを横一列に並べます。`gap` ですきまを付けてもかまいません（「class と .名前 のセレクタ」「display: flex で横に並べる」）。
+  - `table`・`th`・`td` に `border` で枠線を付けます。値は、太さ・線の種類・色の3つです（「表の枠線と border-collapse」）。
+
+  **JS タブ**（解説「条件で分ける（if・else）」と「いくつもの数をまとめる（配列）」）:
+
+  - `for` 文で、`i` を `0` から `hours.length` の手前まで変え、`hours[i]` の休憩を表示します。休憩の決まりは9日目の課題と同じです。6時間を**超える**と休憩45分、8時間を**超える**と休憩1時間、それ以外は休憩なしです。「超える」は、その数を入れないという意味です（「for で全部を回す」「もう1つの条件: else if」）。
+  - for 文の中で、勤務時間を合計の箱に足していき、最後に `"合計"` と合計の箱と `"時間"` を `+` でつないで表示します（「合計を作る」）。
+  - 合計の 25 を自分で計算して、そのまま書くのはやめましょう。計算はコンピューターにまかせます。
+
+  出力の欄に、次の5行を、この形と順番のとおりに出します。空白や「。」は付けません。
+
+  ```
+  5時間は休憩なし
+  7時間は休憩45分
+  4時間は休憩なし
+  9時間は休憩1時間
+  合計25時間
+  ```
+
+  まとめは、解説「2週目のふりかえり」にあります。
+
+  **確かめ方**: 「実行」を押すと、「実行結果」にページが、その下の「出力」の欄に `console.log` の表示が出ます。次の順に、かならず全部やりましょう。
+
+  1. HTML を書いたら実行して、見出し・表・入力欄の行がページに出たかを見ます。
+  2. CSS を1つ書くたびに実行して、入力欄の行が横に並んだか、表に線が出たかを見ます。
+  3. JS を書いたら実行して、出力の欄の5行を、上の5行と1行ずつ見比べます。それから、ページの表の時間と、JS の配列 `[5, 7, 4, 9]` を見比べて、同じ時間が2か所に書いてあることを確かめます。
+write_in: html
+lesson: day10-review
+reflection_prompt: "表の時間と、JS の配列の時間を、2か所に書きました。もし時間が変わったら、どこを直す必要がありますか。来週、これをどう楽にできそうか、予想を書いてください。"
+starter:
+  html: "<!-- ここに書きます -->\n"
+  css: "/* ここに書きます */\n"
+  js: "// 1週間のシフトの時間（初期コードのまま使います）\nlet hours = [5, 7, 4, 9];\n// ここに書きます\n"
+criteria:
+  - id: has-rows
+    condition: "表（table）の行（tr）が、見出しを入れて5行以上ない"
+    deduct: 3
+    explain: "表は、見出しの行が1つと、4日分の行が4つで、`<tr>` が5つ要ります。`<tr>` は `<table>` と `</table>` の間に書き、1つの行を `<tr>` と `</tr>` ではさみます。"
+    check: { type: html_has, selector: "table tr", min: 5 }
+  - id: has-th
+    condition: "見出しのマス（th）が2つ以上ない"
+    deduct: 1
+    explain: "表の1行目は、`<th>日付</th>` と `<th>時間</th>` のように、見出しのマスを `<th>` で書きます。"
+    check: { type: html_has, selector: "table th", min: 2 }
+  - id: row-input
+    condition: ".row の中に入力欄（input）が無い"
+    deduct: 1
+    explain: "入力欄の行は `<div class=\"row\">` と `</div>` の間に、`<input type=\"number\" id=\"time\">` のような入力欄を入れます。`class` の名前は、小文字の `row` にします。"
+    check: { type: html_has, selector: ".row input" }
+  - id: row-button
+    condition: ".row の中にボタン（button）が無い"
+    deduct: 1
+    explain: "入力欄の行の `<div class=\"row\">` と `</div>` の間に、`<button type=\"button\">追加</button>` のようなボタンを入れます。"
+    check: { type: html_has, selector: ".row button, .row input[type=\"button\"]" }
+  - id: row-display
+    condition: ".row に、ブラウザが読める display が無い"
+    deduct: 2
+    explain: "CSS タブに `.row { display: flex; }` と書きます。`.`（ドット）を忘れずに、`:` と `;` は半角で打ちます。CSS タブには `<style>` のようなタグは書かず、CSS だけを書きます。"
+    check: { type: css_has, property: display, selector: ".row" }
+  - id: row-flex
+    condition: "display の値が flex になっていない"
+    deduct: 1
+    explain: "横に並べるには、`display` の値を `flex` にします。`.row { display: flex; }` と書きましょう。"
+    check: { type: regex, target: css, pattern: "display\\s*:\\s*(inline-)?flex\\b", violated_when: no_match }
+  - id: border
+    condition: "ブラウザが読める枠線（border）が無い"
+    deduct: 1
+    explain: "CSS タブに `table, th, td { border: 1px solid gray; }` のように、表の3つのタグに `border` を書きます。値は、太さ・線の種類・色の3つです。"
+    check: { type: css_has, property: [border, border-width, border-style, border-top, border-bottom, border-left, border-right] }
+  - id: output
+    condition: "5行が、この形と順番で表示されない"
+    deduct: 3
+    explain: "`5時間は休憩なし` から `合計25時間` までの5行を、課題文の形と順番のとおりに出してください。JS は JS タブに書きます。HTML タブに書くと動かずに、ページに文字として出ます。JS タブに `<script>` は書きません。配列 `[5, 7, 4, 9]` は書きかえずに使います。条件は、8時間を超える条件を先に書きます。合計の箱は for 文の前で作り、if の外で足します。"
+    check: { type: console_equals, lines: ["5時間は休憩なし", "7時間は休憩45分", "4時間は休憩なし", "9時間は休憩1時間", "合計25時間"] }
+  - id: uses-if
+    condition: "条件分岐（if）を使っていない"
+    deduct: 1
+    explain: "休憩は、`if (条件) { ... } else if (条件) { ... } else { ... }` の形で、勤務時間を比べて分けます。"
+    check: { type: js_uses, node: [IfStatement, ConditionalExpression] }
+  - id: uses-loop
+    condition: "繰り返し（for）を使っていない"
+    deduct: 1
+    explain: "勤務時間は、`for (let i = 0; i < hours.length; i++) { ... }` のように、for 文で1つずつ取り出します。"
+    check: { type: regex, target: js, pattern: "\\b(for|while)\\s*\\(|\\.forEach\\s*\\(", violated_when: no_match }
+  - id: no-hardcode
+    condition: "合計の 25 を自分で計算して書いている"
+    deduct: 2
+    explain: "合計は、for 文の中で `total = total + hours[i];` のように足して、コンピューターに計算させてください。25 を自分で書くと、シフトの時間が変わったときに直すのが大変です。"
+    check: { type: regex, target: js, pattern: "(?<![\\w.])25(?![\\w.])", violated_when: match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    deduct: 3
+    explain: "考察では、時間が変わったときに、HTML の表と JS の配列の2か所を直す必要があることと、来週それをどう楽にできそうかの予想を書いてください。"
+    check: { type: ai }

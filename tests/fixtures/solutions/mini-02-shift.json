@@ -1,0 +1,85 @@
+{
+  "html": "<!-- ここに書きます -->\n<h1>12月のシフト</h1>\n<table>\n  <tr>\n    <th>日付</th>\n    <th>時間</th>\n  </tr>\n  <tr>\n    <td>12/1</td>\n    <td>5時間</td>\n  </tr>\n  <tr>\n    <td>12/3</td>\n    <td>7時間</td>\n  </tr>\n  <tr>\n    <td>12/5</td>\n    <td>4時間</td>\n  </tr>\n  <tr>\n    <td>12/7</td>\n    <td>9時間</td>\n  </tr>\n</table>\n<div class=\"row\">\n  <label for=\"time\">時間</label>\n  <input type=\"number\" id=\"time\">\n  <button type=\"button\" id=\"add\">追加</button>\n</div>\n",
+  "css": "/* ここに書きます */\n.row {\n  display: flex;\n  gap: 8px;\n}\n\ntable, th, td {\n  border: 1px solid #999;\n}\n",
+  "js": "// 1週間のシフトの時間（初期コードのまま使います）\nlet hours = [5, 7, 4, 9];\n// ここに書きます\nlet total = 0;\nfor (let i = 0; i < hours.length; i++) {\n  let h = hours[i];\n  if (h > 8) {\n    console.log(h + \"時間は休憩1時間\");\n  } else if (h > 6) {\n    console.log(h + \"時間は休憩45分\");\n  } else {\n    console.log(h + \"時間は休憩なし\");\n  }\n  total = total + h;\n}\nconsole.log(\"合計\" + total + \"時間\");\n",
+  "reflection": "時間は、HTML の表の「5時間」「7時間」などのマスと、JS の hours の配列の2か所に書きました。もし時間が変わったら、表のマスと配列の数の両方を直す必要があります。片方を直し忘れると、表と出力の欄の時間が合わなくなります。来週は、JS の配列の数から表を作れるようになって、配列の1か所を直すだけですむようになると予想します。",
+  "run": {
+    "logs": [
+      "5時間は休憩なし",
+      "7時間は休憩45分",
+      "4時間は休憩なし",
+      "9時間は休憩1時間",
+      "合計25時間"
+    ],
+    "errors": [],
+    "bodyText": "12月のシフト 日付 時間 12/1 5時間 12/3 7時間 12/5 4時間 12/7 9時間 時間 追加",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "table tr",
+          "count": 5
+        },
+        {
+          "selector": "table th",
+          "count": 2
+        },
+        {
+          "selector": ".row input",
+          "count": 1
+        },
+        {
+          "selector": ".row button, .row input[type=\"button\"]",
+          "count": 1
+        }
+      ],
+      "cssDecls": [
+        {
+          "selector": ".row",
+          "property": "display",
+          "value": "flex"
+        },
+        {
+          "selector": null,
+          "property": "display",
+          "value": "flex"
+        },
+        {
+          "selector": null,
+          "property": "border",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-width",
+          "value": "1px"
+        },
+        {
+          "selector": null,
+          "property": "border-style",
+          "value": "solid"
+        },
+        {
+          "selector": null,
+          "property": "border-top",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-bottom",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-left",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-right",
+          "value": "1px solid rgb(153, 153, 153)"
+        }
+      ]
+    }
+  }
+}
