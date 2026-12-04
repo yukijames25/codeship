@@ -9,7 +9,8 @@ export type Check =
   | { type: "console_equals"; lines: string[] }
   | { type: "text_includes"; text: string }
   | { type: "html_has"; selector: string; min?: number; max?: number }
-  | { type: "css_has"; property: string; selector?: string }
+  /** property が配列なら「どれか1つ」 */
+  | { type: "css_has"; property: string | string[]; selector?: string }
   | {
       type: "regex";
       target: FileKind | "reflection";
@@ -96,7 +97,7 @@ const checkSchema = z.discriminatedUnion("type", [
   z
     .object({
       type: z.literal("css_has"),
-      property: z.string().min(1),
+      property: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
       selector: z.string().min(1).optional(),
     })
     .strict()

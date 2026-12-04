@@ -41,6 +41,61 @@ entries:
       セレクタは h1（どのタグか）、プロパティは color（何を変えるか）、値は orange（どう変えるか）です。h1 にだけ注文したので、下の文章は黒いままでした。
     explain: "正解です。自分でメモ（コメント）を書いておくと、あとで読み返したときにわかりやすくなります。"
 
+  - id: typo-missing-close-brace
+    type: correct
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red;
+    reflection: |
+      セレクタは h1 で、見出しに注文します。プロパティは color で文字の色を変えます。値は red で赤にします。
+    explain: "正解です。最後の `}` がなくても、実行結果では見出しの色が変わります。ただ、このあとに注文を足すとうまく効かなくなるので、`}` で閉じましょう。"
+
+  - id: typo-extra-close-brace
+    type: correct
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red;
+      }
+      }
+    reflection: |
+      セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤です。
+    explain: "正解です。`}` が1つ多くても、実行結果では見出しの色が変わります。ただ、このあとに注文を足すとうまく効かなくなるので、余分な `}` は消しましょう。"
+
+  - id: correct-uppercase-selector
+    type: correct
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      H1 {
+        color: red;
+      }
+    reflection: |
+      セレクタは H1 で、見出しをえらびます。プロパティは color で文字の色、値は red で赤にするという意味です。
+    explain: "正解です。セレクタの `H1` は大文字でも見出しに届きますが、ふつうは小文字で `h1` と書きます。"
+
+  - id: correct-fullwidth-space-after-semicolon
+    type: correct
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red;　}
+    reflection: |
+      セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤です。h1 にだけ注文しました。
+    explain: "正解です。`;` のあとの全角の空白はブラウザに読まれませんが、色の注文は `;` で終わっているので、見出しの色は変わります。空白は半角で入れるくせをつけましょう。"
+
   # ---- typo（書き間違い） ----
   - id: typo-colour-spelling
     type: typo
@@ -87,8 +142,7 @@ entries:
     hits: [has-color]
     explain: "`color` のあとが `;` になっています。プロパティと値の区切りは `:`（コロン）で、`;` は注文の終わりの印です。"
 
-  # 採点の都合: Chromium では見出しに色が付くが、CSS を読み取れないため has-color が違反になる
-  - id: typo-missing-close-brace
+  - id: typo-color-rad
     type: typo
     html: |
       <h1>今日のごはん</h1>
@@ -96,11 +150,12 @@ entries:
     css: |
       /* ここに書きます */
       h1 {
-        color: red;
+        color: rad;
+      }
     reflection: |
-      セレクタは h1 で、見出しに注文します。プロパティは color で文字の色を変えます。値は red で赤にします。
+      セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤にするつもりです。
     hits: [has-color]
-    explain: "最後の `}` がありません。実行結果では色が変わって見えますが、このあとに注文を足すと、そちらがうまく効かなくなります。`{` で始めた注文は、かならず `}` で閉じます。"
+    explain: "値が `rad` になっています。`rad` という色の名前はないので、ブラウザに読まれません。赤は `red` と書きます。"
 
   - id: typo-missing-open-brace
     type: typo
@@ -132,23 +187,6 @@ entries:
     hits: [has-color]
     explain: "セレクタが `h` だけになっています。見出しのタグは `<h1>` なので、セレクタは `h1` と書きます。"
 
-  # 採点の都合: Chromium では見出しに色が付くが、CSS を読み取れないため has-color が違反になる
-  - id: typo-extra-close-brace
-    type: typo
-    html: |
-      <h1>今日のごはん</h1>
-      <p>カレーライスを作りました。</p>
-    css: |
-      /* ここに書きます */
-      h1 {
-        color: red;
-      }
-      }
-    reflection: |
-      セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤です。
-    hits: [has-color]
-    explain: "`}` が1つ多くなっています。実行結果では色が変わって見えますが、このあとに注文を足すと、そちらがうまく効かなくなります。`{` と `}` は、かならず同じ数になるようにします。"
-
   # ---- fullwidth（全角の混入） ----
   - id: fullwidth-semicolon
     type: fullwidth
@@ -162,7 +200,7 @@ entries:
       }
     reflection: |
       セレクタは h1 で見出しをえらんでいます。プロパティは color で文字の色、値は red で赤にします。
-    hits: [color-value-english]
+    hits: [has-color]
     explain: "`red` のあとの `；` が全角になっています。全角の記号はブラウザが読めないので、半角の `;` に直しましょう。"
 
   - id: fullwidth-colon
@@ -192,7 +230,7 @@ entries:
       }
     reflection: |
       セレクタは h1、プロパティは color、値は red です。それぞれ、どのタグか・何を変えるか・どう変えるかを表します。
-    hits: [color-value-english]
+    hits: [has-color]
     explain: "`:` と `red` の間の空白が全角になっています。全角の空白が入ると、ブラウザは値を読めません。空白は半角で入れるか、消しましょう。"
 
   - id: fullwidth-braces
@@ -222,7 +260,7 @@ entries:
       }
     reflection: |
       セレクタは h1、プロパティは color、値は red です。見出しの文字を赤にする注文です。
-    hits: [color-value-english]
+    hits: [has-color]
     explain: "値の `ｒｅｄ` が全角の英字になっています。日本語入力をオフにして、半角で `red` と打ち直しましょう。"
 
   - id: fullwidth-digit-in-selector
@@ -268,7 +306,7 @@ entries:
       }
     reflection: |
       セレクタは h1 で見出し、プロパティは color で文字の色、値は赤です。
-    hits: [color-value-english]
+    hits: [has-color]
     explain: "値が日本語の `赤` になっています。色の名前は `red` のように、英語で書きます。"
 
   - id: misconception-tag-brackets-in-selector
@@ -358,7 +396,7 @@ entries:
       }
     reflection: |
       セレクタは h1、プロパティは color です。値は好きな色なので、ブラウザが決めてくれると思いました。
-    hits: [color-value-english, reflection]
+    hits: [has-color, reflection]
     explain: "`:` と `;` の間に値がありません。`red` や `blue` など、色の名前を書きましょう。"
 
   - id: misconception-font-color-property
@@ -388,7 +426,7 @@ entries:
       }
     reflection: |
       セレクタは h1 で、見出しをえらびます。プロパティは color で文字の色を変えます。値はレッドで、赤にするという意味です。
-    hits: [color-value-english]
+    hits: [has-color]
     explain: "値がカタカナの `レッド` になっています。色の名前は、半角の英語で `red` と書きます。"
 
   # ---- misread（課題文の読み違い） ----

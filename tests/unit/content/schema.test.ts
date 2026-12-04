@@ -71,6 +71,19 @@ describe("css_has の selector", () => {
   );
 });
 
+describe("css_has の property", () => {
+  test("文字列でも、空でない配列でもよい", () => {
+    expect(valid({ type: "css_has", property: "color" })).toBe(true);
+    expect(valid({ type: "css_has", property: ["margin", "padding"] })).toBe(true);
+    expect(valid({ type: "css_has", property: ["margin"], selector: "p" })).toBe(true);
+  });
+  test("空の配列や空の文字列は落とす", () => {
+    expect(valid({ type: "css_has", property: [] })).toBe(false);
+    expect(valid({ type: "css_has", property: [""] })).toBe(false);
+    expect(valid({ type: "css_has", property: "" })).toBe(false);
+  });
+});
+
 describe("write_in と lesson", () => {
   const base: Record<string, unknown> = fileWith({ type: "ai" });
   delete base.write_in;

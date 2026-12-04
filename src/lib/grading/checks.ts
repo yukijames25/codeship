@@ -3,7 +3,9 @@ import { full } from "acorn-walk";
 import { parse as parseHtml } from "node-html-parser";
 import postcss from "postcss";
 import type { Check } from "@/lib/content/schema";
+import type { DomFacts } from "@/lib/runner/dom";
 import { LOOP_LIMIT_ERROR, type RunResult } from "@/lib/runner/srcdoc";
+import { cssProperties } from "./probes";
 import { stripComments } from "./strip-comments";
 
 export interface CheckInput {
@@ -52,7 +54,8 @@ function jsNodeCheck(node: string, js: string, wantPresent: boolean): CheckOutco
   return { status: found === wantPresent ? "ok" : "violated" };
 }
 
-function cssHas(check: Extract<Check, { type: "css_has" }>, css: string): CheckOutcome {
+/** これまでの判定（ブラウザの事実が無いとき）。postcss で読み、どれかのプロパティの宣言があれば ok */
+function cssHasFromSource(check: Extract<Check, { type: "css_has" }>, css: string): CheckOutcome {
   let root: postcss.Root;
   try {
     root = postcss.parse(css);
@@ -63,7 +66,7 @@ function cssHas(check: Extract<Check, { type: "css_has" }>, css: string): CheckO
       note: `CSS の構文エラーのため判定できませんでした${line ? `（${line}行目）` : ""}`,
     };
   }
-  const prop = check.property.toLowerCase();
+  const props = cssProperties(check);
   const wanted = check.selector === undefined ? null : norm(check.selector);
   let found = false;
   root.walkRules((rule) => {
@@ -72,10 +75,48 @@ function cssHas(check: Extract<Check, { type: "css_has" }>, css: string): CheckO
       if (!sels.includes(wanted)) return;
     }
     rule.each((child) => {
-      if (child.type === "decl" && child.prop.toLowerCase() === prop) found = true;
+      if (child.type === "decl" && props.includes(child.prop.toLowerCase())) found = true;
     });
   });
   return { status: found ? "ok" : "violated" };
+}
+
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const asciiTrim = (s: string): string => s.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "");
+const MAX_WRITTEN_CHARS = 40;
+
+/**
+ * ブラウザが読まなかった宣言の書き方を note にする。
+ * どの規則でもプロパティの値が読まれていない（(null, property) がすべて ""）ときだけ、
+ * コメントを除いた CSS から最初の「プロパティ：値」の書き方を探して返す。見つからなければ undefined。
+ */
+export function droppedDeclNote(css: string, properties: string[], dom: DomFacts): string | undefined {
+  const allDropped = properties.every((property) =>
+    dom.cssDecls.some((d) => d.selector === null && d.property === property && d.value === ""),
+  );
+  if (!allDropped) return undefined;
+  const names = properties.map(escapeRegExp).join("|");
+  const m = new RegExp(`(^|[{;\\s])(${names})\\s*[:：]\\s*[^;}\\n]*`, "i").exec(stripComments(css, "css"));
+  if (!m) return undefined;
+  const written = asciiTrim(m[0].slice(m[1].length)).slice(0, MAX_WRITTEN_CHARS);
+  return `\`${written}\` はブラウザに読まれませんでした`;
+}
+
+/**
+ * css_has の判定。実行のときにブラウザが読んだ値（run.dom）がすべてのプロパティにあればそれを使い、
+ * どれかの値が読まれていれば ok。無いもの（古い画面の提出など）があれば、これまでどおり CSS を読んで判定する。
+ */
+function cssHas(check: Extract<Check, { type: "css_has" }>, input: CheckInput): CheckOutcome {
+  const dom = input.run.dom;
+  const properties = cssProperties(check);
+  const selector = check.selector ?? null;
+  const facts = properties.map((property) =>
+    dom?.cssDecls.find((d) => d.selector === selector && d.property === property),
+  );
+  if (!dom || facts.some((f) => f === undefined)) return cssHasFromSource(check, input.css);
+  if (facts.some((f) => f !== undefined && f.value !== "")) return { status: "ok" };
+  const note = droppedDeclNote(input.css, properties, dom);
+  return note === undefined ? { status: "violated" } : { status: "violated", note };
 }
 
 /**
@@ -113,7 +154,7 @@ function evaluate(check: Check, input: CheckInput): CheckOutcome {
     case "html_has":
       return htmlHas(check, input);
     case "css_has":
-      return cssHas(check, input.css);
+      return cssHas(check, input);
     case "regex": {
       const text =
         check.target === "reflection" ? input.reflection : stripComments(input[check.target], check.target);

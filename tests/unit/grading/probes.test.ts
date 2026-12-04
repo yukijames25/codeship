@@ -29,9 +29,11 @@ describe("probesFor", () => {
     });
   });
 
-  test("mini: セレクタの無い has-color は null の probe が1回だけ", () => {
+  test("mini: セレクタの無い css_has は null の probe がプロパティごとに1回だけ", () => {
     const p = probesFor(byId("mini-01-profile"));
-    expect(p?.css).toEqual([{ selector: null, property: "color" }]);
+    const space = ["margin", "padding", "margin-top", "margin-right", "margin-bottom", "margin-left"];
+    space.push("padding-top", "padding-right", "padding-bottom", "padding-left");
+    expect(p?.css).toEqual(["color", ...space].map((property) => ({ selector: null, property })));
     expect(p?.selectors).toEqual(["h1", "p", "ul > li"]);
   });
 
@@ -55,6 +57,31 @@ describe("probesFor", () => {
       css: [
         { selector: "h1", property: "color" },
         { selector: null, property: "color" },
+      ],
+    });
+  });
+
+  test("property が配列なら、プロパティごとに probe を作り、null の probe も足す", () => {
+    const base = byId("css-01-color");
+    const p = probesFor({
+      ...base,
+      criteria: [
+        {
+          id: "a",
+          condition: "c",
+          deduct: 1,
+          explain: "e",
+          check: { type: "css_has", property: ["Margin", "padding"], selector: "p" },
+        },
+      ],
+    });
+    expect(p).toEqual({
+      selectors: [],
+      css: [
+        { selector: "p", property: "margin" },
+        { selector: null, property: "margin" },
+        { selector: "p", property: "padding" },
+        { selector: null, property: "padding" },
       ],
     });
   });
