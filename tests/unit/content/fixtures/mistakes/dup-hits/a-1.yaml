@@ -1,0 +1,7 @@
+assignment: a-1
+entries:
+  - id: x
+    type: typo
+    js: a
+    hits: [c-1, c-1]
+    explain: e

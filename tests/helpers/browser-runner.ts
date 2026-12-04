@@ -1,0 +1,45 @@
+import type { Page } from "@playwright/test";
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
+import type { RunResult } from "../../src/lib/runner/srcdoc";
+
+const ORIGIN = "http://codeship.test";
+
+let bundlePromise: Promise<string> | null = null;
+
+/** ランナーの IIFE バンドル。ワーカーごとに1回だけ作る。 */
+function getBundle(): Promise<string> {
+  bundlePromise ??= build({
+    entryPoints: [fileURLToPath(new URL("../../src/lib/runner/run-in-iframe.ts", import.meta.url))],
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "CodeshipRunner",
+    platform: "browser",
+  }).then((out) => out.outputFiles[0].text);
+  return bundlePromise;
+}
+
+/** 親ページを用意し、ランナーのバンドルを読み込む。 */
+export async function setupRunnerPage(page: Page): Promise<void> {
+  await page.route(`${ORIGIN}/**`, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<!doctype html><html><head><title>parent</title></head><body><div id=box></div></body></html>",
+    }),
+  );
+  await page.goto(`${ORIGIN}/`);
+  await page.addScriptTag({ content: await getBundle() });
+}
+
+/** iframe で提出物を実行し、結果を返す。 */
+export async function runFiles(
+  page: Page,
+  files: { html: string; css: string; js: string },
+): Promise<RunResult> {
+  return await page.evaluate(async (f) => {
+    const box = document.getElementById("box")!;
+    // @ts-expect-error バンドルが定義するグローバル
+    return await window.CodeshipRunner.runInIframe(box, f).result;
+  }, files);
+}

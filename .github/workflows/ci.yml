@@ -18,6 +18,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run content:check
+      - run: npm run mistakes:stats -- --strict
       # 環境変数なしでビルドが通ること・課題 YAML のトレースを確かめる
       - run: npm run build
       - run: npx playwright install --with-deps chromium

@@ -1,0 +1,560 @@
+assignment: css-02-box
+entries:
+  # ---- correct（正解、比較用） ----
+  - id: correct-two-rules
+    type: correct
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      p {
+        background-color: lightgray;
+      }
+      p {
+        padding: 30px;
+      }
+    reflection: |
+      padding を付ける前は、灰色のはしに文字がくっついていました。付けた後は、文字のまわりに灰色のすきまができました。padding は、箱のふちと文字の間をあけるものです。
+    explain: "正解です。同じ `p` への注文を2つに分けても、両方が届きます。ふつうは1つの `{` `}` にまとめると読みやすくなります。"
+
+  - id: correct-one-line-no-last-semicolon
+    type: correct
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p { padding: 15px; background-color: lightblue }
+    reflection: |
+      padding がないと、文字が水色の箱のはしぎりぎりにありました。padding: 15px を付けると、上下左右に 15px のすきまができました。padding は内側の余白を作るものです。
+    explain: "正解です。最後の注文の `;` は省いても読めますが、注文を足すときに忘れやすいので、付けておくと安心です。"
+
+  - id: correct-with-border
+    type: correct
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: 20px;
+        border: 2px solid orange;
+      }
+    reflection: |
+      padding を消すと、オレンジの枠と文字がくっついて窮屈でした。padding を付けると、枠と文字の間に黄色いすきまができました。padding は、枠の内側に余白を作るものだとわかりました。
+    explain: "正解です。枠線も付けたので、padding が枠の内側のすきまだとよくわかります。"
+
+  # ---- typo（書き間違い） ----
+  - id: typo-backgroud-spelling
+    type: typo
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        backgroud-color: lightyellow;
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、文字のまわりにすきまができました。padding は内側の余白です。
+    hits: [has-background-color]
+    explain: "`backgroud-color` のつづりに `n` がありません。`background-color` と書きます。"
+
+  - id: typo-paddng-spelling
+    type: typo
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        paddng: 20px;
+      }
+    reflection: |
+      padding を付ける前と後で、文字と黄色のはしの間がどうなるか見ました。padding は内側のすきまを作るものです。
+    hits: [has-padding, reflection]
+    explain: "`paddng` のつづりに `i` がありません。`padding` と書きます。"
+
+  - id: typo-unit-xp
+    type: typo
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: 20xp;
+      }
+    reflection: |
+      padding を付けても、あまり変わりませんでした。padding は文字のまわりのすきまを作るものだと思います。
+    hits: [padding-has-unit]
+    explain: "`20xp` になっています。単位は `px`（p が先）です。"
+
+  - id: typo-space-before-px
+    type: typo
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: 20 px;
+      }
+    reflection: |
+      padding を付ける前と後で、見た目が変わりませんでした。padding は内側の余白のはずです。
+    hits: [padding-has-unit]
+    explain: "`20` と `px` の間に空白があります。数と `px` は、間をあけずに `20px` と書きます。"
+
+  - id: typo-missing-semicolon-between
+    type: typo
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、黄色の背景の中で文字のまわりにすきまができるはずです。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "`lightyellow` のあとに `;` がありません。注文を2つ並べるときは、1つ目の最後に `;` を付けます。"
+
+  # 採点の都合: Chromium では背景と余白が付くが、CSS を読み取れないため has-background-color と has-padding が違反になる
+  - id: typo-missing-close-brace
+    type: typo
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: 20px;
+    reflection: |
+      padding を付けると、文字と背景のはしの間にすきまができました。padding は箱の内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "最後の `}` がありません。実行結果では色とすきまがついて見えますが、このあとに注文を足すと、そちらがうまく効かなくなります。`{` で始めた注文は、かならず `}` で閉じます。"
+
+  # ---- fullwidth（全角の混入） ----
+  - id: fullwidth-semicolon-between
+    type: fullwidth
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow；
+        padding: 20px;
+      }
+    reflection: |
+      padding を付ける前は、文字が黄色のはしにくっついていました。padding は内側のすきまを作ります。
+    hits: [has-background-color, has-padding]
+    explain: "`lightyellow` のあとの `；` が全角になっています。半角の `;` に直さないと、次の注文までつながって読まれてしまいます。"
+
+  - id: fullwidth-number-and-unit
+    type: fullwidth
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: ２０ｐｘ;
+      }
+    reflection: |
+      padding を付けても、すきまができませんでした。padding は文字と背景のはしの間をあけるものだと思います。
+    hits: [padding-has-unit]
+    explain: "`２０ｐｘ` が全角になっています。日本語入力をオフにして、半角で `20px` と打ち直しましょう。"
+
+  - id: fullwidth-space-indent
+    type: fullwidth
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+      　padding: 20px;
+      }
+    reflection: |
+      padding を付ける前と後で、見た目が同じでした。padding は内側のすきまのはずです。
+    hits: [has-padding]
+    explain: "`padding` の前の字下げが全角の空白になっています。全角の空白はプロパティの名前の一部と読まれるので、半角の空白に直しましょう。"
+
+  - id: fullwidth-selector-p
+    type: fullwidth
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      ｐ {
+        background-color: lightyellow;
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、文字のまわりに黄色いすきまができるはずです。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "セレクタの `ｐ` が全角になっています。半角で `p` と打たないと、文章に注文が届きません。"
+
+  # ---- misconception（文法の誤解） ----
+  - id: misconception-margin-instead-of-padding
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        margin: 20px;
+      }
+    reflection: |
+      margin を付けると、黄色い箱のまわりにすきまができました。margin が文字のまわりの内側の余白を作るものだと思います。
+    hits: [has-padding, reflection]
+    explain: "`margin` は箱の外側のすきまで、背景の色はつきません。文字と色のはしの間をあけるのは、内側の余白の `padding` です。"
+
+  - id: misconception-color-for-background
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        color: lightyellow;
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、文章の上下にすきまができました。padding は内側の余白です。
+    hits: [has-background-color]
+    explain: "`color` は文字の色を変えるプロパティです。背景の色は `background-color` で指定します。"
+
+  - id: misconception-no-unit
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: 20;
+      }
+    reflection: |
+      padding を付ける前と後で、違いがわかりませんでした。padding は内側のすきまを作るものです。
+    hits: [padding-has-unit]
+    explain: "`padding` の値が `20` だけで、`px` がありません。数だけでは大きさが伝わらないので、`20px` と書きます。"
+
+  - id: misconception-swapped-values
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: 20px;
+        padding: lightyellow;
+      }
+    reflection: |
+      padding で背景の色をつけて、background-color で大きさを決めました。何も変わりませんでした。
+    hits: [padding-has-unit, reflection]
+    explain: "`background-color` と `padding` の値が入れかわっています。`background-color` には色の名前、`padding` には `20px` のような大きさを書きます。"
+
+  - id: misconception-border-for-padding
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        border: 20px solid lightyellow;
+      }
+    reflection: |
+      太い枠線を背景と同じ色にしたら、文字のまわりにすきまができたように見えました。これが内側の余白だと思います。
+    hits: [has-padding, reflection]
+    explain: "太い枠線で、すきまのように見せています。内側の余白は `padding` で作ります。`border` は枠線のプロパティです。"
+
+  - id: misconception-dot-before-p
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      .p {
+        background-color: lightyellow;
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、文字のまわりにすきまができるはずでした。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "セレクタの前に `.` が付いています。タグをえらぶセレクタは、タグの名前の `p` だけを書きます。"
+
+  - id: misconception-style-tag-in-css-tab
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      <style>
+      p {
+        background-color: lightyellow;
+        padding: 20px;
+      }
+      </style>
+    reflection: |
+      padding を付けると、文字と黄色のはしの間がひろがるはずです。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "CSS タブに `<style>` と `</style>` を書いています。CSS タブには、`p {` から始まる CSS だけを書きます。"
+
+  - id: misconception-empty-padding-value
+    type: misconception
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: ;
+      }
+    reflection: |
+      padding と書けば、ちょうどいいすきまができると思いました。padding は内側の余白です。
+    hits: [padding-has-unit]
+    explain: "`padding:` のあとに値がありません。`20px` のように、すきまの大きさを書きましょう。"
+
+  # ---- misread（課題文の読み違い） ----
+  - id: misread-heading-selector
+    type: misread
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        background-color: lightyellow;
+        padding: 20px;
+      }
+    reflection: |
+      padding を付ける前は、見出しの文字が黄色のはしにくっついていました。付けた後は、まわりにすきまができました。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "セレクタが `h1` なので、見出しに色と余白がついています。課題は文章なので、セレクタを `p` にしましょう。"
+
+  - id: misread-padding-on-heading
+    type: misread
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+      }
+      h1 {
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、見出しのまわりにすきまができました。padding は内側の余白です。
+    hits: [has-padding]
+    explain: "`padding` を `h1` に付けています。課題は文章（`p`）の文字のまわりのすきまなので、`p` の `{` `}` の中に書きます。"
+
+  - id: misread-body-selector
+    type: misread
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      body {
+        background-color: lightyellow;
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、ページのはしと文字の間にすきまができました。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "セレクタが `body` なので、ページ全体に色と余白がついています。文章だけに付けるには、セレクタを `p` にします。"
+
+  - id: misread-css-in-html-tab
+    type: misread
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+      <style>
+        p { background-color: lightyellow; padding: 20px; }
+      </style>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      padding を付ける前と後で、文字のまわりのすきまが変わりました。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "CSS を HTML タブに `<style>` で書いています。この課題では、CSS タブに CSS を書きます。"
+
+  # ---- off-syllabus（指定外の文法） ----
+  - id: off-syllabus-inline-style
+    type: off-syllabus
+    html: |
+      <h1>図書館だより</h1>
+      <p style="background-color: lightyellow; padding: 20px;">明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      p タグに style で書きました。padding を付けると、文字のまわりにすきまができました。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "HTML タブのタグに `style=` で書いています。この課題では HTML は書きかえず、CSS タブに `p` へのセレクタで書きます。"
+
+  - id: off-syllabus-padding-top-bottom
+    type: off-syllabus
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding-top: 20px;
+        padding-bottom: 20px;
+      }
+    reflection: |
+      padding を付けると、文字の上と下にすきまができました。padding は内側の余白です。
+    hits: [has-padding]
+    explain: "`padding-top` と `padding-bottom` は、上と下だけの余白です。この課題では `padding` を使い、上下左右にすきまを作ります。"
+
+  # ---- copied（ネットのコードを写したような書き方） ----
+  - id: copied-background-shorthand
+    type: copied
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background: #fffbe6;
+        padding: 1rem 1.5rem;
+        border-left: 4px solid #f5a623;
+        line-height: 1.8;
+      }
+    reflection: |
+      お知らせっぽいデザインをネットで見つけてまねしました。padding を付けると、文字のまわりにすきまができました。
+    hits: [has-background-color]
+    explain: "`background` は、まだ習っていない短い書き方です。この課題では、背景の色を `background-color` で指定しましょう。"
+
+  - id: copied-notice-class
+    type: copied
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      .notice p {
+        background-color: #fff8dc;
+        padding: 16px;
+        border-radius: 8px;
+      }
+    reflection: |
+      padding を付けると、文字のまわりに余白ができるそうです。padding は内側の余白です。
+    hits: [has-background-color, has-padding]
+    explain: "セレクタが `.notice p` になっていて、この HTML の文章には届きません。セレクタは `p` だけにします。"
+
+  # ---- incomplete（途中まで） ----
+  - id: incomplete-background-only
+    type: incomplete
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+      }
+    reflection: |
+      背景が黄色になりました。padding はまだ付けていません。padding は内側の余白だと思います。
+    hits: [has-padding]
+    explain: "背景の色はつきましたが、`padding` がありません。`{` と `}` の中に `padding: 20px;` のように足しましょう。"
+
+  - id: incomplete-padding-only
+    type: incomplete
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、文章のまわりが少しあきました。背景の色がないので、よくわかりませんでした。
+    hits: [has-background-color]
+    explain: "`padding` はありますが、背景の色がありません。`background-color` も足すと、すきまが見えるようになります。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+    hits: [has-background-color, has-padding, reflection]
+    explain: "CSS タブにまだ何も書かれていません。`/* ここに書きます */` の下に、`p` への注文を書きましょう。考察も書きましょう。"
+
+  # ---- reflection-mismatch（考察とコードが合っていない） ----
+  - id: reflection-padding-as-margin
+    type: reflection-mismatch
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+        padding: 20px;
+      }
+    reflection: |
+      padding を付けると、となりの見出しとの間が広がりました。padding は箱の外側のすきまを作るものです。
+    hits: [reflection]
+    explain: "CSS は正しく書けています。考察では padding を外側のすきまと説明していますが、それは margin です。padding は、箱のふちと文字の間の内側の余白です。"
+
+  - id: reflection-padding-changes-color
+    type: reflection-mismatch
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightgreen;
+        padding: 25px;
+      }
+    reflection: |
+      padding を付けると、背景が緑色になりました。padding は背景の色を変えるものです。
+    hits: [reflection]
+    explain: "CSS は正しく書けています。考察では padding が色を変えると書いていますが、色をつけているのは `background-color` です。padding は内側の余白を作るものです。"
+
+  - id: reflection-no-comparison
+    type: reflection-mismatch
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: pink;
+        padding: 10px;
+      }
+    reflection: |
+      ピンクにしました。かわいくなって満足です。
+    hits: [reflection]
+    explain: "CSS は正しく書けています。考察には、padding を付ける前と後の見た目の違いと、padding が何をするものかを書きましょう。"

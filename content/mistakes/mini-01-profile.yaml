@@ -1,0 +1,1027 @@
+assignment: mini-01-profile
+entries:
+  # ---------- correct ----------
+  - id: correct-body-color-li-margin
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>ゆき</h1>
+      <p>こんにちは。ゆきです。絵をかくのが好きです。</p>
+      <ul>
+        <li>いちご</li>
+        <li>水彩画</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      body {
+        color: navy;
+      }
+      li {
+        margin: 6px;
+      }
+    reflection: |
+      HTML は、ゆきという名前の見出しや、自己紹介の文、好きなもののリストといった中身を受け持っていました。CSS は、文字を紺色にしたり、リストの項目のまわりに余白を付けたりする見た目を受け持っていました。
+    explain: >-
+      正解です。`body` に `color` を書くと、ページ全体の文字の色が変わります。
+  - id: correct-padding-left
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>たろう</h1>
+      <p>サッカーとゲームが好きな中学生です。よろしくお願いします。</p>
+      <ul>
+        <li>サッカー</li>
+        <li>ラーメン</li>
+        <li>ゲーム</li>
+        <li>犬</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: tomato;
+      }
+      ul {
+        padding-left: 30px;
+      }
+    reflection: |
+      HTML では名前と自己紹介と好きなもの4つを書いて、ページに何を載せるかを決めました。CSS では見出しをトマト色にして、リストの左に余白を付けて、見た目を整えました。
+    explain: >-
+      正解です。`padding-left` のように、左だけに余白を付ける書き方もあります。
+  - id: correct-uppercase-tags
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <H1>みどり</H1>
+      <P>春から新しい仕事を始めました。休みの日は料理をしています。</P>
+      <UL>
+        <LI>パン作り</LI>
+        <LI>花</LI>
+      </UL>
+    css: |
+      /* ここに書きます */
+      P {
+        COLOR: purple;
+        MARGIN: 12px;
+      }
+    reflection: |
+      HTML は、名前の見出し、自己紹介の文章、好きなもののリストという中身を受け持ちました。CSS は、文章の色をむらさきにして、まわりに余白を付ける見た目を受け持ちました。
+    explain: >-
+      正しく動きます。タグやプロパティは大文字でも動きますが、ふつうは小文字で書くので、小文字にそろえると読みやすくなります。
+
+  # ---------- typo ----------
+  - id: typo-hl-instead-of-h1
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <hl>ハル</hl>
+      <p>犬と散歩するのが毎日の楽しみです。</p>
+      <ul>
+        <li>犬</li>
+        <li>散歩</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      hl {
+        color: green;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前や自己紹介の文、好きなもののリストなど、ページの中身を受け持っていました。CSS は見出しの色や文章のまわりの余白など、見た目を受け持っていました。
+    hits: [has-h1]
+    explain: >-
+      `<hl>` の2文字目が小文字のエル（l）になっています。見出しは数字の1を使って `<h1>` と書きます。
+  - id: typo-il-instead-of-li
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>ソラ</h1>
+      <p>空を見るのが好きなので、ソラと名乗っています。</p>
+      <ul>
+        <il>雲</il>
+        <il>星</il>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: skyblue;
+      }
+      ul {
+        margin: 20px;
+      }
+    reflection: |
+      HTML ではソラという名前と、自己紹介と、好きなものを書きました。CSS では見出しを空色にして、リストのまわりに余白を付けました。
+    hits: [has-list]
+    explain: >-
+      リストの項目が `<il>` になっています。`l` と `i` の順番を入れかえて、`<li>` と書きます。
+  - id: typo-colour
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>ケン</h1>
+      <p>英語の勉強をしています。</p>
+      <ul>
+        <li>映画</li>
+        <li>コーヒー</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        colour: brown;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものという中身を受け持っていました。CSS は見出しの色と文章の余白という見た目を受け持っていました。
+    hits: [has-color]
+    explain: >-
+      `colour` はイギリス英語のつづりで、CSS では使えません。CSS タブで `color` と書きます。
+  - id: typo-paddng
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>まなみ</h1>
+      <p>看護師をしています。最近、プログラミングに興味を持ちました。</p>
+      <ul>
+        <li>温泉</li>
+        <li>読書</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: crimson;
+      }
+      p {
+        paddng: 10px;
+      }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストを受け持ちました。CSS は、見出しの色や文章の余白など見た目を受け持ちました。
+    hits: [has-space]
+    explain: >-
+      `paddng` のつづりがちがうので、余白が付きません。CSS タブの `padding` のつづりを確かめましょう。
+  - id: typo-ul-missing-gt
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>リク</h1>
+      <p>自転車で遠くまで行くのが好きです。</p>
+      <ul
+        <li>自転車</li>
+        <li>おにぎり</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: darkgreen;
+      }
+      li {
+        margin: 4px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなもののリストを受け持ちました。CSS は見出しの色とリストの余白を受け持ちました。
+    hits: [has-list]
+    explain: >-
+      `<ul` の最後の `>` がないので、リストの1つ目の項目が正しく読まれません。`<ul>` と閉じて書きます。
+  - id: typo-missing-open-brace
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>なな</h1>
+      <p>パン屋さんで働いています。朝はとても早いです。</p>
+      <ul>
+        <li>メロンパン</li>
+        <li>朝の空気</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      p {
+        padding: 10px;
+      }
+      h1
+        color: chocolate;
+      }
+    reflection: |
+      HTML は名前、自己紹介の文、好きなもののリストといった中身を受け持っていました。CSS は文章の余白と見出しの色といった見た目を受け持っていました。
+    hits: [has-color]
+    explain: >-
+      CSS タブの `h1` のあとに `{` がありません。`{` と `}` はいつもペアなので、セレクタのあとに `{` を書きます。
+  - id: typo-missing-colon
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>こうた</h1>
+      <p>野球部に入っています。ポジションはキャッチャーです。</p>
+      <ul>
+        <li>野球</li>
+        <li>焼き肉</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color navy;
+      }
+      p {
+        margin: 16px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものを並べる役で、CSS は見出しの色や文章の余白を決める役でした。
+    hits: [has-color]
+    explain: >-
+      `color` と値の間に `:` がありません。CSS は `プロパティ: 値;` の形で書きます。
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-angle-h1
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      ＜h1＞あおい＜/h1＞
+      <p>大学で植物の勉強をしています。</p>
+      <ul>
+        <li>観葉植物</li>
+        <li>抹茶</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: seagreen;
+      }
+      p {
+        padding: 12px;
+      }
+    reflection: |
+      HTML は名前や自己紹介、好きなもののリストなど中身を受け持っていました。CSS は見出しの色や文章の余白など見た目を受け持っていました。
+    hits: [has-h1]
+    explain: >-
+      見出しの `＜` と `＞` が全角になっているので、タグではなくただの文字として表示されます。半角の `<h1>` で書きます。
+  - id: fullwidth-angle-li
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>だいき</h1>
+      <p>釣りが趣味で、週末は海に行きます。</p>
+      <ul>
+        ＜li＞釣り＜/li＞
+        ＜li＞海＜/li＞
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: steelblue;
+      }
+      p {
+        margin: 8px;
+      }
+    reflection: |
+      HTML は名前や自己紹介、好きなものという中身を、CSS は見出しの色や余白という見た目を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      リストの項目の `＜li＞` が全角になっています。半角の `<li>` と `</li>` で書きます。
+  - id: fullwidth-colon-color
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>ゆうと</h1>
+      <p>ピアノを習っています。</p>
+      <ul>
+        <li>ピアノ</li>
+        <li>カレー</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color：orange;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前や自己紹介、好きなもののリストを受け持ち、CSS は見出しの色と文章の余白を受け持っていました。
+    hits: [has-color]
+    explain: >-
+      `color` のあとの `：` が全角になっています。CSS タブでは半角の `:` を使います。
+  - id: fullwidth-space-indent
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>えみ</h1>
+      <p>保育士をしています。子どもと歌うのが好きです。</p>
+      <ul>
+        <li>歌</li>
+        <li>お絵かき</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+      　color: hotpink;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものを書く役で、CSS は見出しの色や余白など見た目を決める役でした。
+    hits: [has-color]
+    explain: >-
+      `color` の前の字下げが全角の空白になっているので、その行が読まれません。字下げは半角の空白で入れます。
+
+  # ---------- misconception ----------
+  - id: misconception-li-without-ul
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>はるか</h1>
+      <p>旅行が好きで、いろいろな町に行きました。</p>
+      <li>旅行</li>
+      <li>写真</li>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      }
+      p {
+        margin: 10px;
+      }
+    reflection: |
+      HTML は名前や自己紹介、好きなものの中身を受け持っていました。CSS は見出しの色や余白などの見た目を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      `<li>` が `<ul>` の中に入っていません。`<ul>` と `</ul>` の間に `<li>` を書きます。
+  - id: misconception-items-as-ul-text
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>けいすけ</h1>
+      <p>電車にのるのが好きです。</p>
+      <ul>電車、駅弁</ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: blue;
+      }
+      p {
+        padding: 6px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものを書く役でした。CSS は見出しの色と文章の余白を決める役でした。
+    hits: [has-list]
+    explain: >-
+      好きなものを `<ul>` の中に直接書いています。1つずつ `<li>` と `</li>` ではさみます。
+  - id: misconception-one-li-for-all
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>ちひろ</h1>
+      <p>ケーキを作るのが好きです。</p>
+      <ul>
+        <li>ケーキ、クッキー、プリン</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: sienna;
+      }
+      li {
+        padding: 4px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなもののリストを受け持ち、CSS は見出しの色と項目の余白を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      3つの好きなものを、1つの `<li>` にまとめています。項目は1つずつ、別々の `<li>` で書きます。
+  - id: misconception-color-attribute
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1 color="red">ともや</h1>
+      <p>ギターをひいています。</p>
+      <ul>
+        <li>ギター</li>
+        <li>ロック</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものという中身を受け持っていました。CSS は文章のまわりの余白を受け持っていました。
+    hits: [has-color]
+    explain: >-
+      HTML のタグに `color="red"` と書いても、色は変わりません。色は CSS タブに `h1 { color: red; }` のように書きます。
+  - id: misconception-background-as-text-color
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>ふうか</h1>
+      <p>ダンスを習っています。</p>
+      <ul>
+        <li>ダンス</li>
+        <li>アイス</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        background-color: pink;
+      }
+      p {
+        margin: 10px;
+      }
+    reflection: |
+      HTML は名前や自己紹介、好きなもののリストという中身を受け持ちました。CSS は見出しの背景の色や文章の余白という見た目を受け持ちました。
+    hits: [has-color]
+    explain: >-
+      `background-color` は背景の色です。文字の色を変えるには、CSS タブで `color` を使います。
+  - id: misconception-border-as-space
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>しんじ</h1>
+      <p>山登りが好きで、年に3回は山に行きます。</p>
+      <ul>
+        <li>山</li>
+        <li>おにぎり</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: darkolivegreen;
+      }
+      p {
+        border: 10px solid white;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものという中身を、CSS は見出しの色や文章のまわりのふちという見た目を受け持っていました。
+    hits: [has-space]
+    explain: >-
+      `border` はふちの線で、余白ではありません。余白は CSS タブに `margin` か `padding` で書きます。
+  - id: misconception-color-as-selector
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>あやの</h1>
+      <p>猫を2ひき飼っています。</p>
+      <ul>
+        <li>猫</li>
+        <li>昼寝</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      color {
+        h1: tomato;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は色や余白の見た目を受け持っていました。
+    hits: [has-color]
+    explain: >-
+      セレクタとプロパティが逆になっています。`セレクタ { プロパティ: 値; }` の形なので、`h1 { color: tomato; }` と書きます。
+  - id: misconception-style-tag-in-css
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>りょう</h1>
+      <p>料理が得意で、毎日お弁当を作っています。</p>
+      <ul>
+        <li>料理</li>
+        <li>卵焼き</li>
+      </ul>
+    css: |
+      <style>
+      h1 {
+        color: orangered;
+      }
+      p {
+        padding: 10px;
+      }
+      </style>
+    reflection: |
+      HTML は名前、自己紹介、好きなものという中身を、CSS は見出しの色と文章の余白という見た目を受け持っていました。
+    hits: [has-color]
+    explain: >-
+      CSS タブには `<style>` を書きません。`<style>` があると、最初の `h1` の指定が読まれなくなります。
+
+  # ---------- misread ----------
+  - id: misread-style-in-html-tab
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <style>
+        h1 { color: royalblue; }
+        p { padding: 10px; }
+      </style>
+      <h1>みお</h1>
+      <p>水泳を10年続けています。</p>
+      <ul>
+        <li>水泳</li>
+        <li>夏</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      HTML は名前や自己紹介、好きなものという中身を受け持ち、CSS は見出しの色と文章の余白という見た目を受け持っていました。
+    hits: [has-color, has-space]
+    explain: >-
+      CSS を HTML タブの `<style>` の中に書いています。実行結果の見た目は合っていますが、この課題では CSS は CSS タブに書きます。
+  - id: misread-swapped-tabs
+    type: misread
+    html: |
+      /* ここに書きます */
+      h1 {
+        color: firebrick;
+      }
+      p {
+        margin: 10px;
+      }
+    css: |
+      <!-- ここに書きます -->
+      <h1>そうた</h1>
+      <p>将棋が好きです。</p>
+      <ul>
+        <li>将棋</li>
+        <li>おせんべい</li>
+      </ul>
+    reflection: |
+      HTML は名前や自己紹介、好きなものの中身を受け持ち、CSS は見出しの色や余白の見た目を受け持っていました。
+    hits: [has-h1, has-p, has-list, has-color, has-space]
+    explain: >-
+      HTML と CSS を書くタブが逆になっています。タグは HTML タブに、`h1 { ... }` のような CSS は CSS タブに書きます。
+  - id: misread-name-in-h2
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h2>かなで</h2>
+      <p>吹奏楽部でトランペットをふいています。</p>
+      <ul>
+        <li>トランペット</li>
+        <li>ドーナツ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h2 {
+        color: goldenrod;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものの中身を、CSS は見出しの色と文章の余白の見た目を受け持っていました。
+    hits: [has-h1]
+    explain: >-
+      名前の見出しが `<h2>` になっています。この課題では、名前は一番大きな見出しの `<h1>` で書きます。
+  - id: misread-ol-instead-of-ul
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>ひなた</h1>
+      <p>カメラで景色をとるのが好きです。</p>
+      <ol>
+        <li>カメラ</li>
+        <li>夕焼け</li>
+      </ol>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: darkorange;
+      }
+      ol {
+        margin: 10px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなもののリストを受け持ち、CSS は見出しの色とリストの余白を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      リストが番号付きの `<ol>` になっています。この課題では、点の付いたリストの `<ul>` を使います。
+  - id: misread-font-size-not-color
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>あきら</h1>
+      <p>プラモデルを作るのが好きです。</p>
+      <ul>
+        <li>プラモデル</li>
+        <li>ロボット</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        font-size: 40px;
+      }
+      p {
+        padding: 8px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を、CSS は見出しの大きさと文章の余白の見た目を受け持っていました。
+    hits: [has-color]
+    explain: >-
+      文字の大きさは変えていますが、文字の色を変えていません。CSS タブで、どこかに `color` を書きます。
+  - id: misread-intro-as-heading
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>まさと</h1>
+      <h2>はじめまして。料理人を目指しています。</h2>
+      <ul>
+        <li>包丁</li>
+        <li>和食</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: darkred;
+      }
+      h2 {
+        margin: 10px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色や余白の見た目を受け持っていました。
+    hits: [has-p]
+    explain: >-
+      自己紹介の文章を見出しの `<h2>` で書いています。文章は `<p>` と `</p>` ではさみます。
+  - id: misread-only-one-favorite
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>いつき</h1>
+      <p>バスケットボールをしています。</p>
+      <ul>
+        <li>バスケットボール</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: orange;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を、CSS は見出しの色と文章の余白の見た目を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      好きなものが1つだけです。この課題では、`<li>` を2つ以上書きます。
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-div-instead-of-p
+    type: off-syllabus
+    html: |
+      <!-- ここに書きます -->
+      <h1>あんな</h1>
+      <div>ネイルのお店で働いています。色を選ぶのが楽しいです。</div>
+      <ul>
+        <li>ネイル</li>
+        <li>雑貨</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: palevioletred;
+      }
+      div {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を、CSS は見出しの色と文章の余白の見た目を受け持っていました。
+    hits: [has-p]
+    explain: >-
+      自己紹介の文章を `<div>` で書いています。この課題では、文章は習った `<p>` で書きます。
+  - id: off-syllabus-br-list
+    type: off-syllabus
+    html: |
+      <!-- ここに書きます -->
+      <h1>こはる</h1>
+      <p>お菓子作りが好きです。</p>
+      <p>
+        ・マカロン<br>
+        ・チーズケーキ<br>
+      </p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: plum;
+      }
+      p {
+        margin: 10px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものの中身を受け持ち、CSS は見出しの色と文章の余白の見た目を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      好きなものを `<br>` と「・」で並べています。リストは `<ul>` の中に `<li>` で書きます。
+  - id: off-syllabus-inline-style
+    type: off-syllabus
+    html: |
+      <!-- ここに書きます -->
+      <h1 style="color: red;">ゆうき</h1>
+      <p style="padding: 10px;">テニスを始めて1年になります。</p>
+      <ul>
+        <li>テニス</li>
+        <li>スポーツドリンク</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色と文章の余白の見た目を受け持っていました。
+    hits: [has-color, has-space]
+    explain: >-
+      `style="..."` はまだ習っていない書き方です。色と余白は、CSS タブに `セレクタ { プロパティ: 値; }` の形で書きます。
+  - id: off-syllabus-flex-gap
+    type: off-syllabus
+    html: |
+      <!-- ここに書きます -->
+      <h1>れん</h1>
+      <p>ゲームを作る人になりたいです。</p>
+      <ul>
+        <li>ゲーム</li>
+        <li>マンガ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      ul {
+        display: flex;
+        gap: 20px;
+        color: indigo;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS はリストの並び方と色の見た目を受け持っていました。
+    hits: [has-space]
+    explain: >-
+      `gap` はまだ習っていない書き方です。この課題では、余白は `margin` か `padding` で付けます。
+  - id: off-syllabus-table-favorites
+    type: off-syllabus
+    html: |
+      <!-- ここに書きます -->
+      <h1>なぎさ</h1>
+      <p>海の近くに住んでいます。</p>
+      <table>
+        <tr><td>サーフィン</td></tr>
+        <tr><td>貝がら</td></tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: dodgerblue;
+      }
+      td {
+        padding: 6px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものの中身を、CSS は見出しの色と表の余白の見た目を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      好きなものを表（`<table>`）で書いています。この課題では、`<ul>` と `<li>` のリストで書きます。
+
+  # ---------- copied ----------
+  - id: copied-full-document
+    type: copied
+    html: |
+      <!DOCTYPE html>
+      <html lang="ja">
+      <head>
+        <meta charset="UTF-8">
+        <title>My Profile</title>
+        <style>
+          h1 { color: #333; }
+          p { margin: 0 0 1em; }
+        </style>
+      </head>
+      <body>
+        <h1>さくら</h1>
+        <p>はじめまして。カフェめぐりが趣味です。</p>
+        <ul>
+          <li>カフェ</li>
+          <li>ケーキ</li>
+        </ul>
+      </body>
+      </html>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色と文章の余白の見た目を受け持っていました。
+    hits: [has-color, has-space]
+    explain: >-
+      ネットのページを丸ごと写したような形で、CSS が HTML タブの `<style>` に入っています。実行結果の見た目は合っていますが、この課題では HTML タブには中身だけを書き、CSS は CSS タブに書きます。
+  - id: copied-css-reset-only
+    type: copied
+    html: |
+      <!-- ここに書きます -->
+      <h1>ゆい</h1>
+      <p>韓国ドラマにはまっています。</p>
+      <ul>
+        <li>ドラマ</li>
+        <li>トッポギ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: sans-serif;
+        line-height: 1.6;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS はページ全体の文字の見た目を受け持っていました。
+    hits: [has-color, has-space]
+    explain: >-
+      どこかで見つけた CSS を写していますが、文字の色（`color`）と余白（`margin` か `padding`）がありません。CSS タブに自分で書き足します。
+  - id: copied-card-divs
+    type: copied
+    html: |
+      <!-- ここに書きます -->
+      <div class="card">
+        <h1>かいと</h1>
+        <p>動物園の飼育員をしています。</p>
+        <div class="tags">
+          <span>ペンギン</span>
+          <span>ゾウ</span>
+        </div>
+      </div>
+    css: |
+      /* ここに書きます */
+      .card {
+        padding: 16px;
+      }
+      h1 {
+        color: darkslategray;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色とカードの余白の見た目を受け持っていました。
+    hits: [has-list]
+    explain: >-
+      好きなものを `<span>` で並べているので、リストになっていません。`<ul>` の中に `<li>` で書きます。
+  - id: copied-bootstrap-classes
+    type: copied
+    html: |
+      <!-- ここに書きます -->
+      <h1 class="display-4 text-primary">ひろし</h1>
+      <p class="lead mb-3">定年後にプログラミングを始めました。</p>
+      <ul class="list-group">
+        <li class="list-group-item">盆栽</li>
+        <li class="list-group-item">将棋</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色と余白の見た目を受け持っていました。
+    hits: [has-color, has-space, reflection]
+    explain: >-
+      `class="text-primary"` などは、別の部品を読み込んだときだけ動く書き方で、ここでは見た目が変わりません。色と余白は CSS タブに書きます。考察にある見出しの色と余白も、今の CSS にはありません。
+
+  # ---------- incomplete ----------
+  - id: incomplete-starter-only
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+    css: |
+      /* ここに書きます */
+    hits: [has-h1, has-p, has-list, has-color, has-space, reflection]
+    explain: >-
+      まだ何も書かれていません。まず HTML タブに名前・自己紹介・好きなものを書き、考察も書きましょう。
+  - id: incomplete-html-only
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>ちなつ</h1>
+      <p>毎朝ヨガをしています。</p>
+      <ul>
+        <li>ヨガ</li>
+        <li>スムージー</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      HTML は名前、自己紹介、好きなもののリストという中身を受け持っていました。CSS は見た目を受け持つものです。
+    hits: [has-color, has-space]
+    explain: >-
+      HTML はできていますが、CSS タブがまだ空です。文字の色（`color`）と余白（`margin` か `padding`）を書きます。
+  - id: incomplete-color-only
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>たくみ</h1>
+      <p>大工をしています。木の香りが好きです。</p>
+      <ul>
+        <li>木工</li>
+        <li>キャンプ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: saddlebrown;
+      }
+    reflection: |
+      HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色の見た目を受け持っていました。
+    hits: [has-space]
+    explain: >-
+      色は付きましたが、余白がまだです。CSS タブで、どこかに `margin` か `padding` を書きます。
+  - id: incomplete-no-intro
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>みさき</h1>
+      <ul>
+        <li>イルカ</li>
+        <li>水族館</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: cadetblue;
+      }
+      ul {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は名前と好きなものの中身を受け持ち、CSS は見出しの色とリストの余白の見た目を受け持っていました。
+    hits: [has-p]
+    explain: >-
+      自己紹介の文章がまだありません。名前の下に `<p>` で文章を書きます。
+  - id: incomplete-css-only
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: midnightblue;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      CSS で見出しの色と文章の余白を決めました。HTML はページの中身を受け持ちます。
+    hits: [has-h1, has-p, has-list]
+    explain: >-
+      CSS は書けていますが、HTML タブに中身がありません。名前の `<h1>`、自己紹介の `<p>`、好きなもののリストを書きます。
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-swapped-roles
+    type: reflection-mismatch
+    html: |
+      <!-- ここに書きます -->
+      <h1>あゆむ</h1>
+      <p>マラソンを走るのが目標です。</p>
+      <ul>
+        <li>ランニング</li>
+        <li>バナナ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: forestgreen;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML で見出しの色を緑にして、CSS で名前や自己紹介の文章を書きました。HTML が見た目、CSS が中身です。
+    hits: [reflection]
+    explain: >-
+      コードは合っていますが、考察で HTML と CSS の役割が逆になっています。中身を書いたのはどちらのタブか、見直しましょう。
+  - id: reflection-about-for-loop
+    type: reflection-mismatch
+    html: |
+      <!-- ここに書きます -->
+      <h1>ひかる</h1>
+      <p>星をながめるのが好きです。</p>
+      <ul>
+        <li>星座</li>
+        <li>望遠鏡</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      li {
+        color: slateblue;
+        margin: 5px;
+      }
+    reflection: |
+      for 文の初期化で i を 1 にして、i <= 10 のあいだくり返しました。
+    hits: [reflection]
+    explain: >-
+      コードは合っていますが、考察がこの課題と関係のない for 文の話になっています。HTML と CSS の役割を、自分のページを例に説明しましょう。
+  - id: reflection-describes-missing-css
+    type: reflection-mismatch
+    html: |
+      <!-- ここに書きます -->
+      <h1>すず</h1>
+      <p>鈴の音が好きなので、すずと名乗っています。</p>
+      <ul>
+        <li>風鈴</li>
+        <li>夏祭り</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: goldenrod;
+      }
+      p {
+        margin: 14px;
+      }
+    reflection: |
+      HTML は中身を受け持ちました。CSS では、リストの背景を水色にして、見出しを点線で囲みました。
+    hits: [reflection]
+    explain: >-
+      コードは合っていますが、考察に書いた背景の色や点線が CSS にありません。自分の CSS を見ながら説明しましょう。

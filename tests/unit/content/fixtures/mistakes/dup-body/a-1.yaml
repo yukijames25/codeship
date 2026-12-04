@@ -1,0 +1,14 @@
+assignment: a-1
+entries:
+  - id: one
+    type: typo
+    js: |
+      console.log( "a" );
+    hits: [c-1]
+    explain: e
+  - id: two
+    type: typo
+    js: |
+      console.log("a");
+    hits: [c-1]
+    explain: e

@@ -1,0 +1,462 @@
+assignment: js-02-calc
+entries:
+  # ---------- correct ----------
+  - id: correct-subtotals
+    type: correct
+    js: |
+      // ここに書きます
+      let apple = 120 * 3;
+      let bread = 150 * 2;
+      let total = apple + bread;
+      console.log(total);
+    reflection: |
+      りんごだけの金額とパンだけの金額も箱に入っているので、あとで「りんごはいくらだった？」と聞かれてもすぐ出せます。合計も箱に入れたので、何回でも表示できます。
+    hits: []
+    explain: 'りんごとパンの金額を別々の変数に入れてから合計しています。式で計算させて、合計の変数を表示できています。'
+
+  - id: correct-parens
+    type: correct
+    js: |
+      let sum = (120 * 3) + (150 * 2);
+      console.log(sum);
+    reflection: |
+      変数に入れておけば、合計を使って税込みの金額を計算するときなど、式をもう一度書かなくてすむので便利だと思います。
+    hits: []
+    explain: 'かっこで先に計算するところをはっきりさせています。かけ算は先に計算されるので、かっこがなくても同じ結果になります。'
+
+  - id: correct-count-variables
+    type: correct
+    js: |
+      // ここに書きます
+      let apples = 3;
+      let breads = 2;
+      let total = 120 * apples + 150 * breads;
+      console.log(total);
+    reflection: |
+      個数を変数に入れたので、買う数が変わっても apples や breads の数を変えるだけで合計が出ます。名前を見れば何の数かもわかります。
+    hits: []
+    explain: '個数も変数に入れて計算しています。結果を total に入れて表示できているので、正解です。'
+
+  # ---------- typo ----------
+  - id: typo-consle
+    type: typo
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      consle.log(total);
+    reflection: |
+      変数に入れておくと、同じ合計をあとで何回も使えるので便利です。
+    hits: [output, uses-variable]
+    explain: '`console` のつづりが1文字足りません。出力の欄に赤いエラーが出ていないか見て、半角で `console.log` と書き直しましょう。'
+
+  - id: typo-variable-name
+    type: typo
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(totl);
+    reflection: |
+      いったん変数に入れると、式を何回も書かなくてよくなります。
+    hits: [output, uses-variable]
+    explain: '`console.log` の中の変数の名前が、`let` で作った名前と1文字ちがいます。名前は1文字でもちがうと別の箱になります。'
+
+  - id: typo-capital-console
+    type: typo
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      Console.log(total);
+    reflection: |
+      変数に入れておくと、合計に何かを足したりするときに、名前で呼び出せるので楽です。
+    hits: [output, uses-variable]
+    explain: '`Console` の C が大文字になっています。JavaScript は大文字と小文字を区別するので、すべて小文字で `console` と書きます。'
+
+  - id: typo-missing-close-paren
+    type: typo
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(total;
+    reflection: |
+      箱に入れておけば、あとで同じ計算をしなくても、名前を書くだけで合計を使えます。
+    hits: [output, uses-variable]
+    explain: '`console.log(` のかっこが閉じていません。最後の行を見て、`)` が足りないところを探しましょう。'
+
+  - id: typo-unclosed-paren-in-calc
+    type: typo
+    js: |
+      // ここに書きます
+      let total = (120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      変数に入れておくと、計算した結果に名前が付くので、あとから読んだ人にも何の数かわかります。
+    hits: [output]
+    explain: '計算の式の `(` に対応する `)` がありません。かっこは開いたら必ず閉じます。出力の欄のエラーの行番号も見てみましょう。'
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-asterisk
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let total = 120 ＊ 3 + 150 ＊ 2;
+      console.log(total);
+    reflection: |
+      変数に入れておけば、合計をほかの計算にも使えるので便利だと思います。
+    hits: [output]
+    explain: 'かけ算の `*` が全角になっています。記号は半角で打ちましょう。日本語入力をオフにしてから打つと半角になります。'
+
+  - id: fullwidth-equals
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let total ＝ 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      合計を箱に入れておくと、あとで「合計はいくら？」と思ったときに、名前を書くだけで取り出せます。
+    hits: [output, uses-variable]
+    explain: '`let total` のあとの `=` が全角になっています。`=` も半角で打ちます。'
+
+  - id: fullwidth-paren-log
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log（total）;
+    reflection: |
+      変数に入れておくと、同じ数を何回も表示したいときに便利です。
+    hits: [output, uses-variable]
+    explain: '`console.log` のかっこが全角の（ ）になっています。かっこは半角の `(` `)` で書きます。'
+
+  - id: fullwidth-semicolon
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2；
+      console.log(total);
+    reflection: |
+      変数に入れておくと、計算は1回だけで、結果を何度でも使えるところが便利です。
+    hits: [output]
+    explain: '`let total` の行の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。'
+
+  - id: fullwidth-digits
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let total = １２０ * 3 + １５０ * 2;
+      console.log(total);
+    reflection: |
+      変数を使うと、値段が変わったときも計算の式を直すだけですみます。
+    hits: [output]
+    explain: '120 と 150 の数字が全角になっています。全角の数字は数として読まれません。数字も半角で打ちます。'
+
+  - id: fullwidth-variable-letters
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let ｔｏｔａｌ = 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      箱に入れておくと、表示するときに長い式を書かなくてすみます。
+    hits: [output, uses-variable]
+    explain: '`let` の行の変数の名前が全角の英字になっていて、`console.log` の中の半角の名前と別の箱になっています。変数の名前は半角の英字で付けます。'
+
+  # ---------- misconception ----------
+  - id: misconception-x-for-times
+    type: misconception
+    js: |
+      // ここに書きます
+      let total = 120 x 3 + 150 x 2;
+      console.log(total);
+    reflection: |
+      変数に入れておくと、合計をあとで使いたいときにすぐ使えます。
+    hits: [output]
+    explain: 'かけ算に英字の x を使っています。JavaScript のかけ算の記号は `*` です。解説の「計算する」の表を見てみましょう。'
+
+  - id: misconception-whole-expression-string
+    type: misconception
+    js: |
+      // ここに書きます
+      let total = "120 * 3 + 150 * 2";
+      console.log(total);
+    reflection: |
+      計算の式を変数に入れておくと、何を計算したかがあとでわかるので便利です。
+    hits: [output]
+    explain: '式全体を `"` で囲んだので、計算されずに文字列のまま出力されています。計算させたい式には `"` を付けません。'
+
+  - id: misconception-prices-as-strings
+    type: misconception
+    js: |
+      // ここに書きます
+      let apple = "120";
+      let bread = "150";
+      let total = apple + apple + apple + bread + bread;
+      console.log(total);
+    reflection: |
+      値段を変数に入れておくと、値段が変わっても1か所直すだけですみます。
+    hits: [output]
+    explain: '値段を `"` で囲んだ文字列にしたので、`+` がたし算ではなく「つなぐ」になっています。値段は `"` を付けずに数として書きましょう。'
+
+  - id: misconception-quoted-variable
+    type: misconception
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log("total");
+    reflection: |
+      変数に入れておくと、名前を書くだけで中身を表示できるのが便利です。
+    hits: [output, uses-variable]
+    explain: '`console.log` の中の変数の名前を `"` で囲んだので、「total」という文字が出力されています。変数の名前には `"` を付けません。'
+
+  - id: misconception-reverse-assign
+    type: misconception
+    js: |
+      // ここに書きます
+      let total;
+      120 * 3 + 150 * 2 = total;
+      console.log(total);
+    reflection: |
+      算数の「＝」のように、式の答えを total に入れました。変数に入れると、あとで何度も使えます。
+    hits: [output, uses-variable]
+    explain: '`=` は「右のものを左の箱に入れる」という意味です。箱の名前を左に、計算の式を右に書きます。'
+
+  - id: misconception-let-twice
+    type: misconception
+    js: |
+      // ここに書きます
+      let total = 120 * 3;
+      let total = total + 150 * 2;
+      console.log(total);
+    reflection: |
+      りんごの分を先に箱に入れて、そこにパンの分を足しました。少しずつ計算できるのが変数の便利なところだと思います。
+    hits: [output]
+    explain: '同じ名前の変数を `let` で2回作ろうとしたので、エラーになっています。りんごとパンで別の名前の変数を作るか、1つの式で計算しましょう。'
+
+  # ---------- misread ----------
+  - id: misread-hardcoded-answer
+    type: misread
+    js: |
+      // ここに書きます
+      let total = 660;
+      console.log(total);
+    reflection: |
+      先に電卓で計算した 660 を変数に入れました。変数に入れると、表示するときに名前で呼べて便利です。
+    hits: [no-answer-number]
+    explain: '答えの数を自分で計算して書いています。`120 * 3` のような式を書いて、計算はコンピューターにまかせましょう。'
+
+  - id: misread-answer-in-comment
+    type: misread
+    js: |
+      // ここに書きます
+      // 答えは 660 になるはず
+      let total = 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      変数に入れておくと、合計から割引を引くときにも、その名前を使って計算できます。
+    hits: [no-answer-number]
+    explain: '計算は正しくできていますが、`//` のメモに答えの数が書いてあります。課題文のとおり、メモにも答えの数は書かないでください。'
+
+  - id: misread-log-expression-directly
+    type: misread
+    js: |
+      // ここに書きます
+      console.log(120 * 3 + 150 * 2);
+    reflection: |
+      変数に入れなくても表示できましたが、変数に入れると、あとで同じ数を使うときに便利だと思います。
+    hits: [uses-variable]
+    explain: '合計は正しく出力されていますが、変数を使っていません。計算の結果を `let` で作った変数に入れてから、その変数を表示しましょう。'
+
+  - id: misread-yen-attached
+    type: misread
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(total + "円");
+    reflection: |
+      変数に入れておくと、「円」を付けたり、ほかの文と一緒に表示したりできるので便利です。
+    hits: [output, uses-variable]
+    explain: '出力に「円」が付いています。課題では数だけを表示します。`console.log` のかっこの中は、変数の名前だけにしましょう。'
+
+  - id: misread-label-line
+    type: misread
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log("合計金額");
+      console.log(total);
+    reflection: |
+      変数に入れたので、見出しの行と合計の行を分けて表示できました。
+    hits: [output]
+    explain: '出力が2行になっています。課題では合計金額の数だけを1行で表示します。見出しの `console.log` は消しましょう。'
+
+  - id: misread-log-subtotals-too
+    type: misread
+    js: |
+      // ここに書きます
+      let apple = 120 * 3;
+      let bread = 150 * 2;
+      let total = apple + bread;
+      console.log(apple);
+      console.log(bread);
+      console.log(total);
+    reflection: |
+      りんごとパンの金額を別の箱に入れたので、それぞれの金額も確かめられました。
+    hits: [output]
+    explain: 'りんごとパンの金額も出力しているので、3行になっています。確かめ終わったら、合計の1行だけを表示するようにしましょう。'
+
+  - id: misread-swapped-counts
+    type: misread
+    js: |
+      // ここに書きます
+      let total = 120 * 2 + 150 * 3;
+      console.log(total);
+    reflection: |
+      変数に入れておくと、個数を変えて計算し直すときも、表示の行はそのままでいいので便利です。
+    hits: [output]
+    explain: 'りんごとパンの個数が入れかわっています。課題文をもう一度読んで、りんごが何個、パンが何個かを確かめましょう。'
+
+  - id: misread-japanese-variable-name
+    type: misread
+    js: |
+      // ここに書きます
+      let 合計 = 120 * 3 + 150 * 2;
+      console.log(合計);
+    reflection: |
+      変数の名前を日本語にしたので、何が入っているかすぐわかります。名前で呼べるのが変数の便利なところです。
+    hits: [uses-variable]
+    explain: '変数の名前が日本語になっています。課題では、変数の名前は `total` のように半角の英字で付けます。'
+
+  - id: misread-written-in-html-tab
+    type: misread
+    html: |
+      let total = 120 * 3 + 150 * 2;
+      console.log(total);
+    js: |
+      // ここに書きます
+    reflection: |
+      変数に入れておくと、合計をあとで何回も使えます。
+    hits: [output, uses-variable]
+    explain: 'コードを HTML タブに書いたので、JavaScript として動いていません。JS タブの `// ここに書きます` の下に書きましょう。'
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-const
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      const total = 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      変数に入れておくと、合計に名前が付くので、あとで使うときにわかりやすいです。
+    hits: [uses-variable]
+    explain: '`const` はまだ習っていない書き方です。この課題では、解説で学んだ `let` で変数を作りましょう。'
+
+  - id: off-syllabus-template-literal
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(`${total}`);
+    reflection: |
+      変数に入れておくと、文の中に合計をはめこんで表示するときに使えて便利です。
+    hits: [uses-variable]
+    explain: '`` ` `` と `${ }` はまだ習っていない書き方です。表示するときは、`console.log` のかっこの中に変数の名前だけを書きましょう。'
+
+  # ---------- copied ----------
+  - id: copied-reduce-function
+    type: copied
+    js: |
+      // ここに書きます
+      const items = [
+        { price: 120, qty: 3 },
+        { price: 150, qty: 2 },
+      ];
+      const calcTotal = (list) => list.reduce((sum, item) => sum + item.price * item.qty, 0);
+      console.log(calcTotal(items));
+    reflection: |
+      ネットで調べたら、品物をまとめて計算する書き方がありました。品物がふえても使えるので便利だと思います。計算の結果を変数に入れておけば、あとで割引を引くときなどにも、その名前で何度も使えます。
+    hits: [uses-variable]
+    explain: 'まだ習っていない書き方がたくさん使われています。課題では、`let` で作った変数に `*` と `+` の式の結果を入れて、その変数を表示しましょう。'
+
+  - id: copied-to-locale-string
+    type: copied
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(total.toLocaleString());
+    reflection: |
+      金額は桁の区切りがあると読みやすいので、区切りを付ける書き方を調べて使いました。変数に入れておくと、こういう加工もしやすいです。
+    hits: [uses-variable]
+    explain: '`.toLocaleString()` はまだ習っていない書き方です。`console.log` のかっこの中には、変数の名前だけを書きましょう。'
+
+  - id: copied-document-write
+    type: copied
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      document.write(total);
+    reflection: |
+      変数に入れておくと、ページに表示するときも、名前を書くだけで表示できます。
+    hits: [output, uses-variable]
+    explain: '`document.write` は、出力の欄ではなく実行結果のページに書く命令です。この課題では `console.log` で出力の欄に表示しましょう。'
+
+  # ---------- incomplete ----------
+  - id: incomplete-apples-only
+    type: incomplete
+    js: |
+      // ここに書きます
+      let total = 120 * 3;
+      console.log(total);
+    reflection: |
+      変数に入れておくと、あとから足したいものがあるときに、その変数に足せばいいので便利です。
+    hits: [output]
+    explain: 'りんごの金額しか計算していません。パン2個の金額も足して、合計を出しましょう。'
+
+  - id: incomplete-no-log
+    type: incomplete
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+    reflection: |
+      変数に入れておくと、計算した結果をなくさずにとっておけます。
+    hits: [output, uses-variable]
+    explain: '計算して変数に入れるところまではできています。最後に `console.log` でその変数を表示しましょう。'
+
+  - id: incomplete-starter-only
+    type: incomplete
+    js: |
+      // ここに書きます
+    hits: [output, uses-variable, reflection]
+    explain: 'まだコードと考察が書かれていません。課題文の「使う書き方」を見ながら、JS タブに計算の式と `console.log` を書いてみましょう。'
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-says-no-variable
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      変数は使わずに、console.log のかっこの中に直接式を書きました。そのほうが1行ですむので、変数はいらないと思います。
+    hits: [reflection]
+    explain: 'コードでは変数 total を使っているのに、考察には「変数は使わなかった」と書いてあります。自分のコードを見直して、変数に入れると何がうれしいかを書きましょう。'
+
+  - id: reflection-about-handwritten-answer
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      let price = 120 * 3 + 150 * 2;
+      console.log(price);
+    reflection: |
+      電卓で計算した答えを変数に入れておくと、まちがえずに表示できるので便利です。
+    hits: [reflection]
+    explain: 'コードでは式でコンピューターに計算させているのに、考察では電卓の答えを入れたことになっています。コードと合うように書き直しましょう。'
+
+  - id: reflection-off-topic-html
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      見出しのタグを使うと文字が大きくなって、ページが読みやすくなると思いました。
+    hits: [reflection]
+    explain: '考察が、この課題とは別の内容になっています。計算の結果を変数に入れておくと、どんなときに便利かを書きましょう。'

@@ -1,0 +1,39 @@
+import { loadAllAssignments } from "../src/lib/content/load";
+import { loadAllMistakeBanks, MistakeFileError } from "../src/lib/content/mistake";
+
+const MIN_COUNT = 30;
+const MIN_TYPES = 6;
+const MIN_CORRECT = 2;
+
+const strict = process.argv.includes("--strict");
+
+try {
+  const assignments = loadAllAssignments();
+  const banks = loadAllMistakeBanks();
+  const byAssignment = new Map(banks.map((b) => [b.assignmentId, b]));
+  let thinWithBank = false;
+
+  console.log("課題 | 件数 | 型の数 | correct | 基準ごとの件数");
+  for (const a of assignments) {
+    const bank = byAssignment.get(a.id);
+    const entries = bank?.entries ?? [];
+    const types = new Set(entries.map((e) => e.type)).size;
+    const correct = entries.filter((e) => e.type === "correct").length;
+    const perCriterion = a.criteria
+      .map((c) => `${c.id}=${entries.filter((e) => e.hits.includes(c.id)).length}`)
+      .join(", ");
+    const thin = entries.length < MIN_COUNT || types < MIN_TYPES || correct < MIN_CORRECT;
+    if (thin && bank) thinWithBank = true;
+    console.log(
+      `${a.id} | ${entries.length} | ${types} | ${correct} | ${perCriterion}${thin ? " | 手薄" : ""}`,
+    );
+  }
+
+  if (strict && thinWithBank) process.exit(1);
+} catch (e) {
+  if (e instanceof MistakeFileError) {
+    console.error(`間違い方のファイルにエラーがあります: ${e.message}`);
+    process.exit(1);
+  }
+  throw e;
+}

@@ -1,0 +1,12 @@
+assignment: a-1
+entries:
+  - id: in-js
+    type: typo
+    js: hello
+    hits: [c-1]
+    explain: e
+  - id: in-reflection
+    type: typo
+    reflection: hello
+    hits: [c-1]
+    explain: e

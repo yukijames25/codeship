@@ -1,0 +1,6 @@
+assignment: a-1
+entries:
+  - id: x
+    type: nope
+    hits: [c-1]
+    explain: e

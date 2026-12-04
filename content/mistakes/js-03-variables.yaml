@@ -1,0 +1,470 @@
+assignment: js-03-variables
+entries:
+  # ---------- correct ----------
+  - id: correct-message-variable
+    type: correct
+    js: |
+      // ここに書きます
+      let catName = "ミケ";
+      let catAge = 4;
+      let message = catName + "は" + catAge + "歳です";
+      console.log(message);
+    reflection: |
+      "ミケ" は " で囲んだので文字列で、4 は数です。数はたし算などの計算に使えますが、文字列は計算ではなく、+ でつなぐものです。
+    hits: []
+    explain: 'できた文をいったん変数に入れてから表示しています。名前と年齢をそれぞれ変数に入れて、`+` でつなげているので正解です。'
+
+  - id: correct-romaji-names
+    type: correct
+    js: |
+      let neko = "ミケ";
+      let toshi = 4;
+      console.log(neko + "は" + toshi + "歳です");
+    reflection: |
+      " を付けると文字の並び（文字列）になり、付けないと数になります。見た目は同じ 4 でも、"4" と 4 はコンピューターにとって別のものです。
+    hits: []
+    explain: '変数の名前をローマ字で付けています。半角の英字なので大丈夫です。2つの変数と文字列を `+` でつなげて表示できています。'
+
+  - id: correct-age-first
+    type: correct
+    js: |
+      // ここに書きます
+      let years = 4;
+      let pet = "ミケ";
+      console.log(pet + "は" + years + "歳です");
+    reflection: |
+      "ミケ" は文字列なので、そのまま文字として表示されます。4 は数なので、years + 1 のように計算もできます。文字列とつなぐと、数も文字としてつながりました。
+    hits: []
+    explain: '年齢の変数を先に作っていますが、表示する順番は `+` でつなぐ順番で決まるので、問題ありません。'
+
+  # ---------- typo ----------
+  - id: typo-variable-name
+    type: typo
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(nmae + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。文字列は " で囲みます。
+    hits: [output]
+    explain: '`console.log` の中の変数の名前が、`let` で作った名前とちがいます。1文字ずつ見比べてみましょう。'
+
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
+  - id: typo-unclosed-string
+    type: typo
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です);
+    reflection: |
+      " があると文字列になって、ないと数になります。数は計算に使えます。
+    hits: [output, uses-plus]
+    explain: '最後の `"歳です` の `"` が閉じていません。文字列は `"` で始めたら `"` で終わります。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
+  - id: typo-capital-let
+    type: typo
+    js: |
+      // ここに書きます
+      Let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は文字なので " を付けます。4 は数なので付けません。
+    hits: [output, uses-let, uses-plus]
+    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+
+  - id: typo-missing-plus
+    type: typo
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" age + "歳です");
+    reflection: |
+      "ミケ" は文字列、4 は数です。文字列と数を + でつなぐと、数も文字としてつながります。
+    hits: [output, uses-plus]
+    explain: '`"は"` と `age` のあいだに `+` がありません。つなぐもの同士のあいだには、必ず `+` を書きます。'
+
+  # ---------- fullwidth ----------
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
+  - id: fullwidth-curly-quotes
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = ”ミケ”;
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は文字列なので " で囲みました。4 は数なので囲みません。
+    hits: [output, uses-let, uses-plus]
+    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
+  - id: fullwidth-plus
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name ＋ "は" + age + "歳です");
+    reflection: |
+      " を付けると文字列、付けないと数です。数は計算に使えます。
+    hits: [output, uses-plus]
+    explain: '`name` のすぐあとの `+` が全角になっています。`+` は半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
+  - id: fullwidth-digit-four
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = ４;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は文字列で、４ は数です。数には " を付けません。
+    hits: [output, uses-let, uses-plus]
+    explain: '年齢の 4 が全角の数字になっています。全角の数字は数として読まれないので、半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+
+  - id: fullwidth-space-in-string
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は　" + age + "歳です");
+    reflection: |
+      "ミケ" は文字の並びの文字列です。4 は数なので、計算することもできます。
+    hits: [output]
+    explain: '`"は"` の中に全角の空白が入っているので、出力の「は」と「4」のあいだがあいています。空白を消しましょう。'
+
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
+  - id: fullwidth-semicolon
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ"；
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" には " を付けて文字列にしました。4 は数なので、" を付けないで書きました。
+    hits: [output, uses-plus]
+    explain: '`let name` の行の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+
+  # ---------- misconception ----------
+  - id: misconception-comma-args
+    type: misconception
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name, "は", age, "歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。console.log には、いくつも並べて書けました。
+    hits: [output, uses-plus]
+    explain: '`,` で区切ると、出力のあいだに空白が入ります。変数と文字列は `+` でつなぎましょう。'
+
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
+  - id: misconception-kagikakko
+    type: misconception
+    js: |
+      // ここに書きます
+      let name = 「ミケ」;
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      名前は文字なので、かぎかっこで囲みました。4 は数なので囲みません。
+    hits: [output, uses-let, uses-plus]
+    explain: '文字列を日本語のかぎかっこ「」で囲んでいます。JavaScript の文字列は、半角の `"` で囲みます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+
+  - id: misconception-quoted-variable-names
+    type: misconception
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log("name" + "は" + "age" + "歳です");
+    reflection: |
+      " で囲むと文字列になります。4 は数です。
+    hits: [output]
+    explain: '`console.log` の中で変数の名前を `"` で囲んだので、「name」「age」という文字が出力されています。変数の名前には `"` を付けません。'
+
+  - id: misconception-name-without-quotes
+    type: misconception
+    js: |
+      // ここに書きます
+      let name = ミケ;
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      " で囲んだものは文字列で、囲まないものは数です。4 は数なので " を付けません。ミケにも " を付け忘れてしまいましたが、名前は文字なので、本当は "ミケ" と囲んで文字列にするべきでした。
+    hits: [output, uses-let]
+    explain: '「ミケ」を `"` で囲んでいないので、文字列ではなく変数の名前だと思われてエラーになっています。文字は `"ミケ"` のように囲みます。'
+
+  - id: misconception-age-as-string
+    type: misconception
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = "4";
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      " を付けると文字列で、付けないと数です。今回は文の中に入れるので、4 も " で囲んで文字列にしました。表示は同じになりました。
+    hits: [uses-let]
+    explain: '年齢も `"4"` と文字列にしています。表示は同じですが、課題では年齢を数の `4` として、`"` を付けずに入れます。'
+
+  - id: misconception-separate-logs
+    type: misconception
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name);
+      console.log("は");
+      console.log(age);
+      console.log("歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。順番に表示すれば文になると思いました。
+    hits: [output, uses-plus]
+    explain: '`console.log` 1つで1行なので、4行に分かれて出力されています。`+` でつないで、`console.log` 1回で表示しましょう。'
+
+  # ---------- misread ----------
+  - id: misread-age-inside-string
+    type: misread
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は4歳です");
+    reflection: |
+      "ミケ" は文字列なので " で囲みます。4 は数なので、囲まずに書きました。
+    hits: [no-direct-name]
+    explain: '`"は4歳です"` の中に 4 を直接書いています。年齢は変数 `age` を使って、`+` でつなぎましょう。'
+
+  - id: misread-direct-sentence-only
+    type: misread
+    js: |
+      // ここに書きます
+      console.log("ミケは4歳です");
+    reflection: |
+      文全体を " で囲んだので、全部が文字列になりました。4 も文字として表示されます。
+    hits: [uses-let, uses-plus]
+    explain: '出力は合っていますが、変数を使っていません。名前と年齢を `let` で変数に入れて、それを `+` でつないで表示しましょう。'
+
+  - id: misread-period-added
+    type: misread
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です。");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。文字列とつなぐと、数も文字になります。
+    hits: [output]
+    explain: '出力の最後に「。」が付いています。課題文の確かめ方のとおり、「。」を付けずに表示しましょう。'
+
+  - id: misread-spaces-added
+    type: misread
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + " は " + age + " 歳です");
+    reflection: |
+      " で囲むと文字列、囲まないと数です。読みやすいように空白を入れました。
+    hits: [output]
+    explain: '文字列の中に空白を入れたので、出力にも空白が出ています。`ミケは4歳です` のとおり、空白を付けずに表示しましょう。'
+
+  - id: misread-japanese-variable-names
+    type: misread
+    js: |
+      // ここに書きます
+      let 名前 = "ミケ";
+      let 年齢 = 4;
+      console.log(名前 + "は" + 年齢 + "歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。変数の名前は日本語にしたのでわかりやすいです。
+    hits: [uses-let]
+    explain: '変数の名前が日本語になっています。課題文のとおり、変数の名前は `name` のように半角の英字で付けましょう。'
+
+  - id: misread-sentence-in-comment
+    type: misread
+    js: |
+      // ここに書きます
+      // ミケは4歳です と出す
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      " で囲んだ "ミケ" は文字列で、4 は数です。数は計算に使えます。
+    hits: [no-direct-name]
+    explain: 'コードは合っていますが、`//` のメモに「ミケ」と 4 が書いてあります。課題文のとおり、メモにも書かないでください。'
+
+  - id: misread-written-in-html-tab
+    type: misread
+    html: |
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    js: |
+      // ここに書きます
+    reflection: |
+      "ミケ" は文字列で、4 は数です。
+    hits: [output, uses-let, uses-plus]
+    explain: 'コードを HTML タブに書いたので、JavaScript として動いていません。JS タブの `// ここに書きます` の下に書きましょう。'
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-template-literal
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(`${name}は${age}歳です`);
+    reflection: |
+      "ミケ" は文字列で、4 は数です。`${}` を使うと、文の中に変数を入れられます。
+    hits: [uses-plus]
+    explain: '`` ` `` と `${ }` はまだ習っていない書き方です。この課題では、変数と文字列を `+` でつないで表示しましょう。'
+
+  - id: off-syllabus-const
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      const name = "ミケ";
+      const age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。文字列と数を + でつなぐと、1つの文になります。
+    hits: [uses-let]
+    explain: '`const` はまだ習っていない書き方です。この課題では、解説で学んだ `let` で変数を作りましょう。'
+
+  # ---------- copied ----------
+  - id: copied-object
+    type: copied
+    js: |
+      // ここに書きます
+      let cat = { name: "ミケ", age: 4 };
+      console.log(cat.name + "は" + cat.age + "歳です");
+    reflection: |
+      ねこの情報を1つにまとめる書き方を見つけたので使いました。"ミケ" は文字列で、4 は数です。
+    hits: [uses-let]
+    explain: '`{ }` でまとめる書き方は、まだ習っていません。名前と年齢を、それぞれ `let` で作った別々の変数に入れましょう。'
+
+  - id: copied-array-join
+    type: copied
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log([name, "は", age, "歳です"].join(""));
+    reflection: |
+      "ミケ" は文字列で、4 は数です。join を使うと、全部を1つの文字列にできました。
+    hits: [uses-plus]
+    explain: '`[ ]` と `.join` は、まだ習っていない書き方です。変数と文字列は `+` でつなぎましょう。'
+
+  - id: copied-document-write
+    type: copied
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      document.write(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は " で囲んだ文字列で、4 は数です。ページに文が出ました。
+    hits: [output]
+    explain: '`document.write` は、出力の欄ではなく実行結果のページに書く命令です。この課題では `console.log` で出力の欄に表示しましょう。'
+
+  # ---------- incomplete ----------
+  - id: incomplete-variables-unused
+    type: incomplete
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log("ミケは4歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。変数は作りましたが、表示は文で書きました。
+    hits: [uses-plus, no-direct-name]
+    explain: '変数は作れていますが、表示のときに使っていません。`console.log` の中で `name` と `age` を `+` でつなぎましょう。'
+
+  - id: incomplete-name-only
+    type: incomplete
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      console.log(name + "は" + "4歳です");
+    reflection: |
+      "ミケ" は文字列なので " で囲みました。
+    hits: [uses-let, reflection]
+    explain: '名前の変数しか作っていません。年齢の 4 も `let` で変数に入れて、その変数を `+` でつなぎましょう。'
+
+  - id: incomplete-no-log
+    type: incomplete
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      let text = name + "は" + age + "歳です";
+    reflection: |
+      "ミケ" は文字列で、4 は数です。2つをつないで1つの文にしました。
+    hits: [output]
+    explain: '文を作って変数 `text` に入れるところまではできています。最後に `console.log` で表示しましょう。'
+
+  - id: incomplete-age-forgotten
+    type: incomplete
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + "歳です");
+    reflection: |
+      " があるものは文字列で、ないものは数です。
+    hits: [output]
+    explain: '出力が「ミケは歳です」になっていて、年齢が抜けています。`"は"` と `"歳です"` のあいだに、年齢の変数をつなぎましょう。'
+
+  - id: incomplete-starter-only
+    type: incomplete
+    js: |
+      // ここに書きます
+    hits: [output, uses-let, uses-plus, reflection]
+    explain: 'まだコードと考察が書かれていません。課題文の「使う書き方」を見ながら、`let` で変数を2つ作るところから始めましょう。'
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-says-both-quoted
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      名前も年齢も、どちらも " で囲んで文字列にしました。文の中で使うので、両方とも文字にしたほうがいいと思いました。
+    hits: [reflection]
+    explain: 'コードでは 4 に `"` を付けていないのに、考察では両方を文字列にしたと書いてあります。自分のコードを見直して、文字列と数のちがいを書きましょう。'
+
+  - id: reflection-says-no-difference
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      let catName = "ミケ";
+      let age = 4;
+      console.log(catName + "は" + age + "歳です");
+    reflection: |
+      " を付けても付けなくても、表示は同じなので、ちがいはないと思います。見た目をそろえるためだと思います。
+    hits: [reflection]
+    explain: '考察では「ちがいはない」と書いていますが、`"` があるものは文字列、ないものは数で、別のものです。解説の「文字と数はちがうもの」を読んで書き直しましょう。'
+
+  - id: reflection-about-calc-task
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      let sentence = name + "は" + age + "歳です";
+      console.log(sentence);
+    reflection: |
+      計算した結果を変数に入れておくと、合計金額をあとで何回も使えるので便利です。
+    hits: [reflection]
+    explain: '考察が、前の課題（合計金額）の内容になっています。この課題の問いのとおり、`"` を付けた "ミケ" と付けない 4 のちがいを書きましょう。'
