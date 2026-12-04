@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
+import type { DomProbes } from "../../src/lib/runner/dom";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
 
 const ORIGIN = "http://codeship.test";
@@ -32,14 +33,18 @@ export async function setupRunnerPage(page: Page): Promise<void> {
   await page.addScriptTag({ content: await getBundle() });
 }
 
-/** iframe で提出物を実行し、結果を返す。 */
+/** iframe で提出物を実行し、結果を返す。probes を渡すと、本番の提出と同じように dom も集める。 */
 export async function runFiles(
   page: Page,
   files: { html: string; css: string; js: string },
+  probes: DomProbes | null = null,
 ): Promise<RunResult> {
-  return await page.evaluate(async (f) => {
-    const box = document.getElementById("box")!;
-    // @ts-expect-error バンドルが定義するグローバル
-    return await window.CodeshipRunner.runInIframe(box, f).result;
-  }, files);
+  return await page.evaluate(
+    async ({ f, probes }) => {
+      const box = document.getElementById("box")!;
+      // @ts-expect-error バンドルが定義するグローバル
+      return await window.CodeshipRunner.runInIframe(box, f, { probes }).result;
+    },
+    { f: files, probes },
+  );
 }

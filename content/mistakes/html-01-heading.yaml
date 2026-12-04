@@ -34,6 +34,16 @@ entries:
       <h1> は見出しで、一番大きくて太い字になります。<p> はふつうの文章を書く段落のタグで、見出しより小さい字で出ます。
     explain: 正解です。`<html>` や `<body>` はなくても動きますが、書いてあっても問題ありません。
 
+  - id: correct-uppercase-tags
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <H1>まこと</H1>
+      <P>自転車で出かけるのが好きです。</P>
+    reflection: |
+      <h1> は一番大きな見出しのタグで、名前が大きく太い字で出ました。<p> は段落のタグで、あいさつはふつうの大きさの字で出ました。
+    explain: 正解です。タグは大文字でも動きますが、ふつうは小文字で書くので、小文字にそろえると読みやすくなります。
+
   # ---------- typo ----------
   - id: typo-missing-slash-h1
     type: typo
@@ -43,8 +53,8 @@ entries:
       <p>よろしくお願いします。</p>
     reflection: |
       <h1> は大きい見出し、<p> は段落です。h1 の方が字が大きく出ます。
-    hits: [closes-h1]
-    explain: 名前の後ろのタグが `<h1>` になっていて、見出しが終わっていません。終了タグには `/` を付けて `</h1>` と書きます。
+    hits: [closes-h1, p-inside-h1]
+    explain: 名前の後ろのタグが `<h1>` になっていて、見出しが終わっていません。あいさつまで見出しの中に入ります。終了タグには `/` を付けて `</h1>` と書きます。
 
   - id: typo-backslash-h1
     type: typo
@@ -53,8 +63,8 @@ entries:
       <p>よろしくお願いします。</p>
     reflection: |
       h1 は名前などを大きく見せる見出しで、p はあいさつなどの文章に使う段落です。
-    hits: [closes-h1]
-    explain: 終了タグの記号が `\`（逆向きのななめ線）になっています。終了タグは `/` を使って `</h1>` と書きます。
+    hits: [closes-h1, p-inside-h1]
+    explain: 終了タグの記号が `\`（逆向きのななめ線）なので、見出しが終わらず、あいさつまで見出しの中に入ります。終了タグは `/` を使って `</h1>` と書きます。
 
   - id: typo-hl-letter-l
     type: typo
@@ -103,8 +113,8 @@ entries:
       <p>パンを焼くのが好きです。</p>
     reflection: |
       <h1> は見出し、<p> は段落のタグです。名前は大きく、あいさつはふつうの字にしました。
-    hits: [closes-h1]
-    explain: 終了タグが `</h>` になっていて、数字の 1 が抜けています。開始タグと同じ名前で `</h1>` と書きます。
+    hits: [closes-h1, p-inside-h1]
+    explain: 終了タグが `</h>` になっていて、数字の 1 が抜けているので、あいさつまで見出しの中に入ります。開始タグと同じ名前で `</h1>` と書きます。
 
   - id: typo-closing-with-p
     type: typo
@@ -113,8 +123,8 @@ entries:
       <p>パンを焼くのが好きです。</p>
     reflection: |
       h1 は大きな字の見出しで、p はふつうの字の段落です。
-    hits: [closes-h1]
-    explain: 名前のあとの終了タグが `</p>` になっています。`<h1>` で始めたら、`</h1>` で終わらせます。
+    hits: [closes-h1, p-inside-h1]
+    explain: 名前のあとの終了タグが `</p>` なので、見出しが終わらず、あいさつまで見出しの中に入ります。`<h1>` で始めたら、`</h1>` で終わらせます。
 
   # ---------- fullwidth ----------
   - id: fullwidth-brackets-h1
@@ -144,8 +154,8 @@ entries:
       <p>旅行が好きです。</p>
     reflection: |
       <h1> は一番大きな見出しのタグ、<p> は段落のタグです。見出しは太字で大きく出ます。
-    hits: [closes-h1]
-    explain: 終了タグの `／` が全角になっていて、見出しが終わっていません。`</h1>` の `/` は半角で打ちます。
+    hits: [closes-h1, p-inside-h1]
+    explain: 終了タグの `／` が全角になっていて、見出しが終わらず、あいさつまで見出しの中に入ります。`</h1>` の `/` は半角で打ちます。
 
   - id: fullwidth-letters-h1
     type: fullwidth
@@ -166,6 +176,26 @@ entries:
       h1 は見出しで、名前が大きく出ました。p は段落で、あいさつはふつうの字で出ました。
     hits: [no-fullwidth-space-in-tag]
     explain: あいさつの終了タグ `</p　>` の中に全角スペースがあります。タグの中のスペースは消すか、半角にしましょう。
+
+  - id: fullwidth-space-in-h1-open
+    type: fullwidth
+    html: |
+      <h1　>こうじ</h1>
+      <p>釣りが好きです。</p>
+    reflection: |
+      <h1> は大きい見出し、<p> はふつうの文の段落です。
+    hits: [has-h1, no-fullwidth-space-in-tag]
+    explain: '`<h1` と `>` の間に全角スペースが入っていて、見出しのタグとして読まれません。タグの中には全角スペースを入れないようにしましょう。'
+
+  - id: fullwidth-space-in-h1-close
+    type: fullwidth
+    html: |
+      <h1>あやの</h1　>
+      <p>ケーキを作るのが好きです。</p>
+    reflection: |
+      <h1> は名前を大きく出す見出しで、<p> はあいさつを書く段落です。
+    hits: [closes-h1, p-inside-h1, no-fullwidth-space-in-tag]
+    explain: 終了タグ `</h1　>` の中に全角スペースがあり、見出しの終わりとして読まれません。あいさつまで見出しの中に入ります。全角スペースを消して `</h1>` と書きます。
 
   # ---------- misconception ----------
   - id: misconception-h1-wraps-both
@@ -247,8 +277,17 @@ entries:
       -->
     reflection: |
       <h1> は一番大きな見出しで、<p> は段落です。h1 は太く大きく、p はふつうの字です。
-    hits: [has-h1, has-p]
+    hits: [has-h1, closes-h1, has-p]
     explain: タグが `<!--` と `-->` の間に入っていて、メモになっているので画面に出ません。タグは `-->` のあとに書きましょう。
+
+  - id: misconception-p-inside-h1
+    type: misconception
+    html: |
+      <h1>じゅん<p>はじめまして。将棋が好きです。</p></h1>
+    reflection: |
+      <h1> は見出しで、<p> は段落です。名前とあいさつはセットなので、h1 の中に p を入れました。
+    hits: [p-inside-h1]
+    explain: '`<p>` を `<h1>` の中に入れたので、あいさつも見出しの一部になっています。`</h1>` で見出しを閉じてから、その下に `<p>` を書きます。'
 
   # ---------- misread ----------
   - id: misread-h2
@@ -380,6 +419,16 @@ entries:
       <h1> は見出しのタグで、大きな字になります。<p> は段落のタグです。
     hits: [closes-h1, has-p]
     explain: 見出しの終了タグとあいさつが、まだ書かれていません。名前のあとに `</h1>` を書き、その下に `<p>` であいさつを書きます。
+
+  - id: incomplete-h1-and-p-unclosed
+    type: incomplete
+    html: |
+      <h1>なつみ
+      <p>こんにちは
+    reflection: |
+      <h1> は一番大きな見出しのタグで、<p> はあいさつを書く段落のタグです。
+    hits: [closes-h1, p-inside-h1]
+    explain: '`</h1>` が無いので、見出しが終わらず、あいさつまで見出しの中に入ります。名前のあとに `</h1>` を書きましょう。'
 
   # ---------- reflection-mismatch ----------
   - id: reflection-mismatch-sizes-reversed

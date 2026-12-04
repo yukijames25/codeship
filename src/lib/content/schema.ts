@@ -8,8 +8,9 @@ export type Check =
   | { type: "js_not_uses"; node: string }
   | { type: "console_equals"; lines: string[] }
   | { type: "text_includes"; text: string }
-  | { type: "html_has"; selector: string; min?: number }
-  | { type: "css_has"; property: string; selector?: string }
+  | { type: "html_has"; selector: string; min?: number; max?: number }
+  /** property が配列なら「どれか1つ」 */
+  | { type: "css_has"; property: string | string[]; selector?: string }
   | {
       type: "regex";
       target: FileKind | "reflection";
@@ -79,17 +80,24 @@ const checkSchema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("html_has"),
       selector: z.string().min(1),
-      min: z.number().int().min(1).optional(),
+      min: z.number().int().min(0).optional(),
+      max: z.number().int().min(0).optional(),
     })
     .strict()
     .superRefine((c, ctx) => {
+      if (c.max === undefined && c.min === 0) {
+        ctx.addIssue({ code: "custom", path: ["min"], message: "max が無いときの min は 1 以上にします" });
+      }
+      if (c.max !== undefined && c.min !== undefined && c.min > c.max) {
+        ctx.addIssue({ code: "custom", path: ["min"], message: `min（${c.min}）が max（${c.max}）より大きいです` });
+      }
       const error = htmlSelectorError(c.selector);
       if (error) ctx.addIssue({ code: "custom", path: ["selector"], message: error });
     }),
   z
     .object({
       type: z.literal("css_has"),
-      property: z.string().min(1),
+      property: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]),
       selector: z.string().min(1).optional(),
     })
     .strict()

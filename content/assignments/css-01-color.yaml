@@ -22,15 +22,10 @@ starter:
   js: ""
 criteria:
   - id: has-color
-    condition: "h1 に color が指定されていない"
-    deduct: 5
-    explain: "文字の色は `color` で指定します。CSS タブに `h1 { color: red; }` のように、セレクタを `h1` にして書きます。記号が全角になっていないかも確かめましょう。"
+    condition: "h1 に、ブラウザが読める文字の色（color）を指定していない"
+    deduct: 8
+    explain: "`h1 { color: red; }` のように、色の名前を英語で、半角で書きます。`赤` や `rad`、全角の `：` `；` は、ブラウザに読まれないので色が変わりません。"
     check: { type: css_has, property: color, selector: h1 }
-  - id: color-value-english
-    condition: "color の値が空、または日本語や全角の文字が入っている"
-    deduct: 3
-    explain: "色は `red` のような英語の名前を、半角で書きます。`赤` や全角の `；` は、ブラウザが読めないので色が変わりません。`:` と `;` の間に値を書いたかも確かめましょう。"
-    check: { type: regex, target: css, pattern: "color\\s*:(?:[^;}]*[^\\x00-\\x7F]|\\s*[;}])", flags: "i", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 2

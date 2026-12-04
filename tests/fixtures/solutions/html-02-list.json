@@ -3,5 +3,23 @@
   "css": "",
   "js": "",
   "reflection": "<ul> はリスト全体を囲む袋のようなもので、<li> はその中に入れる項目1つ1つです。<a> の href には、リンクを押したときの行き先の URL を書きます。",
-  "run": { "logs": [], "errors": [], "bodyText": "好きなもの いちご 海 ねこ ねこのことを調べる", "timedOut": false }
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "好きなもの いちご 海 ねこ ねこのことを調べる",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "ul > li",
+          "count": 3
+        },
+        {
+          "selector": "a[href^=\"https://\"]",
+          "count": 1
+        }
+      ],
+      "cssDecls": []
+    }
+  }
 }

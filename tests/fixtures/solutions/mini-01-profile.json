@@ -7,6 +7,79 @@
     "logs": [],
     "errors": [],
     "bodyText": "やまだ はなこ はじめまして。プログラミングを始めたばかりです。 ねこ カレーライス 散歩",
-    "timedOut": false
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "h1",
+          "count": 1
+        },
+        {
+          "selector": "p",
+          "count": 1
+        },
+        {
+          "selector": "ul > li",
+          "count": 3
+        }
+      ],
+      "cssDecls": [
+        {
+          "selector": null,
+          "property": "color",
+          "value": "teal"
+        },
+        {
+          "selector": null,
+          "property": "margin",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "padding",
+          "value": "10px"
+        },
+        {
+          "selector": null,
+          "property": "margin-top",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "margin-right",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "margin-bottom",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "margin-left",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "padding-top",
+          "value": "10px"
+        },
+        {
+          "selector": null,
+          "property": "padding-right",
+          "value": "10px"
+        },
+        {
+          "selector": null,
+          "property": "padding-bottom",
+          "value": "10px"
+        },
+        {
+          "selector": null,
+          "property": "padding-left",
+          "value": "10px"
+        }
+      ]
+    }
   }
 }

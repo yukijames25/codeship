@@ -47,15 +47,15 @@ criteria:
     explain: "`<ul>` の中に、`<li>好きなもの</li>` を2つ以上書きます。`<li>` は `<ul>` と `</ul>` の間に入れてください。"
     check: { type: html_has, selector: "ul > li", min: 2 }
   - id: has-color
-    condition: "CSS で文字の色（color）を指定していない"
+    condition: "CSS で、ブラウザが読める文字の色（color）を指定していない"
     deduct: 3
     explain: "CSS タブに `h1 { color: tomato; }` のように、`color` で文字の色を書きます。"
     check: { type: css_has, property: color }
   - id: has-space
-    condition: "CSS で余白（margin か padding）を指定していない"
+    condition: "CSS で、ブラウザが読める余白（margin か padding）を指定していない"
     deduct: 3
     explain: "CSS タブに `p { padding: 10px; }` のように、`margin` か `padding` で余白を書きます。"
-    check: { type: regex, target: css, pattern: "(^|[\\s{;])(margin|padding)(-(top|right|bottom|left))?\\s*:", flags: "i", violated_when: no_match }
+    check: { type: css_has, property: [margin, padding, margin-top, margin-right, margin-bottom, margin-left, padding-top, padding-right, padding-bottom, padding-left] }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 4

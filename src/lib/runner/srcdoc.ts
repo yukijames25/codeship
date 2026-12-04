@@ -1,4 +1,5 @@
-import { LOOP_MAX_ITERATIONS, LOOP_MAX_MS } from "@/config/limits";
+import { LOOP_MAX_ITERATIONS, LOOP_MAX_MS, MAX_DOM_VALUE_CHARS } from "@/config/limits";
+import type { DomFacts, DomProbes } from "@/lib/runner/dom";
 import { instrumentHtml } from "@/lib/runner/instrument-html";
 import { instrumentLoops, LOOP_GUARD_FN } from "@/lib/runner/instrument";
 
@@ -13,6 +14,8 @@ export interface RunResult {
   bodyText: string;
   /** 親が RUN_TIMEOUT_MS 以内に結果を受け取れなかった */
   timedOut: boolean;
+  /** ブラウザが読んだ HTML と CSS の事実。probes を渡して実行したときだけある */
+  dom?: DomFacts;
 }
 
 export const EMPTY_RUN_RESULT: RunResult = Object.freeze({
@@ -44,8 +47,8 @@ function escapeClosingStyle(text: string): string {
   return text.replace(/<\/(style)/gi, "<\\/$1");
 }
 
-/** 結果を集めるスクリプト（iframe の中で最初に動く）。 */
-function collectorScript(runId: string): string {
+/** 結果を集めるスクリプト（iframe の中で最初に動く）。probes があれば、ブラウザが読んだ HTML と CSS の事実も集める。 */
+function collectorScript(runId: string, probes: DomProbes | null): string {
   return `(function () {
   "use strict";
   var RUN_ID = ${jsonForScript(runId)};
@@ -59,12 +62,20 @@ function collectorScript(runId: string): string {
   var MAX_ENTRY_CHARS = ${MAX_ENTRY_CHARS};
   var MAX_BODY_CHARS = ${MAX_BODY_CHARS};
   var START_MARK = ${START_MARK};
+  var PROBES = ${jsonForScript(probes)};
+  var MAX_DOM_VALUE_CHARS = ${MAX_DOM_VALUE_CHARS};
   var logs = [];
   var errors = [];
   // 学習者のコードが上書きしても影響を受けないよう、先に取っておく。
   var now = performance.now.bind(performance);
   var schedule = window.setTimeout.bind(window);
   var post = parent.postMessage.bind(parent);
+  var apply = Reflect.apply;
+  var querySelectorAll = Document.prototype.querySelectorAll;
+  var matches = Element.prototype.matches;
+  var split = String.prototype.split;
+  var toLowerCase = String.prototype.toLowerCase;
+  var replace = String.prototype.replace;
 
   function clip(s, max) { return s.length > max ? s.slice(0, max) : s; }
   function push(list, s) { if (list.length < MAX_ENTRIES) list.push(clip(String(s), MAX_ENTRY_CHARS)); }
@@ -139,6 +150,81 @@ function collectorScript(runId: string): string {
     push(errors, fmt(r));
   });
 
+  // ---- ブラウザが読んだ HTML と CSS の事実（PROBES が null なら何もしない） ----
+  // セレクタの前後は半角の空白・タブ・改行だけを削る（trim() や \\s は全角の空白 U+3000 まで消してしまう）。
+  var ASCII_WS_EDGES = /^[ \\t\\n\\r\\f]+|[ \\t\\n\\r\\f]+$/g;
+  var ASCII_WS_RUN = /[ \\t\\n\\r\\f]+/g;
+  function normSelector(sel) {
+    var s = apply(replace, sel, [ASCII_WS_EDGES, ""]);
+    s = apply(replace, s, [ASCII_WS_RUN, " "]);
+    return apply(toLowerCase, s, []);
+  }
+  // probe のセレクタを、ブラウザが selectorText に書く形（ul>li → ul > li）にもしておく。
+  // 学習者のコードが動く前に作るので、書き換えの影響を受けない。
+  function serializedSelector(sel) {
+    try {
+      var sheet = new CSSStyleSheet();
+      sheet.insertRule(sel + "{}", 0);
+      var rule = sheet.cssRules[0];
+      if (sheet.cssRules.length === 1 && rule && typeof rule.selectorText === "string") return rule.selectorText;
+    } catch (e) {}
+    return sel;
+  }
+  var cssWanted = [];
+  if (PROBES !== null) {
+    for (var pi = 0; pi < PROBES.css.length; pi++) {
+      var ps = PROBES.css[pi].selector;
+      cssWanted[pi] = ps === null ? null : [normSelector(ps), normSelector(serializedSelector(ps))];
+    }
+  }
+
+  var dom = null;
+  function snapshot() {
+    if (PROBES === null || dom !== null) return;
+    dom = { selectorCounts: [], cssDecls: [] };
+    var i, j, k;
+    for (i = 0; i < PROBES.selectors.length; i++) {
+      var sel = PROBES.selectors[i];
+      try {
+        var n = apply(querySelectorAll, document, [sel]).length;
+        dom.selectorCounts[dom.selectorCounts.length] = { selector: sel, count: n };
+      } catch (e) {}
+    }
+    // 一番外側の規則だけを見る。CSS の style が無い（HTML に飲み込まれた）ときは、すべて ""。
+    var rules = [];
+    try {
+      var styles = apply(querySelectorAll, document, ["style"]);
+      var style = null;
+      for (i = styles.length - 1; i >= 0; i--) {
+        if (apply(matches, styles[i], ["[data-codeship-css]"])) { style = styles[i]; break; }
+      }
+      var cssRules = style && style.sheet ? style.sheet.cssRules : [];
+      for (i = 0; i < cssRules.length; i++) {
+        var r = cssRules[i];
+        if (typeof r.selectorText !== "string" || !r.style) continue;
+        var parts = apply(split, r.selectorText, [","]);
+        for (j = 0; j < parts.length; j++) parts[j] = normSelector(parts[j]);
+        rules[rules.length] = { selectors: parts, style: r.style };
+      }
+    } catch (e) { rules = []; }
+    for (i = 0; i < PROBES.css.length; i++) {
+      var probe = PROBES.css[i];
+      var wanted = cssWanted[i];
+      var value = "";
+      for (j = 0; j < rules.length; j++) {
+        var hit = wanted === null;
+        for (k = 0; !hit && k < rules[j].selectors.length; k++) {
+          hit = rules[j].selectors[k] === wanted[0] || rules[j].selectors[k] === wanted[1];
+        }
+        if (!hit) continue;
+        var v = "";
+        try { v = rules[j].style.getPropertyValue(probe.property); } catch (e) {}
+        if (typeof v === "string" && v !== "") value = v;
+      }
+      dom.cssDecls[dom.cssDecls.length] = { selector: probe.selector, property: probe.property, value: clip(value, MAX_DOM_VALUE_CHARS) };
+    }
+  }
+
   // 学習者の JS を HTML の字句解析に通さず、script 要素の textContent として差し込んで動かす。
   var ran = false;
   function runLearner(code) {
@@ -149,6 +235,8 @@ function collectorScript(runId: string): string {
     // HTML 内の <script> が同じタスクでループ上限に達していても、JS 欄のコードは新しい枠で動かす。
     reset();
     try { guard(START_MARK); } catch (e) { return; }
+    // HTML 欄の結果だけを見るため、JS 欄が動く前に事実を集める（JS 欄で作った要素は数えない）。
+    try { snapshot(); } catch (e) {}
     var script = document.createElement("script");
     script.textContent = String(code);
     inLearnerScript = true;
@@ -163,7 +251,13 @@ function collectorScript(runId: string): string {
     sent = true;
     var body = "";
     try { body = document.body ? String(document.body.innerText) : ""; } catch (e) {}
-    post({ type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: clip(body, MAX_BODY_CHARS) }, "*");
+    var message = { type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: clip(body, MAX_BODY_CHARS) };
+    if (PROBES !== null) {
+      // HTML 欄が収集用の script を飲み込んだ（閉じていない <textarea> など）ときは、ここで初めて集める。
+      try { snapshot(); } catch (e) {}
+      message.dom = dom || { selectorCounts: [], cssDecls: [] };
+    }
+    post(message, "*");
   }
   // 画像などの読み込み（load）は待たない。HTML の解析が終わってから 300ms 後に送る。
   document.addEventListener("DOMContentLoaded", function () { schedule(send, 300); });
@@ -176,15 +270,18 @@ function collectorScript(runId: string): string {
 
 /**
  * iframe の srcdoc を組み立てる。並び:
- * ①結果を集めるスクリプト ②学習者の HTML（インライン JS にもガード入り） ③`<style>`（CSS） ④`<script>`（ガード入りの JS を動かす）
+ * ①結果を集めるスクリプト ②学習者の HTML（インライン JS にもガード入り） ③`<style data-codeship-css>`（CSS） ④`<script>`（ガード入りの JS を動かす）
  *
  * ④の JS は `<` をエスケープした JSON 文字列として埋め込み、①が用意した関数で script 要素を作って
  * 差し込む。学習者の JS が HTML の字句解析に触れないので、`</script>` や `<!--<script` が文字列中に
  * あっても壊れない。
+ *
+ * probes を渡すと、①が④の直前（HTML 欄と CSS 欄を読んだあと、JS 欄が動く前）に DOM の事実を集め、結果に `dom` を付ける。
  */
 export function buildSrcdoc(
   files: { html: string; css: string; js: string },
   runId: string,
+  probes?: DomProbes | null,
 ): string {
   const instrumented = instrumentLoops(files.js);
   // 差し込みに失敗したら元の JS をそのまま入れ、ブラウザ自身の構文エラーを拾わせる。
@@ -200,9 +297,9 @@ export function buildSrcdoc(
 
   return (
     `<!doctype html><html><head><meta charset="utf-8">` +
-    `<script>${collectorScript(runId)}</script></head><body>` +
+    `<script>${collectorScript(runId, probes ?? null)}</script></head><body>` +
     `${html}\n` +
-    `<style>${escapeClosingStyle(files.css)}</style>` +
+    `<style data-codeship-css>${escapeClosingStyle(files.css)}</style>` +
     `<script>${RUN_LEARNER_FN}(${jsonForScript(js)});</script>` +
     `</body></html>`
   );

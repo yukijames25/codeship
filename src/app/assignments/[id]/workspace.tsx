@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { timeInTokyo } from "@/lib/dates";
+import type { DomProbes } from "@/lib/runner/dom";
 import { runInIframe } from "@/lib/runner/run-in-iframe";
 import { LOOP_LIMIT_ERROR, type RunResult } from "@/lib/runner/srcdoc";
 import { useDraftSaver } from "@/lib/draft-saver";
@@ -75,6 +76,7 @@ export function Workspace({
   initialReflection,
   initialSavedAt,
   initialTab,
+  probes,
   onSubmit,
 }: {
   assignmentId: string;
@@ -84,6 +86,8 @@ export function Workspace({
   initialSavedAt: string | null;
   /** 最初に開くタブ（課題の write_in） */
   initialTab: EditorLanguage;
+  /** 実行のとき iframe の中で調べるもの（サーバーが課題の基準から作る）。無ければ null */
+  probes: DomProbes | null;
   /** 提出する。失敗したら画面に出すメッセージを返す（エディタの内容は消さない） */
   onSubmit?: (input: SubmissionInput) => Promise<SubmitOutcome>;
 }) {
@@ -196,7 +200,7 @@ export function Workspace({
     if (!container) return null;
     const seq = ++runSeq.current;
     const { html, css, js } = latest.current;
-    const { result, stop } = runInIframe(container, { html, css, js });
+    const { result, stop } = runInIframe(container, { html, css, js }, { probes });
     stopRef.current = stop;
     setCanStop(true);
     setRunState({ kind: "running" });

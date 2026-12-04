@@ -61,4 +61,67 @@ describe("submissionRequestSchema", () => {
     const logs = [...Array.from({ length: 200 }, () => "ok"), 123];
     expect(submissionRequestSchema.safeParse({ ...valid, run: { ...valid.run, logs } }).success).toBe(true);
   });
+
+  describe("run.dom", () => {
+    const dom = {
+      selectorCounts: [{ selector: "h1", count: 1 }],
+      cssDecls: [
+        { selector: "h1", property: "color", value: "red" },
+        { selector: null, property: "color", value: "red" },
+      ],
+    };
+    const withDom = (d: unknown) => ({ ...valid, run: { ...valid.run, dom: d } });
+
+    test("dom が無くても、正しい dom があっても通る", () => {
+      expect(submissionRequestSchema.parse(valid).run.dom).toBeUndefined();
+      expect(submissionRequestSchema.parse(withDom(dom)).run.dom).toEqual(dom);
+    });
+
+    test("selectorCounts は 32 件、cssDecls は 64 件に切り詰める", () => {
+      const parsed = submissionRequestSchema.parse(
+        withDom({
+          selectorCounts: Array.from({ length: 10_000 }, (_, i) => ({ selector: `s${i}`, count: i })),
+          cssDecls: Array.from({ length: 10_000 }, () => ({ selector: null, property: "color", value: "red" })),
+        }),
+      );
+      expect(parsed.run.dom?.selectorCounts).toHaveLength(32);
+      expect(parsed.run.dom?.selectorCounts[31]).toEqual({ selector: "s31", count: 31 });
+      expect(parsed.run.dom?.cssDecls).toHaveLength(64);
+    });
+
+    test("1 MB の value は 200 文字に切る", () => {
+      const parsed = submissionRequestSchema.parse(
+        withDom({ selectorCounts: [], cssDecls: [{ selector: "h1", property: "color", value: "x".repeat(1_000_000) }] }),
+      );
+      expect(parsed.run.dom?.cssDecls[0].value).toHaveLength(200);
+    });
+
+    test("型のちがい・負の count・長すぎるセレクタやプロパティは通さない", () => {
+      const bad = [
+        { ...dom, cssDecls: "x" },
+        { ...dom, cssDecls: { 0: dom.cssDecls[0] } },
+        { ...dom, selectorCounts: [{ selector: "h1", count: -1 }] },
+        { ...dom, selectorCounts: [{ selector: "h1", count: 1.5 }] },
+        { ...dom, selectorCounts: [{ selector: "a".repeat(201), count: 1 }] },
+        { ...dom, cssDecls: [{ selector: "a".repeat(201), property: "color", value: "" }] },
+        { ...dom, cssDecls: [{ selector: "h1", property: "a".repeat(65), value: "" }] },
+        { ...dom, cssDecls: [{ selector: "h1", property: "color", value: 1 }] },
+        "dom",
+      ];
+      for (const d of bad) expect(submissionRequestSchema.safeParse(withDom(d)).success, JSON.stringify(d).slice(0, 80)).toBe(false);
+      expect(submissionRequestSchema.safeParse(withDom({ ...dom, selectorCounts: [{ selector: "a".repeat(200), count: 0 }] })).success).toBe(true);
+    });
+
+    test("dom の中の知らない項目は取り除く", () => {
+      const parsed = submissionRequestSchema.parse(
+        withDom({
+          ...dom,
+          extra: 1,
+          selectorCounts: [{ selector: "h1", count: 1, extra: 1 }],
+          cssDecls: [{ ...dom.cssDecls[0], extra: 1 }],
+        }),
+      );
+      expect(parsed.run.dom).toEqual({ selectorCounts: [{ selector: "h1", count: 1 }], cssDecls: [dom.cssDecls[0]] });
+    });
+  });
 });

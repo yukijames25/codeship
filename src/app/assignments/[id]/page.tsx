@@ -6,6 +6,7 @@ import { InlineCodeText } from "@/app/_components/inline-code-text";
 import ReactMarkdown from "react-markdown";
 import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
+import { probesFor } from "@/lib/grading/probes";
 import { getLesson } from "@/lib/content/lesson";
 import { writeInLabel } from "@/lib/course";
 import {
@@ -146,6 +147,7 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
           initialReflection={draft?.reflection ?? ""}
           initialSavedAt={draft?.updated_at ?? null}
           initialTab={assignment.writeIn}
+          probes={probesFor(assignment)}
           initialHistory={history}
           historyError={historyError !== null}
         />

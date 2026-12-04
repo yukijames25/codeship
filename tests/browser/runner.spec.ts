@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import { LOOP_MAX_MS, RUN_TIMEOUT_MS } from "../../src/config/limits";
+import type { DomProbes } from "../../src/lib/runner/dom";
 import { buildSrcdoc, RUN_RESULT_MESSAGE, type RunResult } from "../../src/lib/runner/srcdoc";
 
 type Files = { html: string; css: string; js: string };
@@ -21,8 +22,8 @@ async function openParent(page: Page) {
 }
 
 /** buildSrcdoc の出力を sandbox="allow-scripts" の iframe で動かし、postMessage の結果を待つ */
-async function runInPage(page: Page, f: Files, runId = "test-run") {
-  const srcdoc = buildSrcdoc(f, runId);
+async function runInPage(page: Page, f: Files, runId = "test-run", probes: DomProbes | null = null) {
+  const srcdoc = buildSrcdoc(f, runId, probes);
   return page.evaluate(
     ({ srcdoc, runId, type, timeoutMs }) =>
       new Promise<RunResult & { elapsedMs: number }>((resolve) => {
@@ -363,6 +364,133 @@ test("大量の出力は件数と長さが切り詰められる", async ({ page 
   expect(r.logs[0]).toHaveLength(1000);
 });
 
+// ---- ブラウザが読んだ HTML と CSS の事実（dom） ----
+
+test.describe("dom", () => {
+  /** css を1つの（セレクタ, プロパティ）で調べ、その値を返す */
+  async function cssValue(page: Page, f: Partial<Files>, selector: string | null, property: string) {
+    const r = await runInPage(page, files(f), "test-run", { selectors: [], css: [{ selector, property }] });
+    expect(r.timedOut).toBe(false);
+    expect(r.dom?.cssDecls).toHaveLength(1);
+    return r.dom!.cssDecls[0].value;
+  }
+  async function count(page: Page, html: string, selector: string) {
+    const r = await runInPage(page, files({ html }), "test-run", { selectors: [selector], css: [] });
+    expect(r.timedOut).toBe(false);
+    return r.dom?.selectorCounts.find((c) => c.selector === selector)?.count;
+  }
+
+  for (const [css, selector, property] of [
+    ["h1 { color: rad; }", "h1", "color"],
+    ["p { background-color: 黄色; }", "p", "background-color"],
+    ["p { padding: 10; }", "p", "padding"],
+    ["h1 { color:\u3000red; }", "h1", "color"],
+  ] as const) {
+    test(`ブラウザが捨てる値は "": ${css}`, async ({ page }) => {
+      expect(await cssValue(page, { css }, selector, property)).toBe("");
+    });
+  }
+
+  test("宣言のあとの全角の空白は値を壊さない（B2）", async ({ page }) => {
+    expect(await cssValue(page, { css: "h1 { color: red;\u3000}" }, "h1", "color")).toBe("red");
+  });
+
+  test("最後の } が無くても規則は受け入れられる", async ({ page }) => {
+    expect(await cssValue(page, { css: "h1 { color: red;" }, "h1", "color")).toBe("red");
+  });
+
+  test("} が足りずに入れ子になった規則は、一番外側の規則に数えない", async ({ page }) => {
+    expect(await cssValue(page, { css: "h1 { color: red; p { padding: 10px; }" }, "p", "padding")).toBe("");
+  });
+
+  test("カンマで区切ったセレクタの一覧は分けて照合する", async ({ page }) => {
+    expect(await cssValue(page, { css: "h1, p { color: red; }" }, "p", "color")).toBe("red");
+  });
+
+  test("セレクタの大文字・小文字は区別しない（C3）", async ({ page }) => {
+    expect(await cssValue(page, { css: "H1 { color: red; }" }, "h1", "color")).toBe("red");
+  });
+
+  test("セレクタの中の全角の空白は削らない", async ({ page }) => {
+    expect(await cssValue(page, { css: "h1\u3000{ color: red; }" }, "h1", "color")).toBe("");
+  });
+
+  test("padding: 0 は正しい値として残る", async ({ page }) => {
+    expect(await cssValue(page, { css: "p { padding: 0; }" }, "p", "padding")).toBe("0px");
+  });
+
+  test("background の一括指定は background-color にも値を入れる", async ({ page }) => {
+    expect(await cssValue(page, { css: "p { background: lightyellow; }" }, "p", "background-color")).not.toBe("");
+  });
+
+  test("selector が null なら、どの一番外側の規則でもよい（最後の値）", async ({ page }) => {
+    expect(await cssValue(page, { css: "h1 { color: red; } p { color: blue; } p { margin: 0; }" }, null, "color")).toBe("blue");
+  });
+
+  test("タグ名の中の全角の空白で、要素は h1 にならない", async ({ page }) => {
+    expect(await count(page, "<h1\u3000>a</h1>", "h1")).toBe(0);
+  });
+
+  test("閉じていない h1 の中の p は h1 p として数える", async ({ page }) => {
+    expect(await count(page, "<h1>a<p>b", "h1 p")).toBe(1);
+  });
+
+  test("probe の ul>li は、ブラウザが ul > li と書く CSS の規則に当たる", async ({ page }) => {
+    expect(await count(page, "<ul><li>a</li><li>b</li></ul>", "ul>li")).toBe(2);
+    expect(await cssValue(page, { css: "ul>li { color: red; }" }, "ul>li", "color")).toBe("red");
+    expect(await cssValue(page, { css: "UL  >  LI { color: red; }" }, "ul > li", "color")).toBe("red");
+  });
+
+  test("HTML が収集用の style と script を飲み込んでも結果は返り、CSS の値はすべて \"\"", async ({ page }) => {
+    const r = await runInPage(page, files({ html: "<h1>a</h1><textarea>", css: "h1 { color: red; }", js: 'console.log("js")' }), "test-run", {
+      selectors: ["h1", "textarea"],
+      css: [
+        { selector: "h1", property: "color" },
+        { selector: null, property: "color" },
+      ],
+    });
+    expect(r.timedOut).toBe(false);
+    expect(r.dom).toEqual({
+      selectorCounts: [
+        { selector: "h1", count: 1 },
+        { selector: "textarea", count: 1 },
+      ],
+      cssDecls: [
+        { selector: "h1", property: "color", value: "" },
+        { selector: null, property: "color", value: "" },
+      ],
+    });
+  });
+
+  test("学習者のコードが DOM の API を書き換えても、事実は正しい", async ({ page }) => {
+    const probes: DomProbes = { selectors: ["h1"], css: [{ selector: "h1", property: "color" }] };
+    const html =
+      "<script>document.querySelectorAll=()=>[];String.prototype.split=()=>[]</script><h1>a</h1>";
+    const expected = { selectorCounts: [{ selector: "h1", count: 1 }], cssDecls: [{ selector: "h1", property: "color", value: "red" }] };
+    const r = await runInPage(page, files({ html, css: "h1{color:red}" }), "test-run", probes);
+    expect(r.dom).toEqual(expected);
+    const removed = await runInPage(
+      page,
+      files({ html: "<h1>a</h1>", css: "h1{color:red}", js: 'document.querySelector("style").remove(); document.body.append(document.createElement("h1"));' }),
+      "test-run",
+      probes,
+    );
+    expect(removed.errors).toEqual([]);
+    expect(removed.dom).toEqual(expected);
+  });
+
+  test("querySelectorAll が例外を出すセレクタは selectorCounts に入れない", async ({ page }) => {
+    const r = await runInPage(page, files({ html: "<h1>a</h1>" }), "test-run", { selectors: ["h1[", "h1"], css: [] });
+    expect(r.dom?.selectorCounts).toEqual([{ selector: "h1", count: 1 }]);
+  });
+
+  test("probes が無ければ dom を送らない", async ({ page }) => {
+    const r = await runInPage(page, files({ html: "<h1>a</h1>", css: "h1{color:red}" }));
+    expect(r.timedOut).toBe(false);
+    expect("dom" in r).toBe(false);
+  });
+});
+
 // ---- runInIframe 本体（esbuild でブラウザ用に束ねて読み込む） ----
 
 let bundle: string | undefined;
@@ -397,6 +525,25 @@ test.describe("runInIframe", () => {
     expect(r.sandbox).toBe("allow-scripts");
     expect(r.iframes).toBe(1);
     expect(r.result).toEqual({ logs: ["ok"], errors: [], bodyText: "hi", timedOut: false });
+  });
+
+  test("probes を渡すと結果に dom が入り、渡さなければ dom の項目は無い", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      const f = { html: "<h1>a</h1>", css: "h1 { color: red; }", js: "" };
+      const probes = { selectors: ["h1"], css: [{ selector: "h1", property: "color" }] };
+      // @ts-expect-error バンドルが定義するグローバル
+      const withProbes = await window.CodeshipRunner.runInIframe(box, f, { probes }).result;
+      // @ts-expect-error バンドルが定義するグローバル
+      const without = await window.CodeshipRunner.runInIframe(box, f).result;
+      return { withProbes, withoutHasDom: "dom" in without, sandbox: box.querySelector("iframe")!.getAttribute("sandbox") };
+    });
+    expect(r.withProbes.dom).toEqual({
+      selectorCounts: [{ selector: "h1", count: 1 }],
+      cssDecls: [{ selector: "h1", property: "color", value: "red" }],
+    });
+    expect(r.withoutHasDom).toBe(false);
+    expect(r.sandbox).toBe("allow-scripts");
   });
 
   test("時間切れなら iframe を消して timedOut: true", async ({ page }) => {

@@ -3,5 +3,27 @@
   "css": "",
   "js": "",
   "reflection": "<h1> はページの題名になる一番大きな見出しのタグで、名前が大きく太い字で出ました。<p> は文章のひとまとまり（段落）のタグで、ふつうの大きさの字で出ました。",
-  "run": { "logs": [], "errors": [], "bodyText": "やまだ はなこ はじめまして。よろしくお願いします。", "timedOut": false }
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "やまだ はなこ はじめまして。よろしくお願いします。",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "h1",
+          "count": 1
+        },
+        {
+          "selector": "p",
+          "count": 1
+        },
+        {
+          "selector": "h1 p",
+          "count": 0
+        }
+      ],
+      "cssDecls": []
+    }
+  }
 }

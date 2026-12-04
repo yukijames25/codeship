@@ -76,6 +76,28 @@ describe("html_has", () => {
     const o = runCheck({ type: "html_has", selector: "<<<" }, input({ html: "<p></p>" }));
     expect(o.status).toBe("violated");
   });
+  test("dom があれば、ブラウザが数えた数を使う", () => {
+    const run = { dom: { selectorCounts: [{ selector: "h1", count: 0 }], cssDecls: [] } };
+    expect(runCheck({ type: "html_has", selector: "h1" }, input({ html: "<h1>a</h1>", run })).status).toBe("violated");
+  });
+  test("dom にセレクタが無ければ、HTML を読んで数える", () => {
+    const run = { dom: { selectorCounts: [{ selector: "p", count: 0 }], cssDecls: [] } };
+    expect(runCheck({ type: "html_has", selector: "h1" }, input({ html: "<h1>a</h1>", run })).status).toBe("ok");
+  });
+  test("max: 数が max を超えると違反", () => {
+    const c = { type: "html_has", selector: "h1 p", max: 0 } as const;
+    const dom = (count: number) => ({ selectorCounts: [{ selector: "h1 p", count }], cssDecls: [] });
+    expect(runCheck(c, input({ run: { dom: dom(1) } })).status).toBe("violated");
+    expect(runCheck(c, input({ run: { dom: dom(0) } })).status).toBe("ok");
+    expect(runCheck(c, input({ html: "<h1>a<p>b</p></h1>" })).status).toBe("violated");
+    expect(runCheck(c, input({ html: "<h1>a</h1><p>b</p>" })).status).toBe("ok");
+  });
+  test("min と max の両方", () => {
+    const c = { type: "html_has", selector: "p", min: 1, max: 2 } as const;
+    expect(runCheck(c, input({ html: "<p>a</p><p>b</p>" })).status).toBe("ok");
+    expect(runCheck(c, input({ html: "<p>a</p><p>b</p><p>c</p>" })).status).toBe("violated");
+    expect(runCheck(c, input({ html: "" })).status).toBe("violated");
+  });
 });
 
 describe("css_has", () => {
@@ -95,6 +117,62 @@ describe("css_has", () => {
   });
 });
 
+describe("css_has（ブラウザが読んだ値 run.dom を使う）", () => {
+  const facts = (...decls: [string | null, string, string][]) => ({
+    dom: { selectorCounts: [], cssDecls: decls.map(([selector, property, value]) => ({ selector, property, value })) },
+  });
+  const h1Color: Check = { type: "css_has", property: "color", selector: "h1" };
+
+  test("値が読まれていれば ok", () => {
+    const run = facts(["h1", "color", "red"], [null, "color", "red"]);
+    expect(runCheck(h1Color, input({ css: "h1 { color: red; }", run }))).toEqual({ status: "ok" });
+  });
+  test("値が読まれていなければ違反＋読まれなかった書き方の note", () => {
+    const run = facts(["h1", "color", ""], [null, "color", ""]);
+    expect(runCheck(h1Color, input({ css: "h1 { color: rad; }", run }))).toEqual({
+      status: "violated",
+      note: "`color: rad` はブラウザに読まれませんでした",
+    });
+  });
+  test("全角の ： も note に出す", () => {
+    const run = facts(["p", "padding", ""], [null, "padding", ""]);
+    const c: Check = { type: "css_has", property: "padding", selector: "p" };
+    expect(runCheck(c, input({ css: "p { padding：20px; }", run }))).toEqual({
+      status: "violated",
+      note: "`padding：20px` はブラウザに読まれませんでした",
+    });
+  });
+  test("ほかのセレクタで読まれていれば、違反でも note は出さない", () => {
+    const run = facts(["h1", "color", ""], [null, "color", "red"]);
+    expect(runCheck(h1Color, input({ css: "p { color: red; }", run }))).toEqual({ status: "violated" });
+  });
+  test("コメントの中の書き方は note に出さない", () => {
+    const run = facts([null, "color", ""]);
+    const c: Check = { type: "css_has", property: "color" };
+    expect(runCheck(c, input({ css: "/* color: red */", run }))).toEqual({ status: "violated" });
+  });
+  test("property の配列は、どれか1つが読まれていれば ok", () => {
+    const run = facts([null, "margin", ""], [null, "padding", "10px"]);
+    const c: Check = { type: "css_has", property: ["margin", "padding"] };
+    expect(runCheck(c, input({ css: "p { padding: 10px; }", run })).status).toBe("ok");
+    const none = facts([null, "margin", ""], [null, "padding", ""]);
+    expect(runCheck(c, input({ css: "p { margin: 10; }", run: none }))).toEqual({
+      status: "violated",
+      note: "`margin: 10` はブラウザに読まれませんでした",
+    });
+  });
+  test("dom が無ければ、これまでどおり CSS を読んで判定する", () => {
+    expect(runCheck(h1Color, input({ css: "h1{color:red}" })).status).toBe("ok");
+    expect(runCheck(h1Color, input({ css: "h1{color:red" })).status).toBe("violated");
+  });
+  test("dom にプロパティが無ければ、CSS を読んで判定する（配列も）", () => {
+    const run = facts(["h1", "color", "red"]);
+    const c: Check = { type: "css_has", property: ["margin", "padding"] };
+    expect(runCheck(c, input({ css: "p { padding: 1px }", run })).status).toBe("ok");
+    expect(runCheck(c, input({ css: "p { border: 0 }", run })).status).toBe("violated");
+  });
+});
+
 describe("regex", () => {
   test("match / no_match と対象", () => {
     const m = { type: "regex", target: "reflection", pattern: "初期化", violatedWhen: "no_match" } as const;
@@ -103,6 +181,15 @@ describe("regex", () => {
     const n = { type: "regex", target: "js", pattern: "eval\\(", flags: "i", violatedWhen: "match" } as const;
     expect(runCheck(n, input({ js: "EVAL(1)" })).status).toBe("violated");
     expect(runCheck(n, input({ js: "1" })).status).toBe("ok");
+  });
+  test("html はコメントを除いて調べる", () => {
+    const c = { type: "regex", target: "html", pattern: "</h1\\s*>", violatedWhen: "no_match" } as const;
+    expect(runCheck(c, input({ html: "<h1>a<!-- </h1> -->" })).status).toBe("violated");
+    expect(runCheck(c, input({ html: "<h1>a</h1>" })).status).toBe("ok");
+  });
+  test("reflection はコメントを除かない", () => {
+    const c = { type: "regex", target: "reflection", pattern: "<!--", violatedWhen: "no_match" } as const;
+    expect(runCheck(c, input({ reflection: "<!-- はコメント" })).status).toBe("ok");
   });
   test("g フラグでも結果が安定する", () => {
     const c = { type: "regex", target: "html", pattern: "a", flags: "g", violatedWhen: "match" } as const;

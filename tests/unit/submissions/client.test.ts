@@ -23,6 +23,17 @@ describe("postSubmission", () => {
     expect(fetchFn).toHaveBeenCalledWith("/api/submissions", expect.objectContaining({ method: "POST" }));
   });
 
+  test("run.dom をそのまま送る", async () => {
+    const dom = {
+      selectorCounts: [{ selector: "h1", count: 2 }],
+      cssDecls: [{ selector: "h1", property: "color", value: "red" }],
+    };
+    const fetchFn = respond(201, { id: "s1", createdAt: "2026-12-03T00:00:00Z", result });
+    await postSubmission({ ...body, run: { ...body.run, dom } }, fetchFn);
+    const sent = JSON.parse((fetchFn.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(sent.run.dom).toEqual(dom);
+  });
+
   test("エラーならサーバーのメッセージを返す", async () => {
     const out = await postSubmission(body, respond(429, { message: "上限です" }));
     expect(out).toEqual({ ok: false, message: "上限です" });

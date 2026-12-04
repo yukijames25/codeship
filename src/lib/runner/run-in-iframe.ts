@@ -1,4 +1,5 @@
 import { RUN_TIMEOUT_MS } from "@/config/limits";
+import { toDomFacts, type DomProbes } from "@/lib/runner/dom";
 import { buildSrcdoc, RUN_RESULT_MESSAGE, type RunResult } from "@/lib/runner/srcdoc";
 
 // このモジュールは読み込んだだけでは document / window に触れない（サーバーで評価されても安全）。
@@ -19,21 +20,23 @@ function toStringList(v: unknown): string[] {
 /**
  * 学習者のコードを `sandbox="allow-scripts"` の iframe で動かし、結果を返す。
  * container の中身は新しい iframe に置き換える。
+ * opts.probes を渡すと、ブラウザが読んだ HTML と CSS の事実を集めて、結果の `dom` に入れる。
  */
 export function runInIframe(
   container: HTMLElement,
   files: { html: string; css: string; js: string },
-  opts?: { timeoutMs?: number },
+  opts?: { timeoutMs?: number; probes?: DomProbes | null },
 ): { result: Promise<RunResult>; stop: () => void } {
   activeRuns.get(container)?.();
 
   const timeoutMs = opts?.timeoutMs ?? RUN_TIMEOUT_MS;
+  const probes = opts?.probes ?? null;
   const runId = newRunId();
   const iframe = document.createElement("iframe");
   // allow-same-origin は絶対に付けない。
   iframe.setAttribute("sandbox", "allow-scripts");
   iframe.setAttribute("title", "実行結果");
-  iframe.srcdoc = buildSrcdoc(files, runId);
+  iframe.srcdoc = buildSrcdoc(files, runId, probes);
 
   let settled = false;
   let resolveResult!: (r: RunResult) => void;
@@ -45,12 +48,14 @@ export function runInIframe(
     if (event.source !== iframe.contentWindow || event.source === null) return;
     const data = event.data as Record<string, unknown> | null;
     if (!data || data.type !== RUN_RESULT_MESSAGE || data.runId !== runId) return;
-    settle({
+    const r: RunResult = {
       logs: toStringList(data.logs),
       errors: toStringList(data.errors),
       bodyText: typeof data.bodyText === "string" ? data.bodyText : "",
       timedOut: false,
-    });
+    };
+    if (probes) r.dom = toDomFacts(data.dom, probes);
+    settle(r);
   };
 
   function settle(r: RunResult) {

@@ -29,7 +29,7 @@ criteria:
     condition: "`https://` で始まる行き先（href）のあるリンク（a）が書かれていない"
     deduct: 3
     explain: "リンクは `<a href=\"行き先の URL\">画面に出る文字</a>` の形で書きます。`href=` のあとに、`https://` から始まる URL を半角の `\"` で囲んで書きましょう。"
-    check: { type: html_has, selector: "a[href^=\"http\"]" }
+    check: { type: html_has, selector: "a[href^=\"https://\"]" }
   - id: no-fullwidth-space-in-tag
     condition: "タグの中に全角スペースがある"
     deduct: 2

@@ -68,6 +68,50 @@ entries:
     explain: >-
       正しく動きます。タグやプロパティは大文字でも動きますが、ふつうは小文字で書くので、小文字にそろえると読みやすくなります。
 
+  - id: correct-p-without-close
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>けんじ</h1>
+      <p>週末はキャンプに行きます。よろしくお願いします。
+      <ul>
+        <li>キャンプ</li>
+        <li>コーヒー</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: darkgreen;
+      }
+      ul {
+        margin: 10px;
+      }
+    reflection: |
+      HTML は、名前の見出し、自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しを深い緑にして、リストのまわりに余白を付ける見た目を受け持ちました。
+    explain: >-
+      正しく動きます。`<ul>` が始まるところで段落は自動で終わりますが、`</p>` まで書くと、どこまでが段落か分かりやすくなります。
+  - id: correct-margin-longhand
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>そうた</h1>
+      <p>カメラで空の写真をとるのが好きです。</p>
+      <ul>
+        <li>カメラ</li>
+        <li>夕焼け</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      }
+      p {
+        margin-top: 10px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものの中身を受け持ち、CSS は見出しを青緑にして、文章の上にすきまを付ける見た目を受け持ちました。
+    explain: >-
+      正解です。`margin-top` のように、上だけに余白を付ける書き方もあります。
   # ---------- typo ----------
   - id: typo-hl-instead-of-h1
     type: typo
@@ -231,6 +275,75 @@ entries:
     explain: >-
       `color` と値の間に `:` がありません。CSS は `プロパティ: 値;` の形で書きます。
 
+  - id: typo-missing-brace-middle
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>けんた</h1>
+      <p>休みの日は自転車で出かけます。</p>
+      <ul>
+        <li>自転車</li>
+        <li>カレー</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-space]
+    explain: >-
+      `h1` の注文の最後に `}` がないので、`p` の注文が `h1` の中に入ってしまい、文章に余白が付きません。`color: teal;` のあとに `}` を書きます。
+  - id: typo-margin-no-unit
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>あかり</h1>
+      <p>パンを焼くのが好きです。</p>
+      <ul>
+        <li>パン</li>
+        <li>紅茶</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      }
+      p {
+        margin: 10;
+      }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-space]
+    explain: >-
+      `margin` の値が `10` だけで、単位がないのでブラウザに読まれません。`10px` のように、数と `px` を続けて書きます。
+  - id: typo-missing-semicolon-between
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>ひろし</h1>
+      <p>週末は山に登っています。</p>
+      <ul>
+        <li>山登り</li>
+        <li>おにぎり</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      }
+      p {
+        margin: 10px
+        padding: 10px;
+      }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-space]
+    explain: >-
+      `margin: 10px` のあとに `;` がないので、次の行までつながって、どちらもブラウザに読まれません。注文の最後には `;` を付けます。
   # ---------- fullwidth ----------
   - id: fullwidth-angle-h1
     type: fullwidth
@@ -325,6 +438,93 @@ entries:
     explain: >-
       `color` の前の字下げが全角の空白になっているので、その行が読まれません。字下げは半角の空白で入れます。
 
+  - id: fullwidth-space-in-h1-open
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1　>さとみ</h1>
+      <p>カメラで空の写真をとるのが好きです。</p>
+      <ul>
+        <li>空</li>
+        <li>カメラ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      p {
+        color: teal;
+        padding: 8px;
+      }
+    reflection: |
+      HTML は名前や自己紹介、好きなもののリストという中身を受け持ちました。CSS は文章の色と余白という見た目を受け持ちました。
+    hits: [has-h1]
+    explain: >-
+      `<h1` と `>` の間に全角スペースがあるので、見出しのタグとして読まれません。タグの中のスペースは消すか、半角にします。
+  - id: fullwidth-space-in-li-open
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>しんや</h1>
+      <p>ラーメン屋めぐりが好きな会社員です。</p>
+      <ul>
+        <li>ラーメン</li>
+        <li　>ぎょうざ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: crimson;
+      }
+      li {
+        margin: 4px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものの中身を書く役で、CSS は見出しの色やリストの余白など見た目を決める役でした。
+    hits: [has-list]
+    explain: >-
+      2つ目の `<li　>` に全角スペースがあり、項目のタグとして読まれないので、項目が1つになります。全角スペースを消して `<li>` と書きます。
+
+  - id: fullwidth-colon-in-p-padding
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>さき</h1>
+      <p>ピアノを習っています。</p>
+      <ul>
+        <li>ピアノ</li>
+        <li>ねこ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1{color:teal}
+      p { padding：10px; }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-space]
+    explain: >-
+      `padding` のあとの `：` が全角なので、ブラウザに読まれません。CSS タブで、半角の `:` に打ち直します。
+  - id: fullwidth-semicolon-after-color
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>れん</h1>
+      <p>ギターをひくのが好きです。</p>
+      <ul>
+        <li>ギター</li>
+        <li>ラーメン</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red；
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-color]
+    explain: >-
+      `red` のあとの `；` が全角なので、色の値として読まれず、見出しの色が変わりません。半角の `;` に直します。
   # ---------- misconception ----------
   - id: misconception-li-without-ul
     type: misconception
@@ -503,6 +703,73 @@ entries:
     explain: >-
       CSS タブには `<style>` を書きません。`<style>` があると、最初の `h1` の指定が読まれなくなります。
 
+  - id: misconception-padding-in-comment
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>ななみ</h1>
+      <p>花を育てるのが好きです。</p>
+      <ul>
+        <li>ひまわり</li>
+        <li>さんぽ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      }
+      /* p { padding: 10px; } はあとで */
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-space]
+    explain: >-
+      `/*` と `*/` の間はメモ（コメント）なので、`padding` はブラウザに読まれません。余白の注文は、コメントの外に書きます。
+  - id: misconception-color-japanese
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>だいき</h1>
+      <p>野球の試合を見るのが好きです。</p>
+      <ul>
+        <li>野球</li>
+        <li>からあげ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: 赤;
+      }
+      p {
+        padding: 10px;
+      }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-color]
+    explain: >-
+      色の値が日本語の `赤` なので、ブラウザに読まれません。`red` のように、色の名前は英語で書きます。
+  - id: misconception-negative-padding
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>みさき</h1>
+      <p>本を読むのが好きです。</p>
+      <ul>
+        <li>小説</li>
+        <li>図書館</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      }
+      p {
+        padding: -10px;
+      }
+    reflection: |
+      HTML は、名前の見出しや自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しの色や文章の余白という見た目を受け持ちました。
+    hits: [has-space]
+    explain: >-
+      `padding` には、`-10px` のようなマイナスの値は書けないので、ブラウザに読まれません。`10px` のように、0 より大きい値を書きます。
   # ---------- misread ----------
   - id: misread-style-in-html-tab
     type: misread
