@@ -99,7 +99,7 @@ entries:
     reflection: |
       セレクタは h1 で、見出しに注文します。プロパティは color で文字の色を変えます。値は red で赤にします。
     hits: [has-color]
-    explain: "最後の `}` がありません。`{` で始めた注文は、かならず `}` で閉じます。"
+    explain: "最後の `}` がありません。実行結果では色が変わって見えますが、このあとに注文を足すと、そちらがうまく効かなくなります。`{` で始めた注文は、かならず `}` で閉じます。"
 
   - id: typo-missing-open-brace
     type: typo
@@ -145,7 +145,7 @@ entries:
     reflection: |
       セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤です。
     hits: [has-color]
-    explain: "`}` が1つ多くなっています。`{` と `}` は、かならず同じ数になるようにします。"
+    explain: "`}` が1つ多くなっています。実行結果では色が変わって見えますが、このあとに注文を足すと、そちらがうまく効かなくなります。`{` と `}` は、かならず同じ数になるようにします。"
 
   # ---- fullwidth（全角の混入） ----
   - id: fullwidth-semicolon
@@ -341,7 +341,7 @@ entries:
       color: red;
     reflection: |
       プロパティは color で、値は red です。セレクタはよくわかりませんでした。
-    hits: [has-color]
+    hits: [has-color, reflection]
     explain: "セレクタと `{` `}` がなく、`color: red;` だけになっています。どのタグへの注文かを、`h1 {` と `}` で囲んで書きます。"
 
   - id: misconception-empty-value
@@ -374,20 +374,20 @@ entries:
     hits: [has-color]
     explain: "`font-color` というプロパティはありません。文字の色は `color` だけで指定します。"
 
-  - id: misconception-katakana-color-on-p
+  - id: misconception-katakana-color
     type: misconception
     html: |
       <h1>今日のごはん</h1>
       <p>カレーライスを作りました。</p>
     css: |
       /* ここに書きます */
-      p {
+      h1 {
         color: レッド;
       }
     reflection: |
-      セレクタは p、プロパティは color、値はレッドです。p は文字のタグだと思ったので p にしました。
-    hits: [has-color, color-value-english]
-    explain: "セレクタが `p` なので、見出しではなく文章への注文になっています。また、値がカタカナです。セレクタは `h1`、値は `red` のような英語で書きます。"
+      セレクタは h1 で、見出しをえらびます。プロパティは color で文字の色を変えます。値はレッドで、赤にするという意味です。
+    hits: [color-value-english]
+    explain: "値がカタカナの `レッド` になっています。色の名前は、半角の英語で `red` と書きます。"
 
   # ---- misread（課題文の読み違い） ----
   - id: misread-paragraph-selector
@@ -477,7 +477,7 @@ entries:
         color: red;
       }
     reflection: |
-      h1 がセレクタ、color がプロパティ、red が値です。実行しても色が変わりませんでした。
+      セレクタは h1 で、見出しのタグをえらびます。プロパティは color で、文字の色を変えるものです。値は red で、赤にするという意味です。
     hits: [has-color]
     explain: "CSS を JS タブに書いています。CSS は CSS タブに書かないと、見た目は変わりません。"
 
@@ -610,7 +610,7 @@ entries:
         color:
     reflection: |
       セレクタは h1 で、プロパティは color です。
-    hits: [has-color]
+    hits: [has-color, reflection]
     explain: "`color:` のところで止まっています。値を書き、`;` と `}` で閉じましょう。"
 
   # ---- reflection-mismatch（考察とコードが合っていない） ----

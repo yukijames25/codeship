@@ -139,7 +139,7 @@ entries:
     reflection: |
       padding を付けると、文字と背景のはしの間にすきまができました。padding は箱の内側の余白です。
     hits: [has-background-color, has-padding]
-    explain: "最後の `}` がありません。`{` で始めた注文は、かならず `}` で閉じます。"
+    explain: "最後の `}` がありません。実行結果では色とすきまがついて見えますが、このあとに注文を足すと、そちらがうまく効かなくなります。`{` で始めた注文は、かならず `}` で閉じます。"
 
   # ---- fullwidth（全角の混入） ----
   - id: fullwidth-semicolon-between
@@ -157,22 +157,6 @@ entries:
       padding を付ける前は、文字が黄色のはしにくっついていました。padding は内側のすきまを作ります。
     hits: [has-background-color, has-padding]
     explain: "`lightyellow` のあとの `；` が全角になっています。半角の `;` に直さないと、次の注文までつながって読まれてしまいます。"
-
-  - id: fullwidth-colon-padding
-    type: fullwidth
-    html: |
-      <h1>図書館だより</h1>
-      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
-    css: |
-      /* ここに書きます */
-      p {
-        background-color: lightyellow;
-        padding：20px;
-      }
-    reflection: |
-      padding を付けると、文字のまわりにすきまができるはずでしたが、変わりませんでした。padding は内側の余白です。
-    hits: [has-background-color, has-padding]
-    explain: "`padding` のあとの `：` が全角になっています。プロパティと値の区切りは、半角の `:` で打ちます。"
 
   - id: fullwidth-number-and-unit
     type: fullwidth
@@ -235,8 +219,8 @@ entries:
         margin: 20px;
       }
     reflection: |
-      margin を付けると、まわりにすきまができました。でも文字と黄色のはしはくっついたままでした。
-    hits: [has-padding]
+      margin を付けると、黄色い箱のまわりにすきまができました。margin が文字のまわりの内側の余白を作るものだと思います。
+    hits: [has-padding, reflection]
     explain: "`margin` は箱の外側のすきまで、背景の色はつきません。文字と色のはしの間をあけるのは、内側の余白の `padding` です。"
 
   - id: misconception-color-for-background
@@ -300,7 +284,7 @@ entries:
       }
     reflection: |
       太い枠線を背景と同じ色にしたら、文字のまわりにすきまができたように見えました。これが内側の余白だと思います。
-    hits: [has-padding]
+    hits: [has-padding, reflection]
     explain: "太い枠線で、すきまのように見せています。内側の余白は `padding` で作ります。`border` は枠線のプロパティです。"
 
   - id: misconception-dot-before-p
@@ -524,22 +508,6 @@ entries:
       /* ここに書きます */
     hits: [has-background-color, has-padding, reflection]
     explain: "CSS タブにまだ何も書かれていません。`/* ここに書きます */` の下に、`p` への注文を書きましょう。考察も書きましょう。"
-
-  - id: incomplete-padding-cut-off
-    type: incomplete
-    html: |
-      <h1>図書館だより</h1>
-      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
-    css: |
-      /* ここに書きます */
-      p {
-        background-color: lightyellow;
-        padding
-      }
-    reflection: |
-      背景は黄色になりました。padding の書き方が途中でわからなくなりました。
-    hits: [has-background-color, has-padding]
-    explain: "`padding` のあとに `:` と値がありません。`padding: 20px;` のように最後まで書きましょう。"
 
   # ---- reflection-mismatch（考察とコードが合っていない） ----
   - id: reflection-padding-as-margin
