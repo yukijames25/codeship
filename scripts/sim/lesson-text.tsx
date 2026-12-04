@@ -16,6 +16,16 @@ export function codeFrame(code: string): string {
   return [CODE_START, code, CODE_END].join("\n");
 }
 
+/** 流し読みの人の目次に出す、コードの行の数 */
+export const TOC_CODE_LINES = 3;
+
+/** 行の数に上限があれば、はじめの行だけを囲みに入れ、残りの数を囲みのあとに1行で出す */
+function limitedFrame(code: string, limit?: number): string {
+  const lines = code.split("\n");
+  if (limit === undefined || lines.length <= limit) return codeFrame(code);
+  return [codeFrame(lines.slice(0, limit).join("\n")), `…（あと ${lines.length - limit} 行。続きは節の本文にあります）`].join("\n");
+}
+
 /** src/app/lessons/_components/lesson-markdown.tsx の isValidatedFence と同じ規則 */
 function isValidatedFence(body: string, offset: number | undefined, lang: string): boolean {
   if (offset === undefined) return false;
@@ -29,7 +39,7 @@ interface Rendered {
   nodes: HtmlNode[];
   examples: TryFiles[];
   /** 要素の並びを、画面と同じ言葉づかいのかたまりにする */
-  blocks: (nodes: HtmlNode[]) => string[];
+  blocks: (nodes: HtmlNode[], codeLimit?: number) => string[];
 }
 
 function renderMarkdown(md: string, lessonId: string | undefined): Rendered {
@@ -61,8 +71,8 @@ function renderMarkdown(md: string, lessonId: string | undefined): Rendered {
       {md}
     </ReactMarkdown>,
   );
-  const tryAt = (n: string) => tryExample(lessonId ?? "", Number(n), examples[Number(n) - 1]);
-  return { nodes: parse(html).childNodes, examples, blocks: (nodes) => blocksOf(nodes, tryAt) };
+  const tryAt = (n: string, limit?: number) => tryExample(lessonId ?? "", Number(n), examples[Number(n) - 1], limit);
+  return { nodes: parse(html).childNodes, examples, blocks: (nodes, limit) => blocksOf(nodes, tryAt, limit) };
 }
 
 const TAB_LABELS: [keyof TryFiles, string][] = [
@@ -71,11 +81,11 @@ const TAB_LABELS: [keyof TryFiles, string][] = [
   ["js", "JS タブ:"],
 ];
 
-function tryExample(lessonId: string, n: number, files: TryFiles): string {
+function tryExample(lessonId: string, n: number, files: TryFiles, limit?: number): string {
   const lines = [`【動かしてみる ${n}】（sim try ${lessonId} ${n}）`];
   for (const [key, label] of TAB_LABELS) {
     if (files[key].trim() === "") continue;
-    lines.push(label, codeFrame(files[key]));
+    lines.push(label, limitedFrame(files[key], limit));
   }
   return lines.join("\n");
 }
@@ -117,7 +127,7 @@ function tableText(el: HtmlElement): string {
     .join("\n");
 }
 
-function blocksOf(nodes: HtmlNode[], tryAt: (n: string) => string): string[] {
+function blocksOf(nodes: HtmlNode[], tryAt: (n: string, limit?: number) => string, limit?: number): string[] {
   const out: string[] = [];
   for (const n of nodes) {
     if (!isElement(n)) {
@@ -129,9 +139,9 @@ function blocksOf(nodes: HtmlNode[], tryAt: (n: string) => string): string[] {
     else if (/^H[3-6]$/.test(tag)) out.push(`□ ${inlineText(n.childNodes).trim()}`);
     else if (tag === "UL" || tag === "OL") out.push(listText(n, 0));
     else if (tag === "TABLE") out.push(tableText(n));
-    else if (tag === "PRE") out.push(codeFrame(n.text.replace(/\n$/, "")));
-    else if (tag === "DIV" && n.getAttribute("data-try") !== undefined) out.push(tryAt(n.getAttribute("data-try")!));
-    else if (tag === "BLOCKQUOTE") out.push(...blocksOf(n.childNodes, tryAt));
+    else if (tag === "PRE") out.push(limitedFrame(n.text.replace(/\n$/, ""), limit));
+    else if (tag === "DIV" && n.getAttribute("data-try") !== undefined) out.push(tryAt(n.getAttribute("data-try")!, limit));
+    else if (tag === "BLOCKQUOTE") out.push(...blocksOf(n.childNodes, tryAt, limit));
     else if (tag === "HR") out.push("----");
     else out.push(inlineText(n.childNodes).trim());
   }
@@ -149,13 +159,30 @@ export function extractTryExamples(body: string): TryFiles[] {
   return renderMarkdown(body, undefined).examples;
 }
 
+/** その日の解説のうち、コースの順で最初の、「動かしてみる」のある解説 */
+export function firstTryLessonOfDay(content: SimContent, day: number): Lesson | undefined {
+  return (content.course.find((d) => d.day === day)?.items ?? [])
+    .flatMap((i) => (i.kind === "lesson" ? [i.lesson] : []))
+    .find((l) => extractTryExamples(l.body).length > 0);
+}
+
+/**
+ * 課題を開くために打つ命令。学習者には、その日に「動かしてみる」があれば、合言葉の出る try の命令を出す
+ * （合言葉の無い sim assignment は断られるので）。監督・メンターと、「動かしてみる」の無い日は sim assignment
+ */
+export function openAssignmentCommand(id: string, content: SimContent, learner: boolean): string {
+  const day = content.assignments.find((a) => a.id === id)?.day;
+  const first = learner && day !== undefined ? firstTryLessonOfDay(content, day) : undefined;
+  return first ? `まず sim try ${first.id} 1 を打ちます（課題を開く命令は、その結果の最後に出ます）` : `sim assignment ${id}`;
+}
+
 /** 画面の一番下の「次へ」を、sim の命令にした行 */
-function nextLine(lesson: Lesson, content: SimContent): string {
+function nextLine(lesson: Lesson, content: SimContent, learner: boolean): string {
   const next = nextLinkFor(nextAfterLesson(content.course, lesson.id));
   const nextCommand = next.href.startsWith("/lessons/")
     ? `sim lesson ${next.href.slice("/lessons/".length)}`
     : next.href.startsWith("/assignments/")
-      ? `sim assignment ${next.href.slice("/assignments/".length)}`
+      ? openAssignmentCommand(next.href.slice("/assignments/".length), content, learner)
       : "sim course";
   return `${next.label}  → ${nextCommand}`;
 }
@@ -168,7 +195,7 @@ export function formatLesson(lesson: Lesson, content: SimContent): string {
     "",
     markdownToText(lesson.body, { lessonId: lesson.id }),
     "",
-    nextLine(lesson, content),
+    nextLine(lesson, content, false),
     "",
   ].join("\n");
 }
@@ -180,6 +207,8 @@ export interface LessonSection {
   text: string;
   /** この節のコードの囲みと「動かしてみる」だけ */
   code: string;
+  /** code の、コードを TOC_CODE_LINES 行までにしたもの（流し読みの目次用） */
+  tocCode: string;
   /** この節にある「動かしてみる」の番号（全文表示と同じ番号） */
   tries: number[];
 }
@@ -189,6 +218,8 @@ export interface LessonView {
   intro: string;
   /** 最初の ## より前の、コードの囲みと「動かしてみる」だけ */
   introCode: string;
+  /** introCode の、コードを TOC_CODE_LINES 行までにしたもの（流し読みの目次用） */
+  introTocCode: string;
   sections: LessonSection[];
 }
 
@@ -201,14 +232,16 @@ export function lessonView(lesson: Lesson): LessonView {
     groups[groups.length - 1].push(n);
   }
   const [intro, ...rest] = groups;
-  const codeOf = (nodes: HtmlNode[]) => r.blocks(codeNodes(nodes)).join("\n\n");
+  const codeOf = (nodes: HtmlNode[], limit?: number) => r.blocks(codeNodes(nodes), limit).join("\n\n");
   return {
     intro: r.blocks(intro).join("\n\n"),
     introCode: codeOf(intro),
+    introTocCode: codeOf(intro, TOC_CODE_LINES),
     sections: rest.map((nodes) => ({
       heading: inlineText((nodes[0] as HtmlElement).childNodes).trim(),
       text: r.blocks(nodes).join("\n\n"),
       code: codeOf(nodes),
+      tocCode: codeOf(nodes, TOC_CODE_LINES),
       tries: nodes.flatMap(tryNumbers),
     })),
   };
@@ -232,11 +265,15 @@ function tryNumbers(n: HtmlNode): number[] {
 
 /**
  * sim lesson <id> の目次。節の番号・見出し・「動かしてみる」の番号。
- * withCode なら、各節のコードも出す（流し読みの人は、見出しとコードを先に見る）。
+ * withCode なら、各節のコードのはじめの TOC_CODE_LINES 行も出す（流し読みの人は、見出しとコードを先に見る）。
  */
-export function formatLessonToc(lesson: Lesson, content: SimContent, o: { withCode: boolean }): string {
+export function formatLessonToc(
+  lesson: Lesson,
+  content: SimContent,
+  o: { withCode: boolean; learner?: boolean },
+): string {
   const view = lessonView(lesson);
-  const intro = o.withCode ? view.introCode : view.intro;
+  const intro = o.withCode ? view.introTocCode : view.intro;
   const lines = [dayHeading(lesson.day, "lesson"), lesson.title, ""];
   if (intro !== "") lines.push(intro, "");
   if (view.sections.length === 0) {
@@ -246,21 +283,21 @@ export function formatLessonToc(lesson: Lesson, content: SimContent, o: { withCo
     view.sections.forEach((s, i) => {
       const tries = s.tries.length ? `（動かしてみる ${s.tries.join("・")}）` : "";
       lines.push(`${i + 1}. ${s.heading}${tries}`);
-      if (o.withCode && s.code !== "") lines.push(s.code, "");
+      if (o.withCode && s.tocCode !== "") lines.push(s.tocCode, "");
     });
     if (lines[lines.length - 1] !== "") lines.push("");
     lines.push(`節を読むには: sim lesson ${lesson.id} <節の番号>（はじめは sim lesson ${lesson.id} 1）`, "");
   }
-  lines.push(nextLine(lesson, content), "");
+  lines.push(nextLine(lesson, content, !!o.learner), "");
   return lines.join("\n");
 }
 
 /** sim lesson <id> <n>。n は 1 から。範囲は呼ぶ側で確かめる */
-export function formatLessonSection(lesson: Lesson, content: SimContent, n: number): string {
+export function formatLessonSection(lesson: Lesson, content: SimContent, n: number, learner = false): string {
   const view = lessonView(lesson);
   const section = view.sections[n - 1];
   const next =
-    n < view.sections.length ? `次の節  → sim lesson ${lesson.id} ${n + 1}` : nextLine(lesson, content);
+    n < view.sections.length ? `次の節  → sim lesson ${lesson.id} ${n + 1}` : nextLine(lesson, content, learner);
   return [
     dayHeading(lesson.day, "lesson"),
     `${lesson.title}（節 ${n} / ${view.sections.length}）`,

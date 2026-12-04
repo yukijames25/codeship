@@ -26,21 +26,25 @@ starter:
 criteria:
   - id: output
     condition: "合計金額（660）だけが1行で表示されない"
+    label: "合計金額（660）だけが1行で表示される"
     deduct: 4
     explain: "120円を3個と150円を2個の合計を、数だけで1行表示してください。`console.log(total);` のように、変数を表示します。「円」などの文字は付けません。"
     check: { type: console_equals, lines: ["660"] }
   - id: uses-variable
     condition: "計算の結果を、半角英字の名前の `let` の変数に入れて、その変数を表示していない"
+    label: "計算の結果を、半角英字の名前の `let` の変数に入れて、その変数を表示している"
     deduct: 2
     explain: "計算の結果は、`let total = 計算の式;` のように変数に入れ、`console.log(total);` のように、その変数を表示します。変数の名前は `total` のように半角の英字で書きます。"
     check: { type: regex, target: js, pattern: "\\blet\\s+([A-Za-z_$][\\w$]*)\\s*=[\\s\\S]*console\\.log\\(\\s*\\1\\s*\\)", violated_when: no_match }
   - id: no-answer-number
     condition: "答えや小計の数（660・360・300）を、式にせずそのまま書いている"
+    label: "答えや小計の数（660・360・300）を、そのまま書いていない"
     deduct: 2
     explain: "`120 * 3 + 150 * 2` のような式を書いて、コンピューターに計算させてください。自分で計算した 360 や 300、660 を書くと、値段や個数が変わったときに直すのが大変です。"
     check: { type: regex, target: js, pattern: "(?<![\\w.])(?:660|360|300)(?![\\w.])", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 2
     explain: "考察では、変数に入れておくと何がうれしいかを、自分の言葉で書いてください。"
     check: { type: ai }

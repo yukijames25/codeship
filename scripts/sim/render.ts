@@ -1,10 +1,5 @@
-import fs from "node:fs";
 import path from "node:path";
-import type { Page } from "@playwright/test";
-import type { TryFiles } from "../../src/lib/content/try-block";
-import type { Assignment } from "../../src/lib/content/schema";
-import type { RunResult } from "../../src/lib/runner/srcdoc";
-import { runForSim, withSimBrowser, readLearnerFiles } from "./browser";
+import { screenshotRun, withSimBrowser, readLearnerFiles } from "./browser";
 import { loadSimContent } from "./content";
 import { REPO_ROOT } from "./paths";
 
@@ -16,29 +11,7 @@ export interface RenderArgs {
   assignmentId: string | null;
 }
 
-/**
- * 課題画面の「実行結果」の欄の中（iframe）の大きさ。workspace.tsx の欄は h-64（256px）・border-4 で、
- * ページ（max-w-wide = 80rem、左右の余白 2rem）を gap-8 で2列に分けた片方。広い画面での最大の幅:
- * (1280 - 64 - 32) / 2 - 8 = 584、高さ 256 - 8 = 248。
- */
-export const RESULT_PANE = { width: 584, height: 248 } as const;
-
-/** 実行結果の欄と同じ大きさの箱で動かし、iframe 全体（欄の中身）を撮る */
-export async function screenshotRun(
-  page: Page,
-  files: TryFiles,
-  assignment: Assignment | null,
-  out: string,
-): Promise<RunResult> {
-  await page.addStyleTag({
-    content: `#box{width:${RESULT_PANE.width}px;height:${RESULT_PANE.height}px;overflow:hidden;background:#fff}
-#box>iframe{display:block;width:100%;height:100%;border:0}`,
-  });
-  const r = await runForSim(page, files, assignment);
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  await page.locator("#box").screenshot({ path: out });
-  return r;
-}
+export { RESULT_PANE, screenshotRun } from "./browser";
 
 /** <dir> <out.png> [assignmentId]。相対パスは cwd から解く。使い方が違えば文を返す。 */
 export function parseRenderArgs(argv: string[], cwd: string): RenderArgs | string {

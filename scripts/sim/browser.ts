@@ -16,16 +16,40 @@ export function runForSim(page: Page, files: TryFiles, assignment: Assignment | 
   return runFiles(page, files, assignment ? probesFor(assignment) : null);
 }
 
+/**
+ * 課題画面の「実行結果」の欄の中（iframe）の大きさ。workspace.tsx の欄は h-64（256px）・border-4 で、
+ * ページ（max-w-wide = 80rem、左右の余白 2rem）を gap-8 で2列に分けた片方。広い画面での最大の幅:
+ * (1280 - 64 - 32) / 2 - 8 = 584、高さ 256 - 8 = 248。
+ */
+export const RESULT_PANE = { width: 584, height: 248 } as const;
+
+/** 実行結果の欄と同じ大きさの箱で動かし、iframe 全体（欄の中身）を撮る */
+export async function screenshotRun(
+  page: Page,
+  files: TryFiles,
+  assignment: Assignment | null,
+  out: string,
+): Promise<RunResult> {
+  await page.addStyleTag({
+    content: `#box{width:${RESULT_PANE.width}px;height:${RESULT_PANE.height}px;overflow:hidden;background:#fff}
+#box>iframe{display:block;width:100%;height:100%;border:0}`,
+  });
+  const r = await runForSim(page, files, assignment);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  await page.locator("#box").screenshot({ path: out });
+  return r;
+}
+
 /** headless の Chromium を開き、ランナーを読み込んだページで fn を動かす。終わったら必ず閉じる */
 export async function withSimBrowser<T>(fn: (run: SimRun, page: Page) => Promise<T>): Promise<T> {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
     await setupRunnerPage(page);
-    return await fn(
-      (files, assignment) => runForSim(page, { html: files.html, css: files.css, js: files.js }, assignment),
-      page,
-    );
+    return await fn((files, assignment, o) => {
+      const f = { html: files.html, css: files.css, js: files.js };
+      return o?.screenshot ? screenshotRun(page, f, assignment, o.screenshot) : runForSim(page, f, assignment);
+    }, page);
   } finally {
     await browser.close();
   }

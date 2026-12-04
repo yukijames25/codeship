@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { runForSim, withSimBrowser } from "../../scripts/sim/browser";
 import { loadSimContent } from "../../scripts/sim/content";
-import { runForSim } from "../../scripts/sim/browser";
-import { IME_PERSONA, injectImeMistakes, mistakeSeed } from "../../scripts/sim/inject";
+import { IME_PERSONA, injectImeMistakes, injectSlip, mistakeSeed } from "../../scripts/sim/inject";
 import { RESULT_PANE, screenshotRun } from "../../scripts/sim/render";
 import { loadAllAssignments } from "../../src/lib/content/load";
 import { gradeSubmission } from "../../src/lib/grading/grade";
@@ -52,6 +52,13 @@ test("sim:render は、実行結果の欄と同じ大きさで iframe 全体を�
   expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual(RESULT_PANE);
 });
 
+test("withSimBrowser の run は、screenshot があれば実行結果の欄と同じ大きさの画像を書く", async ({}, testInfo) => {
+  const out = testInfo.outputPath("screen.png");
+  await withSimBrowser((run) => run({ html: "<h1>a</h1>", css: "", js: "" }, null, { screenshot: out }));
+  const png = fs.readFileSync(out);
+  expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual({ width: 584, height: 248 });
+});
+
 test("ime のまちがいを模範解答に入れて動かすと、満点でない課題が1つ以上ある", async ({ page }) => {
   test.setTimeout(60_000);
   const results: { id: string; score: number; points: number; injected: number }[] = [];
@@ -67,6 +74,25 @@ test("ime のまちがいを模範解答に入れて動かすと、満点でな�
     const run = await runForSim(page, files, a);
     const { score } = gradeSubmission(a, { ...files, reflection: fx.reflection, run });
     results.push({ id: a.id, score, points: a.points, injected: injected.length });
+  }
+  expect(results.filter((r) => r.score < r.points).length, JSON.stringify(results)).toBeGreaterThan(0);
+});
+
+test("うっかりを模範解答に literal の種で入れて動かすと、満点でない課題が1つ以上ある", async ({ page }) => {
+  test.setTimeout(60_000);
+  const results: { id: string; score: number; points: number; key: string | null }[] = [];
+  for (const a of loadAllAssignments()) {
+    const fx = readSolution(a.id);
+    if (!fx) continue;
+    const r = injectSlip(
+      { html: fx.html, css: fx.css, js: fx.js },
+      mistakeSeed("literal", a.id, 1),
+      null,
+      { html: a.starter.html, css: a.starter.css, js: a.starter.js },
+    );
+    const run = await runForSim(page, r.files, a);
+    const { score } = gradeSubmission(a, { ...r.files, reflection: fx.reflection, run });
+    results.push({ id: a.id, score, points: a.points, key: r.injected?.key ?? null });
   }
   expect(results.filter((r) => r.score < r.points).length, JSON.stringify(results)).toBeGreaterThan(0);
 });

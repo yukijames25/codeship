@@ -22,6 +22,8 @@ const cssAssignment: Assignment = {
   id: "fx-css",
   title: "CSS の課題",
   writeIn: "css",
+  // 読み込んだ heading の writeTabs（["html"]）を引き継がない。テスト用の手書きの値として writeTabs を持たない
+  writeTabs: undefined,
   starter: { html: "<h1>やあ</h1>", css: "", js: "" },
   statement: "色を付けます。\n\n```css\nh1 { color: red; }\n```",
   criteria: [
@@ -94,6 +96,18 @@ describe("formatAssignment", () => {
     );
     expect(order.every((n) => n >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+  it("書くタブが2つの課題は、書く場所の行に両方を出す", () => {
+    const out = formatAssignment({ ...cssAssignment, writeIn: "html", writeTabs: ["html", "css"] }, content);
+    expect(out).toContain("書く場所: HTML タブと CSS タブ　→ フォルダ fx-css の中の html と css に書きます\n");
+  });
+  it("書くタブが3つの課題は、「、」と「と」でつなぐ", () => {
+    const out = formatAssignment({ ...cssAssignment, writeIn: "html", writeTabs: ["html", "css", "js"] }, content);
+    expect(out).toContain("書く場所: HTML タブ、CSS タブと JS タブ　→ フォルダ fx-css の中の html、css と js に書きます\n");
+  });
+  it("writeTabs の無い課題は、今までの1つの行のまま", () => {
+    const out = formatAssignment(cssAssignment, content);
+    expect(out).toContain("書く場所: CSS タブ（CSS）　→ フォルダ fx-css の中の css に書きます\n");
   });
 });
 
@@ -235,5 +249,24 @@ describe("formatResult", () => {
     expect(text).toContain("減点のメモ");
     expect(text).not.toContain("合格のメモ");
     expect(text).not.toContain("保留のメモ");
+  });
+  it("ok と保留の行は label を出し、減点の行は condition を出す（label が無ければ condition）", () => {
+    const text = formatResult({
+      score: 8,
+      maxScore: 10,
+      status: "partial",
+      judgments: [
+        { criterionId: "a", condition: "h1 がない", label: "h1 がある", explain: "e1", deduct: 1, status: "ok" },
+        { criterionId: "b", condition: "考察が合っていない", label: "考察が合っている", explain: "e2", deduct: 1, status: "pending" },
+        { criterionId: "c", condition: "p がない", label: "p がある", explain: "e3", deduct: 2, status: "violated" },
+        { criterionId: "d", condition: "古い条件", explain: "e4", deduct: 1, status: "ok" },
+      ],
+    });
+    expect(text).toContain("✓ できています　h1 がある\n");
+    expect(text).toContain("保留　考察が合っている\n");
+    expect(text).toContain("✗ できていません　p がない　-2点\n");
+    expect(text).toContain("✓ できています　古い条件\n");
+    expect(text).not.toContain("h1 がない");
+    expect(text).not.toContain("p がある");
   });
 });

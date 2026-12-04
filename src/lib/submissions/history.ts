@@ -45,6 +45,7 @@ function toJudgment(v: unknown): Judgment | null {
     deduct: o.deduct,
     status: o.status as Judgment["status"],
   };
+  if (typeof o.label === "string") j.label = o.label;
   if (typeof o.note === "string") j.note = o.note;
   return j;
 }

@@ -36,4 +36,12 @@ describe("toSubmissionSummary", () => {
     expect(s.judgments).toEqual([ok]);
     expect(toSubmissionSummary({ id: "s", created_at: "t", score: 0, max_score: 0, status: "graded", judgments: null }).judgments).toEqual([]);
   });
+
+  test("判定の label は、あれば残し、無ければキーを作らない", () => {
+    const labelled = { ...ok, label: "l" };
+    const s = toSubmissionSummary({ id: "s", created_at: "t", score: 0, max_score: 10, status: "graded", judgments: [labelled, ok] });
+    expect(s.judgments[0]).toEqual(labelled);
+    expect(s.judgments[1]).toEqual(ok);
+    expect("label" in s.judgments[1]).toBe(false);
+  });
 });

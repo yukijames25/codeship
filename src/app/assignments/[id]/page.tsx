@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
 import { probesFor } from "@/lib/grading/probes";
 import { getLesson } from "@/lib/content/lesson";
-import { writeInLabel } from "@/lib/course";
+import { writeInLabel, writeTabsOf } from "@/lib/course";
 import {
   HISTORY_COLUMNS,
   HISTORY_LIMIT,
@@ -91,7 +91,7 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
 
         {/* 解説 day0-how-to-use の「画面の上に『書く場所…』が出ます」と合わせて、タイトルのすぐ下に出す */}
         <p className="panel border-l-4 border-l-highlight px-4 py-3">
-          <span className="block font-bold text-highlight">書く場所: {writeInLabel(assignment.writeIn)}</span>
+          <span className="block font-bold text-highlight">書く場所: {writeInLabel(writeTabsOf(assignment))}</span>
           {lesson && (
             <Link href={`/lessons/${lesson.id}`} className="text-link underline">
               わからなくなったら → 解説『{lesson.title}』を読み直す

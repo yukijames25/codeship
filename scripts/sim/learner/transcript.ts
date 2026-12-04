@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "../paths";
-import { LEARNER_TOOLS } from "./claude-args";
+import { LEARNER_TOOLS, type LearnerModel } from "./claude-args";
 
 const ALLOWED_TOOLS: ReadonlySet<string> = new Set(LEARNER_TOOLS);
 
@@ -16,7 +16,7 @@ export function isInside(child: string, parent: string): boolean {
 }
 
 /** stream-json の最初の {type:"system", subtype:"init"} を調べ、問題を返す（空なら ok）。 */
-export function checkInit(event: unknown, repo: string = REPO_ROOT): string[] {
+export function checkInit(event: unknown, repo: string = REPO_ROOT, model: LearnerModel = "sonnet"): string[] {
   if (!isRecord(event) || event.type !== "system" || event.subtype !== "init") {
     return ["init の行ではありません"];
   }
@@ -30,8 +30,8 @@ export function checkInit(event: unknown, repo: string = REPO_ROOT): string[] {
   if (!Array.isArray(event.mcp_servers) || event.mcp_servers.length > 0) {
     problems.push(`MCP サーバーがあります: ${JSON.stringify(event.mcp_servers)}`);
   }
-  if (typeof event.model !== "string" || !event.model.includes("sonnet")) {
-    problems.push(`モデルが sonnet ではありません: ${String(event.model)}`);
+  if (typeof event.model !== "string" || !event.model.includes(model)) {
+    problems.push(`モデルが ${model} ではありません: ${String(event.model)}`);
   }
   if (!Array.isArray(event.additional_directories) || event.additional_directories.length > 0) {
     problems.push(`追加のフォルダがあります: ${JSON.stringify(event.additional_directories)}`);
@@ -114,8 +114,12 @@ export function realpathLoose(p: string): string {
   }
 }
 
+function toolInputText(name: string, input: Record<string, unknown>): string {
+  return name === "Bash" ? String(input.command ?? "") : JSON.stringify(input);
+}
+
 function checkToolUse(name: string, input: Record<string, unknown>, workDir: string): Violation | null {
-  const inputText = name === "Bash" ? String(input.command ?? "") : JSON.stringify(input);
+  const inputText = toolInputText(name, input);
   const v = (reason: string): Violation => ({ tool: name, input: inputText, reason });
   if (!ALLOWED_TOOLS.has(name)) return v("許していない道具");
   if (name === "Bash") {
@@ -147,32 +151,81 @@ export function hasInit(lines: string[]): boolean {
   });
 }
 
-/** assistant の tool_use と、断られた tool_result を数える。違反が1件でもあれば valid は false。 */
+const PARALLEL_BASH_REASON = "同じ発言で Bash を2つ以上出した（結果を読む前に次を打った）";
+
+interface ToolUse {
+  id: string | null;
+  messageId: string | null;
+  name: string;
+  input: Record<string, unknown>;
+}
+
+function parseEvents(lines: string[]): Record<string, unknown>[] {
+  const events: Record<string, unknown>[] = [];
+  for (const line of lines) {
+    try {
+      const event: unknown = JSON.parse(line);
+      if (isRecord(event)) events.push(event);
+    } catch {
+      // 壊れた行・空の行は読みとばす
+    }
+  }
+  return events;
+}
+
+function contentBlocks(event: Record<string, unknown>): Record<string, unknown>[] {
+  if (!isRecord(event.message) || !Array.isArray(event.message.content)) return [];
+  return event.message.content.filter(isRecord);
+}
+
+/**
+ * assistant の tool_use を、tool_result（tool_use_id で対にする）と合わせて調べる。
+ * - 結果が is_error で許可の文なら「断られた試み」（deniedAttempts）。実行されていないので違反に数えない。
+ * - それ以外（結果が無い＝途中で止まった、も含む）は実行されたものとして見て、決まりを破っていれば violations。
+ * - 同じ発言（message.id）で、断られていない Bash が2つ以上なら、その発言で違反を1件足す。
+ * valid は violations だけで決まる。
+ */
 export function scanTranscript(
   lines: string[],
   workDir: string,
-): { toolCalls: number; violations: Violation[]; denied: number; valid: boolean } {
-  let toolCalls = 0;
-  let denied = 0;
-  const violations: Violation[] = [];
-  for (const line of lines) {
-    let event: unknown;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (!isRecord(event) || !isRecord(event.message) || !Array.isArray(event.message.content)) continue;
-    for (const block of event.message.content) {
-      if (!isRecord(block)) continue;
+): { toolCalls: number; violations: Violation[]; deniedAttempts: Violation[]; valid: boolean } {
+  const events = parseEvents(lines);
+  const uses: ToolUse[] = [];
+  const deniedIds = new Set<string>();
+  for (const event of events) {
+    const messageId = isRecord(event.message) && typeof event.message.id === "string" ? event.message.id : null;
+    for (const block of contentBlocks(event)) {
       if (event.type === "assistant" && block.type === "tool_use") {
-        toolCalls += 1;
-        const found = checkToolUse(String(block.name), isRecord(block.input) ? block.input : {}, workDir);
-        if (found) violations.push(found);
+        uses.push({
+          id: typeof block.id === "string" ? block.id : null,
+          messageId,
+          name: String(block.name),
+          input: isRecord(block.input) ? block.input : {},
+        });
       } else if (event.type === "user" && block.type === "tool_result" && block.is_error === true) {
-        if (DENIED_TEXT.test(resultText(block.content))) denied += 1;
+        if (typeof block.tool_use_id === "string" && DENIED_TEXT.test(resultText(block.content))) deniedIds.add(block.tool_use_id);
       }
     }
   }
-  return { toolCalls, violations, denied, valid: violations.length === 0 };
+
+  const violations: Violation[] = [];
+  const deniedAttempts: Violation[] = [];
+  const bashByMessage = new Map<string, string[]>();
+  for (const u of uses) {
+    const found = checkToolUse(u.name, u.input, workDir);
+    if (u.id !== null && deniedIds.has(u.id)) {
+      deniedAttempts.push(found ?? { tool: u.name, input: toolInputText(u.name, u.input), reason: "許可で断られた" });
+      continue;
+    }
+    if (found) violations.push(found);
+    if (u.name === "Bash" && u.messageId !== null) {
+      const commands = bashByMessage.get(u.messageId) ?? [];
+      commands.push(toolInputText(u.name, u.input));
+      bashByMessage.set(u.messageId, commands);
+    }
+  }
+  for (const commands of bashByMessage.values()) {
+    if (commands.length >= 2) violations.push({ tool: "Bash", input: commands.join("\n"), reason: PARALLEL_BASH_REASON });
+  }
+  return { toolCalls: uses.length, violations, deniedAttempts, valid: violations.length === 0 };
 }

@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
+import { isSlipKey } from "./inject";
 import { REPO_ROOT } from "./paths";
+import { provenanceMarks, type ProvenanceMark } from "./provenance";
 import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
 // supervisor（と main のセッション）だけが使う。学習者（AI）には見せない。
@@ -21,22 +23,33 @@ export interface PersonaStats {
   mentorUnknownDay: number;
   offSyllabusSubmissions: number;
   violations: number;
-  /** status.json の valid（違反が1件も無い）。valid の無い古い status.json は violations が 0 か。status.json が無ければ false。false なら基準1は判定しない */
+  /** 許可で断られた試みの数（status.json の deniedAttempts。古い status.json は denied）。違反には数えない */
+  deniedAttempts: number;
+  /** 実行された違反（status.json の violations）が1件も無いか。status.json が無ければ false。false なら基準1は判定しない */
   valid: boolean;
   /** nudges.jsonl の行数（「続ける」の回数）。メンターのヒントとは別で、基準3には数えない */
   nudges: number;
   /** sim が関所で断った回数（commands.jsonl の refused） */
   refusals: Record<RefusalKind, number>;
-  /** 道具が入れた ime のまちがい（全角）の数（commands.jsonl の injected）。学習者が打ったものではない */
+  /** 道具が入れた ime のまちがい（全角）の数（commands.jsonl の injected の、うっかりでないもの）。学習者が打ったものではない */
   imeInjected: number;
   /** そのうち、学習者が半角に直した場所の数（state.json の imeMistakes の fixed） */
   imeFixed: number;
+  /** 道具が入れたうっかりの数（commands.jsonl の injected の、isSlipKey のもの）。全ペルソナ */
+  slipsInjected: number;
+  /** そのうち、学習者が直したうっかりの数（state.json の slips の fixed）。ime とちがい、3回目の提出からの直しも数える */
+  slipsFixed: number;
+  /** 提出ごとの、それまでの sim の出力に無かった語（印の付いた提出だけ）。教材の外の知識かどうかは監督が決める */
+  provenance: ProvenanceMark[];
 }
 
 const REFUSAL_LABELS: Record<RefusalKind, string> = {
   "submit-before-run": "提出の前の実行",
   "assignment-before-try": "課題の前の「動かしてみる」",
   "skim-limit": "流し読みの上限",
+  "assignment-pass": "課題の合言葉",
+  "submit-pass": "提出の合言葉",
+  "same-shell": "同じシェルの2回目",
 };
 
 function hasOffSyllabus(r: SubmissionRecord): boolean {
@@ -60,7 +73,10 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
   return personas.map((persona) => {
     const dir = path.join(runDir, persona);
     const statusFile = path.join(dir, "status.json");
-    const status = fs.existsSync(statusFile) ? (JSON.parse(fs.readFileSync(statusFile, "utf8")) as Partial<LearnerStatus>) : null;
+    // denied は計画7より前の status.json（断られた数だけ）
+    const status = fs.existsSync(statusFile)
+      ? (JSON.parse(fs.readFileSync(statusFile, "utf8")) as Partial<LearnerStatus> & { denied?: number })
+      : null;
     const subs = readJsonl<SubmissionRecord>(path.join(dir, "submissions.jsonl"));
     const perAssignment = assignmentIds.map((id) => {
       const mine = subs.filter((s) => s.assignmentId === id);
@@ -74,9 +90,12 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       };
     });
     const commands = readJsonl<CommandRecord>(path.join(dir, "commands.jsonl"));
+    const injected = commands.flatMap((c) => c.injected ?? []);
+    const state = readState(dir);
     const mentorByDay: Record<number, number> = {};
     let mentorUnknownDay = 0;
-    for (const m of readJsonl<{ itemId?: string }>(path.join(dir, "mentor.jsonl"))) {
+    const mentor = readJsonl<{ ts: string; itemId?: string; hint?: string }>(path.join(dir, "mentor.jsonl"));
+    for (const m of mentor) {
       const day = m.itemId === undefined ? undefined : dayOfItem.get(resolveItemId(m.itemId, content.course));
       if (day !== undefined) mentorByDay[day] = (mentorByDay[day] ?? 0) + 1;
       else mentorUnknownDay += 1;
@@ -89,12 +108,20 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       mentorUnknownDay,
       offSyllabusSubmissions: subs.filter(hasOffSyllabus).length,
       violations: status?.violations?.length ?? 0,
-      // status.json が無ければ、違反を調べられていないので valid ではない
-      valid: status === null ? false : (status.valid ?? (status.violations?.length ?? 0) === 0),
+      deniedAttempts: status?.deniedAttempts?.length ?? status?.denied ?? 0,
+      // status.json が無ければ、違反を調べられていないので valid ではない。断られた試みは効かない
+      valid: status === null ? false : (status.violations?.length ?? 0) === 0,
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
       refusals: countRefusals(commands),
-      imeInjected: commands.reduce((n, c) => n + (c.injected?.length ?? 0), 0),
-      imeFixed: Object.values(readState(dir).imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
+      imeInjected: injected.filter((m) => !isSlipKey(m.key)).length,
+      imeFixed: Object.values(state.imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
+      slipsInjected: injected.filter((m) => isSlipKey(m.key)).length,
+      slipsFixed: Object.values(state.slips).filter((m) => m.fixed).length,
+      provenance: provenanceMarks(
+        subs,
+        commands,
+        mentor.flatMap((m) => (typeof m.hint === "string" ? [{ ts: m.ts, hint: m.hint }] : [])),
+      ),
     };
   });
 }
@@ -132,6 +159,14 @@ function bar3(stats: PersonaStats[]): string {
   return "達成";
 }
 
+function provenanceLine(m: ProvenanceMark): string {
+  const parts = [
+    ...(m.code.length ? [`コード ${m.code.join(" ")}`] : []),
+    ...(m.reflection.length ? [`考察 ${m.reflection.join(" ")}`] : []),
+  ];
+  return `  - ${m.assignmentId} #${m.attempt}: ${parts.join("、")}`;
+}
+
 function table(stats: PersonaStats[]): string {
   return stats
     .map((s) => {
@@ -152,8 +187,11 @@ function table(stats: PersonaStats[]): string {
         "",
         `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
+        `- 断られた試み（許可で止まった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
-        `- 道具が入れた全角（ime のまちがい）: ${s.imeInjected} か所、学習者が半角に直した ${s.imeFixed} か所`,
+        `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
+        `- 出どころの印（それまでの sim の出力に無かった語）: ${s.provenance.length} 提出`,
+        ...s.provenance.map(provenanceLine),
       ].join("\n");
     })
     .join("\n\n");

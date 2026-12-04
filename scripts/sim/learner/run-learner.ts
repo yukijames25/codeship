@@ -9,7 +9,7 @@ import type { CourseDay } from "../../../src/lib/course";
 import { REPO_ROOT } from "../paths";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../prompts";
 import { appendJsonl, readJsonl, type SubmissionRecord } from "../state";
-import { buildClaudeArgs, findExecutable, learnerEnv, wrapperScript } from "./claude-args";
+import { LEARNER_MODELS, buildClaudeArgs, findExecutable, learnerEnv, sessionModel, wrapperScript, type LearnerModel } from "./claude-args";
 import { checkInit, hasInit, isInside, realpathLoose, scanTranscript, type Violation } from "./transcript";
 
 // supervisor だけが使う。学習者（AI）には見せない。
@@ -17,7 +17,7 @@ import { checkInit, hasInit, isInside, realpathLoose, scanTranscript, type Viola
 export type LearnerState = "finished" | "waiting_mentor" | "stopped" | "timeout" | "isolation_failed" | "error";
 
 /**
- * status.json。toolCalls・violations・denied は transcript.jsonl 全体（start・resume・continue の合計）を数えたもの。
+ * status.json。toolCalls・violations・deniedAttempts は transcript.jsonl 全体（start・resume・continue の合計）を数えたもの。
  */
 export interface LearnerStatus {
   state: LearnerState;
@@ -25,9 +25,11 @@ export interface LearnerStatus {
   mentorQuestion?: string;
   itemId?: string;
   toolCalls: number;
+  /** 実行された違反（並列の Bash を含む）。valid はこれだけで決まる */
   violations: Violation[];
-  denied: number;
-  /** 違反が1件も無いか。false なら、この学習者の結果で基準1を判定しない */
+  /** 許可で断られた試み（実行されていない）。違反には数えない */
+  deniedAttempts: Violation[];
+  /** 実行された違反が1件も無いか。false なら、この学習者の結果で基準1を判定しない */
   valid: boolean;
   /** isolation_failed のときの checkInit の問題 */
   problems?: string[];
@@ -37,7 +39,8 @@ interface SessionInfo {
   sessionId: string;
   persona: PersonaId;
   workDir: string;
-  model: "sonnet";
+  /** 無い古い session.json は sonnet */
+  model?: LearnerModel;
   startedAt: string;
   /** start のときの claude --version（取れなければ null） */
   claudeVersion?: string | null;
@@ -229,12 +232,14 @@ interface Launch {
 
 async function launch(o: Launch): Promise<LearnerStatus> {
   const { runDir, session } = o;
+  const model = sessionModel(session);
   const transcriptFile = path.join(runDir, "transcript.jsonl");
   const stderrFile = path.join(runDir, "stderr.log");
   const args = buildClaudeArgs({
     sessionId: session.sessionId,
     resume: o.resume,
     systemPrompt: learnerSystemPrompt(session.persona),
+    model,
   });
   // detached: claude を新しいプロセスグループの頭にし、sim → npm → node → Chromium までまとめて止める
   const child = spawn(claudeBin(), args, {
@@ -265,7 +270,7 @@ async function launch(o: Launch): Promise<LearnerStatus> {
     const e = event as { type?: unknown; subtype?: unknown };
     if (e.type !== "system" || e.subtype !== "init") return;
     initSeen = true;
-    problems = checkInit(event, REPO_ROOT);
+    problems = checkInit(event, REPO_ROOT, model);
     if (problems.length) stop("SIGKILL");
   };
 
@@ -361,18 +366,19 @@ function refreshWorkCopy(runDir: string, workDir: string): void {
   }
 }
 
-interface Options {
+export interface Options {
   command: "start" | "resume" | "continue";
   run: string;
   persona: PersonaId;
   workRoot: string;
   timeoutMin: number;
   hint?: string;
+  model: LearnerModel;
 }
 
 const USAGE = [
   "使い方:",
-  "  npm run sim:learner -- start --run <runId> --persona <id> [--work-root <dir>] [--timeout-min 120]",
+  "  npm run sim:learner -- start --run <runId> --persona <id> [--work-root <dir>] [--model sonnet|haiku] [--timeout-min 120]",
   "  npm run sim:learner -- resume --run <runId> --persona <id> --hint <text> [--timeout-min 120]",
   "  npm run sim:learner -- continue --run <runId> --persona <id> [--timeout-min 120]",
 ].join("\n");
@@ -395,6 +401,12 @@ export function parseArgs(argv: string[]): Options | string {
   }
   const timeoutMin = Number(flags.get("timeout-min") ?? "120");
   if (!(timeoutMin > 0)) return `--timeout-min が正しくありません\n${USAGE}`;
+  const modelFlag = flags.get("model");
+  if (modelFlag !== undefined && command !== "start") return `--model は start だけです\n${USAGE}`;
+  const model = modelFlag ?? "sonnet";
+  if (!LEARNER_MODELS.includes(model as LearnerModel)) {
+    return `--model は ${LEARNER_MODELS.join(" / ")} のどれかです\n${USAGE}`;
+  }
   const hint = flags.get("hint");
   if (command === "resume" && !hint) return `resume には --hint が要ります\n${USAGE}`;
   return {
@@ -404,6 +416,7 @@ export function parseArgs(argv: string[]): Options | string {
     workRoot: flags.get("work-root") ?? path.join(os.tmpdir(), "codeship-sim"),
     timeoutMin,
     hint,
+    model: model as LearnerModel,
   };
 }
 
@@ -446,7 +459,7 @@ export async function main(argv: string[]): Promise<number> {
       sessionId: randomUUID(),
       persona: opts.persona,
       workDir,
-      model: "sonnet",
+      model: opts.model,
       startedAt: new Date().toISOString(),
       claudeVersion: currentClaudeVersion(),
       binDir,
@@ -509,7 +522,7 @@ export async function main(argv: string[]): Promise<number> {
   writeJson(statusFile, status);
   refreshWorkCopy(runDir, session.workDir);
   process.stdout.write(
-    `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた ${status.denied}）\n`,
+    `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた試み ${status.deniedAttempts.length}・モデル ${sessionModel(session)}）\n`,
   );
   if (status.mentorQuestion) process.stdout.write(`メンターに聞く（${status.itemId ?? "?"}）: ${status.mentorQuestion}\n`);
   if (status.problems) process.stdout.write(`${status.problems.join("\n")}\n`);

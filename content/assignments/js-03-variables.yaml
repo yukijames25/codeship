@@ -27,26 +27,31 @@ starter:
 criteria:
   - id: output
     condition: "「ミケは4歳です」が1行で表示されない"
+    label: "「ミケは4歳です」が1行で表示される"
     deduct: 2
     explain: "`ミケは4歳です` を、空白や「。」を付けずに1行で表示してください。`console.log` は1回だけ使います。`,` で区切ると、間に空白が入ります。`+` でつなぎましょう。"
     check: { type: console_equals, lines: ["ミケは4歳です"] }
   - id: uses-let
     condition: "ねこの名前と年齢を、`let` の変数にそれぞれ入れていない（変数の名前は半角の英字で、年齢は `\"` を付けずに数で入れる）"
+    label: "ねこの名前と年齢を、`let` の変数にそれぞれ入れている"
     deduct: 2
     explain: "`let name = \"ミケ\";` と `let age = 4;` のように書きます。変数の名前は半角の英字で、年齢の 4 は `\"` で囲まずに数として入れます。"
     check: { type: regex, target: js, pattern: "^(?![\\s\\S]*\\blet\\s+[A-Za-z_$][\\w$]*\\s*=\\s*[\"']ミケ[\"'])|^(?![\\s\\S]*\\blet\\s+[A-Za-z_$][\\w$]*\\s*=\\s*4(?![\\w.]))", violated_when: match }
   - id: uses-plus
     condition: "`+` で文をつないでいない"
+    label: "`+` で文をつないでいる"
     deduct: 2
     explain: "変数と文字列は、`name + \"は\"` のように `+` でつなぎます。"
     check: { type: js_uses, node: BinaryExpression }
   - id: no-direct-name
     condition: "「ミケ」や「4」を、変数のほかにも直接書いている"
+    label: "「ミケ」と「4」は、それぞれ1回までにしている"
     deduct: 2
     explain: "「ミケ」と 4 は、`let` の行に1回ずつだけ書きます。表示するときは、変数の名前を `+` でつないでください。`\"は4歳です\"` のように、文字列の中に 4 を書くのもやめましょう。"
     check: { type: regex, target: js, pattern: "ミケ[\\s\\S]*ミケ|(?<![\\w$.])4(?![\\w$.])[\\s\\S]*(?<![\\w$.])4(?![\\w$.])", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 2
     explain: "考察では、文字列と数のちがいを、自分の言葉で説明してください。"
     check: { type: ai }

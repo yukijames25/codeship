@@ -120,4 +120,40 @@ describe("write_in と lesson", () => {
     expect(r.success && r.data.writeIn).toBe("css");
     expect(r.success && r.data.lesson).toBe("day3-css");
   });
+  test("write_in は1つでも、重ならない1つ以上の列でもよい（最初が writeIn、全部が writeTabs）", () => {
+    const ok = (write_in: unknown) => {
+      const r = parse({ write_in, lesson: "day1-html" });
+      if (!r.success) throw new Error(JSON.stringify(r.error.issues));
+      return r.data;
+    };
+    expect(ok("css")).toMatchObject({ writeIn: "css", writeTabs: ["css"] });
+    expect(ok(["html", "css"])).toMatchObject({ writeIn: "html", writeTabs: ["html", "css"] });
+    expect(ok(["css", "html", "js"])).toMatchObject({ writeIn: "css", writeTabs: ["css", "html", "js"] });
+    expect(ok(["js"])).toMatchObject({ writeIn: "js", writeTabs: ["js"] });
+  });
+  test("空の列・重なる列・知らないタブの入った列は失敗", () => {
+    expect(parse({ write_in: [], lesson: "day1-html" }).success).toBe(false);
+    expect(parse({ write_in: ["html", "html"], lesson: "day1-html" }).success).toBe(false);
+    expect(parse({ write_in: ["html", "py"], lesson: "day1-html" }).success).toBe(false);
+  });
+});
+
+describe("基準の label", () => {
+  const withLabel = (label: unknown) => {
+    const f = fileWith({ type: "ai" });
+    return { ...f, criteria: [{ ...f.criteria[0], label }] };
+  };
+  test("label の無い基準は通り、label のキーを作らない", () => {
+    const r = assignmentFileSchema.safeParse(fileWith({ type: "ai" }));
+    expect(r.success).toBe(true);
+    expect(r.data && "label" in r.data.criteria[0]).toBe(false);
+  });
+  test("label のある基準は通る", () => {
+    const r = assignmentFileSchema.safeParse(withLabel("見出しが書かれている"));
+    expect(r.success).toBe(true);
+    expect(r.data?.criteria[0].label).toBe("見出しが書かれている");
+  });
+  test("空の label は落とす", () => {
+    expect(assignmentFileSchema.safeParse(withLabel("")).success).toBe(false);
+  });
 });

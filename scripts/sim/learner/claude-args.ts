@@ -6,6 +6,15 @@ import path from "node:path";
 /** 学習者に見せる道具。これ以外は init で見つけたら止める。 */
 export const LEARNER_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob"] as const;
 
+/** 学習者のモデル。start の --model で選ぶ（既定は sonnet） */
+export const LEARNER_MODELS = ["sonnet", "haiku"] as const;
+export type LearnerModel = (typeof LEARNER_MODELS)[number];
+
+/** session.json のモデル。無い・知らない値（古いファイルなど）は sonnet */
+export function sessionModel(s: { model?: string }): LearnerModel {
+  return LEARNER_MODELS.find((m) => m === s.model) ?? "sonnet";
+}
+
 /**
  * Bash は sim だけ。ファイルの道具は作業用のフォルダ（cwd）の中だけ（--restricted が閉じこめる）。
  * Write・Edit に (./**) を付けない: 付けると、cwd へのリダイレクト（echo a > x、sim course > x）も
@@ -33,11 +42,16 @@ const DISALLOWED = DENIED_BASH.map((c) => `Bash(${c}:*)`);
  * --restricted: ファイルの道具を cwd に閉じこめ、ユーザーとプロジェクトの設定を読まない。
  * --safe-mode: CLAUDE.md・skills・plugins・hooks・MCP を切る（OAuth はそのまま使える）。
  */
-export function buildClaudeArgs(o: { sessionId: string; resume: boolean; systemPrompt: string }): string[] {
+export function buildClaudeArgs(o: {
+  sessionId: string;
+  resume: boolean;
+  systemPrompt: string;
+  model: LearnerModel;
+}): string[] {
   return [
     "-p",
     "--model",
-    "sonnet",
+    o.model,
     "--output-format",
     "stream-json",
     "--verbose",
@@ -127,6 +141,8 @@ export function wrapperScript(o: {
     `export SIM_WORK_DIR=${shQuote(o.workDir)}`,
     // sim はこれを見て、関所（run・try を先に）と、ペルソナごとの読み方（skimmer は1節まで）を決める
     `export SIM_PERSONA=${shQuote(o.persona)}`,
+    // sim を呼んだシェル。同じシェル（1回の Bash）からの2回目の sim を、sim が断るのに使う
+    'export SIM_SHELL_PID="$PPID"',
     `exec ${shQuote(o.npm)} --prefix ${shQuote(o.repo)} run --silent sim -- "$@"`,
     "",
   ].join("\n");
