@@ -63,7 +63,9 @@ export function progressLabel(p: {
   bestScore: number | null;
   maxScore: number;
   latestStatus: "graded" | "partial" | null;
+  attempts?: number;
 }): string {
   if (p.bestScore === null) return "未提出";
-  return `最高点 ${p.bestScore}/${p.maxScore}${p.latestStatus === "partial" ? "（暫定）" : ""}`;
+  const best = `最高点 ${p.bestScore}/${p.maxScore}${p.latestStatus === "partial" ? "（暫定）" : ""}`;
+  return p.attempts ? `${best}・提出${p.attempts}回` : best;
 }

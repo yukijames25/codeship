@@ -34,6 +34,9 @@ export function Nav({ profile, width = "page" }: { profile: Profile; width?: "pa
         {profile.role === "mentor" && (
           <span className="ml-2 flex items-center gap-1 border-l border-line pl-4">
             <span className="meta">メンター:</span>
+            <Link href="/mentor" className={linkClass}>
+              進捗
+            </Link>
             <Link href="/mentor/invite" className={linkClass}>
               招待
             </Link>

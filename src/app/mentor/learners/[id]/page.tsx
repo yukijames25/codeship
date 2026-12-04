@@ -1,0 +1,276 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ResultView } from "@/app/assignments/[id]/result-view";
+import { requireMentor } from "@/lib/auth";
+import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllLessons } from "@/lib/content/lesson";
+import { buildCourse } from "@/lib/course";
+import { dateTimeInTokyo } from "@/lib/dates";
+import { isUuid } from "@/lib/mentor";
+import {
+  sortAssignments,
+  summarizeProgress,
+  type SubmissionSummaryRow,
+} from "@/lib/progress";
+import { dayHeading, progressLabel, scoreLabel } from "@/lib/screen-text";
+import {
+  HISTORY_COLUMNS,
+  HISTORY_LIMIT,
+  toSubmissionSummary,
+  type SubmissionHistoryRow,
+} from "@/lib/submissions/history";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Nav } from "../../../_components/nav";
+import { CodeShown } from "./code-shown";
+
+export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
+// ログイン中のユーザー（メンター）を見るので、ビルド時に静的生成しない
+export const dynamic = "force-dynamic";
+
+interface LearnerRow {
+  display_name: string;
+  role: "learner" | "mentor";
+  start_date: string | null;
+  target_end_date: string | null;
+}
+
+type SubmissionRow = SubmissionHistoryRow &
+  SubmissionSummaryRow & {
+    reflection: string;
+    html: string;
+    css: string;
+    js: string;
+  };
+
+interface StumbleRow {
+  id: string;
+  occurred_on: string;
+  title: string;
+  what_happened: string;
+  what_tried: string;
+  external_ai: string;
+  resolution: string;
+  resolved: boolean;
+}
+
+// StumbleItem（編集ボタンつき）と同じ見出しの文
+const STUMBLE_DETAILS: { key: keyof StumbleRow; label: string }[] = [
+  { key: "what_happened", label: "何が起きた？" },
+  { key: "what_tried", label: "何を試した？" },
+  { key: "external_ai", label: "ChatGPT など外部のAIに聞いたこと" },
+  { key: "resolution", label: "どう解決した？" },
+];
+
+function ymd(s: string | null): string {
+  return s ? s.replaceAll("-", "/") : "未設定";
+}
+
+export default async function LearnerPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  const { profile } = await requireMentor();
+  const { id } = await props.params;
+  if (!isUuid(id)) notFound();
+
+  const supabase = await createSupabaseServerClient();
+  const { data: learner, error: learnerError } = await supabase
+    .from("profiles")
+    .select("display_name, role, start_date, target_end_date")
+    .eq("id", id)
+    .maybeSingle<LearnerRow>();
+  if (learnerError)
+    throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
+  if (!learner || learner.role !== "learner") notFound();
+
+  const [subsRes, stumblesRes] = await Promise.all([
+    supabase
+      .from("submissions")
+      .select(`${HISTORY_COLUMNS}, assignment_id, reflection, html, css, js`)
+      .eq("user_id", id)
+      .order("created_at", { ascending: false })
+      .returns<SubmissionRow[]>(),
+    supabase
+      .from("stumbles")
+      .select(
+        "id, occurred_on, title, what_happened, what_tried, external_ai, resolution, resolved",
+      )
+      .eq("user_id", id)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .returns<StumbleRow[]>(),
+  ]);
+  if (subsRes.error)
+    throw new Error(`提出を読めませんでした: ${subsRes.error.message}`);
+  if (stumblesRes.error)
+    console.error(
+      "load stumbles failed",
+      stumblesRes.error.code,
+      stumblesRes.error.message,
+    );
+
+  const assignments = sortAssignments(loadAllAssignments());
+  const course = buildCourse(assignments, loadAllLessons());
+  const rows = subsRes.data ?? [];
+  const { byId } = summarizeProgress(assignments, rows);
+  const subsByAssignment = new Map<string, SubmissionRow[]>();
+  for (const r of rows) {
+    const list = subsByAssignment.get(r.assignment_id);
+    if (list) list.push(r);
+    else subsByAssignment.set(r.assignment_id, [r]);
+  }
+  const stumbles = stumblesRes.data ?? [];
+
+  return (
+    <>
+      <Nav profile={profile} />
+      <main className="page max-w-page space-y-12">
+        <header className="space-y-2">
+          <p>
+            <Link
+              href="/mentor"
+              className="text-link underline underline-offset-4"
+            >
+              一覧へ戻る
+            </Link>
+          </p>
+          <h1 className="page-title break-words">
+            {learner.display_name}さんの進捗
+          </h1>
+          <p className="meta">
+            開始日 {ymd(learner.start_date)} ・ 目標の終了日{" "}
+            {ymd(learner.target_end_date)}
+          </p>
+        </header>
+
+        <section aria-labelledby="assignments">
+          <h2 id="assignments" className="section-title">
+            課題
+          </h2>
+          <div className="space-y-8">
+            {course.map(({ day, items }) => {
+              const dayAssignments = items.flatMap((i) =>
+                i.kind === "assignment" ? [i.assignment] : [],
+              );
+              if (dayAssignments.length === 0) return null;
+              return (
+                <section key={day} aria-labelledby={`day-${day}`}>
+                  <h3 id={`day-${day}`} className="mb-2 font-bold">
+                    {dayHeading(day, "course")}
+                  </h3>
+                  <ul className="panel divide-y divide-line">
+                    {dayAssignments.map((a) => {
+                      const all = subsByAssignment.get(a.id) ?? [];
+                      const subs = all.slice(0, HISTORY_LIMIT);
+                      return (
+                        <li key={a.id} className="px-4 py-3">
+                          <details>
+                            <summary className="flex cursor-pointer flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                              <span className="font-bold break-words">
+                                {a.title}
+                              </span>
+                              <span className="meta shrink-0">
+                                {progressLabel(byId[a.id])}
+                              </span>
+                            </summary>
+                            {subs.length === 0 ? (
+                              <p className="mt-3 text-fg-muted">
+                                まだ提出がありません。
+                              </p>
+                            ) : (
+                              <>
+                                {all.length > subs.length && (
+                                  <p className="mt-3 text-warn">
+                                    新しい{HISTORY_LIMIT}
+                                    回だけを出しています（全{all.length}回）
+                                  </p>
+                                )}
+                                <ol className="mt-4 space-y-8">
+                                  {subs.map((s) => {
+                                    const summary = toSubmissionSummary(s);
+                                    return (
+                                      <li key={s.id} className="space-y-3">
+                                        <p className="meta">
+                                          <time dateTime={s.created_at}>
+                                            {dateTimeInTokyo(s.created_at)}
+                                          </time>
+                                          {" ・ "}
+                                          {scoreLabel(summary)}
+                                        </p>
+                                        <ResultView result={summary} />
+                                        <div>
+                                          <h4 className="meta">考察</h4>
+                                          <p className="whitespace-pre-wrap break-words">
+                                            {s.reflection || "（なし）"}
+                                          </p>
+                                        </div>
+                                        <CodeShown
+                                          html={s.html}
+                                          css={s.css}
+                                          js={s.js}
+                                        />
+                                      </li>
+                                    );
+                                  })}
+                                </ol>
+                              </>
+                            )}
+                          </details>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        </section>
+
+        <section aria-labelledby="stumbles">
+          <h2 id="stumbles" className="section-title">
+            つまずき記録
+          </h2>
+          {stumblesRes.error ? (
+            <p role="alert" className="text-ng">
+              記録を読み込めませんでした。時間をおいてもう一度お試しください
+            </p>
+          ) : stumbles.length === 0 ? (
+            <p className="text-fg-muted">まだ記録がありません。</p>
+          ) : (
+            <ul className="panel divide-y divide-line">
+              {stumbles.map((s) => (
+                <li key={s.id} className="px-4 py-3">
+                  <details>
+                    <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <time dateTime={s.occurred_on} className="meta">
+                        {s.occurred_on.replaceAll("-", "/")}
+                      </time>
+                      <span className="font-bold break-words min-w-0">
+                        {s.title}
+                      </span>
+                      {!s.resolved && (
+                        <span className="rounded border border-warn px-1.5 text-sm text-warn">
+                          未解決
+                        </span>
+                      )}
+                    </summary>
+                    <dl className="mt-4 space-y-3">
+                      {STUMBLE_DETAILS.map(({ key, label }) => (
+                        <div key={key}>
+                          <dt className="meta">{label}</dt>
+                          <dd className="whitespace-pre-wrap break-words">
+                            {String(s[key]) || "（なし）"}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}

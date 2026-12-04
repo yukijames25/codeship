@@ -1,0 +1,134 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireMentor } from "@/lib/auth";
+import { loadAllAssignments } from "@/lib/content/load";
+import { dateTimeInTokyo } from "@/lib/dates";
+import { summarizeLearner } from "@/lib/mentor";
+import { sortAssignments, type SubmissionSummaryRow } from "@/lib/progress";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { Nav } from "../_components/nav";
+
+export const metadata: Metadata = { title: "進捗 | codeship" };
+// ログイン中のユーザー（メンター）を見るので、ビルド時に静的生成しない
+export const dynamic = "force-dynamic";
+
+interface LearnerRow {
+  id: string;
+  display_name: string;
+  start_date: string | null;
+  target_end_date: string | null;
+  phase: "basics" | "development";
+}
+
+type SubmissionRow = SubmissionSummaryRow & { user_id: string };
+
+const PHASE_LABEL = { basics: "基礎期", development: "開発期" } as const;
+
+export default async function MentorPage() {
+  const { profile } = await requireMentor();
+  const assignments = sortAssignments(loadAllAssignments());
+  const supabase = await createSupabaseServerClient();
+
+  const [learnersRes, submissionsRes, stumblesRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, display_name, start_date, target_end_date, phase")
+      .eq("role", "learner")
+      .order("created_at", { ascending: true })
+      .returns<LearnerRow[]>(),
+    supabase
+      .from("submissions")
+      .select("user_id, assignment_id, score, max_score, status, created_at")
+      .returns<SubmissionRow[]>(),
+    supabase.from("stumbles").select("user_id").returns<{ user_id: string }[]>(),
+  ]);
+  const error = learnersRes.error ?? submissionsRes.error ?? stumblesRes.error;
+  if (error) console.error("load mentor overview failed", error.code, error.message);
+
+  const submissionsByUser = new Map<string, SubmissionRow[]>();
+  for (const r of submissionsRes.data ?? []) {
+    const list = submissionsByUser.get(r.user_id);
+    if (list) list.push(r);
+    else submissionsByUser.set(r.user_id, [r]);
+  }
+  const stumbleCounts = new Map<string, number>();
+  for (const r of stumblesRes.data ?? []) {
+    stumbleCounts.set(r.user_id, (stumbleCounts.get(r.user_id) ?? 0) + 1);
+  }
+
+  const learners = (learnersRes.data ?? []).map((l) => ({
+    ...l,
+    summary: summarizeLearner(assignments, submissionsByUser.get(l.id) ?? [], stumbleCounts.get(l.id) ?? 0),
+  }));
+
+  return (
+    <>
+      <Nav profile={profile} width="wide" />
+      <main className="page max-w-wide space-y-8">
+        <h1 className="page-title">進捗</h1>
+        {error ? (
+          <p role="alert" className="text-ng">
+            学習者の情報を読み込めませんでした。時間をおいてもう一度お試しください
+          </p>
+        ) : learners.length === 0 ? (
+          <p className="text-fg-muted">
+            まだ学習者がいません。
+            <Link href="/mentor/invite" className="text-link underline underline-offset-4">
+              招待
+            </Link>
+            からリンクを作ってください
+          </p>
+        ) : (
+          <div className="panel overflow-x-auto">
+            <table className="w-full text-left">
+              <thead className="hidden border-b border-line sm:table-header-group">
+                <tr className="meta">
+                  <th scope="col" className="px-4 py-2 font-normal">名前</th>
+                  <th scope="col" className="px-4 py-2 font-normal">提出した課題</th>
+                  <th scope="col" className="px-4 py-2 font-normal">最後の提出</th>
+                  <th scope="col" className="px-4 py-2 font-normal">考察の保留</th>
+                  <th scope="col" className="px-4 py-2 font-normal">つまずき</th>
+                  <th scope="col" className="px-4 py-2 font-normal">期</th>
+                </tr>
+              </thead>
+              <tbody className="block divide-y divide-line sm:table-row-group">
+                {learners.map((l) => (
+                  <tr key={l.id} className="block px-4 py-3 sm:table-row sm:px-0 sm:py-0">
+                    <th scope="row" className="block break-words font-bold sm:table-cell sm:px-4 sm:py-3">
+                      <Link
+                        href={`/mentor/learners/${l.id}`}
+                        className="text-link underline underline-offset-4"
+                      >
+                        {l.display_name}
+                      </Link>
+                    </th>
+                    <td className="block sm:table-cell sm:px-4 sm:py-3">
+                      <span className="meta sm:hidden">提出した課題: </span>
+                      {l.summary.submitted} / 全{l.summary.total}問
+                    </td>
+                    <td className="block sm:table-cell sm:px-4 sm:py-3">
+                      <span className="meta sm:hidden">最後の提出: </span>
+                      {l.summary.lastSubmittedAt ? dateTimeInTokyo(l.summary.lastSubmittedAt) : "まだ"}
+                    </td>
+                    <td className="block sm:table-cell sm:px-4 sm:py-3">
+                      <span className="meta sm:hidden">考察の保留: </span>
+                      {l.summary.pendingCount}問
+                    </td>
+                    <td className="block sm:table-cell sm:px-4 sm:py-3">
+                      <span className="meta sm:hidden">つまずき: </span>
+                      {l.summary.stumbleCount}件
+                    </td>
+                    <td className="block sm:table-cell sm:px-4 sm:py-3">
+                      <span className="meta sm:hidden">期: </span>
+                      {PHASE_LABEL[l.phase]}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </>
+  );
+}
