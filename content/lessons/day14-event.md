@@ -34,6 +34,10 @@ document.getElementById("next").addEventListener("click", show);
 
 「動かしてみる」を押しただけでは、本の名前は出ません。「次の本」を押すたびに、`show` が動いて、本の名前が変わります。押したあとの `console.log` も、出力の欄に出ます。
 
+下の図は、「次の本」を押してから画面が変わるまでの順番です。
+
+![「次の本」ボタンを押すと click のイベントが起き、addEventListener でお願いしておいた関数 show が動いて、画面の「ここに本の名前が出ます」が「吾輩は猫である」に変わる、という3つの順番の図。押すまでは、関数は何もしません。](/lessons/day14-event.svg)
+
 `addEventListener("click", show)` の `show` には `()` を付けません。付けると、お願いするのではなく、その場で動かしてしまいます。「click」も、`onclick` と書くと何も起きません。
 
 ## 入力欄の値は .value で読む

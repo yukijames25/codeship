@@ -15,6 +15,10 @@ summary: getElementById と textContent で文字を変え、createElement と a
 
 触りたい部品には、HTML で `id`（背番号）を付けておきます。JS では、`document.getElementById("名前")` で、その部品を取り出せます。`document` は、ページ全体のことです。`id` の名前には、`#` を付けません。
 
+下の図は、HTML と DOM の木を並べて、`id` が `note` の部品を1つ取り出すところです。
+
+![上に HTML の2行、下にその DOM の木を描いた図。ページ全体の document から h1 と p の2つの部品に枝分かれしていて、getElementById("note") で、id が note の p の部品を1つ取り出します。](/lessons/day13-dom.svg)
+
 ## textContent で文字を変える
 
 取り出した部品の `.textContent` に文字を入れると、部品の中の文字が変わります。
