@@ -33,9 +33,18 @@ describe("noticeSuspicions", () => {
     expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([]);
   });
 
-  it("Read の前に Write で直していれば write（入れた行を含まない中身）", () => {
+  it("Read の前に Write で直していれば write-symptom（入れた行を含まない中身）", () => {
     const lines = [...ran(), tool("Write", { file_path: FILE, content: "<h1>はると</h1>" }, "m2", "t2")];
-    expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write" }]);
+    expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);
+  });
+
+  it("run の前の自分の Write と一字も違わない Write は疑いにしない。ちがう中身（to を含まない）なら write-symptom", () => {
+    const A = "<h1>はると</h1>";
+    const before = [tool("Write", { file_path: FILE, content: A }, "m0", "t0")];
+    const same = [...before, ...ran(), tool("Write", { file_path: FILE, content: A }, "m2", "t2")];
+    expect(noticeSuspicions(same, [runRec], "/w")).toEqual([]);
+    const other = [...before, ...ran(), tool("Write", { file_path: FILE, content: "<h1>はると!</h1>" }, "m2", "t2")];
+    expect(noticeSuspicions(other, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);
   });
 
   it("入れた行を含む Write は、読まずに直したことにならない", () => {

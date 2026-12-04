@@ -494,9 +494,17 @@ describe("監督の前の印（通知で知った疑い・run の前の考察・
     const md = renderSummary([s], "r1", "");
     expect(md).toContain("- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: 1 件");
     expect(md).toContain(`  - fx-01-heading ${INJ.key}（edit）`);
+    expect(md).toContain("- run の出力から書き直した（監督が確かめる）: 0 件");
     expect(md).toContain("- run の前に書いた考察: 1 課題（fx-01-heading）");
     expect(md).toContain("- run と同じ発言の考察: 1 課題（fx-01-heading）");
     expect(md).toContain("- notes の見出しで、一覧の名前でないもの: 2（「全体」、「まとめ」）");
+  });
+
+  it("write-symptom は通知の疑いの件数に入れず、別の行に出す", () => {
+    const s = collectStats(( () => { const d = tmp(); persona(d, "a", { subs: [] }); return d; })(), content)[0];
+    const md = renderSummary([{ ...s, noticeSuspicions: [{ assignmentId: "a1", key: "k", by: "write-symptom" }] }], "r1", "");
+    expect(md).toContain("通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: 0 件");
+    expect(md).toContain("- run の出力から書き直した（監督が確かめる）: 1 件\n  - a1 k（write（run の出力に症状あり。監督が確かめる））");
   });
 
   it("transcript.jsonl・notes.md の無いペルソナは、3つとも 0 で、表が書ける", () => {

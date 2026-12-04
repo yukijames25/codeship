@@ -587,6 +587,17 @@ describe("scanTranscript", () => {
         expect(r.violations.map((v) => v.reason), text).toEqual(["sim 以外の命令", "同じ発言で Bash を2つ以上出した（結果を読む前に次を打った）"]);
       }
     });
+    it("無い道具（No such tool available）は違反にしない。「無い道具（動かなかった）」。Bash の Exit code 1 は今までどおり", () => {
+      const grepInput = { pattern: "[^\\x00-\\x7F]", path: "css-03-layout/css" };
+      const msg = "<tool_use_error>Error: No such tool available: Grep. Grep is disabled for this session</tool_use_error>";
+      const r = scan(use("Grep", grepInput, "m1"), result("t-last", msg, true));
+      expect(r.violations).toEqual([]);
+      expect(r.valid).toBe(true);
+      expect(r.deniedAttempts).toEqual([{ tool: "Grep", input: JSON.stringify(grepInput), reason: "無い道具（動かなかった）" }]);
+      const real = scan(use("Bash", { command: "ls" }, "m1"), result("t-last", "Exit code 1", true));
+      expect(real.deniedAttempts).toEqual([]);
+      expect(real.violations.map((v) => v.reason)).toEqual(["sim 以外の命令"]);
+    });
     it("つないだ命令の最後が見つからなくても（sim は動いた）、動かなかったことにしない", () => {
       const r = scan(use("Bash", { command: "sim course; sleep 1" }, "m1"), result("t-last", NOT_FOUND, true));
       expect(r.deniedAttempts).toEqual([]);

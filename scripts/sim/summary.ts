@@ -234,6 +234,8 @@ function table(stats: PersonaStats[]): string {
         ...Object.entries(s.mentorByDay).map(([d, n]) => `${d} 日目 ${n}`),
         ...(s.mentorUnknownDay ? [`日が不明 ${s.mentorUnknownDay}`] : []),
       ].join(", ");
+      const notices = s.noticeSuspicions.filter((n) => n.by !== "write-symptom");
+      const symptomWrites = s.noticeSuspicions.filter((n) => n.by === "write-symptom");
       const mentorTotal = Object.values(s.mentorByDay).reduce((a, b) => a + b, 0) + s.mentorUnknownDay;
       return [
         `### ${s.persona}（${s.state}）`,
@@ -249,8 +251,10 @@ function table(stats: PersonaStats[]): string {
         `- 前の sim との間: ${SAME_TURN_MS}ms 未満 ${s.gaps.below} 回、${SAME_TURN_MS}ms 以上の最小 ${s.gaps.minAbove === null ? "-" : `${s.gaps.minAbove} ms`}（${SAME_TURN_MS}ms 未満は、同じ発言の2つ目の疑い）`,
         `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
         `- 道具のまちがいで読めなかった提出: ${s.unparsedInjectedSubmissions} 提出（教材に無い印には数えない）`,
-        `- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: ${s.noticeSuspicions.length} 件`,
-        ...s.noticeSuspicions.map((n) => `  - ${n.assignmentId} ${n.key}（${n.by}）`),
+        `- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: ${notices.length} 件`,
+        ...notices.map((n) => `  - ${n.assignmentId} ${n.key}（${n.by}）`),
+        `- run の出力から書き直した（監督が確かめる）: ${symptomWrites.length} 件`,
+        ...symptomWrites.map((n) => `  - ${n.assignmentId} ${n.key}（write（run の出力に症状あり。監督が確かめる））`),
         `- run の前に書いた考察: ${s.reflectionsBeforeRun.length} 課題${s.reflectionsBeforeRun.length ? `（${s.reflectionsBeforeRun.join("、")}）` : ""}`,
         `- run と同じ発言の考察: ${s.reflectionsWithRun.length} 課題${s.reflectionsWithRun.length ? `（${s.reflectionsWithRun.join("、")}）` : ""}`,
         `- notes の見出しで、一覧の名前でないもの: ${s.notesHeadingMarks.length}${s.notesHeadingMarks.length ? `（${s.notesHeadingMarks.map((h) => `「${h}」`).join("、")}）` : ""}`,

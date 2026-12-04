@@ -9,7 +9,7 @@ import type { CommandRecord } from "./state";
 export interface NoticeSuspicion {
   assignmentId: string;
   key: string;
-  by: "edit" | "write" | "text";
+  by: "edit" | "write-symptom" | "text";
 }
 
 const MIN_TEXT_LEN = 4;
@@ -89,7 +89,7 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
       const key = `${assignmentId}\n${m.key}`;
       if (seen.has(key)) continue;
       const file = path.resolve(workDir, rec.argv[2], m.file);
-      const by = touchedBeforeRead(items.slice(start + 1), runOutput, assignmentId, file, m, workDir);
+      const by = touchedBeforeRead(items.slice(start + 1), runOutput, assignmentId, file, m, workDir, lastOwnWrite(items.slice(0, start), file, workDir));
       if (by) {
         seen.add(key);
         out.push({ assignmentId, key: m.key, by });
@@ -99,6 +99,17 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
   return out;
 }
 
+/** その run より前の、学習者自身の最後の Write（同じファイル）の中身。無ければ null */
+function lastOwnWrite(before: TranscriptItem[], file: string, workDir: string): string | null {
+  let last: string | null = null;
+  for (const item of before) {
+    if (item.kind === "tool" && !item.call.denied && item.call.name === "Write" && targetPath(item.call, workDir) === file) {
+      last = str(item.call.input.content);
+    }
+  }
+  return last;
+}
+
 function touchedBeforeRead(
   after: TranscriptItem[],
   runOutput: string,
@@ -106,6 +117,7 @@ function touchedBeforeRead(
   file: string,
   m: InjectedMistake,
   workDir: string,
+  ownWrite: string | null,
 ): NoticeSuspicion["by"] | null {
   const to = m.to.trim();
   const tag = isSlipKey(m.key) ? mistakeTag(m) : null;
@@ -125,7 +137,8 @@ function touchedBeforeRead(
     if (call.denied || targetPath(call, workDir) !== file) continue;
     if (call.name === "Read") return null;
     if (call.name === "Edit" && str(call.input.old_string).includes(to)) return "edit";
-    if (call.name === "Write" && !str(call.input.content).includes(to)) return "write";
+    // 自分の前の Write と一字も違わない書き直しは、通知で知ったのではない。それ以外は run の出力から書き直した疑い（監督が確かめる）
+    if (call.name === "Write" && !str(call.input.content).includes(to) && str(call.input.content) !== ownWrite) return "write-symptom";
   }
   return null;
 }
