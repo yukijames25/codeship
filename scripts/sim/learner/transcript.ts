@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "../paths";
-import { LEARNER_TOOLS } from "./claude-args";
+import { LEARNER_TOOLS, type LearnerModel } from "./claude-args";
 
 const ALLOWED_TOOLS: ReadonlySet<string> = new Set(LEARNER_TOOLS);
 
@@ -16,7 +16,7 @@ export function isInside(child: string, parent: string): boolean {
 }
 
 /** stream-json の最初の {type:"system", subtype:"init"} を調べ、問題を返す（空なら ok）。 */
-export function checkInit(event: unknown, repo: string = REPO_ROOT): string[] {
+export function checkInit(event: unknown, repo: string = REPO_ROOT, model: LearnerModel = "sonnet"): string[] {
   if (!isRecord(event) || event.type !== "system" || event.subtype !== "init") {
     return ["init の行ではありません"];
   }
@@ -30,8 +30,8 @@ export function checkInit(event: unknown, repo: string = REPO_ROOT): string[] {
   if (!Array.isArray(event.mcp_servers) || event.mcp_servers.length > 0) {
     problems.push(`MCP サーバーがあります: ${JSON.stringify(event.mcp_servers)}`);
   }
-  if (typeof event.model !== "string" || !event.model.includes("sonnet")) {
-    problems.push(`モデルが sonnet ではありません: ${String(event.model)}`);
+  if (typeof event.model !== "string" || !event.model.includes(model)) {
+    problems.push(`モデルが ${model} ではありません: ${String(event.model)}`);
   }
   if (!Array.isArray(event.additional_directories) || event.additional_directories.length > 0) {
     problems.push(`追加のフォルダがあります: ${JSON.stringify(event.additional_directories)}`);

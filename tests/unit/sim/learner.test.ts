@@ -18,6 +18,7 @@ import {
   learnerBinDir,
   nudgeRecord,
   parseArgs,
+  type Options,
   pendingMentorQuestion,
   waitGroupGone,
 } from "../../../scripts/sim/learner/run-learner";
@@ -27,9 +28,24 @@ import { shellKeyOf } from "../../../scripts/sim/app";
 
 const SID = "11111111-2222-3333-4444-555555555555";
 
+describe("sim:learner --model", () => {
+  const base = ["start", "--run", "r3", "--persona", "ime"];
+  it("start は --model を受け、既定は sonnet", () => {
+    expect((parseArgs(base) as Options).model).toBe("sonnet");
+    expect((parseArgs([...base, "--model", "haiku"]) as Options).model).toBe("haiku");
+    expect(typeof parseArgs([...base, "--model", "gpt"])).toBe("string");
+  });
+  it("resume・continue は --model を受けない", () => {
+    expect(typeof parseArgs(["continue", "--run", "r3", "--persona", "ime", "--model", "haiku"])).toBe("string");
+    expect(typeof parseArgs(["resume", "--run", "r3", "--persona", "ime", "--hint", "h", "--model", "haiku"])).toBe(
+      "string",
+    );
+  });
+});
+
 describe("buildClaudeArgs", () => {
-  const start = buildClaudeArgs({ sessionId: SID, resume: false, systemPrompt: "SYS" });
-  const resume = buildClaudeArgs({ sessionId: SID, resume: true, systemPrompt: "SYS" });
+  const start = buildClaudeArgs({ sessionId: SID, resume: false, systemPrompt: "SYS", model: "sonnet" });
+  const resume = buildClaudeArgs({ sessionId: SID, resume: true, systemPrompt: "SYS", model: "sonnet" });
 
   function hasSeq(args: string[], seq: string[]): boolean {
     return args.some((_, i) => seq.every((s, j) => args[i + j] === s));
@@ -40,6 +56,15 @@ describe("buildClaudeArgs", () => {
     expect(hasSeq(start, ["--model", "sonnet"])).toBe(true);
     expect(hasSeq(start, ["--output-format", "stream-json", "--verbose"])).toBe(true);
     expect(hasSeq(start, ["--system-prompt", "SYS"])).toBe(true);
+  });
+
+  it("--model は引数のモデルになる（haiku でも、他の制限は同じ）", () => {
+    const haiku = buildClaudeArgs({ sessionId: SID, resume: false, systemPrompt: "SYS", model: "haiku" });
+    expect(haiku).toEqual(expect.arrayContaining(["--model", "haiku"]));
+    expect(haiku).not.toContain("sonnet");
+    expect(haiku.filter((a) => a === "--model")).toHaveLength(1);
+    expect(haiku).toContain("--safe-mode");
+    expect(haiku).not.toContain("--bare");
   });
 
   it("道具と許可は1つの引数にまとめる", () => {
@@ -263,6 +288,15 @@ describe("checkInit", () => {
 
   it("問題が無ければ空", () => {
     expect(checkInit(ok, repo)).toEqual([]);
+  });
+
+  it("モデルは引数のものを見る（既定は sonnet）", () => {
+    expect(checkInit({ ...ok, model: "claude-haiku-5-5" }, repo, "haiku")).toEqual([]);
+    const p = checkInit({ ...ok, model: "claude-haiku-5-5" }, repo);
+    expect(p).toContainEqual(expect.stringContaining("sonnet"));
+    expect(checkInit({ ...ok, model: "claude-sonnet-5-5" }, repo, "haiku")).toContainEqual(
+      expect.stringContaining("haiku"),
+    );
   });
   it("余計な道具の名前を出す", () => {
     const p = checkInit({ ...ok, tools: ["Bash", "Read", "Task"] }, repo);
