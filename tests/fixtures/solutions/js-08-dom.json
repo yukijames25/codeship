@@ -1,0 +1,21 @@
+{
+  "html": "<h1>出費メモ</h1>\n<ul id=\"list\"></ul>\n<p id=\"total\"></p>\n",
+  "css": "",
+  "js": "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"電車\", price: 220 },\n  { item: \"ノート\", price: 150 },\n];\n// ここに書きます\nlet list = document.getElementById(\"list\");\nlet total = 0;\nfor (let i = 0; i < expenses.length; i++) {\n  let li = document.createElement(\"li\");\n  li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n  list.appendChild(li);\n  total = total + expenses[i].price;\n}\ndocument.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n",
+  "reflection": "HTML は書きかえていないのに行が増えたのは、画面の li を、HTML ではなく expenses のデータから for 文で作っているからです。データが1件増えると、for 文が1回多く回って、li も1つ増えました。12日目までの console.log は出力の欄に文字が出ましたが、今日の書き方では textContent と appendChild を使って、実行結果のページに文字が出ます。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ 昼ごはんに600円 電車に220円 ノートに150円 合計970円",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "#list li",
+          "count": 0
+        }
+      ],
+      "cssDecls": []
+    }
+  }
+}

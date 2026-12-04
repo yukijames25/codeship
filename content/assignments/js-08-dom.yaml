@@ -1,0 +1,70 @@
+id: js-08-dom
+title: 出費の一覧を画面に出す
+day: 13
+order: 1
+points: 10
+statement: |
+  出費が `expenses` に入っています。出力の欄ではなく、**実行結果のページ**に、出費の一覧と合計を出しましょう。HTML には、一覧を入れる `<ul id="list">` と、合計を入れる `<p id="total">` が、最初から用意してあります。
+
+  実行結果のページに、次のように出します。一覧は、出費ごとに1つの `li` にします。空白や「,」は付けません。
+
+  ```
+  昼ごはんに600円
+  電車に220円
+  ノートに150円
+  合計970円
+  ```
+
+  - **書く場所**: JS タブに、JavaScript で書きます。HTML タブは書きかえません（`li` も合計も、手で書き足さないでください）。最初から入っている行（`let expenses = [` から `];` までと、`// ここに書きます`）は、1文字も変えずに残して、その下に書きましょう。
+  - **使う書き方**:
+    - `document.getElementById("list")` のように、`id` で部品を取り出します（`#` は付けません）（解説「ページを JavaScript で書きかえる（DOM）」の「getElementById で部品を見つける」）。
+    - `for` 文の中で、`document.createElement("li")` で `li` を作り、`.textContent` に「品名に金額円」の文字を入れて、`appendChild` で `#list` に入れます（解説の「createElement と appendChild で部品を足す」「データから画面を作る」）。
+    - 合計は、for 文の前に `let total = 0;` のような箱を作り、for 文の中で金額を足します。最後に、`#total` の `.textContent` に、`"合計"` と合計の箱と `"円"` を `+` でつないだ文字を入れます（解説の「textContent で文字を変える」）。
+    - 合計の 970 を自分で計算して、そのまま書くのはやめましょう。計算はコンピューターにまかせます。
+  - **確かめ方**: 「実行」を押すと、「実行結果」のページに、一覧が出ます。次の順に、かならず両方やりましょう。
+    1. 実行して、**実行結果のページ**（出力の欄ではありません）に、3行と合計が出ることを、上の4行と見比べます。
+    2. 初期コードの `expenses` に、`{ item: "おやつ", price: 130 },` を1件足して実行し、画面の行が増えて合計も変わることを見ます。見たら、その1行を消して、もう一度実行し、1. と同じ画面に戻ったことを確かめます。HTML は書きかえていないのに、なぜ行が増えたのかも考えましょう。
+write_in: js
+lesson: day13-dom
+reflection_prompt: "確かめ方の 2. で、HTML を書きかえずに行が増えたのはなぜですか。12日目までの `console.log` と、今日の書き方では、文字の出る場所がどうちがいますか。"
+starter:
+  html: "<h1>出費メモ</h1>\n<ul id=\"list\"></ul>\n<p id=\"total\"></p>\n"
+  css: ""
+  js: "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"電車\", price: 220 },\n  { item: \"ノート\", price: 150 },\n];\n// ここに書きます\n"
+criteria:
+  - id: shows-items
+    condition: "画面に「電車に220円」が出ていない"
+    label: "画面に「電車に220円」が出ている"
+    deduct: 3
+    explain: "実行結果のページに、`li` で「品名に金額円」の行を出してください。`console.log` だけでは、出力の欄にしか出ません。`getElementById(\"list\")` には `#` を付けません。`textContent` の `C` は大文字です。`appendChild` で `#list` に入れ忘れても出ません。`createElement` を for 文の外に書くと、最後の1件しか出ません。確かめ方の 2. で足した1件が残っていても、行が増えます。消して元に戻しましょう。"
+    check: { type: text_includes, text: "電車に220円" }
+  - id: shows-total
+    condition: "画面に「合計970円」が出ていない"
+    label: "画面に「合計970円」が出ている"
+    deduct: 2
+    explain: "`#total` の `textContent` に、`\"合計\" + total + \"円\"` のように、合計の文字を入れてください。出力の欄に `console.log` するだけでは、ページに出ません。確かめ方の 2. の1件が残っていると、合計が変わります。"
+    check: { type: text_includes, text: "合計970円" }
+  - id: no-hand-li
+    condition: "HTML タブに li を手で書いている"
+    label: "li は JS で作り、HTML タブには手で書かず済ませている"
+    deduct: 1
+    explain: "`li` は、HTML タブに手で書かずに、JS の `createElement(\"li\")` で作ってください。HTML タブは、最初の形のまま使います。"
+    check: { type: html_has, selector: "#list li", max: 0 }
+  - id: no-hand-total
+    condition: "HTML タブに合計の 970 を手で書いている"
+    label: "合計は JS で入れ、HTML タブには手で書かず済ませている"
+    deduct: 1
+    explain: "合計は、HTML タブに書かずに、JS で計算して `#total` に入れてください。HTML タブは、最初の形のまま使います。"
+    check: { type: regex, target: html, pattern: "(?<![\\w.])970(?![\\w.])", violated_when: match }
+  - id: no-hardcode
+    condition: "JS に合計の 970 を自分で計算して書いている"
+    label: "合計の 970 を、計算して出している"
+    deduct: 1
+    explain: "合計は、`let total = 0;` の箱に for 文の中で金額を足して、コンピューターに計算させてください。数を自分で書くと、出費が増えたときに合わなくなります。"
+    check: { type: regex, target: js, pattern: "(?<![\\w.])970(?![\\w.])", violated_when: match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 2. で行が増えた理由（画面を `expenses` のデータから `for` で作っているので、データが増えれば行も増える、など）と、`console.log` は出力の欄、今日の書き方は実行結果のページに出る、というちがいを書いてください。"
+    check: { type: ai }
