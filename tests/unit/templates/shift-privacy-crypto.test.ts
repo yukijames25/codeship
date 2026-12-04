@@ -101,3 +101,29 @@ describe("shift-privacy crypto", () => {
     expect(DEFAULT_ITERATIONS).toBe(600000);
   });
 });
+
+describe("deriveKey の入力チェック", () => {
+  it("NFC と NFD の「が」から同じ鍵ができる", async () => {
+    const salt = newSalt();
+    const nfc = await deriveKey("が", salt, FAST);
+    const nfd = await deriveKey("が", salt, FAST);
+    const payload = await encryptText(nfd, "山田");
+    expect(await decryptText(nfc, payload)).toBe("山田");
+    const payload2 = await encryptText(nfc, "佐藤");
+    expect(await decryptText(nfd, payload2)).toBe("佐藤");
+  });
+
+  it("salt が 16 バイトでなければ Error", async () => {
+    const short = btoa("12345678");
+    await expect(deriveKey("a", short, FAST)).rejects.toThrow(Error);
+    await expect(deriveKey("a", "!!!", FAST)).rejects.toThrow(Error);
+  });
+
+  it("iterations が整数で 1000 以上でなければ Error", async () => {
+    const salt = newSalt();
+    for (const bad of [999, 0, -1, 1000.5, Number.NaN]) {
+      await expect(deriveKey("a", salt, bad)).rejects.toThrow(Error);
+    }
+    await expect(deriveKey("a", salt, 1000)).resolves.toBeDefined();
+  });
+});
