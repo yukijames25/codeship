@@ -561,6 +561,21 @@ entries:
     hits: [has-padding]
     explain: "背景の色はつきましたが、`padding` がありません。`{` と `}` の中に `padding: 20px;` のように足しましょう。"
 
+  - id: incomplete-step1-only
+    type: incomplete
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightblue;
+      }
+    reflection: |
+      確かめ方の 1. で、背景だけで実行しました。文字が水色のはしにくっついて見えました。2. はまだです。padding は、そのくっついているのをはなすものだと思います。
+    hits: [has-padding]
+    explain: "確かめ方の 1. までで止まっています。2. の `padding: 20px;` を `{` と `}` の中に足して、もう一度実行しましょう。"
+
   - id: incomplete-padding-only
     type: incomplete
     html: |
