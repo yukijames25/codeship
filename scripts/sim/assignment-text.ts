@@ -33,8 +33,10 @@ export function formatResult(r: GradeResult): string {
   const lines = [scoreLabel(r)];
   for (const j of r.judgments) {
     lines.push(`${JUDGMENT_LABEL[j.status]}　${j.condition}${j.status === "violated" ? `　-${j.deduct}点` : ""}`);
-    if (j.status === "violated") lines.push(`    ${j.explain}`);
-    if (j.note !== undefined) lines.push(`    ${j.note}`);
+    if (j.status === "violated") {
+      lines.push(`    ${j.explain}`);
+      if (j.note) lines.push(`    ${j.note}`);
+    }
   }
   return lines.join("\n") + "\n";
 }

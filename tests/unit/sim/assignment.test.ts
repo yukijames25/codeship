@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
-import { formatAssignment } from "../../../scripts/sim/assignment-text";
+import { formatAssignment, formatResult } from "../../../scripts/sim/assignment-text";
 import { loadSimContent, type SimContent } from "../../../scripts/sim/content";
 import { readJsonl, type SubmissionRecord } from "../../../scripts/sim/state";
 import { buildCourse } from "../../../src/lib/course";
@@ -217,5 +217,23 @@ describe("submit", () => {
     await runCommand(["submit", "fx-01-heading", "fx-01-heading"], h.deps);
     const r = await runCommand(["course"], h.deps);
     expect(r.output).toContain("見出しを書く　最高点 10/10");
+  });
+});
+
+describe("formatResult", () => {
+  it("メモは減点された行だけに出す（画面と同じ）", () => {
+    const text = formatResult({
+      score: 8,
+      maxScore: 10,
+      status: "graded",
+      judgments: [
+        { criterionId: "a", condition: "合格の条件", explain: "e1", deduct: 1, status: "ok", note: "合格のメモ" },
+        { criterionId: "b", condition: "保留の条件", explain: "e2", deduct: 1, status: "pending", note: "保留のメモ" },
+        { criterionId: "c", condition: "減点の条件", explain: "e3", deduct: 2, status: "violated", note: "減点のメモ" },
+      ],
+    });
+    expect(text).toContain("減点のメモ");
+    expect(text).not.toContain("合格のメモ");
+    expect(text).not.toContain("保留のメモ");
   });
 });
