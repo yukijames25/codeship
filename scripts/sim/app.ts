@@ -30,7 +30,11 @@ import {
   type SubmissionRecord,
 } from "./state";
 
-export type SimRun = (files: TryFiles, assignment: Assignment | null) => Promise<RunResult>;
+export type SimRun = (
+  files: TryFiles,
+  assignment: Assignment | null,
+  o?: { screenshot?: string },
+) => Promise<RunResult>;
 
 export interface SimDeps {
   content: SimContent;
@@ -272,8 +276,12 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   if (!assignment) throw new SimUserError(`課題「${id}」は見つかりません`);
   const dir = learnerDir(dirArg, deps);
   const { html, css, js } = injectForPersona(assignment, dir, readLearnerFiles(dir, dirArg), deps, log);
-  const result = await deps.withRunner((run) => run({ html, css, js }, assignment));
-  if (!isLearner(deps)) return formatRunOutput(result);
+  // 画面の画像は、学習者のファイルではない。採点にも中身のハッシュにも入れない
+  const result = await deps.withRunner((run) =>
+    run({ html, css, js }, assignment, { screenshot: path.join(dir, "screen.png") }),
+  );
+  const shot = `画面の画像: ${dirArg}/screen.png（ファイルを読む道具で開くと、実行結果の画面が見られます）\n`;
+  if (!isLearner(deps)) return formatRunOutput(result) + shot;
   const pass = newPass(deps);
   const hash = contentHash({ html, css, js });
   updateState(deps.stateDir, (s) => {
@@ -281,6 +289,7 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   });
   return (
     formatRunOutput(result) +
+    shot +
     `\n提出するには、次の命令を打ちます: sim submit ${id} ${shellWord(dirArg)} ${pass}\n`
   );
 };

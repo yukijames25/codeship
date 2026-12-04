@@ -116,7 +116,10 @@ describe("sim run", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].files).toEqual({ html: "", css: "", js: "console.log(1+1)" });
     expect(calls[0].assignment?.id).toBe("fx-01-heading");
-    expect(r.output).toBe(formatRunOutput(result({ logs: ["2"] })));
+    expect(r.output).toBe(
+      formatRunOutput(result({ logs: ["2"] })) +
+        "画面の画像: a1/screen.png（ファイルを読む道具で開くと、実行結果の画面が見られます）\n",
+    );
   });
 
   it("無いフォルダは exit 1 で「フォルダ『nope』が見つかりません」", async () => {

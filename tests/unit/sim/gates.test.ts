@@ -65,6 +65,8 @@ const assignments = [...base.assignments, day3Assignment];
 const content: SimContent = { lessons, assignments, course: buildCourse(assignments, lessons) };
 
 const tmpDirs: string[] = [];
+/** 偽の runner に渡った、画面の画像の出力先 */
+const shots: (string | undefined)[] = [];
 /** 合言葉は、この順に出る（足りなくなったら p9 など） */
 const PASSES = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
 function makeDeps(persona: string | null, opts: { shellKey?: string | null } = {}): { deps: SimDeps; work: string } {
@@ -72,7 +74,10 @@ function makeDeps(persona: string | null, opts: { shellKey?: string | null } = {
   tmpDirs.push(root);
   const work = path.join(root, "work");
   fs.mkdirSync(work);
-  const run: SimRun = async () => ({ ...EMPTY_RUN_RESULT, logs: ["ok"] });
+  const run: SimRun = async (_f, _a, o) => {
+    shots.push(o?.screenshot);
+    return { ...EMPTY_RUN_RESULT, logs: ["ok"] };
+  };
   let passIndex = 0;
   return {
     work,
@@ -99,6 +104,7 @@ function nextArgv(out: string): string[] {
 /** 最後の行の合言葉（最後の語） */
 const passOf = (out: string) => lastLine(out).split(" ").at(-1)!;
 afterEach(() => {
+  shots.length = 0;
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
 
@@ -505,6 +511,22 @@ describe("合言葉: try・run の出力の最後の命令を打たないと、a
       expect(out).not.toContain("aaa");
     }
     expect(r.output).not.toContain("sim submit");
+  });
+});
+
+describe("sim run は、画面の画像を学習者のフォルダに書かせる", () => {
+  it("<フォルダ>/screen.png を runner に渡し、出力に知らせる行を、submit の命令の行より前に出す", async () => {
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(shots).toEqual([path.join(work, "fx-01-heading", "screen.png")]);
+    const lines = r.output.trimEnd().split("\n");
+    const notice =
+      "画面の画像: fx-01-heading/screen.png（ファイルを読む道具で開くと、実行結果の画面が見られます）";
+    expect(lines.indexOf(notice)).toBeGreaterThan(-1);
+    expect(lines.indexOf(notice)).toBeLessThan(lines.length - 1);
+    expect(lines.at(-1)).toMatch(/^提出するには、次の命令を打ちます: sim submit fx-01-heading fx-01-heading \S+$/);
   });
 });
 

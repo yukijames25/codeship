@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { withSimBrowser } from "../../scripts/sim/browser";
 import { loadSimContent } from "../../scripts/sim/content";
 import { runForSim } from "../../scripts/sim/browser";
 import { IME_PERSONA, injectImeMistakes, mistakeSeed } from "../../scripts/sim/inject";
@@ -50,6 +51,13 @@ test("sim:render は、実行結果の欄と同じ大きさで iframe 全体を�
   const png = fs.readFileSync(out);
   // PNG の IHDR: 16 バイト目から幅、20 バイト目から高さ
   expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual(RESULT_PANE);
+});
+
+test("withSimBrowser の run は、screenshot があれば実行結果の欄と同じ大きさの画像を書く", async ({}, testInfo) => {
+  const out = testInfo.outputPath("screen.png");
+  await withSimBrowser((run) => run({ html: "<h1>a</h1>", css: "", js: "" }, null, { screenshot: out }));
+  const png = fs.readFileSync(out);
+  expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual({ width: 584, height: 248 });
 });
 
 test("ime のまちがいを模範解答に入れて動かすと、満点でない課題が1つ以上ある", async ({ page }) => {
