@@ -20,3 +20,21 @@ export const MAX_DOM_SELECTOR_CHARS = 200;
 export const MAX_DOM_PROPERTY_CHARS = 64;
 /** RunResult.dom の CSS の値の最大文字数（超えた分は切り捨てる） */
 export const MAX_DOM_VALUE_CHARS = 200;
+/** iframe の中の localStorage の代わり: キーと値の文字数の合計の上限 */
+export const SANDBOX_STORAGE_MAX_CHARS = 100_000;
+/** iframe の中の localStorage の代わり: キーの数の上限 */
+export const SANDBOX_STORAGE_MAX_KEYS = 200;
+/** 最初の結果を送ったあと、増えた console 出力をまとめて親に送るまでの待ち時間（ミリ秒） */
+export const RUN_LOG_FLUSH_MS = 100;
+/** 台本（run_steps）の手の数の上限 */
+export const RUN_STEPS_MAX = 20;
+/** 台本の reload の回数の上限 */
+export const RUN_STEPS_MAX_RELOADS = 3;
+/** 台本の fill の value の最大文字数 */
+export const RUN_STEP_VALUE_MAX_CHARS = 200;
+/** 台本のある実行の全体の時間の上限（ミリ秒） */
+export const RUN_STEPS_TIMEOUT_MS = 10_000;
+/** 各手のあとに待つ時間（ミリ秒） */
+export const RUN_STEP_SETTLE_MS = 50;
+/** 最後の手のあとに待つ時間（ミリ秒） */
+export const RUN_STEPS_FINAL_WAIT_MS = 300;

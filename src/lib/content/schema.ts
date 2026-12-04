@@ -1,6 +1,8 @@
 import { parse as parseHtml } from "node-html-parser";
 import postcss from "postcss";
 import { z } from "zod";
+import { RUN_STEPS_MAX, RUN_STEPS_MAX_RELOADS, RUN_STEP_VALUE_MAX_CHARS } from "@/config/limits";
+import type { RunStep } from "@/lib/runner/steps";
 
 export type FileKind = "html" | "css" | "js";
 export type Check =
@@ -44,6 +46,8 @@ export interface Assignment {
   lesson: string;
   starter: { html: string; css: string; js: string };
   criteria: Criterion[];
+  /** 提出のときの実行だけが行う操作の台本。YAML に run_steps が無ければ項目そのものが無い */
+  runSteps?: RunStep[];
   contentVersion: string;
 }
 
@@ -61,6 +65,16 @@ function htmlSelectorError(selector: string): string | null {
     return null;
   } catch (e) {
     return `html_has のセレクタが不正です: "${selector}"（${(e as Error).message}）`;
+  }
+}
+
+/** run_steps のセレクタが node-html-parser で読めるか（document.querySelector で読めるかはブラウザのテストで確かめる）。 */
+function runStepSelectorError(selector: string): string | null {
+  try {
+    parseHtml("<p></p>").querySelectorAll(selector);
+    return null;
+  } catch {
+    return `run_steps のセレクタが不正です: "${selector}"`;
   }
 }
 
@@ -144,6 +158,36 @@ const criterionSchema = z
   })
   .strict();
 
+const stepSelector = z.string().min(1).superRefine((selector, ctx) => {
+  const error = runStepSelectorError(selector);
+  if (error) ctx.addIssue({ code: "custom", message: error });
+});
+
+const runStepSchema = z.union([
+  z
+    .object({
+      fill: z.object({ selector: stepSelector, value: z.string().max(RUN_STEP_VALUE_MAX_CHARS) }).strict(),
+    })
+    .strict()
+    .transform(({ fill }): RunStep => ({ kind: "fill", selector: fill.selector, value: fill.value })),
+  z
+    .object({ click: stepSelector })
+    .strict()
+    .transform(({ click }): RunStep => ({ kind: "click", selector: click })),
+  z
+    .object({ reload: z.literal(true) })
+    .strict()
+    .transform((): RunStep => ({ kind: "reload" })),
+]);
+
+const runStepsSchema = z
+  .array(runStepSchema)
+  .min(1, { message: "run_steps は1手以上にします" })
+  .max(RUN_STEPS_MAX, { message: `run_steps は${RUN_STEPS_MAX}手までです` })
+  .refine((steps) => steps.filter((s) => s.kind === "reload").length <= RUN_STEPS_MAX_RELOADS, {
+    message: `run_steps の reload は${RUN_STEPS_MAX_RELOADS}回までです`,
+  });
+
 /** YAML（snake_case）を検証し、camelCase の Assignment（contentVersion を除く）に変換する。 */
 export const assignmentFileSchema = z
   .object({
@@ -170,10 +214,12 @@ export const assignmentFileSchema = z
       })
       .strict(),
     criteria: z.array(criterionSchema).min(1),
+    run_steps: runStepsSchema.optional(),
   })
   .strict()
-  .transform(({ reflection_prompt, write_in, ...rest }) => ({
+  .transform(({ reflection_prompt, write_in, run_steps, ...rest }) => ({
     ...rest,
+    ...(run_steps === undefined ? {} : { runSteps: run_steps }),
     reflectionPrompt: reflection_prompt,
     writeIn: write_in[0],
     writeTabs: write_in,

@@ -1,9 +1,22 @@
-import { LOOP_MAX_ITERATIONS, LOOP_MAX_MS, MAX_DOM_VALUE_CHARS } from "@/config/limits";
+import {
+  LOOP_MAX_ITERATIONS,
+  LOOP_MAX_MS,
+  MAX_DOM_VALUE_CHARS,
+  RUN_LOG_FLUSH_MS,
+  SANDBOX_STORAGE_MAX_CHARS,
+  SANDBOX_STORAGE_MAX_KEYS,
+} from "@/config/limits";
 import type { DomFacts, DomProbes } from "@/lib/runner/dom";
 import { instrumentHtml } from "@/lib/runner/instrument-html";
 import { instrumentLoops, LOOP_GUARD_FN } from "@/lib/runner/instrument";
+import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
+import { COLLECT_MESSAGE, RUN_STEP_MESSAGE, SNAPSHOT_MESSAGE, STEP_DONE_MESSAGE } from "@/lib/runner/steps";
 
 export const RUN_RESULT_MESSAGE = "codeship:run-result";
+/** iframe → 親: localStorage の代わりの中身全体（変えたタスクの終わりに、最後の中身を1通だけ送る）。{ type, runId, items } */
+export const STORAGE_MESSAGE = "codeship:storage";
+/** iframe → 親: 最初の結果を送ったあとに増えた console 出力。{ type, runId, logs, errors }（前に送ったあとの増えた分だけ） */
+export const RUN_LOG_MESSAGE = "codeship:run-log";
 
 export interface RunResult {
   /** console.log / info の各呼び出しを1行（引数を空白で連結。オブジェクトは JSON） */
@@ -48,7 +61,7 @@ function escapeClosingStyle(text: string): string {
 }
 
 /** 結果を集めるスクリプト（iframe の中で最初に動く）。probes があれば、ブラウザが読んだ HTML と CSS の事実も集める。 */
-function collectorScript(runId: string, probes: DomProbes | null): string {
+function collectorScript(runId: string, probes: DomProbes | null, storage: SandboxStorage): string {
   return `(function () {
   "use strict";
   var RUN_ID = ${jsonForScript(runId)};
@@ -64,6 +77,17 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   var START_MARK = ${START_MARK};
   var PROBES = ${jsonForScript(probes)};
   var MAX_DOM_VALUE_CHARS = ${MAX_DOM_VALUE_CHARS};
+  var RUN_LOG_TYPE = ${jsonForScript(RUN_LOG_MESSAGE)};
+  var RUN_LOG_FLUSH_MS = ${RUN_LOG_FLUSH_MS};
+  var STORAGE_TYPE = ${jsonForScript(STORAGE_MESSAGE)};
+  // [キー, 値] の並び（オブジェクトのリテラルにすると、キー "__proto__" が消えてしまう）
+  var INITIAL_STORAGE = ${jsonForScript(Object.entries(storage))};
+  var STORAGE_MAX_CHARS = ${SANDBOX_STORAGE_MAX_CHARS};
+  var STORAGE_MAX_KEYS = ${SANDBOX_STORAGE_MAX_KEYS};
+  var RUN_STEP_TYPE = ${jsonForScript(RUN_STEP_MESSAGE)};
+  var STEP_DONE_TYPE = ${jsonForScript(STEP_DONE_MESSAGE)};
+  var COLLECT_TYPE = ${jsonForScript(COLLECT_MESSAGE)};
+  var SNAPSHOT_TYPE = ${jsonForScript(SNAPSHOT_MESSAGE)};
   var logs = [];
   var errors = [];
   // 学習者のコードが上書きしても影響を受けないよう、先に取っておく。
@@ -71,14 +95,71 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   var schedule = window.setTimeout.bind(window);
   var post = parent.postMessage.bind(parent);
   var apply = Reflect.apply;
+  var arrJoin = Array.prototype.join;
+  var strSlice = String.prototype.slice;
   var querySelectorAll = Document.prototype.querySelectorAll;
   var matches = Element.prototype.matches;
   var split = String.prototype.split;
   var toLowerCase = String.prototype.toLowerCase;
   var replace = String.prototype.replace;
+  var toStr = String;
+  var create = Object.create;
+  var defineProperty = Object.defineProperty;
+  var DOMExc = DOMException;
+  var TypeErr = TypeError;
+  var microtask = window.queueMicrotask.bind(window);
+  // 自動の操作（親からの fill / click）に使うもの。これも学習者のコードが動く前に取っておく。
+  var parentWindow = parent;
+  var listen = window.addEventListener.bind(window);
+  var stepQuerySelector = Document.prototype.querySelector;
+  var stepClick = HTMLElement.prototype.click;
+  var stepDispatch = EventTarget.prototype.dispatchEvent;
+  var EventCtor = Event;
+  var MouseEventCtor = MouseEvent;
+  var inputValueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+  var textareaValueSetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+  var selectValueSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
+  var innerTextGetter = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "innerText").get;
+  // 親からのメッセージを読む getter。学習者が MessageEvent.prototype を書き換えても、本物を読む。
+  var messageSourceGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "source").get;
+  var messageDataGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get;
 
-  function clip(s, max) { return s.length > max ? s.slice(0, max) : s; }
-  function push(list, s) { if (list.length < MAX_ENTRIES) list.push(clip(String(s), MAX_ENTRY_CHARS)); }
+  // 配列への追加。Array.prototype の添字に学習者が setter や書き込み禁止を付けても壊れないよう、
+  // 自分の添字として defineProperty で書く（添字への代入は prototype の setter を通る）。
+  function append(arr, value) {
+    var d = create(null);
+    d.value = value; d.writable = true; d.enumerable = true; d.configurable = true;
+    defineProperty(arr, arr.length, d);
+  }
+  function clip(s, max) { return s.length > max ? apply(strSlice, s, [0, max]) : s; }
+  // 最初の結果を送ったあとだけ、増えた分を予定して親に送る（件数の上限は logs / errors それぞれ MAX_ENTRIES のまま）。
+  var sent = false;
+  var sentLogs = 0;
+  var sentErrors = 0;
+  var lateScheduled = false;
+  function flushLate() {
+    lateScheduled = false;
+    if (logs.length === sentLogs && errors.length === sentErrors) return;
+    // 学習者が Array.prototype を変えても壊れないよう、新しい配列に添字で写す（slice や species は使わない）。
+    // 失敗しても何も報告しない（エラーを記録すると、また送る予定が増えてしまう）。
+    try {
+      var newLogs = [];
+      var newErrors = [];
+      var i;
+      for (i = sentLogs; i < logs.length; i++) append(newLogs, logs[i]);
+      for (i = sentErrors; i < errors.length; i++) append(newErrors, errors[i]);
+      sentLogs = logs.length;
+      sentErrors = errors.length;
+      flushStorage();
+      post({ type: RUN_LOG_TYPE, runId: RUN_ID, logs: newLogs, errors: newErrors }, "*");
+    } catch (e) {}
+  }
+  function push(list, s) {
+    if (list.length < MAX_ENTRIES) {
+      append(list, clip(toStr(s), MAX_ENTRY_CHARS));
+      if (sent && !lateScheduled) { lateScheduled = true; schedule(flushLate, RUN_LOG_FLUSH_MS); }
+    }
+  }
   function isError(v) {
     return v !== null && typeof v === "object" && typeof v.name === "string" && typeof v.message === "string";
   }
@@ -90,8 +171,8 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   }
   function join(args) {
     var out = [];
-    for (var i = 0; i < args.length; i++) out.push(fmt(args[i]));
-    return out.join(" ");
+    for (var i = 0; i < args.length; i++) append(out, fmt(args[i]));
+    return apply(arrJoin, out, [" "]);
   }
 
   console.log = function () { push(logs, join(arguments)); };
@@ -133,6 +214,108 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
     });
   } catch (e) {}
 
+  // sandbox の文書では本来の localStorage と sessionStorage も、読むだけで SecurityError になる。
+  // メモリ上の代わりに差し替える。localStorage の中身は変えたら親に送り、親が次の実行に渡す。
+  // sessionStorage はこの iframe の中だけ（親には送らない）。Proxy は使わないので、
+  // localStorage.foo = "x" のような書き方は保存されない（本物と違う点。教えない）。
+  // 中身は閉じた変数に持つので、学習者のコードからは6つの操作でしか触れない。
+  function makeStorage(initial, onChange) {
+    var order = [];
+    var map = create(null);
+    var chars = 0;
+    var i;
+    for (i = 0; i < initial.length; i++) {
+      var ik = toStr(initial[i][0]);
+      var iv = toStr(initial[i][1]);
+      if (!(ik in map)) append(order, ik);
+      map[ik] = iv;
+    }
+    for (i = 0; i < order.length; i++) chars += order[i].length + map[order[i]].length;
+    function need(name, count, given) {
+      if (given < count) {
+        throw new TypeErr("Failed to execute '" + name + "' on 'Storage': " + count + " argument" +
+          (count > 1 ? "s" : "") + " required, but only " + given + " present.");
+      }
+    }
+    function snapshot() {
+      var items = create(null);
+      for (var j = 0; j < order.length; j++) items[order[j]] = map[order[j]];
+      return items;
+    }
+    function changed() {
+      if (onChange) onChange(snapshot);
+    }
+    var proto = {
+      getItem: function (key) {
+        need("getItem", 1, arguments.length);
+        var k = toStr(key);
+        return k in map ? map[k] : null;
+      },
+      setItem: function (key, value) {
+        need("setItem", 2, arguments.length);
+        var k = toStr(key);
+        var v = toStr(value);
+        var had = k in map;
+        var next = chars - (had ? k.length + map[k].length : 0) + k.length + v.length;
+        if ((!had && order.length >= STORAGE_MAX_KEYS) || next > STORAGE_MAX_CHARS) {
+          throw new DOMExc("Failed to execute 'setItem' on 'Storage': Setting the value of '" + k + "' exceeded the quota.", "QuotaExceededError");
+        }
+        if (!had) append(order, k);
+        map[k] = v;
+        chars = next;
+        changed();
+      },
+      removeItem: function (key) {
+        need("removeItem", 1, arguments.length);
+        var k = toStr(key);
+        if (!(k in map)) return;
+        chars -= k.length + map[k].length;
+        delete map[k];
+        var rest = [];
+        for (var j = 0; j < order.length; j++) if (order[j] !== k) append(rest, order[j]);
+        order = rest;
+        changed();
+      },
+      clear: function () {
+        if (order.length === 0) return;
+        order = [];
+        map = create(null);
+        chars = 0;
+        changed();
+      },
+      key: function (index) {
+        need("key", 1, arguments.length);
+        var n = index >>> 0;
+        return n < order.length ? order[n] : null;
+      },
+    };
+    defineProperty(proto, "length", { get: function () { return order.length; }, enumerable: true, configurable: true });
+    return create(proto);
+  }
+  // 変更のたびには送らず、印を付けて、そのタスクの終わり（マイクロタスク）に最後の中身を1通だけ送る。
+  // ループで setItem を繰り返しても、親に大きな中身が何通も積まれない。
+  // ほかのメッセージを送る前にも flushStorage() を呼び、送る順番を変更の順に保つ。
+  var storageDirty = false;
+  var storageSnapshot = null;
+  function flushStorage() {
+    if (!storageDirty) return;
+    storageDirty = false;
+    post({ type: STORAGE_TYPE, runId: RUN_ID, items: storageSnapshot() }, "*");
+  }
+  var fakeLocalStorage = makeStorage(INITIAL_STORAGE, function (snapshot) {
+    storageSnapshot = snapshot;
+    if (storageDirty) return;
+    storageDirty = true;
+    microtask(flushStorage);
+  });
+  var fakeSessionStorage = makeStorage([], null);
+  try {
+    defineProperty(window, "localStorage", { get: function () { return fakeLocalStorage; }, configurable: true });
+  } catch (e) {}
+  try {
+    defineProperty(window, "sessionStorage", { get: function () { return fakeSessionStorage; }, configurable: true });
+  } catch (e) {}
+
   var inLearnerScript = false;
   window.addEventListener("error", function (e) {
     var err = e.error;
@@ -159,7 +342,76 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   function normSelector(sel) {
     var s = apply(replace, sel, [ASCII_WS_EDGES, ""]);
     s = apply(replace, s, [ASCII_WS_RUN, " "]);
-    return apply(toLowerCase, s, []);
+    return lowerSelectorNames(s);
+  }
+  // タグ名・疑似クラス・属性名だけを小文字にする（C3 の H1 など）。
+  // class と id の名前、属性の値、引用符の中、\\ のすぐあとの1文字は、ブラウザが大文字と小文字を区別するので、そのまま残す。
+  var NAME_END = " >+~,.#[]:()*|=^$\\"'\\\\\\t\\n\\r\\f";
+  function isNameEnd(ch) {
+    for (var q = 0; q < NAME_END.length; q++) if (NAME_END[q] === ch) return true;
+    return false;
+  }
+  function lowerSelectorNames(s) {
+    var out = "";
+    var i = 0;
+    var n = s.length;
+    var ch;
+    while (i < n) {
+      ch = s[i];
+      if (ch === "\\\\") {
+        out += ch;
+        i++;
+        if (i < n) { out += s[i]; i++; }
+      } else if (ch === '"' || ch === "'") {
+        // 引用符の中は、閉じるところまでそのまま
+        var quote = ch;
+        out += ch;
+        i++;
+        while (i < n && s[i] !== quote) {
+          if (s[i] === "\\\\" && i + 1 < n) { out += s[i]; i++; }
+          out += s[i];
+          i++;
+        }
+        if (i < n) { out += s[i]; i++; }
+      } else if (ch === "." || ch === "#") {
+        // class と id の名前は、名前が終わるまでそのまま
+        out += ch;
+        i++;
+        while (i < n && !isNameEnd(s[i])) { out += s[i]; i++; }
+      } else if (ch === "[") {
+        // 属性名は小文字にし、比べる記号より後ろ（値）は ] までそのまま
+        out += ch;
+        i++;
+        while (i < n && s[i] !== "]" && s[i] !== "=" && s[i] !== "~" && s[i] !== "|" && s[i] !== "^" && s[i] !== "$" && s[i] !== "*") {
+          out += apply(toLowerCase, s[i], []);
+          i++;
+        }
+        while (i < n && s[i] !== "]") {
+          if (s[i] === '"' || s[i] === "'") {
+            var vq = s[i];
+            out += s[i];
+            i++;
+            while (i < n && s[i] !== vq) {
+              if (s[i] === "\\\\" && i + 1 < n) { out += s[i]; i++; }
+              out += s[i];
+              i++;
+            }
+            if (i < n) { out += s[i]; i++; }
+          } else if (s[i] === "\\\\" && i + 1 < n) {
+            out += s[i] + s[i + 1];
+            i += 2;
+          } else {
+            out += s[i];
+            i++;
+          }
+        }
+        if (i < n) { out += s[i]; i++; }
+      } else {
+        out += apply(toLowerCase, ch, []);
+        i++;
+      }
+    }
+    return out;
   }
   // probe のセレクタを、ブラウザが selectorText に書く形（ul>li → ul > li）にもしておく。
   // 学習者のコードが動く前に作るので、書き換えの影響を受けない。
@@ -189,7 +441,7 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
       var sel = PROBES.selectors[i];
       try {
         var n = apply(querySelectorAll, document, [sel]).length;
-        dom.selectorCounts[dom.selectorCounts.length] = { selector: sel, count: n };
+        append(dom.selectorCounts, { selector: sel, count: n });
       } catch (e) {}
     }
     // 一番外側の規則だけを見る。CSS の style が無い（HTML に飲み込まれた）ときは、すべて ""。
@@ -206,7 +458,7 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
         if (typeof r.selectorText !== "string" || !r.style) continue;
         var parts = apply(split, r.selectorText, [","]);
         for (j = 0; j < parts.length; j++) parts[j] = normSelector(parts[j]);
-        rules[rules.length] = { selectors: parts, style: r.style };
+        append(rules, { selectors: parts, style: r.style });
       }
     } catch (e) { rules = []; }
     for (i = 0; i < PROBES.css.length; i++) {
@@ -223,7 +475,7 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
         try { v = rules[j].style.getPropertyValue(probe.property); } catch (e) {}
         if (typeof v === "string" && v !== "") value = v;
       }
-      dom.cssDecls[dom.cssDecls.length] = { selector: probe.selector, property: probe.property, value: clip(value, MAX_DOM_VALUE_CHARS) };
+      append(dom.cssDecls, { selector: probe.selector, property: probe.property, value: clip(value, MAX_DOM_VALUE_CHARS) });
     }
   }
 
@@ -247,20 +499,103 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   }
   Object.defineProperty(window, RUN_LEARNER, { value: runLearner, writable: false, configurable: false });
 
-  var sent = false;
   function send() {
     if (sent) return;
     sent = true;
     var body = "";
     try { body = document.body ? String(document.body.innerText) : ""; } catch (e) {}
-    var message = { type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: clip(body, MAX_BODY_CHARS) };
+    var bodyText = clip(body, MAX_BODY_CHARS);
+    // 送るメッセージは1つのリテラルで作る。作ったあとに message.dom = … と代入すると、
+    // 学習者が Object.prototype に付けた setter が message（runId 入り）を this にして呼ばれてしまう。
+    var message;
     if (PROBES !== null) {
       // HTML 欄が収集用の script を飲み込んだ（閉じていない <textarea> など）ときは、ここで初めて集める。
       try { snapshot(); } catch (e) {}
-      message.dom = dom || { selectorCounts: [], cssDecls: [] };
+      message = { type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: bodyText, dom: dom || { selectorCounts: [], cssDecls: [] } };
+    } else {
+      message = { type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: bodyText };
     }
+    flushStorage();
+    sentLogs = logs.length;
+    sentErrors = errors.length;
     post(message, "*");
   }
+  // ---- 親からの自動の操作（fill / click）と、今の出力の取り出し ----
+  // 受け取るのは、ブラウザが届けた（isTrusted）、親（captured な parent）からのものだけ。学習者が window.postMessage や
+  // dispatchEvent で偽の手を送っても、MessageEvent.prototype の getter を書き換えても動かない
+  // （source と data は先に取っておいた getter で読む。isTrusted は各イベント自身の書き換えられない property）。
+  // 値を入れる setter は、入力欄でない要素に使うと TypeError になるので、その失敗で「入力欄でない」と判断する
+  // （instanceof は Symbol.hasInstance を書き換えられるので使わない）。
+  function fillValue(el, value) {
+    var setters = [inputValueSetter, textareaValueSetter, selectValueSetter];
+    for (var i = 0; i < 3; i++) {
+      try { apply(setters[i], el, [value]); return true; } catch (e) {}
+    }
+    return false;
+  }
+  function fireEvent(el, type) {
+    var init = create(null);
+    init.bubbles = true;
+    apply(stepDispatch, el, [new EventCtor(type, init)]);
+  }
+  function clickElement(el) {
+    try {
+      apply(stepClick, el, []);
+    } catch (e) {
+      // HTMLElement でない（SVG など）要素は、click と同じイベントを起こす
+      var init = create(null);
+      init.bubbles = true;
+      init.cancelable = true;
+      apply(stepDispatch, el, [new MouseEventCtor("click", init)]);
+    }
+  }
+  function runStep(step) {
+    var el = null;
+    try { el = apply(stepQuerySelector, document, [toStr(step.selector)]); } catch (e) {}
+    if (!el) return "not-found";
+    if (step.kind === "fill") {
+      if (!fillValue(el, toStr(step.value))) return "not-input";
+      fireEvent(el, "input");
+      fireEvent(el, "change");
+      return null;
+    }
+    clickElement(el);
+    return null;
+  }
+  function copyList(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) append(out, list[i]);
+    return out;
+  }
+  listen("message", function (event) {
+    if (event.isTrusted !== true) return;
+    if (apply(messageSourceGetter, event, []) !== parentWindow) return;
+    var data = apply(messageDataGetter, event, []);
+    if (data === null || typeof data !== "object") return;
+    try {
+      if (data.type === RUN_STEP_TYPE) {
+        var step = data.step;
+        if (step === null || typeof step !== "object" || (step.kind !== "fill" && step.kind !== "click")) return;
+        var seq = data.seq;
+        var problem = null;
+        try { problem = runStep(step); } catch (e) { problem = "not-found"; }
+        flushStorage();
+        post({ type: STEP_DONE_TYPE, runId: RUN_ID, seq: seq, problem: problem }, "*");
+      } else if (data.type === COLLECT_TYPE) {
+        var collectSeq = data.seq;
+        var text = "";
+        try { text = document.body ? toStr(apply(innerTextGetter, document.body, [])) : ""; } catch (e) {}
+        var snapLogs = copyList(logs);
+        var snapErrors = copyList(errors);
+        // ここまでの出力は collect の返事で渡したので、あとから run-log で重ねて送らない。
+        sentLogs = logs.length;
+        sentErrors = errors.length;
+        flushStorage();
+        post({ type: SNAPSHOT_TYPE, runId: RUN_ID, seq: collectSeq, logs: snapLogs, errors: snapErrors, bodyText: clip(text, MAX_BODY_CHARS) }, "*");
+      }
+    } catch (e) {}
+  });
+
   // 画像などの読み込み（load）は待たない。HTML の解析が終わってから 300ms 後に送る。
   document.addEventListener("DOMContentLoaded", function () { schedule(send, 300); });
 
@@ -279,11 +614,14 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
  * あっても壊れない。
  *
  * probes を渡すと、①が④の直前（HTML 欄と CSS 欄を読んだあと、JS 欄が動く前）に DOM の事実を集め、結果に `dom` を付ける。
+ *
+ * storage は iframe の中の localStorage の代わりの最初の中身（`<` を逃がした JSON で埋め込む）。
  */
 export function buildSrcdoc(
   files: { html: string; css: string; js: string },
   runId: string,
   probes?: DomProbes | null,
+  storage?: SandboxStorage,
 ): string {
   const instrumented = instrumentLoops(files.js);
   // 差し込みに失敗したら元の JS をそのまま入れ、ブラウザ自身の構文エラーを拾わせる。
@@ -299,7 +637,7 @@ export function buildSrcdoc(
 
   return (
     `<!doctype html><html><head><meta charset="utf-8">` +
-    `<script>${collectorScript(runId, probes ?? null)}</script></head><body>` +
+    `<script>${collectorScript(runId, probes ?? null, storage ?? {})}</script></head><body>` +
     `${html}\n` +
     `<style data-codeship-css>${escapeClosingStyle(files.css)}</style>` +
     `<script>${RUN_LEARNER_FN}(${jsonForScript(js)});</script>` +

@@ -18,7 +18,12 @@ for (const bank of banks) {
       expect(assignment, `課題 ${bank.assignmentId} がありません`).toBeDefined();
       if (!assignment) return;
       await setupRunnerPage(page);
-      const run = await runFiles(page, { html: entry.html, css: entry.css, js: entry.js }, probesFor(assignment));
+      const run = await runFiles(
+        page,
+        { html: entry.html, css: entry.css, js: entry.js },
+        probesFor(assignment),
+        assignment.runSteps ?? null,
+      );
       // 終わらないループもループ上限で止まるので、時間切れになるエントリはない。
       // 時間切れなら遅い環境のせいで、ラベルの不一致ではない。
       expect(run.timedOut, `実行が時間切れになりました（logs: ${JSON.stringify(run.logs)}）`).toBe(false);

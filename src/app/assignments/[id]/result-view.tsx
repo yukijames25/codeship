@@ -1,6 +1,7 @@
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import type { GradeResult, Judgment } from "@/lib/grading/grade";
-import { JUDGMENT_LABEL, judgmentText, scoreLabel } from "@/lib/screen-text";
+import type { RunStep } from "@/lib/runner/steps";
+import { JUDGMENT_LABEL, judgmentText, RUN_STEPS_NOTICE, runStepsText, scoreLabel } from "@/lib/screen-text";
 
 export { scoreLabel };
 
@@ -27,6 +28,22 @@ export function ResultView({ result, headingId }: { result: ResultViewData; head
           <JudgmentRow key={j.criterionId} judgment={j} />
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** 課題に台本（run_steps）があるとき、採点結果の上に出す説明（提出のときに自動で行った操作） */
+export function RunStepsNotice({ steps }: { steps: RunStep[] }) {
+  return (
+    <div className="panel px-4 py-3 text-sm">
+      <p className="font-bold">{RUN_STEPS_NOTICE}</p>
+      <ol className="mt-1 list-decimal pl-6">
+        {runStepsText(steps).map((line, i) => (
+          <li key={i}>
+            <InlineCodeText text={line} />
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

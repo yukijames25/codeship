@@ -130,3 +130,67 @@ test("構文エラー以外のエラー文はそのまま", async ({ page }) => 
   });
   expect(r.errors[0]).toMatch(/^ReferenceError: nothing is not defined$/);
 });
+
+test("同じ例の中身は、動かし直しても残る", async ({ page }) => {
+  const r = await page.evaluate(async () => {
+    // @ts-expect-error バンドルが定義するグローバル
+    const run = window.TryHelper.runTryExample;
+    const a = document.getElementById("a")!;
+    const holder: { items: Record<string, string> } = { items: {} };
+    const opts = () => ({
+      storage: holder.items,
+      onStorage: (s: Record<string, string>) => {
+        holder.items = s;
+      },
+    });
+    await run(a, { html: "", css: "", js: 'localStorage.setItem("n", "1")' }, opts()).result;
+    const second = await run(a, { html: "", css: "", js: 'console.log(String(localStorage.getItem("n")))' }, opts()).result;
+    return { logs: second.logs, items: holder.items };
+  });
+  expect(r.logs).toEqual(["1"]);
+  expect(r.items).toEqual({ n: "1" });
+});
+
+test("別の例とは分かれ、本物の localStorage には書かない", async ({ page }) => {
+  const r = await page.evaluate(async () => {
+    // @ts-expect-error バンドルが定義するグローバル
+    const run = window.TryHelper.runTryExample;
+    const a = document.getElementById("a")!;
+    const b = document.getElementById("b")!;
+    const ha: { items: Record<string, string> } = { items: {} };
+    const hb: { items: Record<string, string> } = { items: {} };
+    const opts = (h: { items: Record<string, string> }) => ({
+      storage: h.items,
+      onStorage: (s: Record<string, string>) => {
+        h.items = s;
+      },
+    });
+    await run(a, { html: "", css: "", js: 'localStorage.setItem("n", "1")' }, opts(ha)).result;
+    const rb = await run(b, { html: "", css: "", js: 'console.log(String(localStorage.getItem("n")))' }, opts(hb)).result;
+    return { logs: rb.logs, realLength: window.localStorage.length };
+  });
+  expect(r.logs).toEqual(["null"]);
+  expect(r.realLength).toBe(0);
+});
+
+test("動かしたあとのボタンの console.log が届く", async ({ page }) => {
+  await page.evaluate(async () => {
+    // @ts-expect-error バンドルが定義するグローバル
+    const run = window.TryHelper.runTryExample;
+    const late: string[] = [];
+    // @ts-expect-error テストから読むための置き場
+    window.__late = late;
+    const x = run(
+      document.getElementById("a")!,
+      {
+        html: '<button id="btn">押す</button>',
+        css: "",
+        js: 'document.getElementById("btn").addEventListener("click", function () { console.log("後から"); });',
+      },
+      { onLateOutput: (o: { logs: string[] }) => late.push(...o.logs) },
+    );
+    await x.result;
+  });
+  await page.frameLocator("#a iframe").locator("#btn").click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __late: string[] }).__late)).toEqual(["後から"]);
+});

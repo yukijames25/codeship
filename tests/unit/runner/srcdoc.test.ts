@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { LOOP_GUARD_FN } from "@/lib/runner/instrument";
-import { buildSrcdoc, EMPTY_RUN_RESULT, RUN_RESULT_MESSAGE } from "@/lib/runner/srcdoc";
+import { buildSrcdoc, EMPTY_RUN_RESULT, RUN_RESULT_MESSAGE, STORAGE_MESSAGE } from "@/lib/runner/srcdoc";
 import { LOOP_MAX_ITERATIONS, LOOP_MAX_MS } from "@/config/limits";
 
 const files = (p: Partial<{ html: string; css: string; js: string }> = {}) => ({
@@ -100,6 +100,26 @@ describe("buildSrcdoc", () => {
   test("runId に引用符があっても収集スクリプトを壊さない", () => {
     const doc = buildSrcdoc(files(), '"</script>');
     expect(doc).not.toContain('"</script>"');
+  });
+});
+
+describe("buildSrcdoc: localStorage の最初の中身", () => {
+  test("STORAGE_MESSAGE の文字列", () => {
+    expect(STORAGE_MESSAGE).toBe("codeship:storage");
+    expect(buildSrcdoc(files(), "r1")).toContain(JSON.stringify(STORAGE_MESSAGE));
+  });
+
+  test("中身の閉じタグが割り込まない（< は \\u003c）", () => {
+    const doc = buildSrcdoc(files(), "r", null, { k: "</script><script>x()</script>" });
+    expect(doc).not.toContain("</script><script>x()");
+    expect(doc).toContain("\\u003c/script>\\u003cscript>x()\\u003c/script>");
+  });
+
+  test("中身はキーと値の組の並びとして入る（キー __proto__ も残る）", () => {
+    const storage = JSON.parse('{"__proto__": "p", "a": "1"}') as Record<string, string>;
+    const doc = buildSrcdoc(files(), "r", null, storage);
+    expect(doc).toContain('[["__proto__","p"],["a","1"]]');
+    expect(buildSrcdoc(files(), "r")).toContain("var INITIAL_STORAGE = [];");
   });
 });
 

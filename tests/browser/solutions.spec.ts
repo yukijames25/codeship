@@ -23,7 +23,7 @@ for (const a of assignments) {
     if (!fx) return;
 
     await setupRunnerPage(page);
-    const r = await runFiles(page, { html: fx.html, css: fx.css, js: fx.js }, probesFor(a));
+    const r = await runFiles(page, { html: fx.html, css: fx.css, js: fx.js }, probesFor(a), a.runSteps ?? null);
 
     expect(r.timedOut).toBe(false);
     expect(r.logs).toEqual(fx.run.logs);

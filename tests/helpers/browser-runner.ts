@@ -3,15 +3,16 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import type { DomProbes } from "../../src/lib/runner/dom";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
+import type { RunStep } from "../../src/lib/runner/steps";
 
 const ORIGIN = "http://codeship.test";
 
 let bundlePromise: Promise<string> | null = null;
 
-/** ランナーの IIFE バンドル。ワーカーごとに1回だけ作る。 */
+/** ランナーの IIFE バンドル（提出のときの実行の入口。runInIframe も入る）。ワーカーごとに1回だけ作る。 */
 function getBundle(): Promise<string> {
   bundlePromise ??= build({
-    entryPoints: [fileURLToPath(new URL("../../src/lib/runner/run-in-iframe.ts", import.meta.url))],
+    entryPoints: [fileURLToPath(new URL("../../src/lib/runner/run-submission.ts", import.meta.url))],
     bundle: true,
     write: false,
     format: "iife",
@@ -33,18 +34,22 @@ export async function setupRunnerPage(page: Page): Promise<void> {
   await page.addScriptTag({ content: await getBundle() });
 }
 
-/** iframe で提出物を実行し、結果を返す。probes を渡すと、本番の提出と同じように dom も集める。 */
+/**
+ * 提出のときと同じ実行（runForSubmission）で提出物を動かし、結果を返す。
+ * probes を渡すと dom も集め、runSteps を渡すと台本どおりに操作してから結果を集める。
+ */
 export async function runFiles(
   page: Page,
   files: { html: string; css: string; js: string },
   probes: DomProbes | null = null,
+  runSteps: RunStep[] | null = null,
 ): Promise<RunResult> {
   return await page.evaluate(
-    async ({ f, probes }) => {
+    async ({ f, probes, runSteps }) => {
       const box = document.getElementById("box")!;
       // @ts-expect-error バンドルが定義するグローバル
-      return await window.CodeshipRunner.runInIframe(box, f, { probes }).result;
+      return await window.CodeshipRunner.runForSubmission(box, f, { probes, runSteps }).result;
     },
-    { f: files, probes },
+    { f: files, probes, runSteps },
   );
 }
