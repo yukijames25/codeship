@@ -4,9 +4,15 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildClaudeArgs, learnerEnv, wrapperScript } from "../../../scripts/sim/learner/claude-args";
+import { loadSimContent } from "../../../scripts/sim/content";
 import {
+  TESTED_CLAUDE_VERSION,
   canContinue,
   checkWorkDir,
+  claudeVersionWarning,
+  decideState,
+  parseClaudeVersion,
+  resolveItemId,
   groupAlive,
   killGroup,
   nudgeRecord,
@@ -14,7 +20,7 @@ import {
   pendingMentorQuestion,
   waitGroupGone,
 } from "../../../scripts/sim/learner/run-learner";
-import { checkInit, scanTranscript } from "../../../scripts/sim/learner/transcript";
+import { checkInit, hasInit, scanTranscript } from "../../../scripts/sim/learner/transcript";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
 
 const SID = "11111111-2222-3333-4444-555555555555";
@@ -71,6 +77,52 @@ describe("learnerEnv", () => {
     expect(env.HOME).toBe("/root");
     expect(env.CLAUDE_CODE_OAUTH_X).toBe("keep");
     expect(base.CLAUDECODE).toBe("1"); // 元は変えない
+  });
+  it("Claude 以外の鍵・トークンは渡さない", () => {
+    const secrets = [
+      "GH_TOKEN",
+      "GITHUB_TOKEN",
+      "GH_ENTERPRISE_TOKEN",
+      "NPM_TOKEN",
+      "SUPABASE_URL",
+      "SUPABASE_ANON_KEY",
+      "VERCEL_ORG_ID",
+      "AWS_ACCESS_KEY_ID",
+      "AWS_SECRET_ACCESS_KEY",
+      "AWS_CA_BUNDLE",
+      "CLOUDSDK_AUTH_ACCESS_TOKEN",
+      "STRIPE_SECRET",
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "DB_PASSWORD",
+      "db_password",
+    ];
+    const base: NodeJS.ProcessEnv = { NODE_ENV: "test", PATH: "/bin" };
+    for (const k of secrets) base[k] = "secret";
+    const env = learnerEnv(base, "/b");
+    for (const k of secrets) expect(env[k], k).toBeUndefined();
+  });
+  it("Claude Code のログインに要るものは残す", () => {
+    const keep = [
+      "CLAUDE_CODE_OAUTH_TOKEN",
+      "CLAUDE_SESSION_INGRESS_TOKEN_FILE",
+      "CLAUDE_CODE_MESSAGING_TOKEN",
+      "ANTHROPIC_BASE_URL",
+      "ANTHROPIC_AUTH_TOKEN",
+      "HOME",
+      "XDG_CONFIG_HOME",
+      "XDG_DATA_DIRS",
+      "HTTPS_PROXY",
+      "https_proxy",
+      "NO_PROXY",
+      "NODE_EXTRA_CA_CERTS",
+      "SSL_CERT_FILE",
+      "MAX_THINKING_TOKENS",
+    ];
+    const base: NodeJS.ProcessEnv = { NODE_ENV: "test", PATH: "/bin" };
+    for (const k of keep) base[k] = "v";
+    const env = learnerEnv(base, "/b");
+    for (const k of keep) expect(env[k], k).toBe("v");
   });
 });
 
@@ -190,6 +242,13 @@ describe("scanTranscript", () => {
       expect(scan(use("Bash", { command: c })).violations).toHaveLength(1);
     }
   });
+  it("$ で変数を使うと違反", () => {
+    for (const c of ["sim lesson $GH_TOKEN", "sim lesson ${HOME}", "sim a; sim $X"]) {
+      const r = scan(use("Bash", { command: c }));
+      expect(r.violations, c).toHaveLength(1);
+      expect(r.violations[0].reason).toContain("$");
+    }
+  });
   it("リダイレクト・& ・環境変数の前置きは違反", () => {
     const cases = [
       "sim course > /home/user/codeship-sim/x",
@@ -292,10 +351,11 @@ describe("checkWorkDir", () => {
 });
 
 describe("continue", () => {
-  it("stopped と timeout のときだけ続けられる", () => {
+  it("stopped・timeout・error のときだけ続けられる", () => {
     expect(canContinue("stopped")).toBe(true);
     expect(canContinue("timeout")).toBe(true);
-    for (const s of ["finished", "waiting_mentor", "isolation_failed", "error"] as const) {
+    expect(canContinue("error")).toBe(true);
+    for (const s of ["finished", "waiting_mentor", "isolation_failed"] as const) {
       expect(canContinue(s)).toBe(false);
     }
   });
@@ -335,5 +395,62 @@ describe("プロセスのグループを止める", () => {
   });
   it("もう無いグループに送っても投げない", () => {
     expect(() => killGroup(999_999_999, "SIGTERM")).not.toThrow();
+  });
+});
+
+describe("resolveItemId", () => {
+  const course = loadSimContent(path.join(import.meta.dirname, "fixtures")).course;
+  it("id はそのまま", () => {
+    expect(resolveItemId("fx-01-heading", course)).toBe("fx-01-heading");
+    expect(resolveItemId(" day1-tags ", course)).toBe("day1-tags");
+  });
+  it("sim course に出る名前から id を引く", () => {
+    expect(resolveItemId("見出しを書く", course)).toBe("fx-01-heading");
+    expect(resolveItemId("タグの話", course)).toBe("day1-tags");
+    expect(resolveItemId("『タグの話』", course)).toBe("day1-tags");
+    expect(resolveItemId("解説『タグの話』", course)).toBe("day1-tags");
+  });
+  it("引けなければ見出しのまま（集計で「日が不明」になる）", () => {
+    expect(resolveItemId("全体", course)).toBe("全体");
+  });
+});
+
+describe("decideState", () => {
+  const ok = { problems: [], timedOut: false, allPerfect: false, pending: false, initSeen: true, exitCode: 0 };
+  it("何も無ければ stopped", () => {
+    expect(decideState(ok)).toBe("stopped");
+  });
+  it("順番: isolation_failed > timeout > finished > waiting_mentor > error > stopped", () => {
+    const all = { problems: ["x"], timedOut: true, allPerfect: true, pending: true, initSeen: false, exitCode: 1 };
+    expect(decideState(all)).toBe("isolation_failed");
+    expect(decideState({ ...all, problems: [] })).toBe("timeout");
+    expect(decideState({ ...all, problems: [], timedOut: false })).toBe("finished");
+    expect(decideState({ ...all, problems: [], timedOut: false, allPerfect: false })).toBe("waiting_mentor");
+    expect(decideState({ ...all, problems: [], timedOut: false, allPerfect: false, pending: false })).toBe("error");
+  });
+  it("init が無い、または終了コードが 0 でなければ error", () => {
+    expect(decideState({ ...ok, initSeen: false })).toBe("error");
+    expect(decideState({ ...ok, exitCode: 1 })).toBe("error");
+    expect(decideState({ ...ok, exitCode: null })).toBe("error");
+  });
+});
+
+describe("hasInit", () => {
+  it("init の行があるか", () => {
+    expect(hasInit([JSON.stringify({ type: "system", subtype: "init" })])).toBe(true);
+    expect(hasInit(["not json", JSON.stringify({ type: "assistant" }), ""])).toBe(false);
+  });
+});
+
+describe("claude のバージョン", () => {
+  it("claude --version の出力から番号を取る", () => {
+    expect(parseClaudeVersion("2.1.336 (Claude Code)\n")).toBe("2.1.336");
+    expect(parseClaudeVersion("garbage")).toBeNull();
+  });
+  it("試した版と違えば警告、同じなら null", () => {
+    expect(TESTED_CLAUDE_VERSION).toBe("2.1.336");
+    expect(claudeVersionWarning("2.1.336")).toBeNull();
+    expect(claudeVersionWarning("2.2.0")).toContain("2.2.0");
+    expect(claudeVersionWarning(null)).not.toBeNull();
   });
 });

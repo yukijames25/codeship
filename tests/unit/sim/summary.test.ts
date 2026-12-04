@@ -151,6 +151,35 @@ describe("renderSummary", () => {
     expect(run([{ itemId: "fx-01-heading" }, { itemId: "fx-02-color" }])).toMatch(/基準3[^\n]*達成/);
     expect(run([{ itemId: "fx-01-heading" }, { itemId: "fx-01-heading" }])).toMatch(/基準3[^\n]*未達/);
   });
+  it("日の分からないメンター記録があれば、基準3は「未判定」で、件数を出す", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: ASSIGNMENTS.map((id) => sub(id, 1, true)),
+      mentor: [{ itemId: "全体" }, { itemId: "fx-01-heading" }, {}],
+    });
+    const stats = collectStats(runDir, content);
+    expect(stats[0].mentorUnknownDay).toBe(2);
+    expect(stats[0].mentorByDay).toEqual({ 1: 1 });
+    const out = renderSummary(stats, "r", "");
+    expect(out).toMatch(/基準3[^\n]*未判定[^\n]*2/);
+    expect(out).not.toMatch(/基準3[^\n]*達成/);
+    expect(out).toMatch(/メンターのヒント: 3 回[^\n]*日が不明 2/);
+  });
+  it("日が不明でも、同じ日に2回あれば未達", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: ASSIGNMENTS.map((id) => sub(id, 1, true)),
+      mentor: [{ itemId: "全体" }, { itemId: "fx-01-heading" }, { itemId: "fx-01-heading" }],
+    });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toMatch(/基準3[^\n]*未達/);
+  });
+  it("メンター記録の itemId が名前（タイトル）でも日を引ける", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [], mentor: [{ itemId: "見出しを書く" }] });
+    const [a] = collectStats(runDir, content);
+    expect(a.mentorByDay).toEqual({ 1: 1 });
+    expect(a.mentorUnknownDay).toBe(0);
+  });
   it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
     expect(ASSIGNMENTS).toContain("fx-09-extra");
     expect(out).toContain("fx-09-extra");

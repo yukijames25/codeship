@@ -62,6 +62,7 @@ const ENV_PREFIX = /^[A-Za-z_][A-Za-z0-9_]*=/;
  */
 export function checkBashCommand(command: string): string | null {
   if (command.includes("`") || command.includes("$(")) return "命令の中で命令を動かしている（` か $(）";
+  if (command.includes("$")) return "変数（$）を使っている";
   if (/[<>]/.test(command)) return "リダイレクト（> >> <）を使っている";
   const rest = command.replaceAll("||", "").replaceAll("&&", "");
   if (rest.includes("|")) return "パイプ（|）を使っている";
@@ -108,6 +109,18 @@ function checkToolUse(name: string, input: Record<string, unknown>, workDir: str
   }
   const outside = paths.find((p) => !isInside(path.resolve(workDir, p), workDir));
   return outside === undefined ? null : v(`作業用のフォルダの外: ${outside}`);
+}
+
+/** transcript に init の行が1つでもあるか（会話が claude 側に作られたか） */
+export function hasInit(lines: string[]): boolean {
+  return lines.some((line) => {
+    try {
+      const e = JSON.parse(line) as { type?: unknown; subtype?: unknown };
+      return e.type === "system" && e.subtype === "init";
+    } catch {
+      return false;
+    }
+  });
 }
 
 /** assistant の tool_use と、断られた tool_result を数える。 */

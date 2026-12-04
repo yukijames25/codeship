@@ -37,9 +37,26 @@ export function buildClaudeArgs(o: { sessionId: string; resume: boolean; systemP
   ];
 }
 
-/** CLAUDECODE を消し（入れ子の起動が断られるため）、binDir を PATH の先頭に置いた写し。 */
+const SECRET_NAMES = new Set(["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "NPM_TOKEN", "ANTHROPIC_API_KEY"]);
+const SECRET_PREFIX = /^(SUPABASE_|VERCEL_|AWS_)/;
+const SECRET_SUFFIX = /(_TOKEN|_SECRET|_KEY|PASSWORD)$/i;
+/** Claude Code のログインに要る（かもしれない）もの。ANTHROPIC_API_KEY だけは有料なので渡さない。 */
+const CLAUDE_AUTH = /^(CLAUDE_|ANTHROPIC_)/;
+
+/** 学習者に渡さない、Claude 以外の鍵・トークンか */
+export function isHostSecret(name: string): boolean {
+  if (SECRET_NAMES.has(name)) return true;
+  if (CLAUDE_AUTH.test(name)) return false;
+  return SECRET_PREFIX.test(name) || SECRET_SUFFIX.test(name);
+}
+
+/**
+ * CLAUDECODE を消し（入れ子の起動が断られるため）、Claude 以外の鍵・トークンを除き、
+ * binDir を PATH の先頭に置いた写し。HOME・XDG_*・プロキシ・CA の変数は残す。
+ */
 export function learnerEnv(base: NodeJS.ProcessEnv, binDir: string): NodeJS.ProcessEnv {
-  const env = { ...base };
+  const env = {} as NodeJS.ProcessEnv;
+  for (const [k, v] of Object.entries(base)) if (!isHostSecret(k)) env[k] = v;
   delete env.CLAUDECODE;
   env.PATH = base.PATH ? `${binDir}:${base.PATH}` : binDir;
   return env;

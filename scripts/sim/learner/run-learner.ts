@@ -1,20 +1,24 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSimContent } from "../content";
+import type { CourseDay } from "../../../src/lib/course";
 import { REPO_ROOT } from "../paths";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../prompts";
 import { appendJsonl, readJsonl, type SubmissionRecord } from "../state";
 import { buildClaudeArgs, learnerEnv, wrapperScript } from "./claude-args";
-import { checkInit, isInside, scanTranscript, type Violation } from "./transcript";
+import { checkInit, hasInit, isInside, scanTranscript, type Violation } from "./transcript";
 
 // supervisor だけが使う。学習者（AI）には見せない。
 
 export type LearnerState = "finished" | "waiting_mentor" | "stopped" | "timeout" | "isolation_failed" | "error";
 
+/**
+ * status.json。toolCalls・violations・denied は transcript.jsonl 全体（start・resume・continue の合計）を数えたもの。
+ */
 export interface LearnerStatus {
   state: LearnerState;
   exitCode: number | null;
@@ -33,6 +37,29 @@ interface SessionInfo {
   workDir: string;
   model: "sonnet";
   startedAt: string;
+  /** start のときの claude --version（取れなければ null） */
+  claudeVersion?: string | null;
+}
+
+/** 逃げ道の試験（10 通りすべて拒否）を通した Claude Code の版 */
+export const TESTED_CLAUDE_VERSION = "2.1.336";
+
+export function parseClaudeVersion(out: string): string | null {
+  return /(\d+\.\d+\.\d+)/.exec(out)?.[1] ?? null;
+}
+
+/** 試した版と違えば警告の文（同じなら null） */
+export function claudeVersionWarning(version: string | null): string | null {
+  if (version === TESTED_CLAUDE_VERSION) return null;
+  return (
+    `警告: claude の版が ${version ?? "(不明)"} です。切り離しの試験は ${TESTED_CLAUDE_VERSION} で通しました。` +
+    "版が変わったら、逃げ道の試験（task-8-report.md の10通り）をやり直してください。"
+  );
+}
+
+function currentClaudeVersion(): string | null {
+  const r = spawnSync("claude", ["--version"], { encoding: "utf8", env: learnerEnv(process.env, "/nonexistent") });
+  return r.status === 0 ? parseClaudeVersion(r.stdout ?? "") : null;
 }
 
 interface MentorRecord {
@@ -81,9 +108,38 @@ export async function waitGroupGone(pid: number, ms: number): Promise<boolean> {
   return true;
 }
 
-/** continue は、途中で止まったとき（stopped / timeout）だけ */
+/** continue は、途中で止まったとき（stopped / timeout）と、claude が失敗したとき（error）だけ */
 export function canContinue(state: LearnerState): boolean {
-  return state === "stopped" || state === "timeout";
+  return state === "stopped" || state === "timeout" || state === "error";
+}
+
+/** 状態の決め方。上にあるものほど強い。 */
+export function decideState(o: {
+  problems: string[];
+  timedOut: boolean;
+  allPerfect: boolean;
+  pending: boolean;
+  initSeen: boolean;
+  exitCode: number | null;
+}): LearnerState {
+  if (o.problems.length) return "isolation_failed";
+  if (o.timedOut) return "timeout";
+  if (o.allPerfect) return "finished";
+  if (o.pending) return "waiting_mentor";
+  if (!o.initSeen || o.exitCode !== 0) return "error";
+  return "stopped";
+}
+
+/** notes.md の見出しから、解説か課題の id を引く。id か、sim course に出る名前（『』や「解説」付きも可）。引けなければそのまま。 */
+export function resolveItemId(heading: string, course: CourseDay[]): string {
+  const h = heading.trim();
+  const items = course.flatMap((d) => d.items);
+  const idOf = (i: (typeof items)[number]) => (i.kind === "lesson" ? i.lesson.id : i.assignment.id);
+  const titleOf = (i: (typeof items)[number]) => (i.kind === "lesson" ? i.lesson.title : i.assignment.title);
+  if (items.some((i) => idOf(i) === h)) return h;
+  const name = h.replace(/^解説\s*/, "").replace(/^『(.*)』$/, "$1").trim();
+  const hit = items.find((i) => titleOf(i).trim() === name || titleOf(i).trim() === h);
+  return hit ? idOf(hit) : h;
 }
 
 const MENTOR_LINE = /^\s*- メンターに聞く[:：]\s*(.*)$/;
@@ -234,25 +290,42 @@ async function launch(o: Launch): Promise<LearnerStatus> {
   process.off("SIGTERM", forward);
   if (buf !== "") onLine(buf);
 
-  // 作業用のフォルダの写しを取り直す
-  const workCopy = path.join(runDir, "work");
-  fs.rmSync(workCopy, { recursive: true, force: true });
-  fs.cpSync(session.workDir, workCopy, { recursive: true });
-
   const lines = fs.existsSync(transcriptFile) ? fs.readFileSync(transcriptFile, "utf8").split("\n") : [];
   const scan = scanTranscript(lines, session.workDir);
   const base = { exitCode, ...scan };
 
-  if (problems.length) return { state: "isolation_failed", ...base, problems };
-  if (timedOut) return { state: "timeout", ...base };
-  if (allAssignmentsPerfect(runDir)) return { state: "finished", ...base };
   const notesFile = path.join(session.workDir, "notes.md");
   const notes = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, "utf8") : "";
   const mentorCount = readJsonl<MentorRecord>(path.join(runDir, "mentor.jsonl")).length;
   const pending = pendingMentorQuestion(notes, mentorCount);
-  if (pending) return { state: "waiting_mentor", ...base, mentorQuestion: pending.question, itemId: pending.itemId };
-  if (!initSeen || exitCode !== 0) return { state: "error", ...base };
-  return { state: "stopped", ...base };
+  const course = loadSimContent(REPO_ROOT).course;
+  const state = decideState({
+    problems,
+    timedOut,
+    allPerfect: allAssignmentsPerfect(runDir),
+    pending: pending !== null,
+    initSeen,
+    exitCode,
+  });
+  if (state === "isolation_failed") return { state, ...base, problems };
+  if (state === "waiting_mentor" && pending) {
+    const itemId = pending.itemId === undefined ? undefined : resolveItemId(pending.itemId, course);
+    return { state, ...base, mentorQuestion: pending.question, itemId };
+  }
+  return { state, ...base };
+}
+
+/** 作業用のフォルダの写しを取り直す。失敗しても止めない（status.json はもう書いてある）。 */
+function refreshWorkCopy(runDir: string, workDir: string): void {
+  const workCopy = path.join(runDir, "work");
+  try {
+    fs.rmSync(workCopy, { recursive: true, force: true });
+    fs.cpSync(workDir, workCopy, { recursive: true });
+  } catch (e) {
+    const msg = `runner: work/ の写しに失敗しました: ${e instanceof Error ? e.message : String(e)}\n`;
+    fs.appendFileSync(path.join(runDir, "stderr.log"), msg);
+    process.stderr.write(msg);
+  }
 }
 
 interface Options {
@@ -322,6 +395,7 @@ export async function main(argv: string[]): Promise<number> {
 
   let session: SessionInfo;
   let prompt: string;
+  let resume = opts.command !== "start";
   if (opts.command === "start") {
     const workDir = realpathLoose(path.join(opts.workRoot, opts.run, opts.persona));
     const overlap = checkWorkDir(workDir, repo);
@@ -332,21 +406,31 @@ export async function main(argv: string[]): Promise<number> {
     }
     fs.mkdirSync(workDir, { recursive: true });
     fs.mkdirSync(path.join(runDir, "bin"), { recursive: true });
-    session = { sessionId: randomUUID(), persona: opts.persona, workDir, model: "sonnet", startedAt: new Date().toISOString() };
+    session = {
+      sessionId: randomUUID(),
+      persona: opts.persona,
+      workDir,
+      model: "sonnet",
+      startedAt: new Date().toISOString(),
+      claudeVersion: currentClaudeVersion(),
+    };
     writeJson(sessionFile, session);
     const sim = path.join(runDir, "bin", "sim");
     fs.writeFileSync(sim, wrapperScript({ repo, stateDir: runDir, workDir }));
     fs.chmodSync(sim, 0o755);
     prompt = KICKOFF_PROMPT;
   } else {
-    if (!fs.existsSync(sessionFile) || !fs.existsSync(statusFile)) return fail(`まだ始まっていません: ${runDir}`);
+    if (!fs.existsSync(sessionFile)) return fail(`まだ始まっていません: ${runDir}`);
     session = JSON.parse(fs.readFileSync(sessionFile, "utf8")) as SessionInfo;
-    const status = JSON.parse(fs.readFileSync(statusFile, "utf8")) as LearnerStatus;
+    // status.json が無い = 前の起動が status を書く前に落ちた。error と同じに扱う
+    const status: Pick<LearnerStatus, "state" | "itemId" | "mentorQuestion"> = fs.existsSync(statusFile)
+      ? (JSON.parse(fs.readFileSync(statusFile, "utf8")) as LearnerStatus)
+      : { state: "error" };
     if (opts.command === "resume" && status.state !== "waiting_mentor") {
       return fail(`メンターを待っていません（${status.state}）`);
     }
     if (opts.command === "continue" && !canContinue(status.state)) {
-      return fail(`続けられるのは stopped か timeout のときだけです（${status.state}）`);
+      return fail(`続けられるのは stopped・timeout・error のときだけです（${status.state}）`);
     }
     const overlap = checkWorkDir(realpathLoose(session.workDir), repo);
     if (overlap) return fail(overlap);
@@ -361,18 +445,26 @@ export async function main(argv: string[]): Promise<number> {
       prompt = resumePrompt(opts.hint!);
     } else {
       appendJsonl(path.join(runDir, "nudges.jsonl"), nudgeRecord(new Date()));
-      prompt = CONTINUE_PROMPT;
+      // claude が init の前に落ちていれば、会話がまだ無いので、同じ id で最初からやり直す
+      const transcript = path.join(runDir, "transcript.jsonl");
+      const started = fs.existsSync(transcript) && hasInit(fs.readFileSync(transcript, "utf8").split("\n"));
+      resume = started;
+      prompt = started ? CONTINUE_PROMPT : KICKOFF_PROMPT;
     }
   }
+
+  const versionWarning = claudeVersionWarning(currentClaudeVersion());
+  if (versionWarning) process.stderr.write(`${versionWarning}\n`);
 
   const status = await launch({
     runDir,
     session,
-    resume: opts.command !== "start",
+    resume,
     prompt,
     timeoutMin: opts.timeoutMin,
   });
   writeJson(statusFile, status);
+  refreshWorkCopy(runDir, session.workDir);
   process.stdout.write(
     `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた ${status.denied}）\n`,
   );

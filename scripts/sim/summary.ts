@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { LearnerStatus } from "./learner/run-learner";
+import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
 import { REPO_ROOT } from "./paths";
 import { readJsonl, type SubmissionRecord } from "./state";
@@ -17,6 +17,8 @@ export interface PersonaStats {
   state: string;
   perAssignment: { id: string; attempts: number; fullAt: number | null; within5: boolean }[];
   mentorByDay: Record<number, number>;
+  /** itemId から教材の日を引けなかったメンター記録の数。0 でなければ基準3は判定しない */
+  mentorUnknownDay: number;
   offSyllabusSubmissions: number;
   violations: number;
   /** nudges.jsonl の行数（「続ける」の回数）。メンターのヒントとは別で、基準3には数えない */
@@ -58,15 +60,18 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       };
     });
     const mentorByDay: Record<number, number> = {};
+    let mentorUnknownDay = 0;
     for (const m of readJsonl<{ itemId?: string }>(path.join(dir, "mentor.jsonl"))) {
-      const day = m.itemId === undefined ? undefined : dayOfItem.get(m.itemId);
+      const day = m.itemId === undefined ? undefined : dayOfItem.get(resolveItemId(m.itemId, content.course));
       if (day !== undefined) mentorByDay[day] = (mentorByDay[day] ?? 0) + 1;
+      else mentorUnknownDay += 1;
     }
     return {
       persona,
       state: status?.state ?? "(status.json なし)",
       perAssignment,
       mentorByDay,
+      mentorUnknownDay,
       offSyllabusSubmissions: subs.filter(hasOffSyllabus).length,
       violations: status?.violations?.length ?? 0,
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
@@ -87,7 +92,11 @@ function bar3(stats: PersonaStats[]): string {
       .map(([day, n]) => `${s.persona} の ${day} 日目 ${n} 回`),
   );
   if (stats.length === 0) return "未達（ペルソナの記録がない）";
-  return bad.length === 0 ? "達成" : `未達（${bad.join(", ")}）`;
+  const unknown = stats.filter((s) => s.mentorUnknownDay > 0).map((s) => `${s.persona} ${s.mentorUnknownDay} 件`);
+  const unknownNote = unknown.length ? `日が不明なメンター記録: ${unknown.join(", ")}` : "";
+  if (bad.length) return `未達（${[...bad, ...(unknownNote ? [unknownNote] : [])].join(", ")}）`;
+  if (unknownNote) return `未判定（${unknownNote}。mentor.jsonl の itemId を見て、日を決めてください）`;
+  return "達成";
 }
 
 function table(stats: PersonaStats[]): string {
@@ -96,10 +105,11 @@ function table(stats: PersonaStats[]): string {
       const rows = s.perAssignment.map(
         (p) => `| ${p.id} | ${p.attempts} | ${p.fullAt ?? "-"} | ${p.within5 ? "はい" : "いいえ"} |`,
       );
-      const mentor = Object.entries(s.mentorByDay)
-        .map(([d, n]) => `${d} 日目 ${n}`)
-        .join(", ");
-      const mentorTotal = Object.values(s.mentorByDay).reduce((a, b) => a + b, 0);
+      const mentor = [
+        ...Object.entries(s.mentorByDay).map(([d, n]) => `${d} 日目 ${n}`),
+        ...(s.mentorUnknownDay ? [`日が不明 ${s.mentorUnknownDay}`] : []),
+      ].join(", ");
+      const mentorTotal = Object.values(s.mentorByDay).reduce((a, b) => a + b, 0) + s.mentorUnknownDay;
       return [
         `### ${s.persona}（${s.state}）`,
         "",
