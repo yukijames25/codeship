@@ -333,6 +333,29 @@ describe("renderSummary", () => {
       "- 断られた試み（許可で止まった。違反には数えない）: 2 件",
     );
   });
+  it("出どころの印のある提出を、表に件数と1行ずつで出す。印が無ければ 0 提出だけ", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: [{ ...sub("x", 1, false), ts: "2026-12-04T00:00:02.000Z", html: "<h1>見出し</h1><section>本文</section>", reflection: "" }],
+    });
+    jsonl(path.join(runDir, "a", "commands.jsonl"), [
+      { ts: "2026-12-04T00:00:01.000Z", argv: ["lesson", "x"], exitCode: 0, output: "見出しは <h1> で書きます" },
+    ]);
+    persona(runDir, "b", { subs: [] });
+    const stats = collectStats(runDir, content);
+    expect(stats[0].provenance).toEqual([{ assignmentId: "x", attempt: 1, code: ["section"], reflection: [] }]);
+    expect(stats[1].provenance).toEqual([]);
+    const text = renderSummary(stats, "r", "");
+    expect(text).toContain("- 出どころの印（それまでの sim の出力に無かった語）: 1 提出\n  - x #1: コード section\n");
+    expect(text).toMatch(/- 出どころの印（それまでの sim の出力に無かった語）: 0 提出\n(?! {2}- )/);
+  });
+  it("出どころの印の行は、コードと考察の語を分けて出す", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: [{ ...sub("x", 2, false), html: "<footer>f</footer>", reflection: "パディングを使いました" }],
+    });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toContain("  - x #2: コード footer、考察 パディング\n");
+  });
   it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
     expect(ASSIGNMENTS).toContain("fx-09-extra");
     expect(out).toContain("fx-09-extra");
@@ -386,6 +409,9 @@ describe("supervisor.md", () => {
   });
   it("skimmer には、節を指さず、必要な文かコードを引用すると書いてある", () => {
     for (const w of ["skimmer のペルソナのときは、節を指さない", "skim-limit", "そのまま引用"]) expect(text).toContain(w);
+  });
+  it("現実味で、summary.md の出どころの印を1つずつ見ると書いてある", () => {
+    for (const w of ["出どころの印", "1つずつ見る", "自分の情報", "基準2の候補"]) expect(text).toContain(w);
   });
   it("content/ src/ tests/ を直すよう言わない（直さないと言う）", () => {
     expect(text).toMatch(/content\/[^\n]*src\/[^\n]*tests\/[^\n]*(編集|直)しない/);

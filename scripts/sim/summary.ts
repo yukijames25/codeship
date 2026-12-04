@@ -5,6 +5,7 @@ import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
 import { isSlipKey } from "./inject";
 import { REPO_ROOT } from "./paths";
+import { provenanceMarks, type ProvenanceMark } from "./provenance";
 import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
 // supervisor（と main のセッション）だけが使う。学習者（AI）には見せない。
@@ -38,6 +39,8 @@ export interface PersonaStats {
   slipsInjected: number;
   /** そのうち、学習者が直したうっかりの数（state.json の slips の fixed）。ime とちがい、3回目の提出からの直しも数える */
   slipsFixed: number;
+  /** 提出ごとの、それまでの sim の出力に無かった語（印の付いた提出だけ）。教材の外の知識かどうかは監督が決める */
+  provenance: ProvenanceMark[];
 }
 
 const REFUSAL_LABELS: Record<RefusalKind, string> = {
@@ -113,6 +116,7 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       imeFixed: Object.values(state.imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
       slipsInjected: injected.filter((m) => isSlipKey(m.key)).length,
       slipsFixed: Object.values(state.slips).filter((m) => m.fixed).length,
+      provenance: provenanceMarks(subs, commands),
     };
   });
 }
@@ -150,6 +154,14 @@ function bar3(stats: PersonaStats[]): string {
   return "達成";
 }
 
+function provenanceLine(m: ProvenanceMark): string {
+  const parts = [
+    ...(m.code.length ? [`コード ${m.code.join(" ")}`] : []),
+    ...(m.reflection.length ? [`考察 ${m.reflection.join(" ")}`] : []),
+  ];
+  return `  - ${m.assignmentId} #${m.attempt}: ${parts.join("、")}`;
+}
+
 function table(stats: PersonaStats[]): string {
   return stats
     .map((s) => {
@@ -173,6 +185,8 @@ function table(stats: PersonaStats[]): string {
         `- 断られた試み（許可で止まった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
         `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
+        `- 出どころの印（それまでの sim の出力に無かった語）: ${s.provenance.length} 提出`,
+        ...s.provenance.map(provenanceLine),
       ].join("\n");
     })
     .join("\n\n");
