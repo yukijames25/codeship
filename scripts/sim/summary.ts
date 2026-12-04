@@ -1,0 +1,170 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import type { LearnerStatus } from "./learner/run-learner";
+import { loadSimContent, type SimContent } from "./content";
+import { REPO_ROOT } from "./paths";
+import { readJsonl, type SubmissionRecord } from "./state";
+
+// supervisor（と main のセッション）だけが使う。学習者（AI）には見せない。
+
+const MAX_ATTEMPTS = 5;
+/** 教材の1日・1人あたり、これを超えたら基準3は未達 */
+const MAX_MENTOR_PER_DAY = 1;
+
+export interface PersonaStats {
+  persona: string;
+  state: string;
+  perAssignment: { id: string; attempts: number; fullAt: number | null; within5: boolean }[];
+  mentorByDay: Record<number, number>;
+  offSyllabusSubmissions: number;
+  violations: number;
+  /** nudges.jsonl の行数（「続ける」の回数）。メンターのヒントとは別で、基準3には数えない */
+  nudges: number;
+}
+
+function hasOffSyllabus(r: SubmissionRecord): boolean {
+  const o = r.offSyllabus;
+  return !!o && (o.tags.length > 0 || o.cssProps.length > 0 || o.js.length > 0 || o.unparsed.length > 0);
+}
+
+export function collectStats(runDir: string, content: SimContent): PersonaStats[] {
+  const dayOfItem = new Map<string, number>();
+  for (const d of content.course) {
+    for (const item of d.items) dayOfItem.set(item.kind === "lesson" ? item.lesson.id : item.assignment.id, d.day);
+  }
+  const assignmentIds = content.course.flatMap((d) => d.items.flatMap((i) => (i.kind === "assignment" ? [i.assignment.id] : [])));
+
+  const personas = fs
+    .readdirSync(runDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(runDir, e.name, "session.json")))
+    .map((e) => e.name)
+    .sort();
+
+  return personas.map((persona) => {
+    const dir = path.join(runDir, persona);
+    const statusFile = path.join(dir, "status.json");
+    const status = fs.existsSync(statusFile) ? (JSON.parse(fs.readFileSync(statusFile, "utf8")) as Partial<LearnerStatus>) : null;
+    const subs = readJsonl<SubmissionRecord>(path.join(dir, "submissions.jsonl"));
+    const perAssignment = assignmentIds.map((id) => {
+      const mine = subs.filter((s) => s.assignmentId === id);
+      const full = mine.filter((s) => s.result.score === s.result.maxScore).map((s) => s.attempt);
+      const fullAt = full.length ? Math.min(...full) : null;
+      return {
+        id,
+        attempts: mine.reduce((m, s) => Math.max(m, s.attempt), 0),
+        fullAt,
+        within5: fullAt !== null && fullAt <= MAX_ATTEMPTS,
+      };
+    });
+    const mentorByDay: Record<number, number> = {};
+    for (const m of readJsonl<{ itemId?: string }>(path.join(dir, "mentor.jsonl"))) {
+      const day = m.itemId === undefined ? undefined : dayOfItem.get(m.itemId);
+      if (day !== undefined) mentorByDay[day] = (mentorByDay[day] ?? 0) + 1;
+    }
+    return {
+      persona,
+      state: status?.state ?? "(status.json なし)",
+      perAssignment,
+      mentorByDay,
+      offSyllabusSubmissions: subs.filter(hasOffSyllabus).length,
+      violations: status?.violations?.length ?? 0,
+      nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
+    };
+  });
+}
+
+function bar1(stats: PersonaStats[]): string {
+  const bad = stats.flatMap((s) => s.perAssignment.filter((p) => !p.within5).map((p) => `${s.persona}/${p.id}`));
+  if (stats.length === 0) return "未達（ペルソナの記録がない）";
+  return bad.length === 0 ? "達成" : `未達（${bad.length} 件: ${bad.join(", ")}）`;
+}
+
+function bar3(stats: PersonaStats[]): string {
+  const bad = stats.flatMap((s) =>
+    Object.entries(s.mentorByDay)
+      .filter(([, n]) => n > MAX_MENTOR_PER_DAY)
+      .map(([day, n]) => `${s.persona} の ${day} 日目 ${n} 回`),
+  );
+  if (stats.length === 0) return "未達（ペルソナの記録がない）";
+  return bad.length === 0 ? "達成" : `未達（${bad.join(", ")}）`;
+}
+
+function table(stats: PersonaStats[]): string {
+  return stats
+    .map((s) => {
+      const rows = s.perAssignment.map(
+        (p) => `| ${p.id} | ${p.attempts} | ${p.fullAt ?? "-"} | ${p.within5 ? "はい" : "いいえ"} |`,
+      );
+      const mentor = Object.entries(s.mentorByDay)
+        .map(([d, n]) => `${d} 日目 ${n}`)
+        .join(", ");
+      const mentorTotal = Object.values(s.mentorByDay).reduce((a, b) => a + b, 0);
+      return [
+        `### ${s.persona}（${s.state}）`,
+        "",
+        "| 課題 | 提出回数 | 満点の回 | 5回以内 |",
+        "| --- | --- | --- | --- |",
+        ...rows,
+        "",
+        `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
+        `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
+      ].join("\n");
+    })
+    .join("\n\n");
+}
+
+export function renderSummary(stats: PersonaStats[], runId: string, mistakeStats: string): string {
+  const template = fs.readFileSync(path.join(import.meta.dirname, "prompts/summary-template.md"), "utf8");
+  const off = stats.map((s) => `- ${s.persona}: ${s.offSyllabusSubmissions} 提出`).join("\n");
+  const vio = stats.map((s) => `- ${s.persona}: ${s.violations} 件`).join("\n");
+  const values: Record<string, string> = {
+    runId,
+    bar1: bar1(stats),
+    bar3: bar3(stats),
+    table: table(stats),
+    offSyllabus: off || "- （ペルソナなし）",
+    violations: vio || "- （ペルソナなし）",
+    mistakeStats: mistakeStats.trim() || "（なし）",
+  };
+  // 値の中の {{ を再び置き換えないよう、1回の走査で置き換える
+  return template.replace(/\{\{(\w+)\}\}/g, (m, key: string) => values[key] ?? m);
+}
+
+export function writeSummary(
+  root: string,
+  runId: string,
+  content: SimContent,
+  mistakeStats: string,
+  force: boolean,
+): { ok: true; file: string } | { ok: false; message: string } {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(runId)) return { ok: false, message: `runId が使えません: ${runId}` };
+  const runDir = path.join(root, "sim-runs", runId);
+  if (!fs.existsSync(runDir)) return { ok: false, message: `${runDir} がありません` };
+  const file = path.join(runDir, "summary.md");
+  if (fs.existsSync(file) && !force) return { ok: false, message: `${file} があります。上書きするには --force` };
+  fs.writeFileSync(file, renderSummary(collectStats(runDir, content), runId, mistakeStats));
+  return { ok: true, file };
+}
+
+function main(argv: string[]): number {
+  const force = argv.includes("--force");
+  const args = argv.filter((a) => a !== "--force");
+  if (args.length !== 1) {
+    process.stderr.write("使い方: npm run sim:summary -- <runId> [--force]\n");
+    return 2;
+  }
+  const stats = spawnSync("npm", ["run", "--silent", "mistakes:stats"], { cwd: REPO_ROOT, encoding: "utf8" });
+  const mistakeStats = `${stats.stdout ?? ""}${stats.stderr ?? ""}`;
+  const result = writeSummary(REPO_ROOT, args[0], loadSimContent(REPO_ROOT), mistakeStats, force);
+  if (!result.ok) {
+    process.stderr.write(result.message + "\n");
+    return 1;
+  }
+  process.stdout.write(`${result.file}\n`);
+  return 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  process.exitCode = main(process.argv.slice(2));
+}
