@@ -24,6 +24,8 @@ export interface PersonaStats {
   /** itemId から教材の日を引けなかったメンター記録の数。0 でなければ基準3は判定しない */
   mentorUnknownDay: number;
   offSyllabusSubmissions: number;
+  /** 道具のまちがいで読めないファイルがあった提出の数（offSyllabus.unparsedInjected）。教材に無い印には数えない。古い記録には無い */
+  unparsedInjectedSubmissions: number;
   violations: number;
   /** 許可で断られた試みの数（status.json の deniedAttempts。古い status.json は denied）。違反には数えない */
   deniedAttempts: number;
@@ -154,6 +156,7 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       mentorByDay,
       mentorUnknownDay,
       offSyllabusSubmissions: subs.filter(hasOffSyllabus).length,
+      unparsedInjectedSubmissions: subs.filter((r) => (r.offSyllabus?.unparsedInjected?.length ?? 0) > 0).length,
       violations: status?.violations?.length ?? 0,
       deniedAttempts: status?.deniedAttempts?.length ?? status?.denied ?? 0,
       // status.json が無ければ、違反を調べられていないので valid ではない。断られた試みは効かない
@@ -242,6 +245,7 @@ function table(stats: PersonaStats[]): string {
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
         `- 前の sim との間: ${SAME_TURN_MS}ms 未満 ${s.gaps.below} 回、${SAME_TURN_MS}ms 以上の最小 ${s.gaps.minAbove === null ? "-" : `${s.gaps.minAbove} ms`}（${SAME_TURN_MS}ms 未満は、同じ発言の2つ目の疑い）`,
         `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
+        `- 道具のまちがいで読めなかった提出: ${s.unparsedInjectedSubmissions} 提出（教材に無い印には数えない）`,
         `- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: ${s.noticeSuspicions.length} 件`,
         ...s.noticeSuspicions.map((n) => `  - ${n.assignmentId} ${n.key}（${n.by}）`),
         `- run の前に書いた考察: ${s.reflectionsBeforeRun.length} 課題${s.reflectionsBeforeRun.length ? `（${s.reflectionsBeforeRun.join("、")}）` : ""}`,

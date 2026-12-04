@@ -231,6 +231,25 @@ describe("renderSummary", () => {
     expect(out).toContain("- 道具が入れたまちがい: 全角 3 か所（直した 1）、うっかり 2 件（直した 1）\n");
     expect(out).toContain("- 道具が入れたまちがい: 全角 0 か所（直した 0）、うっかり 0 件（直した 0）\n");
   });
+  it("道具のまちがいで読めなかった提出は、教材に無い印に数えず、上の行に出す。古い記録（unparsedInjected なし）も読める", () => {
+    const runDir = tmp();
+    persona(runDir, "c", {
+      subs: [
+        sub("fx-01-heading", 1, false, { ...none, unparsedInjected: ["css"] } as typeof none),
+        sub("fx-01-heading", 2, false, { ...none, unparsed: ["css"] }),
+        sub("fx-01-heading", 3, true),
+      ],
+    });
+    const [c] = collectStats(runDir, content);
+    expect(c.offSyllabusSubmissions).toBe(1);
+    expect(c.unparsedInjectedSubmissions).toBe(1);
+    const text = renderSummary([c], "r", "");
+    expect(text).toContain("- 道具のまちがいで読めなかった提出: 1 提出（教材に無い印には数えない）\n");
+    expect(text).toContain("- c: 1 提出\n");
+    expect(text.indexOf("- 道具が入れたまちがい:")).toBeLessThan(text.indexOf("- 道具のまちがいで読めなかった提出:"));
+    // 数のある persona が無い（a, b）表にも、0 で出る
+    expect(out).toContain("- 道具のまちがいで読めなかった提出: 0 提出（教材に無い印には数えない）\n");
+  });
   it("前の sim との間: しきい値より短い回数と、以上の最小。gapMs が無ければ 0 回と -", () => {
     const line = (below: number, min: string) =>
       `- 前の sim との間: 250ms 未満 ${below} 回、250ms 以上の最小 ${min}（250ms 未満は、同じ発言の2つ目の疑い）\n`;

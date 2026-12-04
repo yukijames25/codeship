@@ -16,8 +16,10 @@ import { formatCourse } from "./course-text";
 import {
   IME_PERSONA,
   MISTAKE_FILES,
+  injectImeCss,
   injectImeMistakes,
   injectSlip,
+  MISTAKE_ATTEMPTS,
   mistakeSeed,
   type InjectedMistake,
   type InjectionResult,
@@ -29,7 +31,7 @@ import { REPO_ROOT, resolveLearnerDir } from "./paths";
 import { BUSY_STALE_MS, SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE, SAME_TURN_MS, parseCalledAt } from "./same-turn";
 import { formatOperations, type OperationFacts } from "./operate";
 import { formatRunOutput, formatTryOutput } from "./run-text";
-import { buildSyllabus, checkOffSyllabus } from "./syllabus";
+import { buildSyllabus, checkOffSyllabus, separateInjectedUnparsed } from "./syllabus";
 import {
   addOnce,
   appendJsonl,
@@ -188,9 +190,6 @@ function learnerDir(arg: string, deps: SimDeps): string {
   return r.dir;
 }
 
-/** 同じ課題でまちがいを入れる提出の回数。3回目からは入れない（直し方を学べたとみなす） */
-const MISTAKE_ATTEMPTS = 2;
-
 /**
  * 中身だけを書きかえ、更新時刻は元のままにする。学習者の道具（Claude Code）は更新時刻が変わると
  * 「ファイルが外で書きかえられた」と差分つきで知らせるので、入れたまちがいが見えてしまう（r3 で起きた）。
@@ -229,7 +228,10 @@ function injectForLearner(
 
   let ime: InjectionResult | null = null;
   if (inject && persona === IME_PERSONA) {
-    ime = injectImeMistakes(out, seed, state.imeMistakes[id] ?? { injected: [], fixed: [] }, starter);
+    const memory = state.imeMistakes[id] ?? { injected: [], fixed: [] };
+    const wide = injectImeMistakes(out, seed, memory, starter);
+    const css = injectImeCss(wide.files, persona, id, attempt, memory, starter);
+    ime = { files: css.files, injected: [...wide.injected, ...css.injected], fixed: [...wide.fixed, ...css.fixed] };
     out = ime.files;
   }
   const slipMemory = state.slips[id] ?? null;
@@ -412,6 +414,13 @@ function checkAssignmentGates(assignment: Assignment, pass: string | undefined, 
   );
 }
 
+/** その課題の sim run が入れたまちがいを、commands.jsonl から全部集める */
+function injectedFor(deps: SimDeps, id: string): InjectedMistake[] {
+  return readJsonl<CommandRecord>(path.join(deps.stateDir, "commands.jsonl"))
+    .filter((c) => c.argv[0] === "run" && c.argv[1] === id)
+    .flatMap((c) => c.injected ?? []);
+}
+
 const submitCommand: SimCommand = async (args, deps) => {
   const [id, dirArg, pass] = args;
   if (!id || dirArg === undefined) {
@@ -452,7 +461,8 @@ const submitCommand: SimCommand = async (args, deps) => {
     run: req.run,
     result,
     // 画面には出さない。supervisor が読む
-    offSyllabus: checkOffSyllabus(buildSyllabus(deps.content), id, req),
+    // 道具が入れたまちがいで読めなくなったファイルは、unparsedInjected に分ける（学習者のものに数えない）
+    offSyllabus: separateInjectedUnparsed(checkOffSyllabus(buildSyllabus(deps.content), id, req), req, injectedFor(deps, id)),
   } satisfies SubmissionRecord);
   return formatResult(result);
 };

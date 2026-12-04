@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { loadSimContent } from "../../../scripts/sim/content";
-import { buildSyllabus, checkOffSyllabus, extractFromCode, extractFromItem } from "../../../scripts/sim/syllabus";
+import { buildSyllabus, checkOffSyllabus, extractFromCode, extractFromItem, separateInjectedUnparsed } from "../../../scripts/sim/syllabus";
 
 const content = loadSimContent(fileURLToPath(new URL("./fixtures-syllabus", import.meta.url)));
 const syllabus = buildSyllabus(content);
@@ -80,5 +80,51 @@ describe("checkOffSyllabus", () => {
   });
   it("知らない課題 id は投げる", () => {
     expect(() => checkOffSyllabus(syllabus, "nope", { html: "", css: "", js: "" })).toThrow();
+  });
+});
+
+describe("separateInjectedUnparsed", () => {
+  const clean = { html: "", css: "h1 { color: red; }\n", js: "" };
+
+  it("入れたまちがいを戻すと読める css は unparsedInjected に移す", () => {
+    const files = { ...clean, css: "h1 { color: red \n" };
+    const off = checkOffSyllabus(syllabus, "fx-01-heading", files);
+    expect(off.unparsed).toEqual(["css"]);
+    const r = separateInjectedUnparsed(off, files, [
+      { file: "css", line: 1, key: "css:css-drop-brace#0", from: "h1 { color: red; }", to: "h1 { color: red " },
+    ]);
+    expect(r.unparsed).toEqual([]);
+    expect(r.unparsedInjected).toEqual(["css"]);
+    expect(r.tags).toEqual(off.tags);
+    expect(r.cssProps).toEqual(off.cssProps);
+  });
+
+  it("全角を入れて読めない css も、全角を戻すと読めれば unparsedInjected に移す", () => {
+    const files = { ...clean, css: "h1 { color： red; }\n" };
+    const off = checkOffSyllabus(syllabus, "fx-01-heading", files);
+    expect(off.unparsed).toEqual(["css"]);
+    const r = separateInjectedUnparsed(off, files, [{ file: "css", line: 1, key: "css:ime-css#0", from: ":", to: "：" }]);
+    expect(r.unparsed).toEqual([]);
+    expect(r.unparsedInjected).toEqual(["css"]);
+  });
+
+  it("学習者が自分で壊した css は、入れたまちがいがあっても unparsed のまま", () => {
+    // 入れたのは : の全角だが、学習者が { を打ちわすれている
+    const files = { ...clean, css: "h1 color： red; }\n" };
+    const off = checkOffSyllabus(syllabus, "fx-01-heading", files);
+    expect(off.unparsed).toEqual(["css"]);
+    const r = separateInjectedUnparsed(off, files, [{ file: "css", line: 1, key: "css:ime-css#0", from: ":", to: "：" }]);
+    expect(r.unparsed).toEqual(["css"]);
+    expect(r.unparsedInjected).toEqual([]);
+  });
+
+  it("入れたまちがいが無いファイルは移さない。unparsedInjected は必ず入る", () => {
+    const files = { html: "", css: "h1 { color: red;", js: "for (" };
+    const off = checkOffSyllabus(syllabus, "fx-02-loop", files);
+    expect(off.unparsed).toEqual(["css", "js"]);
+    const r = separateInjectedUnparsed(off, files, [{ file: "js", line: 1, key: "js:こ;#0", from: ";", to: "；" }]);
+    expect(r.unparsed).toEqual(["css", "js"]);
+    expect(r.unparsedInjected).toEqual([]);
+    expect(separateInjectedUnparsed(checkOffSyllabus(syllabus, "fx-01-heading", clean), clean, []).unparsedInjected).toEqual([]);
   });
 });

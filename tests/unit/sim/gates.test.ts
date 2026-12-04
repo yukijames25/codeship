@@ -3,11 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { PASS_ALPHABET, depsFromEnv, randomPass, runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
+import { PASS_ALPHABET, depsFromEnv, randomPass, runCommand, submissionsFile, type SimDeps, type SimRun } from "../../../scripts/sim/app";
 import { BUSY_STALE_MS, SAME_TURN_MESSAGE, SAME_TURN_MS } from "../../../scripts/sim/same-turn";
 import { loadSimContent, type SimContent } from "../../../scripts/sim/content";
 import { formatLesson, lessonView } from "../../../scripts/sim/lesson-text";
-import { isSlipKey, type InjectedMistake } from "../../../scripts/sim/inject";
+import { IME_PERSONA, injectImeCss, isSlipKey, type InjectedMistake } from "../../../scripts/sim/inject";
 import { readJsonl, readState } from "../../../scripts/sim/state";
 import type { Lesson } from "../../../src/lib/content/lesson";
 import { buildCourse } from "../../../src/lib/course";
@@ -820,6 +820,87 @@ describe("うっかり: 全ペルソナの sim run に、見えにくいまち�
     expect(injected.filter((m) => isSlipKey(m.key))).toHaveLength(1);
     expect(injected.filter((m) => !isSlipKey(m.key)).length).toBeGreaterThan(0);
     expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+  });
+});
+
+describe("sim run（ime の CSS、道具のまちがいで読めない提出）", () => {
+  const ID = "fx-01-heading";
+  const FULLWIDTH_CSS = "h1 { color: red; margin: 0; }\np { padding: 4px; border: 0; }\n";
+  const write = (work: string, f: { html?: string; css?: string; js?: string }, id = ID) => {
+    const dir = path.join(work, id);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const k of ["html", "css", "js"] as const) fs.writeFileSync(path.join(dir, k), f[k] ?? "");
+  };
+  const readCss = (work: string, id = ID) => fs.readFileSync(path.join(work, id, "css"), "utf8");
+  const sample = { html: "", css: FULLWIDTH_CSS, js: "" };
+  /** ime の CSS が当たる課題の名前を、教材の課題から探す（当たりは課題の名前で決まる） */
+  const imeHit = content.assignments.map((a) => a.id).filter((id) => injectImeCss(sample, IME_PERSONA, id, 1, { injected: [], fixed: [] }).injected.length === 1);
+
+  it("ime: 当たりの課題で CSS の全角が入り、injected に css:ime-css#… が残る。state にも入る", async () => {
+    const hitId = imeHit[0];
+    expect(hitId).toBeDefined();
+    const { deps, work } = makeDeps("ime");
+    write(work, { css: FULLWIDTH_CSS }, hitId);
+    const ran = await runCommand(["run", hitId, hitId], deps);
+    expect(ran.exitCode).toBe(0);
+    const injected = commands(deps).at(-1)!.injected!;
+    const css = injected.filter((m) => m.key.startsWith("css:ime-css#"));
+    expect(css).toHaveLength(1);
+    expect(isSlipKey(css[0].key)).toBe(false);
+    expect(/[：；]/.test(readCss(work, hitId))).toBe(true);
+    expect(readCss(work, hitId).split("\n")[css[0].line - 1]).toContain(css[0].to);
+    // 画面の画像を撮る run にも、入れたあとの中身が渡る
+    expect(ranFiles.at(-1)!.css).toBe(readCss(work, hitId));
+    expect(readState(deps.stateDir).imeMistakes[hitId].injected).toContain(css[0].key);
+  });
+
+  it("ime の CSS を入れても、更新時刻は変わらない", async () => {
+    const hitId = imeHit[0];
+    const { deps, work } = makeDeps("ime");
+    write(work, { css: FULLWIDTH_CSS }, hitId);
+    const file = path.join(work, hitId, "css");
+    const old = new Date("2026-01-02T03:04:05Z");
+    fs.utimesSync(file, old, old);
+    await runCommand(["run", hitId, hitId], deps);
+    expect(/[：；]/.test(readCss(work, hitId))).toBe(true);
+    expect(fs.statSync(file).mtimeMs).toBe(old.getTime());
+  });
+
+  it("literal と SIM_PERSONA なしでは、CSS の全角は入らない", async () => {
+    for (const persona of ["literal", null]) {
+      const hitId = imeHit[0];
+      const { deps, work } = makeDeps(persona);
+      write(work, { css: FULLWIDTH_CSS }, hitId);
+      await runCommand(["run", hitId, hitId], deps);
+      expect(/[：；]/.test(readCss(work, hitId))).toBe(false);
+      expect((commands(deps).at(-1)!.injected ?? []).some((m) => m.key.includes("ime-css"))).toBe(false);
+    }
+  });
+
+  it("うっかりで css の } が消えた中身を提出すると、offSyllabus.unparsed は []、unparsedInjected は [css]", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, { css: "h1 { color: red }\np { margin: 0 }\n" });
+    const ran = await runCommand(["run", ID, ID], deps);
+    const [m] = commands(deps).at(-1)!.injected!;
+    expect(m.key).toBe("css:css-drop-brace#0");
+    expect(readCss(work)).toBe("h1 { color: red \np { margin: 0 }\n");
+    expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+    const [sub] = readJsonl<{ offSyllabus: { unparsed: string[]; unparsedInjected?: string[] } }>(submissionsFile(deps.stateDir));
+    expect(sub.offSyllabus.unparsed).toEqual([]);
+    expect(sub.offSyllabus.unparsedInjected).toEqual(["css"]);
+  });
+
+  it("学習者が自分で壊した css は unparsed のまま。何も壊れていなければ unparsedInjected は []", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, { css: "h1 { color: red }\np { margin: 0 }\n" });
+    await runCommand(["run", ID, ID], deps);
+    // 学習者が、入れられた } とは別のところを壊して出す
+    write(work, { css: "h1 { color: red \np { margin: 0 \n" });
+    const again = await runCommand(["run", ID, ID], deps);
+    expect((await runCommand(nextArgv(again.output), deps)).exitCode).toBe(0);
+    const [sub] = readJsonl<{ offSyllabus: { unparsed: string[]; unparsedInjected?: string[] } }>(submissionsFile(deps.stateDir));
+    expect(sub.offSyllabus.unparsed).toEqual(["css"]);
+    expect(sub.offSyllabus.unparsedInjected).toEqual([]);
   });
 });
 

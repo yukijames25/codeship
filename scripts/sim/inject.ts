@@ -17,6 +17,9 @@
 
 export const IME_PERSONA = "ime";
 
+/** 同じ課題でまちがいを入れる提出の回数。3回目からは入れない（直し方を学べたとみなす） */
+export const MISTAKE_ATTEMPTS = 2;
+
 /** 半角 → 日本語入力のときに出る全角。" は IME が出す ”（解説「全角と半角」と同じ） */
 export const IME_TARGETS: Readonly<Record<string, string>> = {
   "(": "（",
@@ -158,6 +161,71 @@ export function injectImeMistakes(
 }
 
 /*
+ * ime の CSS: css の半角の : と ; を、課題ごとに1つだけ全角（： ；）にする。
+ * 上の全角は日本語のすぐあとにしか入らず、CSS はほとんど英語なので、見える場所にしか入らない。それを補う。
+ *
+ * 規則:
+ * - 候補は css の半角の : と ;（starter と同じ行は除く）。
+ * - 課題が当たりか（1/2）は、ペルソナと課題だけで決まり、提出の回数では変わらない。当たりの課題だけに入れる。
+ * - 入れる場所は、種（ペルソナ・課題・提出の回数）から決まる疑似乱数で、候補から1つ選ぶ。
+ * - 記憶に ime-css の名前があれば、新しくは入れない。その場所が半角に戻っていれば、学習者が直したとみなして fixed にする。
+ *
+ * 場所の名前は「css:ime-css#n」。n は、css の中の : ； ; ： を、半角・全角を問わず前から数えた番号。
+ */
+
+export const IME_CSS_KIND = "ime-css";
+const IME_CSS_PREFIX = `css:${IME_CSS_KIND}#`;
+const CSS_MARKS: Readonly<Record<string, string>> = { ":": "：", ";": "；" };
+const CSS_MARK_CHARS = new Set([":", "：", ";", "；"]);
+
+export function injectImeCss(
+  files: MistakeFiles,
+  persona: string,
+  assignmentId: string,
+  attempt: number,
+  memory: MistakeMemory,
+  starter: MistakeFiles = NO_STARTER,
+): InjectionResult {
+  const none: InjectionResult = { files, injected: [], fixed: [] };
+  const chars = Array.from(files.css);
+  const marks: { at: number; n: number }[] = [];
+  for (let i = 0; i < chars.length; i++) if (CSS_MARK_CHARS.has(chars[i])) marks.push({ at: i, n: marks.length });
+
+  const before = memory.injected.filter((k) => k.startsWith(IME_CSS_PREFIX));
+  if (before.length > 0) {
+    const fixed = before.filter((key) => {
+      const mark = marks[Number(key.slice(IME_CSS_PREFIX.length))];
+      return mark !== undefined && chars[mark.at] in CSS_MARKS && !memory.fixed.includes(key);
+    });
+    return { ...none, fixed };
+  }
+  if (attempt > MISTAKE_ATTEMPTS) return none;
+  if (!coinFlip(`${persona}\u0000${assignmentId}`, IME_CSS_KIND)) return none;
+
+  const starterLines = new Set(splitLines(starter.css));
+  const lines = splitLines(files.css);
+  const candidates: { at: number; n: number; line: number }[] = [];
+  let line = 1;
+  let next = 0;
+  for (let i = 0; i < chars.length; i++) {
+    if (marks[next]?.at === i) {
+      if (chars[i] in CSS_MARKS && !starterLines.has(lines[line - 1])) candidates.push({ at: i, n: marks[next].n, line });
+      next++;
+    }
+    if (chars[i] === "\n") line++;
+  }
+  if (candidates.length === 0) return none;
+  const pick = candidates[Math.floor(mulberry32(xmur3(mistakeSeed(persona, assignmentId, attempt))())() * candidates.length)];
+  const from = chars[pick.at];
+  chars[pick.at] = CSS_MARKS[from];
+  return {
+    files: { ...files, css: chars.join("") },
+    injected: [{ file: "css", line: pick.line, key: `${IME_CSS_PREFIX}${pick.n}`, from, to: CSS_MARKS[from] }],
+    fixed: [],
+  };
+}
+
+/*
  * 全ペルソナの「うっかり」: 見えにくい打ちまちがいを、課題ごとに1つだけ入れる（r2 で学習者が強すぎたため）。
  *
  * 規則:
@@ -290,4 +358,26 @@ export function injectSlip(
     injected: { file, line, key, from, to },
     memory: { kind: edit.kind, file, key, after: to, fixed: false },
   };
+}
+
+/**
+ * 入れたまちがいを、text（file の中身）から取り除く。あとに入れたものから戻す。
+ * うっかり（isSlipKey）は、to と同じ行を from に戻す。それ以外（ime）は、to の文字をすべて from に戻す。
+ * to を trim して空のものは、どの行か決められないので戻さない。
+ */
+export function undoInjections(text: string, file: MistakeFile, injected: InjectedMistake[]): string {
+  let out = text;
+  for (const m of [...injected].reverse()) {
+    if (m.file !== file || m.to.trim() === "") continue;
+    if (isSlipKey(m.key)) {
+      const lines = out.split("\n");
+      const same = (l: string) => l.replace(/\r$/, "") === m.to;
+      const i = same(lines[m.line - 1] ?? "\u0000") ? m.line - 1 : lines.findIndex(same);
+      if (i >= 0) lines[i] = m.from + (lines[i].endsWith("\r") ? "\r" : "");
+      out = lines.join("\n");
+    } else {
+      out = out.split(m.to).join(m.from);
+    }
+  }
+  return out;
 }

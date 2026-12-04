@@ -4,6 +4,7 @@ import * as acorn from "acorn";
 import { parseTryBlock, isTryLang } from "../../src/lib/content/try-block";
 import type { CourseItem } from "../../src/lib/course";
 import type { SimContent } from "./content";
+import { undoInjections, type InjectedMistake } from "./inject";
 
 export interface Constructs {
   tags: string[];
@@ -13,6 +14,8 @@ export interface Constructs {
 
 export interface OffSyllabus extends Constructs {
   unparsed: ("html" | "css" | "js")[];
+  /** 道具が入れたまちがいで読めなかったファイル。学習者のものとして数えない。古い記録には無い */
+  unparsedInjected?: ("html" | "css" | "js")[];
 }
 
 type Kind = "html" | "css" | "js";
@@ -213,4 +216,23 @@ export function checkOffSyllabus(
     js: minus(used.js, known.js),
     unparsed,
   };
+}
+
+/**
+ * unparsed のうち、道具が入れたまちがいを戻せば読めるファイルを、unparsedInjected に移す。
+ * 戻しても読めなければ、学習者が自分で壊したので unparsed に残す。
+ */
+export function separateInjectedUnparsed(
+  off: OffSyllabus,
+  files: { html: string; css: string; js: string },
+  injected: InjectedMistake[],
+): OffSyllabus {
+  const unparsed: Kind[] = [];
+  const unparsedInjected: Kind[] = [];
+  for (const k of off.unparsed) {
+    const mine = injected.filter((m) => m.file === k);
+    const readable = mine.length > 0 && !extractFromCode(k, undoInjections(files[k], k, mine)).unparsed;
+    (readable ? unparsedInjected : unparsed).push(k);
+  }
+  return { ...off, unparsed, unparsedInjected };
 }
