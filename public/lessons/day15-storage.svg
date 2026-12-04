@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 600" width="640" height="600">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="1" y="1" width="638" height="598" rx="12"/>
+  <!-- このブラウザ -->
+  <rect x="24" y="24" width="284" height="384" rx="8" fill="#2a2c38" stroke="#8be9fd" stroke-width="2.5"/>
+  <text class="b" x="44" y="60" style="fill:#8be9fd">このブラウザ</text>
+  <rect x="44" y="80" width="244" height="132" rx="8" fill="#343746" stroke="#f1fa8c" stroke-width="2"/>
+  <text class="s code" x="60" y="112">localStorage</text>
+  <path d="M44,126 L288,126" stroke="#44475a" stroke-width="2"/>
+  <text class="s mute" x="60" y="158">名前 <tspan class="code" style="fill:#f8f8f2">"goal"</tspan></text>
+  <text x="60" y="194">今月は3冊読む</text>
+  <text class="s code" x="44" y="256">getItem("goal")</text>
+  <path class="line" d="M120,266 L120,294" marker-end="url(#arrow)"/>
+  <rect x="44" y="296" width="244" height="52" rx="6" fill="#21222c" stroke="#50fa7b" stroke-width="2"/>
+  <text class="s" x="58" y="330">今月は3冊読む</text>
+  <text class="s mute" x="44" y="388">入れたものが出る</text>
+  <!-- 別の端末のブラウザ -->
+  <rect x="332" y="24" width="284" height="384" rx="8" fill="#2a2c38" stroke="#bd93f9" stroke-width="2.5"/>
+  <text class="b" x="352" y="60" style="fill:#bd93f9">別の端末のブラウザ</text>
+  <rect x="352" y="80" width="244" height="132" rx="8" fill="#343746" stroke="#f1fa8c" stroke-width="2"/>
+  <text class="s code" x="368" y="112">localStorage</text>
+  <path d="M352,126 L596,126" stroke="#44475a" stroke-width="2"/>
+  <text class="s mute" x="368" y="178">何も入っていない</text>
+  <text class="s code" x="352" y="256">getItem("goal")</text>
+  <path class="line" d="M428,266 L428,294" marker-end="url(#arrow)"/>
+  <rect x="352" y="296" width="244" height="52" rx="6" fill="#21222c" stroke="#ff79c6" stroke-width="2"/>
+  <text class="s" x="366" y="330"><tspan class="code">null</tspan>（何もない）</text>
+  <text class="s mute" x="352" y="388">左のメモは、見えない</text>
+  <!-- DB -->
+  <path class="line" d="M166,410 L166,478" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <path class="line" d="M474,410 L474,478" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="s mute mid" x="320" y="452">どちらからも届く</text>
+  <rect x="24" y="480" width="592" height="96" rx="8" fill="#343746" stroke="#ffb86c" stroke-width="2.5"/>
+  <text class="b" x="44" y="516" style="fill:#ffb86c">DB<tspan class="s" style="fill:#f8f8f2">（サーバー側の、データをしまう場所）</tspan></text>
+  <text class="s mute" x="44" y="554">別の端末からも見られる（16日目で読む）</text>
+</svg>

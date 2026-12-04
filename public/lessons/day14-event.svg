@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 556" width="640" height="556">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="1" y="1" width="638" height="554" rx="12"/>
+  <!-- 1 ボタンを押す -->
+  <rect x="24" y="24" width="592" height="104" rx="8" fill="#343746" stroke="#ffb86c" stroke-width="2.5"/>
+  <rect x="44" y="50" width="140" height="52" rx="6" fill="#44475a" stroke="#f8f8f2" stroke-width="2"/>
+  <text class="mid" x="114" y="84">次の本</text>
+  <text class="b" x="208" y="68" style="fill:#ffb86c">1. ボタンを押す</text>
+  <text class="s mute" x="208" y="104">イベント <tspan class="code" style="fill:#f8f8f2">click</tspan> が起きる</text>
+  <!-- お願い -->
+  <path class="line" d="M114,128 L114,208" marker-end="url(#arrow)"/>
+  <text class="s code" x="136" y="160">addEventListener("click", show)</text>
+  <text class="s mute" x="136" y="192">で、お願いしておいた</text>
+  <!-- 2 関数が動く -->
+  <rect x="24" y="210" width="592" height="104" rx="8" fill="#343746" stroke="#bd93f9" stroke-width="2.5"/>
+  <text class="b" x="44" y="254" style="fill:#bd93f9">2. 関数 <tspan class="code" style="fill:#f8f8f2">show</tspan> が動く</text>
+  <text class="s mute" x="44" y="290">押されたときだけ動く（押すまでは、何もしない）</text>
+  <!-- 3 画面が変わる -->
+  <path class="line" d="M114,314 L114,362" marker-end="url(#arrow)"/>
+  <text class="s mute" x="136" y="346"><tspan class="code" style="fill:#f8f8f2">textContent</tspan> を書きかえる</text>
+  <rect x="24" y="364" width="592" height="168" rx="8" fill="#343746" stroke="#50fa7b" stroke-width="2.5"/>
+  <text class="b" x="44" y="402" style="fill:#50fa7b">3. 画面が変わる</text>
+  <text class="s mute" x="44" y="440">押す前</text>
+  <rect x="44" y="452" width="272" height="52" rx="6" fill="#21222c" stroke="#808db4" stroke-width="2"/>
+  <text class="s" x="58" y="486">ここに本の名前が出ます</text>
+  <path class="line" d="M326,478 L372,478" marker-end="url(#arrow)"/>
+  <text class="s mute" x="382" y="440">押したあと</text>
+  <rect x="382" y="452" width="214" height="52" rx="6" fill="#21222c" stroke="#50fa7b" stroke-width="2"/>
+  <text class="s" x="396" y="486">吾輩は猫である</text>
+</svg>
