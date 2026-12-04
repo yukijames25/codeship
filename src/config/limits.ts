@@ -20,3 +20,7 @@ export const MAX_DOM_SELECTOR_CHARS = 200;
 export const MAX_DOM_PROPERTY_CHARS = 64;
 /** RunResult.dom の CSS の値の最大文字数（超えた分は切り捨てる） */
 export const MAX_DOM_VALUE_CHARS = 200;
+/** iframe の中の localStorage の代わり: キーと値の文字数の合計の上限 */
+export const SANDBOX_STORAGE_MAX_CHARS = 100_000;
+/** iframe の中の localStorage の代わり: キーの数の上限 */
+export const SANDBOX_STORAGE_MAX_KEYS = 200;

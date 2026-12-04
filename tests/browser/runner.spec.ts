@@ -606,3 +606,260 @@ test.describe("CSS のセレクタの大文字と小文字", () => {
     });
   }
 });
+
+test.describe("localStorage の代わり", () => {
+  test.beforeEach(async ({ page }) => {
+    await loadRunner(page);
+  });
+
+  type Stored = Record<string, string>;
+
+  /** runInIframe で動かし、最初の結果と onStorage の呼び出しと storage() を返す */
+  async function runWithStorage(page: Page, js: string, storage?: Stored) {
+    return page.evaluate(
+      async ({ js, storage }) => {
+        const box = document.getElementById("box")!;
+        const calls: Stored[] = [];
+        // @ts-expect-error バンドルが定義するグローバル
+        const run = window.CodeshipRunner.runInIframe(
+          box,
+          { html: "", css: "", js },
+          { storage, onStorage: (items: Stored) => calls.push(items) },
+        );
+        const result = await run.result;
+        const sandbox = box.querySelector("iframe")?.getAttribute("sandbox") ?? null;
+        const stored: Stored = run.storage();
+        run.stop();
+        // Playwright の受け渡しでキー __proto__ が消えないよう、[キー, 値] の並びでも返す
+        return {
+          result,
+          calls,
+          stored,
+          sandbox,
+          callEntries: calls.map((c) => Object.entries(c)),
+          storedEntries: Object.entries(stored),
+        };
+      },
+      { js, storage },
+    );
+  }
+
+  test("setItem・getItem・removeItem・clear・key・length が使える", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      [
+        'localStorage.setItem("a", 1);',
+        'console.log(localStorage.getItem("a") === "1", localStorage.length === 1, localStorage.key(0) === "a", localStorage.key(5) === null);',
+        'localStorage.setItem("b", "2"); localStorage.removeItem("a");',
+        'console.log(localStorage.length === 1, localStorage.key(0) === "b", localStorage.getItem("a") === null);',
+        "localStorage.clear();",
+        "console.log(localStorage.length === 0, localStorage.key(0) === null);",
+      ].join("\n"),
+    );
+    expect(r.result.errors).toEqual([]);
+    expect(r.result.logs).toEqual(["true true true true", "true true true", "true true"]);
+    expect(r.calls.at(-1)).toEqual({});
+    expect(r.stored).toEqual({});
+  });
+
+  test("key(n) は入れた順", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'localStorage.setItem("z", "1"); localStorage.setItem("a", "2"); localStorage.setItem("z", "3"); console.log(localStorage.key(0), localStorage.key(1));',
+    );
+    expect(r.result.logs).toEqual(["z a"]);
+  });
+
+  test("値は文字列になる", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'localStorage.setItem("o", {x: 1}); console.log(localStorage.getItem("o") === "[object Object]", localStorage.getItem("none") === null);',
+    );
+    expect(r.result.errors).toEqual([]);
+    expect(r.result.logs).toEqual(["true true"]);
+    expect(r.stored).toEqual({ o: "[object Object]" });
+  });
+
+  test("上限を超える setItem は QuotaExceededError", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      [
+        'var big = "x".repeat(50001);',
+        'localStorage.setItem("a", big);',
+        'try { localStorage.setItem("b", big); console.log("no error"); } catch (e) { console.log(e.name, e instanceof DOMException); }',
+        "console.log(localStorage.length);",
+        "localStorage.clear();",
+        'for (var i = 0; i < 200; i++) localStorage.setItem("k" + i, "v");',
+        'try { localStorage.setItem("k200", "v"); console.log("no error"); } catch (e) { console.log(e.name); }',
+        'localStorage.setItem("k0", "w");',
+        "console.log(localStorage.length);",
+      ].join("\n"),
+    );
+    expect(r.result.errors).toEqual([]);
+    expect(r.result.logs).toEqual(["QuotaExceededError true", "1", "QuotaExceededError", "200"]);
+    expect(Object.keys(r.stored)).toHaveLength(200);
+    expect(r.stored.k0).toBe("w");
+  });
+
+  test("引数が足りないと TypeError", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      [
+        'try { localStorage.setItem("a"); } catch (e) { console.log(e.name); }',
+        "try { localStorage.getItem(); } catch (e) { console.log(e.name); }",
+        "try { localStorage.removeItem(); } catch (e) { console.log(e.name); }",
+        "try { localStorage.key(); } catch (e) { console.log(e.name); }",
+        "console.log(localStorage.length);",
+      ].join("\n"),
+    );
+    expect(r.result.logs).toEqual(["TypeError", "TypeError", "TypeError", "TypeError", "0"]);
+    expect(r.calls).toEqual([]);
+  });
+
+  test("中身を変えるたびに親に届き、最初の中身を渡せる", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'console.log(localStorage.getItem("s")); localStorage.setItem("a", "1");',
+      { s: "x" },
+    );
+    expect(r.result.logs).toEqual(["x"]);
+    expect(r.calls).toEqual([{ s: "x", a: "1" }]);
+    expect(r.stored).toEqual({ s: "x", a: "1" });
+    expect(r.sandbox).toBe("allow-scripts");
+  });
+
+  test("何も変えなければ onStorage は呼ばれず、storage() は最初の中身", async ({ page }) => {
+    const r = await runWithStorage(page, 'console.log(localStorage.getItem("s"));', { s: "x" });
+    expect(r.calls).toEqual([]);
+    expect(r.stored).toEqual({ s: "x" });
+    const empty = await runWithStorage(page, "");
+    expect(empty.stored).toEqual({});
+  });
+
+  test("キー __proto__ も、ふつうのキーとして保存して受け渡す", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'localStorage.setItem("__proto__", "p"); console.log(localStorage.getItem("__proto__"), localStorage.getItem("s"));',
+      JSON.parse('{"s": "x"}'),
+    );
+    expect(r.result.logs).toEqual(["p x"]);
+    expect(r.callEntries.at(-1)).toEqual([
+      ["s", "x"],
+      ["__proto__", "p"],
+    ]);
+    expect(r.storedEntries).toEqual([
+      ["s", "x"],
+      ["__proto__", "p"],
+    ]);
+  });
+
+  test("`localStorage.foo = \"x\"` は保存されない", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'localStorage.foo = "x"; console.log(localStorage.getItem("foo"), localStorage.length);',
+    );
+    expect(r.result.errors).toEqual([]);
+    expect(r.result.logs).toEqual(["null 0"]);
+    expect(r.calls).toEqual([]);
+  });
+
+  test("sessionStorage はエラーにならず、親には届かない", async ({ page }) => {
+    const r = await runWithStorage(page, 'sessionStorage.setItem("a", "1"); console.log(sessionStorage.getItem("a"));');
+    expect(r.result.logs).toEqual(["1"]);
+    expect(r.result.errors).toEqual([]);
+    expect(r.calls).toEqual([]);
+    expect(r.stored).toEqual({});
+  });
+
+  test("学習者が偽の storage メッセージを送っても受け取らない", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'parent.postMessage({ type: "codeship:storage", runId: "x", items: { a: "1" } }, "*"); console.log("sent");',
+    );
+    expect(r.result.logs).toEqual(["sent"]);
+    expect(r.calls).toEqual([]);
+    expect(r.stored).toEqual({});
+  });
+
+  test("ほかの window からの storage メッセージは受け取らない", async ({ page }) => {
+    const calls = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      const calls: unknown[] = [];
+      // @ts-expect-error バンドルが定義するグローバル
+      const run = window.CodeshipRunner.runInIframe(box, { html: "", css: "", js: "" }, { onStorage: (i: unknown) => calls.push(i) });
+      // 親のページ自身から、runId を知らないまま送る（source が iframe でない）
+      window.postMessage({ type: "codeship:storage", runId: "x", items: { a: "1" } }, "*");
+      await run.result;
+      run.stop();
+      return calls;
+    });
+    expect(calls).toEqual([]);
+  });
+
+  test("最初の結果のあとの変更も届き、新しい実行が古い実行の受け取りを止める", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      // message の受け取り手の数を数える
+      let listeners = 0;
+      const add = window.addEventListener.bind(window);
+      const remove = window.removeEventListener.bind(window);
+      window.addEventListener = ((type: string, fn: EventListener, o?: unknown) => {
+        if (type === "message") listeners++;
+        return add(type, fn, o as AddEventListenerOptions);
+      }) as typeof window.addEventListener;
+      window.removeEventListener = ((type: string, fn: EventListener, o?: unknown) => {
+        if (type === "message") listeners--;
+        return remove(type, fn, o as EventListenerOptions);
+      }) as typeof window.removeEventListener;
+
+      const box = document.getElementById("box")!;
+      // @ts-expect-error バンドルが定義するグローバル
+      const R = window.CodeshipRunner;
+      const firstCalls: unknown[] = [];
+      const first = R.runInIframe(
+        box,
+        { html: "", css: "", js: 'setTimeout(function () { localStorage.setItem("late", "1"); }, 500);' },
+        { onStorage: (i: unknown) => firstCalls.push(i) },
+      );
+      await first.result;
+      const afterResult = { listeners, calls: firstCalls.length };
+      await new Promise<void>((resolve) => {
+        const check = () => (firstCalls.length > 0 ? resolve() : setTimeout(check, 20));
+        check();
+      });
+      const late = { calls: [...firstCalls], storage: first.storage() };
+
+      const secondCalls: unknown[] = [];
+      const second = R.runInIframe(
+        box,
+        { html: "", css: "", js: 'setTimeout(function () { localStorage.setItem("b", "2"); }, 500);' },
+        { onStorage: (i: unknown) => secondCalls.push(i) },
+      );
+      const duringSecond = listeners;
+      await second.result;
+      await new Promise<void>((resolve) => {
+        const check = () => (secondCalls.length > 0 ? resolve() : setTimeout(check, 20));
+        check();
+      });
+      second.stop();
+      const afterStop = listeners;
+      window.addEventListener = add;
+      window.removeEventListener = remove;
+      return { afterResult, late, duringSecond, afterStop, firstCalls: firstCalls.length, secondCalls };
+    });
+    expect(r.afterResult).toEqual({ listeners: 1, calls: 0 });
+    expect(r.late).toEqual({ calls: [{ late: "1" }], storage: { late: "1" } });
+    expect(r.duringSecond).toBe(1);
+    expect(r.afterStop).toBe(0);
+    expect(r.firstCalls).toBe(1);
+    expect(r.secondCalls).toEqual([{ b: "2" }]);
+  });
+
+  test("親のページの本物の localStorage には触れない", async ({ page }) => {
+    const before = await page.evaluate(() => window.localStorage.length);
+    const r = await runWithStorage(page, 'localStorage.setItem("a", "1"); sessionStorage.setItem("b", "2");');
+    const after = await page.evaluate(() => [window.localStorage.length, window.sessionStorage.length]);
+    expect(before).toBe(0);
+    expect(after).toEqual([0, 0]);
+    expect(r.stored).toEqual({ a: "1" });
+  });
+});

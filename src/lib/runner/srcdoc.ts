@@ -1,9 +1,18 @@
-import { LOOP_MAX_ITERATIONS, LOOP_MAX_MS, MAX_DOM_VALUE_CHARS } from "@/config/limits";
+import {
+  LOOP_MAX_ITERATIONS,
+  LOOP_MAX_MS,
+  MAX_DOM_VALUE_CHARS,
+  SANDBOX_STORAGE_MAX_CHARS,
+  SANDBOX_STORAGE_MAX_KEYS,
+} from "@/config/limits";
 import type { DomFacts, DomProbes } from "@/lib/runner/dom";
 import { instrumentHtml } from "@/lib/runner/instrument-html";
 import { instrumentLoops, LOOP_GUARD_FN } from "@/lib/runner/instrument";
+import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
 
 export const RUN_RESULT_MESSAGE = "codeship:run-result";
+/** iframe → 親: localStorage の代わりの中身全体（中身を変えるたびに送る）。{ type, runId, items } */
+export const STORAGE_MESSAGE = "codeship:storage";
 
 export interface RunResult {
   /** console.log / info の各呼び出しを1行（引数を空白で連結。オブジェクトは JSON） */
@@ -48,7 +57,7 @@ function escapeClosingStyle(text: string): string {
 }
 
 /** 結果を集めるスクリプト（iframe の中で最初に動く）。probes があれば、ブラウザが読んだ HTML と CSS の事実も集める。 */
-function collectorScript(runId: string, probes: DomProbes | null): string {
+function collectorScript(runId: string, probes: DomProbes | null, storage: SandboxStorage): string {
   return `(function () {
   "use strict";
   var RUN_ID = ${jsonForScript(runId)};
@@ -64,6 +73,11 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   var START_MARK = ${START_MARK};
   var PROBES = ${jsonForScript(probes)};
   var MAX_DOM_VALUE_CHARS = ${MAX_DOM_VALUE_CHARS};
+  var STORAGE_TYPE = ${jsonForScript(STORAGE_MESSAGE)};
+  // [キー, 値] の並び（オブジェクトのリテラルにすると、キー "__proto__" が消えてしまう）
+  var INITIAL_STORAGE = ${jsonForScript(Object.entries(storage))};
+  var STORAGE_MAX_CHARS = ${SANDBOX_STORAGE_MAX_CHARS};
+  var STORAGE_MAX_KEYS = ${SANDBOX_STORAGE_MAX_KEYS};
   var logs = [];
   var errors = [];
   // 学習者のコードが上書きしても影響を受けないよう、先に取っておく。
@@ -76,6 +90,11 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   var split = String.prototype.split;
   var toLowerCase = String.prototype.toLowerCase;
   var replace = String.prototype.replace;
+  var toStr = String;
+  var create = Object.create;
+  var defineProperty = Object.defineProperty;
+  var DOMExc = DOMException;
+  var TypeErr = TypeError;
 
   function clip(s, max) { return s.length > max ? s.slice(0, max) : s; }
   function push(list, s) { if (list.length < MAX_ENTRIES) list.push(clip(String(s), MAX_ENTRY_CHARS)); }
@@ -131,6 +150,93 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
       set: function () {},
       configurable: true,
     });
+  } catch (e) {}
+
+  // sandbox の文書では本来の localStorage と sessionStorage も、読むだけで SecurityError になる。
+  // メモリ上の代わりに差し替える。localStorage の中身は変えるたびに親に送り、親が次の実行に渡す。
+  // sessionStorage はこの iframe の中だけ（親には送らない）。Proxy は使わないので、
+  // localStorage.foo = "x" のような書き方は保存されない（本物と違う点。教えない）。
+  // 中身は閉じた変数に持つので、学習者のコードからは6つの操作でしか触れない。
+  function makeStorage(initial, onChange) {
+    var order = [];
+    var map = create(null);
+    var chars = 0;
+    var i;
+    for (i = 0; i < initial.length; i++) {
+      var ik = toStr(initial[i][0]);
+      var iv = toStr(initial[i][1]);
+      if (!(ik in map)) order[order.length] = ik;
+      map[ik] = iv;
+    }
+    for (i = 0; i < order.length; i++) chars += order[i].length + map[order[i]].length;
+    function need(name, count, given) {
+      if (given < count) {
+        throw new TypeErr("Failed to execute '" + name + "' on 'Storage': " + count + " argument" +
+          (count > 1 ? "s" : "") + " required, but only " + given + " present.");
+      }
+    }
+    function changed() {
+      if (!onChange) return;
+      var items = create(null);
+      for (var j = 0; j < order.length; j++) items[order[j]] = map[order[j]];
+      onChange(items);
+    }
+    var proto = {
+      getItem: function (key) {
+        need("getItem", 1, arguments.length);
+        var k = toStr(key);
+        return k in map ? map[k] : null;
+      },
+      setItem: function (key, value) {
+        need("setItem", 2, arguments.length);
+        var k = toStr(key);
+        var v = toStr(value);
+        var had = k in map;
+        var next = chars - (had ? k.length + map[k].length : 0) + k.length + v.length;
+        if ((!had && order.length >= STORAGE_MAX_KEYS) || next > STORAGE_MAX_CHARS) {
+          throw new DOMExc("Failed to execute 'setItem' on 'Storage': Setting the value of '" + k + "' exceeded the quota.", "QuotaExceededError");
+        }
+        if (!had) order[order.length] = k;
+        map[k] = v;
+        chars = next;
+        changed();
+      },
+      removeItem: function (key) {
+        need("removeItem", 1, arguments.length);
+        var k = toStr(key);
+        if (!(k in map)) return;
+        chars -= k.length + map[k].length;
+        delete map[k];
+        var rest = [];
+        for (var j = 0; j < order.length; j++) if (order[j] !== k) rest[rest.length] = order[j];
+        order = rest;
+        changed();
+      },
+      clear: function () {
+        if (order.length === 0) return;
+        order = [];
+        map = create(null);
+        chars = 0;
+        changed();
+      },
+      key: function (index) {
+        need("key", 1, arguments.length);
+        var n = index >>> 0;
+        return n < order.length ? order[n] : null;
+      },
+    };
+    defineProperty(proto, "length", { get: function () { return order.length; }, enumerable: true, configurable: true });
+    return create(proto);
+  }
+  var fakeLocalStorage = makeStorage(INITIAL_STORAGE, function (items) {
+    post({ type: STORAGE_TYPE, runId: RUN_ID, items: items }, "*");
+  });
+  var fakeSessionStorage = makeStorage([], null);
+  try {
+    defineProperty(window, "localStorage", { get: function () { return fakeLocalStorage; }, configurable: true });
+  } catch (e) {}
+  try {
+    defineProperty(window, "sessionStorage", { get: function () { return fakeSessionStorage; }, configurable: true });
   } catch (e) {}
 
   var inLearnerScript = false;
@@ -348,11 +454,14 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
  * あっても壊れない。
  *
  * probes を渡すと、①が④の直前（HTML 欄と CSS 欄を読んだあと、JS 欄が動く前）に DOM の事実を集め、結果に `dom` を付ける。
+ *
+ * storage は iframe の中の localStorage の代わりの最初の中身（`<` を逃がした JSON で埋め込む）。
  */
 export function buildSrcdoc(
   files: { html: string; css: string; js: string },
   runId: string,
   probes?: DomProbes | null,
+  storage?: SandboxStorage,
 ): string {
   const instrumented = instrumentLoops(files.js);
   // 差し込みに失敗したら元の JS をそのまま入れ、ブラウザ自身の構文エラーを拾わせる。
@@ -368,7 +477,7 @@ export function buildSrcdoc(
 
   return (
     `<!doctype html><html><head><meta charset="utf-8">` +
-    `<script>${collectorScript(runId, probes ?? null)}</script></head><body>` +
+    `<script>${collectorScript(runId, probes ?? null, storage ?? {})}</script></head><body>` +
     `${html}\n` +
     `<style data-codeship-css>${escapeClosingStyle(files.css)}</style>` +
     `<script>${RUN_LEARNER_FN}(${jsonForScript(js)});</script>` +
