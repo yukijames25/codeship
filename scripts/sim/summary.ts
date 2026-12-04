@@ -49,6 +49,8 @@ export interface PersonaStats {
   slipsFixed: number;
   /** slipsFixed のうち、Read する前に書き直して消したもの。transcript が無ければ null */
   slipsFixedUnread: number | null;
+  /** 読まずに書き直した（imeFixedUnread・slipsFixedUnread に数えた）まちがいの、課題 id と key。transcript が無ければ空 */
+  fixedUnreadMarks: { assignmentId: string; key: string }[];
   /** 提出ごとの、それまでの sim の出力に無かった語（印の付いた提出だけ）。教材の外の知識かどうかは監督が決める */
   provenance: ProvenanceMark[];
   /** 入れたまちがいのファイルを、読む前に触れた疑い（transcript と commands.jsonl から） */
@@ -175,6 +177,7 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       imeInjected: injected.filter((m) => !isSlipKey(m.key)).length,
       imeFixed: Object.values(state.imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
       imeFixedUnread: unread === null ? null : unread.filter((u) => imeFixedKeys.has(fixedKey(u.assignmentId, u.key))).length,
+      fixedUnreadMarks: (unread ?? []).filter((u) => imeFixedKeys.has(fixedKey(u.assignmentId, u.key)) || slipFixedKeys.has(fixedKey(u.assignmentId, u.key))),
       slipsInjected: injected.filter((m) => isSlipKey(m.key)).length,
       slipsFixed: Object.values(state.slips).filter((m) => m.fixed).length,
       slipsFixedUnread: unread === null ? null : unread.filter((u) => slipFixedKeys.has(fixedKey(u.assignmentId, u.key))).length,
@@ -224,9 +227,9 @@ function bar3(stats: PersonaStats[]): string {
 }
 
 /** 「全角 N か所（読んで直した A・読まずに書き直した B・残った C）」。transcript が無ければ（unread が null）、今までの「直した」1つの数 */
-function injectedText(label: string, unit: string, injected: number, fixed: number, unread: number | null): string {
+function injectedText(label: string, unit: string, injected: number, fixed: number, unread: number | null, left = "残った"): string {
   if (unread === null) return `${label} ${injected} ${unit}（直した ${fixed}）`;
-  return `${label} ${injected} ${unit}（読んで直した ${fixed - unread}・読まずに書き直した ${unread}・残った ${injected - fixed}）`;
+  return `${label} ${injected} ${unit}（読んで直した ${fixed - unread}・読まずに書き直した ${unread}・${left} ${injected - fixed}）`;
 }
 
 function provenanceLine(m: ProvenanceMark): string {
@@ -262,7 +265,8 @@ function table(stats: PersonaStats[]): string {
         `- 断られた試み（許可で止まった・PATH に無くて動かなかった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
         `- 前の sim との間: ${SAME_TURN_MS}ms 未満 ${s.gaps.below} 回、${SAME_TURN_MS}ms 以上の最小 ${s.gaps.minAbove === null ? "-" : `${s.gaps.minAbove} ms`}（${SAME_TURN_MS}ms 未満は、同じ発言の2つ目の疑い）`,
-        `- 道具が入れたまちがい: ${injectedText("全角", "か所", s.imeInjected, s.imeFixed, s.imeFixedUnread)}、${injectedText("うっかり", "件", s.slipsInjected, s.slipsFixed, s.slipsFixedUnread)}`,
+        `- 道具が入れたまちがい: ${injectedText("全角", "か所", s.imeInjected, s.imeFixed, s.imeFixedUnread, "残った（2回目の提出までに直っていない）")}、${injectedText("うっかり", "件", s.slipsInjected, s.slipsFixed, s.slipsFixedUnread)}`,
+        ...s.fixedUnreadMarks.map((u) => `  - 読まずに書き直した: ${u.assignmentId} ${u.key}`),
         `- 道具のまちがいで読めなかった提出: ${s.unparsedInjectedSubmissions} 提出（教材に無い印には数えない）`,
         `- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: ${notices.length} 件`,
         ...notices.map((n) => `  - ${n.assignmentId} ${n.key}（${n.by}）`),

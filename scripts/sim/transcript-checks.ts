@@ -63,6 +63,15 @@ function mentionsLine(text: string, line: number): boolean {
   return false;
 }
 
+/** commands.jsonl の run の行に当たる、transcript の Bash の位置（after より後ろで、結果が output の最後の行を含む最初のもの）。無ければ -1 */
+function findRun(items: TranscriptItem[], rec: CommandRecord, after: number): number {
+  const marker = lastNonEmptyLine(rec.output);
+  if (marker === "") return -1;
+  return items.findIndex(
+    (i, at) => at > after && i.kind === "tool" && i.call.name === "Bash" && i.call.result !== null && i.call.result.includes(marker),
+  );
+}
+
 /** 道具が入れたまちがいのある run を、transcript の中で見つける（commands.jsonl の injected のある行ごと）。入れた run は、結果が output の最後の行を含む最初の Bash */
 function injectingRuns(
   items: TranscriptItem[],
@@ -73,9 +82,7 @@ function injectingRuns(
   for (const rec of commands) {
     const injected = (rec.injected ?? []).filter(keep);
     if (injected.length === 0 || rec.argv.length < 3) continue;
-    const marker = lastNonEmptyLine(rec.output);
-    if (marker === "") continue;
-    const start = items.findIndex((i) => i.kind === "tool" && i.call.name === "Bash" && i.call.result !== null && i.call.result.includes(marker));
+    const start = findRun(items, rec, -1);
     if (start < 0) continue;
     out.push({ rec, start, assignmentId: rec.argv[1], injected });
   }
@@ -167,7 +174,7 @@ function touchedBeforeRead(
 
 /** 学習者が書くコードのファイル（html・css・js。拡張子付きも） */
 function isCodeFile(file: string): boolean {
-  return /^(html|css|js)$/.test(path.basename(file)) || /\.(html|css|js)$/.test(file);
+  return /^(html|css|js)$/.test(path.basename(file)) || /\.(html|css|js)$/.test(path.basename(file));
 }
 
 /**
@@ -186,21 +193,21 @@ export function reflectionsBeforeResult(lines: string[], workDir: string): strin
   }
   /** コードを変えたあと、結果がまだ出ていない課題フォルダ。無ければ（まだ何も試していない）結果なし */
   const resolved = new Set<string>();
-  /** 結果が出る予定（その発言のあとの次の発言から）の run の、発言 id */
-  const queued = new Map<string, string | null>();
+  /** 結果が出る予定（その発言のあとの次の発言から）の run の課題フォルダ */
+  const queued = new Set<string>();
   const out: string[] = [];
   let currentMessage: string | null | undefined;
   for (const item of items) {
     if (item.kind !== "tool") continue;
     const { call } = item;
     if (call.messageId === null || call.messageId !== currentMessage) {
-      for (const dir of queued.keys()) resolved.add(dir);
+      for (const dir of queued) resolved.add(dir);
       queued.clear();
     }
     currentMessage = call.messageId;
     const run = simRun(call);
     if (run && call.result !== null) {
-      queued.set(path.resolve(workDir, run.dir), call.messageId);
+      queued.add(path.resolve(workDir, run.dir));
       continue;
     }
     if (call.denied || call.isError) continue;
@@ -223,9 +230,11 @@ export function reflectionsBeforeResult(lines: string[], workDir: string): strin
 
 /**
  * 入れたまちがいごとに、学習者がそのファイルを Read せずに直したもの（state が直したと見るものと突き合わせるのは呼ぶ側）。
- * 入れた run から、そのファイルへの最後の Write・Edit（断られた・エラーでない）のあとの、同じ課題の最初の sim run
- * （直したと分かった run。Write・Edit が無ければ入れた run のあとの最初の run。run が無ければ transcript の終わり）までの間に、
+ * 入れた run から、直したと分かった run（commands.jsonl の run の行の fixed にそのまちがいの key がある run）までの間に、
  * そのファイルの Read（断られた・エラーでない）が無ければ、読まずに書き直した。
+ * fixed の無い古い記録（や、その run が transcript に見つからないとき）は、そのファイルへの最後の Write・Edit
+ * （断られた・エラーでない）のあとの、同じ課題の最初の sim run を、直したと分かった run とみなす
+ * （Write・Edit が無ければ入れた run のあとの最初の run。run が無ければ transcript の終わり）。
  * 直し方（Write・Edit・Bash）や中身は見ない。Bash の `cat` などで見たことは、読んだことに数えない（学習者が使えるのは Read だけ）。
  */
 export function fixedWithoutRead(lines: string[], commands: CommandRecord[], workDir: string): { assignmentId: string; key: string }[] {
@@ -242,12 +251,21 @@ export function fixedWithoutRead(lines: string[], commands: CommandRecord[], wor
       if (seen.has(id)) continue;
       seen.add(id);
       const file = path.resolve(workDir, rec.argv[2], m.file);
-      let lastEdit = -1;
-      items.forEach((item, i) => {
-        if (i <= start || item.kind !== "tool" || item.call.denied || item.call.isError) return;
-        if ((item.call.name === "Write" || item.call.name === "Edit") && targetPath(item.call, workDir) === file) lastEdit = i;
-      });
-      const end = runAfter(lastEdit < 0 ? start : lastEdit);
+      // 直したと分かった run
+      let end = -1;
+      for (const other of commands) {
+        if (other.argv[1] !== assignmentId || !other.fixed?.includes(m.key)) continue;
+        end = findRun(items, other, start);
+        if (end >= 0) break;
+      }
+      if (end < 0) {
+        let lastEdit = -1;
+        items.forEach((item, i) => {
+          if (i <= start || item.kind !== "tool" || item.call.denied || item.call.isError) return;
+          if ((item.call.name === "Write" || item.call.name === "Edit") && targetPath(item.call, workDir) === file) lastEdit = i;
+        });
+        end = runAfter(lastEdit < 0 ? start : lastEdit);
+      }
       const read = items
         .slice(start + 1, end)
         .some((item) => item.kind === "tool" && item.call.name === "Read" && !item.call.denied && !item.call.isError && targetPath(item.call, workDir) === file);

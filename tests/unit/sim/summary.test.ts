@@ -542,7 +542,8 @@ describe("監督の前の印（通知で知った疑い・run の前の考察・
     const st = collectStats(runDir, content)[0];
     expect([st.slipsInjected, st.slipsFixed, st.slipsFixedUnread]).toEqual([3, 2, 1]);
     expect(renderSummary([st], "r", "")).toContain(
-      "- 道具が入れたまちがい: 全角 1 か所（読んで直した 0・読まずに書き直した 0・残った 1）、うっかり 3 件（読んで直した 1・読まずに書き直した 1・残った 1）\n",
+      "- 道具が入れたまちがい: 全角 1 か所（読んで直した 0・読まずに書き直した 0・残った（2回目の提出までに直っていない） 1）、うっかり 3 件（読んで直した 1・読まずに書き直した 1・残った 1）\n" +
+        "  - 読まずに書き直した: fx-02-x html:html-h1-hl#0\n",
     );
     fs.rmSync(path.join(dir, "transcript.jsonl"));
     expect(renderSummary(collectStats(runDir, content), "r", "")).toContain("全角 1 か所（直した 0）、うっかり 3 件（直した 2）\n");

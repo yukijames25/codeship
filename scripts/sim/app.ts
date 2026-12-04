@@ -182,6 +182,8 @@ function contentHash(files: { html: string; css: string; js: string }): string {
 /** 命令が commands.jsonl に足して残すもの。命令が断られても残す */
 export interface CommandLog {
   injected?: InjectedMistake[];
+  /** この run で初めて直したと分かったまちがいの key */
+  fixed?: string[];
   operateError?: string;
 }
 
@@ -266,6 +268,12 @@ function injectForLearner(
   });
   const injected: InjectedMistake[] = [...(ime?.injected ?? []), ...(slip?.injected ? [slip.injected] : [])];
   if (injected.length > 0) log.injected = injected;
+  // この run で初めて直したと分かったまちがい（slip は記憶が fixed に変わったとき）
+  const fixed = [
+    ...(ime?.fixed ?? []),
+    ...(slipMemory !== null && !slipMemory.fixed && slip?.memory?.fixed ? [slipMemory.key] : []),
+  ];
+  if (fixed.length > 0) log.fixed = fixed;
   return { ...files, ...out };
 }
 
@@ -685,6 +693,7 @@ export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitC
       ...(refused ? { refused } : {}),
       // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
       ...(log.injected ? { injected: log.injected } : {}),
+      ...(log.fixed ? { fixed: log.fixed } : {}),
       // sim run の操作の試しが失敗したときのエラー（学習者には見せない）。監督が読む
       ...(log.operateError !== undefined ? { operateError: log.operateError } : {}),
       // 学習者の、前の sim が終わってから呼ばれるまで（ms）

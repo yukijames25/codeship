@@ -287,6 +287,37 @@ describe("fixedWithoutRead", () => {
     expect(fixedWithoutRead(readLate, [runRec], "/w")).toEqual([key]);
   });
 
+  describe("直ったと分かった run の記録（fixed）", () => {
+    const fixRec: CommandRecord = { ts: "t", argv: ["run", "a1", "a1"], exitCode: 0, output: "…\n提出するには、次の命令を打ちます: sim submit a1 a1 ws3\n", fixed: [SLIP_KEY] };
+    const fixOut = () => [tool("Bash", { command: "sim run a1 a1" }, "m5", "t5"), result("t5", fixRec.output, false)];
+    const laterRun = () => [tool("Bash", { command: "sim run a1 a1" }, "m8", "t8"), result("t8", "さらにあとの出力\n", false)];
+    const edit = (m: string, t: string) =>
+      tool("Edit", { file_path: FILE, old_string: "<h1>はると<h1>", new_string: "<h1>はると</h1>" }, m, t);
+
+    it("読まずに直し → run（直ったと分かった）→ Read → Edit → run: 読まずに書き直した", () => {
+      const lines = [...ran(), fix("m4", "t4"), ...fixOut(), read("m6", "t6"), edit("m7", "t7"), ...laterRun()];
+      expect(fixedWithoutRead(lines, [runRec, fixRec], "/w")).toEqual([key]);
+    });
+
+    it("Read してから直し → 直ったと分かった run: 読んで直した。Edit での直しも同じ", () => {
+      expect(fixedWithoutRead([...ran(), read("m3", "t3"), fix("m4", "t4"), ...fixOut()], [runRec, fixRec], "/w")).toEqual([]);
+      expect(fixedWithoutRead([...ran(), read("m3", "t3"), edit("m4", "t4"), ...fixOut()], [runRec, fixRec], "/w")).toEqual([]);
+      expect(fixedWithoutRead([...ran(), edit("m4", "t4"), ...fixOut()], [runRec, fixRec], "/w")).toEqual([key]);
+    });
+
+    it("拒まれた Write は、直しにも Read の窓にも関係しない（窓は fixed の run で決まる）", () => {
+      const denied = [fix("m4", "t4"), result("t4", "Permission denied", true)];
+      const lines = [...ran(), read("m3", "t3"), ...denied, ...fixOut()];
+      expect(fixedWithoutRead(lines, [runRec, fixRec], "/w")).toEqual([]);
+    });
+
+    it("fixed の無い古い記録は、最後の書きかえのあとの run までで見る（今までどおり）", () => {
+      const old: CommandRecord = { ...fixRec, fixed: undefined };
+      const lines = [...ran(), fix("m4", "t4"), ...fixOut(), read("m6", "t6"), edit("m7", "t7"), ...laterRun()];
+      expect(fixedWithoutRead(lines, [runRec, old], "/w")).toEqual([]);
+    });
+  });
+
   it("Write・Edit が無くても（Bash で直した）、Read が無ければ読まずに直した。Bash の cat は読んだことにならない", () => {
     const lines = [...ran(), tool("Bash", { command: "cat a1/html" }, "m2", "t2"), tool("Bash", { command: "sed -i s/x/y/ a1/html" }, "m3", "t3")];
     expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([key]);

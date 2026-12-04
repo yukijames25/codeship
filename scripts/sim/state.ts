@@ -47,6 +47,8 @@ export interface CommandRecord {
    * ime の全角は1文字ずつ（from → to が記号）、うっかり（isSlipKey）は1件で、from → to が行
    */
   injected?: InjectedMistake[];
+  /** 学習者のペルソナで、この run で初めて直したと分かったまちがいの key（ime の全角・うっかり）。古い記録には無い */
+  fixed?: string[];
   /** 学習者のとき、wrapper が呼ばれた時刻と、前の sim が終わった時刻の間（ms）。どちらかが無ければ書かない */
   gapMs?: number;
   /** sim run の操作の試し（■ 操作の結果）が失敗したときのエラーの文。学習者の出力には出さない */
