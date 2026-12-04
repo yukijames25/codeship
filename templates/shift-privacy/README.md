@@ -54,6 +54,7 @@ npm run templates:check
    - 2 人のテスト用ユーザーと 2 つの職場を作り、片方のユーザーでもう片方の職場の行が見えないこと。
    - メンバーでないユーザーが `workspace_members` に自分を足そうとして、断られること。
    - manager でないユーザーが `rotate_workspace` を呼ぶと、エラーになること。
+   - スタッフの顔ぶれや `key_version` がずれた `rotate_workspace` が断られること。
 3. ログインしたあと、client を渡して使う。
 
 ```js
@@ -62,11 +63,18 @@ import { createSupabaseBackend } from "./supabase-backend.js";
 import { setupWorkspace, unlock } from "./store.js";
 
 const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const backend = createSupabaseBackend(client, workspaceId); // 職場の uuid
-const key = await unlock(backend, passphrase);              // 合っていれば鍵、ちがえば null
+
+// 最初の manager（店長）: 職場はまだ無いので null を渡す
+const backend = createSupabaseBackend(client, null);
+const key = await setupWorkspace(backend, passphrase); // サーバーの create_workspace が職場と manager をいっしょにつくる
+const workspaceId = backend.getWorkspaceId();          // 合言葉といっしょに、ほかの人へ渡す
+
+// ほかの人（manager に workspace_members へ足してもらったあと）
+const mine = createSupabaseBackend(client, workspaceId);
+const myKey = await unlock(mine, passphrase);          // 合っていれば鍵、ちがえば null
 ```
 
-最初の職場づくりは、ログインした人が `setupWorkspace` を呼べば、その人が manager になります（`schema.sql` のトリガー）。職場の uuid は、作る前に `crypto.randomUUID()` で決めて、`createSupabaseBackend` に渡してください。ほかの人は、manager が `workspace_members` に足します（SQL エディタからでも、manager としてログインしてでもできます）。
+職場の行は直接 insert できません（RLS が断ります）。`create_workspace` を通すと、職場の行と、呼んだ人の manager の行が1つのトランザクションで入ります。SQL エディタ（service role）で職場を入れるときも、`workspace_members` に manager の行を必ず入れてください。manager がいない職場は、だれも合言葉を変えられません。ほかの人は、manager が `workspace_members` に足します。最後の manager を外したり member に下げたりすることは、DB が断ります。
 
 ## 合言葉の配り方と変え方
 
@@ -77,9 +85,13 @@ const key = await unlock(backend, passphrase);              // 合っていれ�
 変え方（人が入れかわったとき）:
 1. 辞めた人を `workspace_members` から外す。
 2. manager が、いまの合言葉で入ってから `changePassphrase` を呼ぶ。全員の名前を新しい鍵で作り直し、`rotate_workspace` が1回で置きかえる。途中で失敗したら何も変わらない。
+   - 鍵の番号（`key_version`）が変わる。
 3. 新しい合言葉を、残る人に手渡しで配りなおす。
 
-注意: 変更の最中に名前を足すと、その行は失われることがあります。1 つのタブだけで行ってください。合言葉を忘れると、名前は戻せません。
+注意:
+- `rotate_workspace` は何も消しません。読んでから書くまでのあいだにほかの人がスタッフを足した・消した、または先にだれかが合言葉を変えた場合は、エラーで断ります。**読みこみ直して、もう一度 `changePassphrase` を呼んでください**（画面には「もう一度やってください」と出して、再試行のボタンを置くとよい）。
+- 合言葉を変えたあと、古い合言葉のままの端末が名前を足そうとすると、DB が断ります（読めない行ができないように）。その端末では、新しい合言葉で入りなおします。
+- 合言葉を忘れると、名前は戻せません。
 
 ## 学習者が作るところ、Yuki が用意するところ
 
@@ -92,5 +104,3 @@ Yuki が用意する:
 - Supabase のプロジェクトと、`schema.sql` を流して RLS を確かめるところ
 - 最初の manager（店長）の登録
 - 職場の許可を取ったかの確認
-
-連絡先が要るときは `<Yukiのメール>` と書いてあるところに入れてください。

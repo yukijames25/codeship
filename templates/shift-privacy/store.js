@@ -14,8 +14,8 @@ import {
 } from "./crypto.js";
 
 /**
- * @typedef {{ salt: string, iterations: number, verifier: string }} Workspace
- * @typedef {{ id: string, nameEnc: string }} StaffRow
+ * @typedef {{ salt: string, iterations: number, verifier: string, keyVersion: number }} Workspace 合言葉を変えるたびに 1 ずつ増える番号（keyVersion）つき
+ * @typedef {{ id: string, nameEnc: string, keyVersion: number }} StaffRow 名前を暗号化した鍵の番号つき
  * @typedef {{ id: string, staffId: string, date: string, start: string, end: string }} ShiftRow
  */
 
@@ -28,7 +28,7 @@ import {
  * @property {(rows: StaffRow[]) => Promise<void>} putStaff 渡した行を足す（同じ id は上書き）
  * @property {() => Promise<ShiftRow[]>} listShifts
  * @property {(row: ShiftRow) => Promise<void>} putShift
- * @property {(w: Workspace, staff: StaffRow[]) => Promise<void>} replaceAll 合言葉の変更用。一度に置きかえる
+ * @property {(w: Workspace, staff: StaffRow[]) => Promise<void>} replaceAll 合言葉の変更用。一度に置きかえる。w.keyVersion は「あたらしい」番号（いまの番号 + 1）
  */
 
 /**
@@ -45,7 +45,7 @@ export async function setupWorkspace(backend, passphrase, iterations = DEFAULT_I
   const salt = newSalt();
   const key = await deriveKey(passphrase, salt, iterations);
   const verifier = await makeVerifier(key);
-  await backend.putWorkspace({ salt, iterations, verifier });
+  await backend.putWorkspace({ salt, iterations, verifier, keyVersion: 1 });
   return key;
 }
 
@@ -70,6 +70,7 @@ export async function unlock(backend, passphrase) {
 
 /**
  * 名前を暗号化して保存する。前後の空白は除く。空なら Error。
+ * 渡された鍵がいまの合言葉の鍵でなければ Error（古い鍵で読めない行を足さないため）。
  * @param {Backend} backend
  * @param {CryptoKey} key
  * @param {string} name 名前
@@ -80,7 +81,15 @@ export async function addStaff(backend, key, name) {
   if (!trimmed) {
     throw new Error("名前が空です");
   }
-  const row = { id: crypto.randomUUID(), nameEnc: await encryptText(key, trimmed) };
+  const workspace = await backend.getWorkspace();
+  if (!workspace || !(await checkPassphrase(key, workspace.verifier))) {
+    throw new Error("合言葉が変わっています。入りなおしてください");
+  }
+  const row = {
+    id: crypto.randomUUID(),
+    nameEnc: await encryptText(key, trimmed),
+    keyVersion: workspace.keyVersion ?? 1,
+  };
   await backend.putStaff([row]);
   return row;
 }
@@ -128,6 +137,8 @@ export async function addShift(backend, row) {
  * 途中で失敗したら、バックエンドは何も変わらない。
  * 読めない行があるときは、その id を並べた Error を投げる（何も変えない）。
  * oldKey がいまの合言葉の鍵でなければ Error。
+ * 鍵の番号を 1 つ増やして渡す。サーバー側は、読んだあとにスタッフが増減していたり、
+ * 先にだれかが変えていたりすると断る（消さずに Error）。そのときは読みこみ直してやり直す。
  * 注意: 変更の最中に addStaff すると、その行は失われることがある（1 タブでの利用が前提）。
  * @param {Backend} backend
  * @param {CryptoKey} oldKey いまの鍵
@@ -135,7 +146,12 @@ export async function addShift(backend, row) {
  * @param {number} [iterations] 鍵づくりの回数
  * @returns {Promise<CryptoKey>}
  */
-export async function changePassphrase(backend, oldKey, newPassphrase, iterations = DEFAULT_ITERATIONS) {
+export async function changePassphrase(
+  backend,
+  oldKey,
+  newPassphrase,
+  iterations = DEFAULT_ITERATIONS,
+) {
   const workspace = await backend.getWorkspace();
   if (!workspace || !(await checkPassphrase(oldKey, workspace.verifier))) {
     throw new Error("いまの鍵がまちがっています");
@@ -148,11 +164,16 @@ export async function changePassphrase(backend, oldKey, newPassphrase, iteration
   if (unreadable.length > 0) {
     throw new Error(`読めない行があります: ${unreadable.map((n) => n.id).join(", ")}`);
   }
+  const keyVersion = (workspace.keyVersion ?? 1) + 1;
   const newRows = [];
   for (const row of oldRows) {
     const name = await decryptText(oldKey, row.nameEnc);
-    newRows.push({ id: row.id, nameEnc: await encryptText(newKey, name) });
+    newRows.push({
+      id: row.id,
+      nameEnc: await encryptText(newKey, name),
+      keyVersion,
+    });
   }
-  await backend.replaceAll({ salt, iterations, verifier }, newRows);
+  await backend.replaceAll({ salt, iterations, verifier, keyVersion }, newRows);
   return newKey;
 }

@@ -60,7 +60,7 @@ describe("shift-privacy store", () => {
     const backend = createMemoryBackend();
     const key = await setupWorkspace(backend, PASS, FAST);
     const a = await addStaff(backend, key, "山田");
-    await backend.putStaff([{ id: "bad", nameEnc: "こわれた" }]);
+    await backend.putStaff([{ id: "bad", nameEnc: "こわれた", keyVersion: 1 }]);
     const b = await addStaff(backend, key, "佐藤");
     const names = await listStaffNames(backend, key);
     expect(names).toEqual([
@@ -142,7 +142,7 @@ describe("shift-privacy store", () => {
     const backend = createMemoryBackend();
     const key = await setupWorkspace(backend, PASS, FAST);
     await addStaff(backend, key, "山田");
-    await backend.putStaff([{ id: "bad-row", nameEnc: "こわれた" }]);
+    await backend.putStaff([{ id: "bad-row", nameEnc: "こわれた", keyVersion: 1 }]);
     const replaceSpy = vi.spyOn(backend, "replaceAll");
     await expect(changePassphrase(backend, key, "あたらしい", FAST)).rejects.toThrow(/bad-row/);
     expect(replaceSpy).not.toHaveBeenCalled();
@@ -177,5 +177,24 @@ describe("shift-privacy store", () => {
     expect(again).not.toBeNull();
     const names = await listStaffNames(createLocalBackend(storage), again as CryptoKey);
     expect(names.map((n) => n.name)).toEqual(["山田", "佐藤"]);
+  });
+
+  it("合言葉を変えると keyVersion が 1 増え、全員の行が同じ番号になる", async () => {
+    const backend = createMemoryBackend();
+    const key = await setupWorkspace(backend, PASS, FAST);
+    expect((await backend.getWorkspace())?.keyVersion).toBe(1);
+    await addStaff(backend, key, "山田");
+    const key2 = await changePassphrase(backend, key, "あたらしい合言葉", FAST);
+    expect((await backend.getWorkspace())?.keyVersion).toBe(2);
+    expect((await backend.listStaff()).map((r) => r.keyVersion)).toEqual([2]);
+    expect((await addStaff(backend, key2, "佐藤")).keyVersion).toBe(2);
+  });
+
+  it("変更前の古い鍵では addStaff できない", async () => {
+    const backend = createMemoryBackend();
+    const key = await setupWorkspace(backend, PASS, FAST);
+    await changePassphrase(backend, key, "あたらしい合言葉", FAST);
+    await expect(addStaff(backend, key, "佐藤")).rejects.toThrow();
+    expect(await backend.listStaff()).toEqual([]);
   });
 });
