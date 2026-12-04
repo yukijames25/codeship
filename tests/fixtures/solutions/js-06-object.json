@@ -1,0 +1,18 @@
+{
+  "html": "",
+  "css": "",
+  "js": "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"電車\", price: 220 },\n  { item: \"ノート\", price: 150 },\n];\n// ここに書きます\nexpenses.push({ item: \"おやつ\", price: 130 });\nlet total = 0;\nfor (let i = 0; i < expenses.length; i++) {\n  console.log(expenses[i].item + \"に\" + expenses[i].price + \"円\");\n  total = total + expenses[i].price;\n}\nconsole.log(\"合計\" + total + \"円\");\n",
+  "reflection": "数だけの配列だと、1つの出費について金額しか持てませんでした。オブジェクトの配列だと、1つの出費に品名と金額の2つを持たせられます。確かめ方の 2. で expenses[0].price を出すと 600 が出ました。品名も金額も同じ出費にまとまっているので、「昼ごはんに600円」のように並べて表示できました。",
+  "run": {
+    "logs": [
+      "昼ごはんに600円",
+      "電車に220円",
+      "ノートに150円",
+      "おやつに130円",
+      "合計1100円"
+    ],
+    "errors": [],
+    "bodyText": "",
+    "timedOut": false
+  }
+}
