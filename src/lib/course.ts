@@ -51,3 +51,10 @@ export function nextAfterLesson(
     ? { kind: "lesson", id: next.lesson.id, title: next.lesson.title }
     : { kind: "assignment", id: next.assignment.id, title: next.assignment.title };
 }
+
+export function nextLinkFor(next: ReturnType<typeof nextAfterLesson>): { href: string; label: string } {
+  if (!next) return { href: "/assignments", label: "課題一覧へ" };
+  return next.kind === "lesson"
+    ? { href: `/lessons/${next.id}`, label: `次へ: 解説『${next.title}』` }
+    : { href: `/assignments/${next.id}`, label: `次へ: 課題『${next.title}』` };
+}
