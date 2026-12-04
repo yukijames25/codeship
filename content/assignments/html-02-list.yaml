@@ -1,0 +1,37 @@
+id: html-02-list
+title: 好きなもののリストとリンク
+day: 2
+order: 1
+points: 10
+statement: |
+  自分の好きなものを3つ以上並べたリストと、リンクを1つ書いたページを作りましょう。好きな食べ物、場所、本など、何でも大丈夫です。
+
+  - **書く場所**: HTML タブに、HTML で書きます。`<!-- ここに書きます -->` の下に書きましょう。
+  - **使うもの**（解説の『リストは「箇条書き」』と『リンクは「別のページへの入り口」』）:
+    - リストは、順番のないリストの `<ul>` で全体を囲み、好きなもの1つ1つを `<li>` で囲みます。`<li>` は3つ以上書きます。番号付きの `<ol>` ではなく、`<ul>` を使ってください。
+    - リンクは `<a href="https://…">文字</a>` の形で1つ書きます。行き先の URL は、好きなものに関係するページなど、何でもかまいません。`href` を忘れないようにしましょう。
+  - **確かめ方**: 「実行」を押すと、「実行結果」にページが出ます。先頭に小さな黒い丸の付いた項目が3つ以上と、青い下線付きの文字が出ていれば成功です。
+write_in: html
+lesson: day2-list-link
+reflection_prompt: "`<ul>` と `<li>` はどんな関係ですか。また、`<a>` の `href` には何を書きますか。自分の言葉で説明してください。"
+starter:
+  html: |
+    <!-- ここに書きます -->
+  css: ""
+  js: ""
+criteria:
+  - id: has-list-items
+    condition: "`<ul>` の中の項目（li）が3つより少ない"
+    deduct: 4
+    explain: "`<ul>` と `</ul>` の間に、`<li>好きなもの</li>` を3つ以上書きます。`<ol>` ではなく `<ul>` で囲んでいるか、`<li>` が `<ul>` の中にあるかも確かめましょう。"
+    check: { type: html_has, selector: "ul > li", min: 3 }
+  - id: has-link
+    condition: "行き先（href）のあるリンク（a）が書かれていない"
+    deduct: 4
+    explain: "リンクは `<a href=\"https://ja.wikipedia.org/\">ウィキペディア</a>` のように書きます。開始タグの中に、`href=\"行き先の URL\"` を書き忘れていないか確かめましょう。"
+    check: { type: html_has, selector: "a[href]" }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    deduct: 2
+    explain: "考察では、`<ul>` と `<li>` の関係と、`href` の役割を自分の言葉で説明してください。"
+    check: { type: ai }
