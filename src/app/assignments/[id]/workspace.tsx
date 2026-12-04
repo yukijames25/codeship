@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { timeInTokyo } from "@/lib/dates";
 import type { DomProbes } from "@/lib/runner/dom";
 import { runInIframe } from "@/lib/runner/run-in-iframe";
-import { LOOP_LIMIT_ERROR, type RunResult } from "@/lib/runner/srcdoc";
+import type { RunResult } from "@/lib/runner/srcdoc";
+import { RUN_TEXT, runErrorText } from "@/lib/screen-text";
 import { useDraftSaver } from "@/lib/draft-saver";
 import { createVersionedSave } from "@/lib/draft-version";
 import { registerPendingSaves } from "@/lib/pending-saves";
@@ -65,9 +66,6 @@ type RunState =
   | { kind: "stopped" }
   | { kind: "done"; result: RunResult };
 
-function errorText(error: string): string {
-  return error === LOOP_LIMIT_ERROR ? "ループが長すぎたので止めました（無限ループになっていませんか？）" : error;
-}
 
 export function Workspace({
   assignmentId,
@@ -445,9 +443,9 @@ function RunOutput({ state }: { state: RunState }) {
       return <span className="text-fg-muted">実行を止めました</span>;
     case "done": {
       const { logs, errors, timedOut } = state.result;
-      if (timedOut) return <span className="text-ng">実行に時間がかかりすぎたので止めました</span>;
+      if (timedOut) return <span className="text-ng">{RUN_TEXT.timedOut}</span>;
       if (logs.length === 0 && errors.length === 0) {
-        return <span className="text-fg-muted">（出力はありません）</span>;
+        return <span className="text-fg-muted">{RUN_TEXT.empty}</span>;
       }
       return (
         <>
@@ -456,7 +454,7 @@ function RunOutput({ state }: { state: RunState }) {
           ))}
           {errors.map((e, i) => (
             <div key={`err-${i}`} className="text-ng">
-              {errorText(e)}
+              {runErrorText(e)}
             </div>
           ))}
         </>

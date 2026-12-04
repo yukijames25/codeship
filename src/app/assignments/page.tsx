@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { dayHeading, progressLabel } from "@/lib/screen-text";
 import { LessonReadBadge } from "./lesson-read-badge";
 import { Nav } from "../_components/nav";
 import { loadMyProgress } from "../_components/load-progress";
@@ -21,7 +22,7 @@ export default async function AssignmentsPage() {
         {course.map(({ day, items }) => (
           <section key={day} aria-labelledby={`day-${day}`}>
             <h2 id={`day-${day}`} className="section-title">
-              {day === 0 ? "はじめに" : `${day}日目の目安`}
+              {dayHeading(day, "course")}
             </h2>
             <ul className="panel divide-y divide-line">
               {items.map((item) => {
@@ -51,9 +52,7 @@ export default async function AssignmentsPage() {
                     >
                       <span className="text-link underline underline-offset-4">{a.title}</span>
                       <span className="meta shrink-0">
-                        {p.bestScore === null
-                          ? "未提出"
-                          : `最高点 ${p.bestScore}/${p.maxScore}${p.latestStatus === "partial" ? "（暫定）" : ""}`}
+                        {progressLabel(p)}
                       </span>
                     </Link>
                   </li>

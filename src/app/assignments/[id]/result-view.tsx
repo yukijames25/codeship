@@ -1,17 +1,14 @@
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import type { GradeResult, Judgment } from "@/lib/grading/grade";
+import { JUDGMENT_LABEL, scoreLabel } from "@/lib/screen-text";
+
+export { scoreLabel };
 
 export interface ResultViewData {
   score: number;
   maxScore: number;
   status: GradeResult["status"];
   judgments: Judgment[];
-}
-
-export function scoreLabel(r: { score: number; maxScore: number; status: GradeResult["status"] }): string {
-  return r.status === "partial"
-    ? `暫定 ${r.score}/${r.maxScore}点（考察の採点は準備中です）`
-    : `${r.score}/${r.maxScore}点`;
 }
 
 /** 採点結果。保存された判定（judgments）だけから表示する */
@@ -34,13 +31,22 @@ export function ResultView({ result, headingId }: { result: ResultViewData; head
   );
 }
 
+// "✓ できています" を最初の空白で、アイコン（aria-hidden）と本文に分ける
+const [OK_MARK, OK_TEXT] = splitLabel(JUDGMENT_LABEL.ok);
+const [NG_MARK, NG_TEXT] = splitLabel(JUDGMENT_LABEL.violated);
+
+function splitLabel(label: string): [string, string] {
+  const i = label.indexOf(" ");
+  return [label.slice(0, i), label.slice(i + 1)];
+}
+
 function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
   switch (j.status) {
     case "ok":
       return (
         <li className="flex gap-3 px-4 py-2">
           <span className="shrink-0 font-bold text-ok">
-            <span aria-hidden="true">✓ </span>できています
+            <span aria-hidden="true">{`${OK_MARK} `}</span>{OK_TEXT}
           </span>
           <span>
             <InlineCodeText text={j.condition} />
@@ -50,7 +56,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
     case "pending":
       return (
         <li className="flex gap-3 px-4 py-2">
-          <span className="shrink-0 font-bold text-warn">保留</span>
+          <span className="shrink-0 font-bold text-warn">{JUDGMENT_LABEL.pending}</span>
           <span>
             <InlineCodeText text={j.condition} />
           </span>
@@ -61,7 +67,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
         <li className="space-y-1 bg-ng-soft px-4 py-2">
           <div className="flex gap-3">
             <span className="shrink-0 font-bold text-ng">
-              <span aria-hidden="true">✗ </span>できていません
+              <span aria-hidden="true">{`${NG_MARK} `}</span>{NG_TEXT}
             </span>
             <span>
               <InlineCodeText text={j.condition} />
