@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runForSim, withSimBrowser } from "../../scripts/sim/browser";
 import { loadSimContent } from "../../scripts/sim/content";
@@ -11,6 +12,53 @@ import { gradeSubmission } from "../../src/lib/grading/grade";
 import { LOOP_LIMIT_ERROR } from "../../src/lib/runner/srcdoc";
 import { setupRunnerPage } from "../helpers/browser-runner";
 import { readSolution } from "../helpers/solutions";
+
+const MODEL_HTML = `<input id="item">
+<input id="price" type="number">
+<button type="button" id="add">追加</button>
+<ul id="list"></ul>
+<p id="total"></p>
+<button type="button" id="clear">全部消す</button>`;
+
+const MODEL_JS = `let expenses = [];
+const saved = localStorage.getItem("expenses");
+if (saved !== null) {
+  expenses = JSON.parse(saved);
+}
+
+function render() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  let total = 0;
+  for (let i = 0; i < expenses.length; i++) {
+    const li = document.createElement("li");
+    li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+    list.appendChild(li);
+    total = total + expenses[i].price;
+  }
+  document.getElementById("total").textContent = "合計" + total + "円";
+}
+
+function save() {
+  localStorage.setItem("expenses", JSON.stringify(expenses));
+}
+
+document.getElementById("add").addEventListener("click", function () {
+  const item = document.getElementById("item").value;
+  const price = Number(document.getElementById("price").value);
+  expenses.push({ item: item, price: price });
+  save();
+  render();
+});
+
+document.getElementById("clear").addEventListener("click", function () {
+  expenses = [];
+  save();
+  render();
+});
+
+render();
+`;
 
 const files = (p: Partial<{ html: string; css: string; js: string }>) => ({ html: "", css: "", js: "", ...p });
 
@@ -130,7 +178,7 @@ test("ime のまちがいを模範解答に入れて動かすと、満点でな�
       { injected: [], fixed: [] },
       { html: a.starter.html, css: a.starter.css, js: a.starter.js },
     );
-    const run = await runForSim(page, files, a);
+    const run = await runForSim(page, files, a, { steps: true });
     const { score } = gradeSubmission(a, { ...files, reflection: fx.reflection, run });
     results.push({ id: a.id, score, points: a.points, injected: injected.length });
   }
@@ -149,9 +197,36 @@ test("うっかりを模範解答に literal の種で入れて動かすと、�
       null,
       { html: a.starter.html, css: a.starter.css, js: a.starter.js },
     );
-    const run = await runForSim(page, r.files, a);
+    const run = await runForSim(page, r.files, a, { steps: true });
     const { score } = gradeSubmission(a, { ...r.files, reflection: fx.reflection, run });
     results.push({ id: a.id, score, points: a.points, key: r.injected?.key ?? null });
   }
   expect(results.filter((r) => r.score < r.points).length, JSON.stringify(results)).toBeGreaterThan(0);
+});
+
+test("台本のある課題では、提出（steps: true）のときだけ台本どおりに動かす。実行のときは動かさない", async ({ page }) => {
+  const dir = join(process.cwd(), "tests", "fixtures", "assignments");
+  const assignment = loadAllAssignments(dir).find((a) => a.id === "test-steps-storage")!;
+  const model = { html: MODEL_HTML, css: "li { color: #333; }", js: MODEL_JS };
+  const submitted = await runForSim(page, model, assignment, { steps: true });
+  expect(submitted.bodyText).toContain("おにぎりに80円");
+  // 課題画面の「実行」ボタンと同じ: 台本は動かさないが、課題の probes で dom は集める
+  const ran = await runForSim(page, model, assignment);
+  expect(ran.bodyText).not.toContain("おにぎりに80円");
+  expect(ran.dom).toBeDefined();
+  const without = await runForSim(page, model, null, { steps: true });
+  expect(without.bodyText).not.toContain("おにぎりに80円");
+});
+
+test("withSimBrowser の run は、steps: true のときだけ台本どおりに動かす（screenshot つきの実行では動かさない）", async ({}, testInfo) => {
+  const dir = join(process.cwd(), "tests", "fixtures", "assignments");
+  const assignment = loadAllAssignments(dir).find((a) => a.id === "test-steps-storage")!;
+  const model = { html: MODEL_HTML, css: "li { color: #333; }", js: MODEL_JS };
+  const out = testInfo.outputPath("screen.png");
+  const r = await withSimBrowser(async (run) => ({
+    ran: await run(model, assignment, { screenshot: out }),
+    submitted: await run(model, assignment, { steps: true }),
+  }));
+  expect(r.ran.bodyText).not.toContain("おにぎりに80円");
+  expect(r.submitted.bodyText).toContain("おにぎりに80円");
 });

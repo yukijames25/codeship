@@ -5,7 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { timeInTokyo } from "@/lib/dates";
 import type { DomProbes } from "@/lib/runner/dom";
 import { runInIframe } from "@/lib/runner/run-in-iframe";
+import { runForSubmission } from "@/lib/runner/run-submission";
 import type { RunResult } from "@/lib/runner/srcdoc";
+import type { RunStep } from "@/lib/runner/steps";
+import { useSandboxStorage } from "@/lib/use-sandbox-storage";
 import { RUN_TEXT, runErrorText } from "@/lib/screen-text";
 import { useDraftSaver } from "@/lib/draft-saver";
 import { createVersionedSave } from "@/lib/draft-version";
@@ -66,18 +69,25 @@ type RunState =
   | { kind: "stopped" }
   | { kind: "done"; result: RunResult };
 
+/** 最初の結果を出したあとに iframe から届いた出力 */
+type LateOutput = { logs: string[]; errors: string[] };
+const NO_LATE_OUTPUT: LateOutput = { logs: [], errors: [] };
 
 export function Workspace({
   assignmentId,
+  userId,
   reflectionPrompt,
   initialFiles,
   initialReflection,
   initialSavedAt,
   initialTab,
   probes,
+  runSteps,
   onSubmit,
 }: {
   assignmentId: string;
+  /** ログイン中のユーザー（「実行」の保存したデータを、ユーザーと課題ごとに分けて残す） */
+  userId: string;
   reflectionPrompt: string;
   initialFiles: Files;
   initialReflection: string;
@@ -86,6 +96,8 @@ export function Workspace({
   initialTab: EditorLanguage;
   /** 実行のとき iframe の中で調べるもの（サーバーが課題の基準から作る）。無ければ null */
   probes: DomProbes | null;
+  /** 提出のときに自動で行う操作（課題の run_steps）。無ければ null。「実行」では使わない */
+  runSteps: RunStep[] | null;
   /** 提出する。失敗したら画面に出すメッセージを返す（エディタの内容は消さない） */
   onSubmit?: (input: SubmissionInput) => Promise<SubmitOutcome>;
 }) {
@@ -96,6 +108,9 @@ export function Workspace({
     initialSavedAt ? { kind: "saved", savedAt: initialSavedAt } : { kind: "idle" },
   );
   const [runState, setRunState] = useState<RunState>({ kind: "idle" });
+  const [lateOutput, setLateOutput] = useState<LateOutput>(NO_LATE_OUTPUT);
+  // 「実行」の iframe の localStorage の中身（本物の localStorage に、ユーザーと課題ごとに残す）
+  const sandbox = useSandboxStorage(userId, assignmentId);
   // 実行結果の iframe が残っているか（setInterval などが動き続けていることがあるので、停止で消せるようにする）
   const [canStop, setCanStop] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -192,19 +207,39 @@ export function Workspace({
   const stopRef = useRef<(() => void) | null>(null);
   const runSeq = useRef(0);
 
-  /** 実行して結果を表示する。別の実行や停止で置き換わったら null */
-  async function execute(): Promise<RunResult | null> {
+  // 今の実行の結果を出したあとか。それより前に届いた出力は足さない
+  // （台本の途中の iframe の出力で、最後の iframe の分は結果の logs・errors に入っている）
+  const resultShown = useRef(false);
+
+  /**
+   * 実行して結果を表示する。別の実行や停止で置き換わったら null。
+   * "run" は保存したデータから始めて、変わった中身を残す（台本は使わない）。
+   * "submit" は提出と同じ実行（空の箱から始め、台本があれば台本どおりに操作する。本物の localStorage は読み書きしない）。
+   */
+  async function execute(mode: "run" | "submit"): Promise<RunResult | null> {
     const container = previewRef.current;
     if (!container) return null;
     const seq = ++runSeq.current;
+    resultShown.current = false;
+    setLateOutput(NO_LATE_OUTPUT);
+    const onLateOutput = (out: LateOutput) => {
+      if (seq !== runSeq.current || !resultShown.current) return;
+      if (out.logs.length === 0 && out.errors.length === 0) return;
+      setLateOutput((prev) => ({ logs: [...prev.logs, ...out.logs], errors: [...prev.errors, ...out.errors] }));
+    };
     const { html, css, js } = latest.current;
-    const { result, stop } = runInIframe(container, { html, css, js }, { probes });
+    const code = { html, css, js };
+    const { result, stop } =
+      mode === "run"
+        ? runInIframe(container, code, { probes, storage: sandbox.read(), onStorage: sandbox.write, onLateOutput })
+        : runForSubmission(container, code, { probes, runSteps, onLateOutput });
     stopRef.current = stop;
     setCanStop(true);
     setRunState({ kind: "running" });
     const r = await result;
     // 新しい実行や停止ボタンで置き換わっていたら、古い結果は表示しない
     if (seq !== runSeq.current) return null;
+    resultShown.current = true;
     if (r.timedOut) {
       // 時間切れのときは runInIframe が iframe を消している
       stopRef.current = null;
@@ -216,7 +251,7 @@ export function Workspace({
 
   async function run() {
     saver.flush();
-    await execute();
+    await execute("run");
   }
 
   function stop() {
@@ -230,6 +265,12 @@ export function Workspace({
     }
     // 実行が終わったあとなら、出力はそのまま残して iframe だけを消す
     s();
+  }
+
+  /** 「保存したデータを消す」。先に今の iframe を止める（古いページが中身を書き戻さないように） */
+  function clearSaved() {
+    stop();
+    sandbox.clear();
   }
 
   // 画面を離れたら実行中のコードを止める
@@ -253,7 +294,8 @@ export function Workspace({
       }
       // 提出する内容で1回実行し、その結果を一緒に送る
       const { html, css, js, reflection: r } = latest.current;
-      const runResult = await execute();
+      // 送る run は最初の結果そのもの（あとから届いた出力は混ぜない）
+      const runResult = await execute("submit");
       if (!runResult) {
         setSubmitError(SUBMIT_FAILED);
         return;
@@ -352,8 +394,13 @@ export function Workspace({
             aria-live="polite"
             className="panel min-h-24 overflow-auto p-3 font-mono text-sm leading-relaxed whitespace-pre-wrap break-words"
           >
-            <RunOutput state={runState} />
+            <RunOutput state={runState} late={lateOutput} />
           </div>
+          {sandbox.hasSaved && (
+            <button type="button" onClick={clearSaved} disabled={submitting} className="btn btn-secondary mt-3">
+              保存したデータを消す
+            </button>
+          )}
         </section>
       </div>
 
@@ -433,7 +480,7 @@ function ConflictNotice({
   );
 }
 
-function RunOutput({ state }: { state: RunState }) {
+function RunOutput({ state, late }: { state: RunState; late: LateOutput }) {
   switch (state.kind) {
     case "idle":
       return <span className="text-fg-muted">［実行］を押すと、console.log の出力がここに出ます</span>;
@@ -442,8 +489,10 @@ function RunOutput({ state }: { state: RunState }) {
     case "stopped":
       return <span className="text-fg-muted">実行を止めました</span>;
     case "done": {
-      const { logs, errors, timedOut } = state.result;
+      const { timedOut } = state.result;
       if (timedOut) return <span className="text-ng">{RUN_TEXT.timedOut}</span>;
+      const logs = [...state.result.logs, ...late.logs];
+      const errors = [...state.result.errors, ...late.errors];
       if (logs.length === 0 && errors.length === 0) {
         return <span className="text-fg-muted">{RUN_TEXT.empty}</span>;
       }

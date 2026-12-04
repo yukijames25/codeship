@@ -12,6 +12,8 @@ function render(initialTab: "html" | "css" | "js", probes: DomProbes | null = nu
   return renderToStaticMarkup(
     <Workspace
       assignmentId="a"
+      userId="u"
+      runSteps={null}
       reflectionPrompt="r"
       initialFiles={files}
       initialReflection=""
@@ -39,6 +41,10 @@ describe("Workspace initialTab", () => {
   it("opens the matching tab for html and js", () => {
     expect(selected(render("html"))).toEqual(["html"]);
     expect(selected(render("js"))).toEqual(["js"]);
+  });
+
+  it("does not render the clear-saved-data button on the server (hydration starts with nothing saved)", () => {
+    expect(render("html")).not.toContain("保存したデータを消す");
   });
 
   it("renders with probes and with null probes", () => {

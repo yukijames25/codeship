@@ -1,4 +1,5 @@
-import { runInIframe } from "@/lib/runner/run-in-iframe";
+import { runInIframe, type RunOptions } from "@/lib/runner/run-in-iframe";
+import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
 import type { RunResult } from "@/lib/runner/srcdoc";
 
 export interface TryFilesLike {
@@ -20,7 +21,12 @@ export function hasVisiblePreview(files: TryFilesLike): boolean {
 export function runTryExample(
   container: HTMLElement,
   files: TryFilesLike,
-  opts?: { timeoutMs?: number },
+  opts?: {
+    timeoutMs?: number;
+    storage?: SandboxStorage;
+    onStorage?: (s: SandboxStorage) => void;
+    onLateOutput?: RunOptions["onLateOutput"];
+  },
 ): { result: Promise<RunResult>; stop: () => void } {
   return runInIframe(container, files, opts);
 }

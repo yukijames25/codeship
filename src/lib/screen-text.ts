@@ -1,5 +1,6 @@
 import type { CheckStatus } from "@/lib/grading/checks";
 import { LOOP_LIMIT_ERROR } from "@/lib/runner/srcdoc";
+import type { RunStep } from "@/lib/runner/steps";
 
 /** 画面と学習者シミュレータ（npm run sim）で共有する文言。純粋関数と定数だけ（React なし） */
 
@@ -29,6 +30,23 @@ export const RUN_TEXT = {
   timedOut: "実行に時間がかかりすぎたので止めました",
   empty: "（出力はありません）",
 } as const;
+
+/** 提出の結果の上に出す、台本（run_steps）の説明の見出し */
+export const RUN_STEPS_NOTICE = "採点のために、自動で入力してボタンを押しました";
+
+/** 台本の1手を1行の説明にする（セレクタは `コード` で囲む） */
+export function runStepsText(steps: RunStep[]): string[] {
+  return steps.map((step) => {
+    switch (step.kind) {
+      case "fill":
+        return `\`${step.selector}\` に「${step.value}」と入力`;
+      case "click":
+        return `\`${step.selector}\` を押す`;
+      case "reload":
+        return "もう一度［実行］する（保存したデータはそのまま）";
+    }
+  });
+}
 
 /** 解説の「試してみよう」 */
 export const TRY_TEXT = {

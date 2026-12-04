@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
@@ -171,5 +172,36 @@ describe("compareLabels", () => {
       missing: ["c-1"],
       unexpected: ["c-2"],
     });
+  });
+});
+
+describe("content/mistakes の並び", () => {
+  // 見出しの行（# ---------- blind（採点では当たらない） ---------- など）の最初の語を、その節の名前とする
+  const SECTION = /^\s*# -{5,} (\S+?)(?:（.*）)? -{5,}\s*$/;
+  const ENTRY = /^ {2}- id: (\S+)/;
+  const dir = path.join(__dirname, "..", "..", "..", "content", "mistakes");
+
+  test("blind の節には blind- の例だけがあり、misconception- の例は misconception の節にある", () => {
+    const misplaced: string[] = [];
+    for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".yaml"))) {
+      let section: string | null = null;
+      fs.readFileSync(path.join(dir, name), "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          const s = SECTION.exec(line);
+          if (s) {
+            section = s[1];
+            return;
+          }
+          const e = ENTRY.exec(line);
+          if (!e || section === null) return;
+          const id = e[1];
+          const wrong =
+            (section === "blind" && !id.startsWith("blind-")) ||
+            (id.startsWith("misconception-") && section !== "misconception");
+          if (wrong) misplaced.push(`${name}:${i + 1} ${id}（${section} の節）`);
+        });
+    }
+    expect(misplaced).toEqual([]);
   });
 });

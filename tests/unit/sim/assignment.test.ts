@@ -53,7 +53,11 @@ afterEach(() => {
 
 interface Harness {
   deps: SimDeps;
-  seen: { files: { html: string; css: string; js: string }; assignment: Assignment | null }[];
+  seen: {
+    files: { html: string; css: string; js: string };
+    assignment: Assignment | null;
+    o?: { screenshot?: string; steps?: boolean };
+  }[];
   cwd: string;
 }
 function makeDeps(run: Partial<RunResult> = {}): Harness {
@@ -62,8 +66,8 @@ function makeDeps(run: Partial<RunResult> = {}): Harness {
   const cwd = path.join(root, "work");
   fs.mkdirSync(cwd);
   const seen: Harness["seen"] = [];
-  const fake: SimRun = async (files, assignment) => {
-    seen.push({ files: { ...files }, assignment });
+  const fake: SimRun = async (files, assignment, o) => {
+    seen.push({ files: { ...files }, assignment, o });
     return { ...EMPTY_RUN_RESULT, ...run };
   };
   return {
@@ -145,6 +149,15 @@ async function setup(id: string, files: Record<string, string>, run: Partial<Run
 }
 
 describe("submit", () => {
+  it("台本（steps）は submit のときだけ動かし、run（実行ボタン）では動かさない", async () => {
+    const h = await setup("fx-01-heading", { html: "<h1>やあ</h1>" });
+    await runCommand(["run", "fx-01-heading", "fx-01-heading"], h.deps);
+    await runCommand(["submit", "fx-01-heading", "fx-01-heading"], h.deps);
+    expect(h.seen).toHaveLength(2);
+    expect(h.seen[0].o?.steps ?? false).toBe(false);
+    expect(h.seen[1].o?.steps).toBe(true);
+  });
+
   it("正解は満点を出し、attempt を数える", async () => {
     const h = await setup("fx-01-heading", { html: "<h1>やあ</h1>" });
     const r1 = await runCommand(["submit", "fx-01-heading", "fx-01-heading"], h.deps);

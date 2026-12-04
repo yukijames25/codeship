@@ -1,0 +1,50 @@
+# テスト専用の課題（台本と localStorage の代わりを通しで確かめる）。
+# アプリは content/assignments しか読まないので、画面には出ない。
+id: test-steps-storage
+title: 出費メモ（テスト専用）
+day: 99
+order: 0
+points: 10
+statement: |
+  テスト専用の課題です。品名の欄 `#item`、金額の欄 `#price`、「追加」ボタン `#add`、一覧 `#list`、合計 `#total`、「全部消す」ボタン `#clear` で、出費メモを作ります。
+write_in: [html, css, js]
+lesson: day15-review
+reflection_prompt: "テスト専用の課題です。"
+starter:
+  html: ""
+  css: ""
+  js: ""
+criteria:
+  - id: has-add
+    condition: "追加ボタン（id が add）が無い"
+    deduct: 1
+    explain: "追加ボタンに `id=\"add\"` を付けます。"
+    check: { type: html_has, selector: "#add" }
+  - id: has-clear
+    condition: "全部消すボタン（id が clear）が無い"
+    deduct: 1
+    explain: "全部消すボタンに `id=\"clear\"` を付けます。"
+    check: { type: html_has, selector: "#clear" }
+  - id: restores
+    condition: "最後に「おにぎりに80円」が残っていない"
+    deduct: 4
+    explain: "足した出費を `JSON.stringify` で保存し、読み込みのときに `JSON.parse` で戻します。"
+    check: { type: text_includes, text: "おにぎりに80円" }
+  - id: clear-and-total
+    condition: "最後に「合計80円」になっていない"
+    deduct: 4
+    explain: "「全部消す」で、配列と保存の両方を空にします。金額は `Number()` で数にしてから足します。"
+    check: { type: text_includes, text: "合計80円" }
+run_steps:
+  - fill: { selector: "#item", value: "ジュース" }
+  - fill: { selector: "#price", value: "150" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "パン" }
+  - fill: { selector: "#price", value: "200" }
+  - click: "#add"
+  - reload: true
+  - click: "#clear"
+  - fill: { selector: "#item", value: "おにぎり" }
+  - fill: { selector: "#price", value: "80" }
+  - click: "#add"
+  - reload: true

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { EditorLanguage } from "@/app/_components/code-editor";
 import type { TryFiles } from "@/lib/content/try-block";
+import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
 import { hasVisiblePreview, runTryExample } from "@/lib/runner/run-try-example";
 import { TRY_TEXT, runErrorText } from "@/lib/screen-text";
 
@@ -37,6 +38,10 @@ export function TryExample({ initial }: { initial: TryFiles }) {
   const stopRef = useRef<(() => void) | null>(null);
   // 古い実行の結果が新しい実行の結果を上書きしないための番号
   const runNo = useRef(0);
+  // この例の iframe の localStorage の中身。ページの中だけで持ち、本物の localStorage には書かない（ページを閉じると消える）
+  const storageRef = useRef<SandboxStorage>({});
+  // 今の実行の結果を出したあとか。それより前に届いた出力は足さない（結果の logs・errors に入っている）
+  const resultShown = useRef(false);
 
   useEffect(() => () => stopRef.current?.(), []);
 
@@ -44,11 +49,29 @@ export function TryExample({ initial }: { initial: TryFiles }) {
     const container = previewRef.current;
     if (!container) return;
     const mine = ++runNo.current;
+    resultShown.current = false;
     setRunning(true);
-    const handle = runTryExample(container, files);
+    const handle = runTryExample(container, files, {
+      storage: storageRef.current,
+      onStorage: (s) => {
+        storageRef.current = s;
+      },
+      onLateOutput: (out) => {
+        if (mine !== runNo.current || !resultShown.current) return;
+        if (out.logs.length === 0 && out.errors.length === 0) return;
+        setOutput((prev) =>
+          prev && {
+            ...prev,
+            logs: [...prev.logs, ...out.logs],
+            errors: [...prev.errors, ...out.errors],
+          },
+        );
+      },
+    });
     stopRef.current = handle.stop;
     const result = await handle.result;
     if (mine !== runNo.current) return;
+    resultShown.current = true;
     setOutput({ logs: result.logs, errors: result.errors, timedOut: result.timedOut });
     setRunning(false);
   }
