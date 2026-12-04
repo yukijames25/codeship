@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:browser": "playwright test --pass-with-no-tests",
     "content:check": "tsx scripts/check-content.ts",
+    "grading:baseline": "tsx scripts/grading-baseline.ts",
     "mistakes:verify": "playwright test tests/browser/mistakes.spec.ts --trace off",
     "mistakes:stats": "tsx scripts/mistake-stats.ts",
     "sim": "tsx scripts/sim/cli.ts",
