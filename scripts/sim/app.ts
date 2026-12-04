@@ -4,8 +4,9 @@ import type { TryFiles } from "../../src/lib/content/try-block";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
 import { loadSimContent, type SimContent } from "./content";
 import { formatCourse } from "./course-text";
+import { formatLesson } from "./lesson-text";
 import { REPO_ROOT } from "./paths";
-import { appendJsonl, readJsonl, readState, type SubmissionRecord } from "./state";
+import { appendJsonl, markRead, readJsonl, readState, type SubmissionRecord } from "./state";
 
 export type SimRun = (files: TryFiles, assignment: Assignment | null) => Promise<RunResult>;
 
@@ -55,6 +56,15 @@ export const COMMANDS: Record<string, SimCommand> = {
       readState(deps.stateDir).readLessons,
       readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir)),
     ),
+  lesson: async (args, deps) => {
+    const id = args[0];
+    if (!id) throw new SimUserError("解説の名前を付けてください。例: sim lesson <解説の名前>（一覧は sim course）");
+    const lesson = deps.content.lessons.find((l) => l.id === id);
+    if (!lesson) throw new SimUserError(`解説「${id}」は見つかりません。sim course で名前を確かめてください。`);
+    // 画面では「読んだ ✓」か「次へ」で読んだことになる。sim にボタンはないので、見せたら読んだことにする
+    markRead(deps.stateDir, lesson.id);
+    return formatLesson(lesson, deps.content);
+  },
 };
 
 async function dispatch(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {
