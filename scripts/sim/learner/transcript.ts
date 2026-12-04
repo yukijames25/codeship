@@ -159,7 +159,12 @@ const PARALLEL_STOPPED_REASON = "同じ発言の2つ目からを、sim が止め
 const NOT_FOUND_REASON = "PATH に無い命令（動かなかった）";
 const NO_SUCH_TOOL_REASON = "無い道具（動かなかった）";
 /** 無効にした道具を呼んだときの結果（実際の文: "Error: No such tool available: Grep. Grep is disabled for this session"） */
-const NO_SUCH_TOOL = /No such tool available/;
+function noSuchTool(call: ToolCall): boolean {
+  if (!call.isError || call.result === null) return false;
+  const text = call.result.trim().replace(/^<tool_use_error>\s*/, "");
+  const head = `Error: No such tool available: ${call.name}`;
+  return text.startsWith(head) && !/^\w/.test(text.slice(head.length));
+}
 
 export interface ToolCall {
   id: string | null;
@@ -255,7 +260,7 @@ export function transcriptItems(lines: string[]): TranscriptItem[] {
         call.notFound =
           !call.denied &&
           call.isError &&
-          ((call.name === "Bash" && commandNotFound(toolInputText(call.name, call.input), call.result)) || NO_SUCH_TOOL.test(call.result));
+          ((call.name === "Bash" && commandNotFound(toolInputText(call.name, call.input), call.result)) || noSuchTool(call));
       }
     }
   }
@@ -296,7 +301,7 @@ export function scanTranscript(
       continue;
     }
     if (c.notFound) {
-      const reason = c.result !== null && NO_SUCH_TOOL.test(c.result) ? NO_SUCH_TOOL_REASON : NOT_FOUND_REASON;
+      const reason = noSuchTool(c) ? NO_SUCH_TOOL_REASON : NOT_FOUND_REASON;
       deniedAttempts.push({ tool: c.name, input: toolInputText(c.name, c.input), reason });
       continue;
     }

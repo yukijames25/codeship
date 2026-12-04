@@ -598,6 +598,15 @@ describe("scanTranscript", () => {
       expect(real.deniedAttempts).toEqual([]);
       expect(real.violations.map((v) => v.reason)).toEqual(["sim 以外の命令"]);
     });
+    it("「No such tool available」が形と名前に合わないものは、動かなかったことにしない", () => {
+      const bash = scan(use("Bash", { command: "ls" }, "m1"), result("t-last", "Exit code 1\nNo such tool available", true));
+      expect(bash.deniedAttempts).toEqual([]);
+      expect(bash.violations.map((v) => v.reason)).toEqual(["sim 以外の命令"]);
+      const other = scan(use("Read", { file_path: "a" }, "m1"), result("t-last", "Error: No such tool available: Grep. Grep is disabled", true));
+      expect(other.deniedAttempts).toEqual([]);
+      const prefix = scan(use("Read", { file_path: "a" }, "m1"), result("t-last", "Error: No such tool available: ReadX", true));
+      expect(prefix.deniedAttempts).toEqual([]);
+    });
     it("つないだ命令の最後が見つからなくても（sim は動いた）、動かなかったことにしない", () => {
       const r = scan(use("Bash", { command: "sim course; sleep 1" }, "m1"), result("t-last", NOT_FOUND, true));
       expect(r.deniedAttempts).toEqual([]);

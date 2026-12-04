@@ -99,15 +99,23 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
   return out;
 }
 
-/** その run より前の、学習者自身の最後の Write（同じファイル）の中身。無ければ null */
+/**
+ * その run より前の、学習者自身のファイルの中身。最後の Write に、あとの（断られていない）Edit を順に当てたもの
+ * （old_string → new_string、最初の1か所）。中身が分からなければ（Write が無い・Edit が当たらない）null。
+ */
 function lastOwnWrite(before: TranscriptItem[], file: string, workDir: string): string | null {
-  let last: string | null = null;
+  let content: string | null = null;
   for (const item of before) {
-    if (item.kind === "tool" && !item.call.denied && item.call.name === "Write" && targetPath(item.call, workDir) === file) {
-      last = str(item.call.input.content);
+    if (item.kind !== "tool" || item.call.denied || targetPath(item.call, workDir) !== file) continue;
+    const { call } = item;
+    if (call.name === "Write") content = str(call.input.content);
+    else if (call.name === "Edit" && content !== null) {
+      const old = str(call.input.old_string);
+      const at = content.indexOf(old);
+      content = old === "" || at < 0 ? null : content.slice(0, at) + str(call.input.new_string) + content.slice(at + old.length);
     }
   }
-  return last;
+  return content;
 }
 
 function touchedBeforeRead(
@@ -137,6 +145,8 @@ function touchedBeforeRead(
     if (call.denied || targetPath(call, workDir) !== file) continue;
     if (call.name === "Read") return null;
     if (call.name === "Edit" && str(call.input.old_string).includes(to)) return "edit";
+    // 盲点: run の前（まちがいを入れる前）の中身と同じ Write は、入れたまちがいも消すが、これは疑いにしない
+    // （同じ中身は、まちがいがどこにあったかの情報を持たないため）。
     // 自分の前の Write と一字も違わない書き直しは、通知で知ったのではない。それ以外は run の出力から書き直した疑い（監督が確かめる）
     if (call.name === "Write" && !str(call.input.content).includes(to) && str(call.input.content) !== ownWrite) return "write-symptom";
   }

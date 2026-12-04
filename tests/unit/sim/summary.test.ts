@@ -501,7 +501,9 @@ describe("監督の前の印（通知で知った疑い・run の前の考察・
   });
 
   it("write-symptom は通知の疑いの件数に入れず、別の行に出す", () => {
-    const s = collectStats(( () => { const d = tmp(); persona(d, "a", { subs: [] }); return d; })(), content)[0];
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [] });
+    const s = collectStats(runDir, content)[0];
     const md = renderSummary([{ ...s, noticeSuspicions: [{ assignmentId: "a1", key: "k", by: "write-symptom" }] }], "r1", "");
     expect(md).toContain("通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: 0 件");
     expect(md).toContain("- run の出力から書き直した（監督が確かめる）: 1 件\n  - a1 k（write（run の出力に症状あり。監督が確かめる））");

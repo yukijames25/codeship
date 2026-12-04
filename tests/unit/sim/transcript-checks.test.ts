@@ -38,13 +38,25 @@ describe("noticeSuspicions", () => {
     expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);
   });
 
-  it("run の前の自分の Write と一字も違わない Write は疑いにしない。ちがう中身（to を含まない）なら write-symptom", () => {
-    const A = "<h1>はると</h1>";
-    const before = [tool("Write", { file_path: FILE, content: A }, "m0", "t0")];
-    const same = [...before, ...ran(), tool("Write", { file_path: FILE, content: A }, "m2", "t2")];
+  const A = "<h1>はると</h1>";
+  const priorWrite = () => [tool("Write", { file_path: FILE, content: A }, "m0", "t0")];
+
+  it("run の前の自分の Write と一字も違わない Write は疑いにしない（まちがいを消す盲点だが、同じ中身は情報を持たない）", () => {
+    const lines = [...priorWrite(), ...ran(), tool("Write", { file_path: FILE, content: A }, "m2", "t2")];
+    expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([]);
+  });
+
+  it("Write のあと run の前に Edit していれば、その Edit を当てた中身と同じ Write も疑いにしない", () => {
+    const edit = tool("Edit", { file_path: FILE, old_string: "はると", new_string: "ゆうき" }, "m0b", "t0b");
+    const same = [...priorWrite(), edit, ...ran(), tool("Write", { file_path: FILE, content: "<h1>ゆうき</h1>" }, "m2", "t2")];
     expect(noticeSuspicions(same, [runRec], "/w")).toEqual([]);
-    const other = [...before, ...ran(), tool("Write", { file_path: FILE, content: "<h1>はると!</h1>" }, "m2", "t2")];
-    expect(noticeSuspicions(other, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);
+    const stale = [...priorWrite(), edit, ...ran(), tool("Write", { file_path: FILE, content: A }, "m2", "t2")];
+    expect(noticeSuspicions(stale, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);
+  });
+
+  it("Write が A とも A′ ともちがう中身（to を含まない）なら write-symptom", () => {
+    const lines = [...priorWrite(), ...ran(), tool("Write", { file_path: FILE, content: "<h1>はると!</h1>" }, "m2", "t2")];
+    expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);
   });
 
   it("入れた行を含む Write は、読まずに直したことにならない", () => {
