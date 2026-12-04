@@ -2,7 +2,7 @@
 // シフト表の「名前」をブラウザの中で暗号化・復号するためのライブラリ。
 // 合言葉も鍵も、サーバー（バックエンド）には送らない。
 
-/** 鍵づくり（PBKDF2）をくり返す回数の既定値 */
+/** 鍵づくり（PBKDF2）をくり返す回数の既定値。本番では変えない（setupWorkspace などに iterations を渡さない） */
 export const DEFAULT_ITERATIONS = 600000;
 
 /** 合言葉が合っているかを調べるための、決まった文字列 */
@@ -66,15 +66,17 @@ export function newSalt() {
 
 /**
  * 合言葉と salt から、暗号用の鍵（AES-GCM）をつくる。
- * 合言葉は NFC に正規化してから使う。鍵は取り出せない（extractable: false）。
- * 合言葉が空、salt が 16 バイトでない、回数が 1000 以上 10000000 以下の整数でない場合は Error。
+ * 合言葉は、前後の空白を取ってから NFC に正規化して使う（設定・入力・変更のすべてがここを通る）。
+ * 鍵は取り出せない（extractable: false）。
+ * 合言葉が空（空白だけも含む）、salt が 16 バイトでない、回数が 1000 以上 10000000 以下の整数でない場合は Error。
  * @param {string} passphrase 合言葉
  * @param {string} saltB64 base64 の salt
- * @param {number} [iterations] くり返し回数（既定は 600000）
+ * @param {number} [iterations] くり返し回数（既定は 600000）。学習者のコードでは渡さないこと。小さい値はテスト専用
  * @returns {Promise<CryptoKey>}
  */
 export async function deriveKey(passphrase, saltB64, iterations = DEFAULT_ITERATIONS) {
-  if (!passphrase) {
+  const trimmed = (passphrase ?? "").trim();
+  if (!trimmed) {
     throw new Error("合言葉が空です");
   }
   if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
@@ -92,7 +94,7 @@ export async function deriveKey(passphrase, saltB64, iterations = DEFAULT_ITERAT
   }
   const material = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(passphrase.normalize("NFC")),
+    new TextEncoder().encode(trimmed.normalize("NFC")),
     "PBKDF2",
     false,
     ["deriveKey"],

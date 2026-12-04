@@ -35,7 +35,7 @@ import {
  * はじめて合言葉を決める。もうあれば Error。鍵を返す。
  * @param {Backend} backend
  * @param {string} passphrase 合言葉
- * @param {number} [iterations] 鍵づくりの回数
+ * @param {number} [iterations] 鍵づくりの回数。学習者のコードでは渡さない（既定の 600000 を使う）。テスト専用
  * @returns {Promise<CryptoKey>}
  */
 export async function setupWorkspace(backend, passphrase, iterations = DEFAULT_ITERATIONS) {
@@ -139,11 +139,12 @@ export async function addShift(backend, row) {
  * oldKey がいまの合言葉の鍵でなければ Error。
  * 鍵の番号を 1 つ増やして渡す。サーバー側は、読んだあとにスタッフが増減していたり、
  * 先にだれかが変えていたりすると断る（消さずに Error）。そのときは読みこみ直してやり直す。
- * 注意: 変更の最中に addStaff すると、その行は失われることがある（1 タブでの利用が前提）。
+ * 注意: 変更の最中に addStaff すると、その行は失われることがある。ただし local と memory の保存先だけで、
+ * Supabase の保存先は、顔ぶれがずれていれば断る（消さずに Error）。local と memory は 1 タブでの利用が前提。
  * @param {Backend} backend
  * @param {CryptoKey} oldKey いまの鍵
  * @param {string} newPassphrase あたらしい合言葉
- * @param {number} [iterations] 鍵づくりの回数
+ * @param {number} [iterations] 鍵づくりの回数。学習者のコードでは渡さない（既定の 600000 を使う）。テスト専用
  * @returns {Promise<CryptoKey>}
  */
 export async function changePassphrase(

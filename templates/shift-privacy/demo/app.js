@@ -3,8 +3,11 @@
 import { createLocalBackend } from "../local-backend.js";
 import { addShift, addStaff, changePassphrase, listStaffNames, setupWorkspace, unlock } from "../store.js";
 
-const MIN_LENGTH = 8;
-const backend = createLocalBackend(localStorage);
+/** 合言葉の最小の長さ（前後の空白を取ったあとの文字数）。長いほど名前を守れる */
+const MIN_LENGTH = 12;
+/** この見本が localStorage に使うキーの先頭。「サーバーの中身」には、これで始まるものだけを出す */
+const PREFIX = "shift-privacy:";
+const backend = createLocalBackend(localStorage, PREFIX);
 /** @type {CryptoKey | null} ひらいている間だけ持つ鍵 */
 let key = null;
 
@@ -92,9 +95,10 @@ async function guarded(busy, work) {
  */
 function onSetup(event) {
   event.preventDefault();
-  const pass1 = el("setup-pass1").value;
-  const pass2 = el("setup-pass2").value;
-  if (pass1.trim().length < MIN_LENGTH) return say(`合言葉は${MIN_LENGTH}文字以上にします`);
+  // 前後の空白は、鍵をつくるときに取られる（crypto.js の deriveKey）。ここでも同じ値で確かめる
+  const pass1 = el("setup-pass1").value.trim();
+  const pass2 = el("setup-pass2").value.trim();
+  if (pass1.length < MIN_LENGTH) return say(`合言葉は${MIN_LENGTH}文字以上にします`);
   if (pass1 !== pass2) return say("確認用の合言葉が合っていません");
   return guarded("準備しています…", async () => {
     key = await setupWorkspace(backend, pass1);
@@ -159,20 +163,24 @@ function onShift(event) {
  */
 function onChange(event) {
   event.preventDefault();
-  const next = el("change-pass").value;
-  if (next.trim().length < MIN_LENGTH) return say(`合言葉は${MIN_LENGTH}文字以上にします`);
+  // 前後の空白は、鍵をつくるときに取られる（crypto.js の deriveKey）。ここでも同じ値で確かめる
+  const next = el("change-pass").value.trim();
+  const again = el("change-pass2").value.trim();
+  if (next.length < MIN_LENGTH) return say(`合言葉は${MIN_LENGTH}文字以上にします`);
+  if (next !== again) return say("新しい合言葉が一致しません");
   return guarded("つくり直しています…", async () => {
     if (!key) return;
     key = await changePassphrase(backend, key, next);
-    el("change-pass").value = "";
+    el("change-pass").value = el("change-pass2").value = "";
     say("合言葉を変えました");
     await render();
   });
 }
 
-/** localStorage の中身を、そのまま表示する。 */
+/** localStorage の中身のうち、この見本のもの（PREFIX で始まるキー）だけを、そのまま表示する。 */
 function onServerView() {
-  const lines = Object.keys(localStorage).map((name) => `${name}\n${localStorage.getItem(name)}`);
+  const names = Object.keys(localStorage).filter((name) => name.startsWith(PREFIX));
+  const lines = names.map((name) => `${name}\n${localStorage.getItem(name)}`);
   const view = el("server-view");
   view.textContent = lines.join("\n\n") || "（まだ何も入っていません）";
   view.hidden = false;

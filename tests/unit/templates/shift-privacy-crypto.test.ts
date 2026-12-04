@@ -113,6 +113,20 @@ describe("deriveKey の入力チェック", () => {
     expect(await decryptText(nfd, payload2)).toBe("佐藤");
   });
 
+  it("前後の空白があってもなくても、同じ鍵ができる", async () => {
+    const salt = newSalt();
+    const plain = await deriveKey("abcdefghijkl", salt, FAST);
+    const spaced = await deriveKey("  abcdefghijkl\u3000\n", salt, FAST);
+    const payload = await encryptText(spaced, "山田");
+    expect(await decryptText(plain, payload)).toBe("山田");
+    const payload2 = await encryptText(plain, "佐藤");
+    expect(await decryptText(spaced, payload2)).toBe("佐藤");
+  });
+
+  it("空白だけの合言葉は deriveKey が断る", async () => {
+    await expect(deriveKey("   ", newSalt(), FAST)).rejects.toThrow(Error);
+  });
+
   it("salt が 16 バイトでなければ Error", async () => {
     const short = btoa("12345678");
     await expect(deriveKey("a", short, FAST)).rejects.toThrow(Error);
