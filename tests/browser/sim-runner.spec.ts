@@ -154,6 +154,28 @@ test("全角スペースで名札が切れた入力欄を、名札が無いと�
   expect(facts!.unlabeled).toEqual(['入力欄（id="price"）']);
 });
 
+test("名札で囲んだ欄・ボタンの種類・隠れた欄は名札が無いと言わない。textarea と select は言う。5つまで", async () => {
+  let facts: OperationFacts | null = null;
+  await withSimBrowser((run) =>
+    run(
+      {
+        html: '<label>名<input id="a"></label><input type="hidden" id="h"><input type="submit" id="s"><input type="button" id="b"><textarea id="t"></textarea><select id="se"></select><input id="u1"><input id="u2"><input id="u3"><input id="u4">',
+        css: "",
+        js: "",
+      },
+      null,
+      { onOperations: (x) => { facts = x; } },
+    ),
+  );
+  expect(facts!.unlabeled).toEqual([
+    '入力欄（id="t"）',
+    '入力欄（id="se"）',
+    '入力欄（id="u1"）',
+    '入力欄（id="u2"）',
+    '入力欄（id="u3"）',
+  ]);
+});
+
 test("押すと止まらないループのボタン、押すと自分を消すボタン、隠れたボタンでも終わる", async () => {
   test.setTimeout(30_000);
   const started = Date.now();
