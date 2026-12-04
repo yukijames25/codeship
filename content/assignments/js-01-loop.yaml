@@ -4,32 +4,40 @@ day: 6
 order: 1
 points: 20
 statement: |
-  `for` 文を使って、1 から 10 までの数を `console.log` で1行ずつ表示しなさい。
-  `while` 文は使わないこと。
+  1 から 10 までの数を、1行に1つずつ、順番に表示しなさい。
 
-  `console.log(3)` と書くと、3 が1行表示されます。実行すると、出力が下の欄に出ます。
+  **書く場所**: JS タブに JavaScript で書きます。最初から入っている `// ここに書きます` の行の下に書きましょう。
+
+  **使う書き方**:
+
+  - `for` 文（同じ指示をくり返す書き方）を使います（解説「繰り返しとは」の「for 文の形」と「3つの部分の役割」）。
+  - くり返す中身では、数を数える変数（たとえば `i`）を `console.log` で表示します。`console.log(3)` と書くと、3 が1行表示されます。
+  - `console.log` を10行コピーして書くのではなく、`for` 文で1回だけ書きます。
+  - `while` 文（くり返しの別の書き方）は、今回は使いません。
+
+  **確かめ方**: 「実行」を押すと、「実行結果」の下にある「出力」の欄に、1 から 10 までが1行ずつ出ます。止まらなくなったら「停止」を押して、続ける条件と `i++` を見直しましょう。
 write_in: js
 lesson: day6-loop
-reflection_prompt: "for 文の3つの部分（初期化・条件・更新）がそれぞれ何をしているか説明しなさい。"
+reflection_prompt: "for 文の3つの部分（初期化・条件・更新）が、それぞれ何をしているか説明してください。"
 starter:
   html: ""
   css: ""
-  js: ""
+  js: "// ここに書きます\n"
 criteria:
   - id: uses-for
     condition: "for 文を使っていない"
     deduct: 10
-    explain: "課題では for 文の使用が指定されています。"
+    explain: "この課題では for 文を使います。`for (let i = 1; 続ける条件; i++) { ... }` の形で書きます。"
     check: { type: js_uses, node: ForStatement }
   - id: no-while
     condition: "while 文を使っている"
     deduct: 5
-    explain: "while 文は使わない指示です。"
+    explain: "while 文は使わない指示です。for 文で書きなおしてください。"
     check: { type: js_not_uses, node: WhileStatement }
   - id: output
     condition: "1〜10が1行ずつ表示されない"
     deduct: 5
-    explain: "出力の形式が指定と違います。1 から 10 までを、1行に1つずつ `console.log` で表示してください。"
+    explain: "1 から 10 までを、1行に1つずつ `console.log` で表示してください。数だけを表示し、ほかの文字は付けません。"
     check: { type: console_equals, lines: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
