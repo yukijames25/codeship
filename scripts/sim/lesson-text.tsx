@@ -25,8 +25,11 @@ function isValidatedFence(body: string, offset: number | undefined, lang: string
 }
 
 interface Rendered {
-  text: string;
+  /** 一番上の段の要素（見出し・段落・コード など） */
+  nodes: HtmlNode[];
   examples: TryFiles[];
+  /** 要素の並びを、画面と同じ言葉づかいのかたまりにする */
+  blocks: (nodes: HtmlNode[]) => string[];
 }
 
 function renderMarkdown(md: string, lessonId: string | undefined): Rendered {
@@ -58,12 +61,8 @@ function renderMarkdown(md: string, lessonId: string | undefined): Rendered {
       {md}
     </ReactMarkdown>,
   );
-  const root = parse(html);
-  const blocks = blocksOf(root.childNodes, (n) => {
-    const files = examples[Number(n) - 1];
-    return tryExample(lessonId ?? "", Number(n), files);
-  });
-  return { text: blocks.join("\n\n"), examples };
+  const tryAt = (n: string) => tryExample(lessonId ?? "", Number(n), examples[Number(n) - 1]);
+  return { nodes: parse(html).childNodes, examples, blocks: (nodes) => blocksOf(nodes, tryAt) };
 }
 
 const TAB_LABELS: [keyof TryFiles, string][] = [
@@ -141,7 +140,8 @@ function blocksOf(nodes: HtmlNode[], tryAt: (n: string) => string): string[] {
 
 /** Markdown を、画面と同じ言葉づかいの文字にする。lessonId があれば try の囲みは番号つきの例になる */
 export function markdownToText(md: string, opts?: { lessonId?: string }): string {
-  return renderMarkdown(md, opts?.lessonId).text;
+  const r = renderMarkdown(md, opts?.lessonId);
+  return r.blocks(r.nodes).join("\n\n");
 }
 
 /** 本文の中の、動かせる例（検証される try の囲み）を本文の順に返す。N 番目の例は [N-1] */
@@ -149,20 +149,126 @@ export function extractTryExamples(body: string): TryFiles[] {
   return renderMarkdown(body, undefined).examples;
 }
 
-export function formatLesson(lesson: Lesson, content: SimContent): string {
+/** 画面の一番下の「次へ」を、sim の命令にした行 */
+function nextLine(lesson: Lesson, content: SimContent): string {
   const next = nextLinkFor(nextAfterLesson(content.course, lesson.id));
   const nextCommand = next.href.startsWith("/lessons/")
     ? `sim lesson ${next.href.slice("/lessons/".length)}`
     : next.href.startsWith("/assignments/")
       ? `sim assignment ${next.href.slice("/assignments/".length)}`
       : "sim course";
+  return `${next.label}  → ${nextCommand}`;
+}
+
+/** 全文（監督・メンターが sim lesson <id> all で読む） */
+export function formatLesson(lesson: Lesson, content: SimContent): string {
   return [
     dayHeading(lesson.day, "lesson"),
     lesson.title,
     "",
     markdownToText(lesson.body, { lessonId: lesson.id }),
     "",
-    `${next.label}  → ${nextCommand}`,
+    nextLine(lesson, content),
+    "",
+  ].join("\n");
+}
+
+export interface LessonSection {
+  /** ## の見出し */
+  heading: string;
+  /** 見出しから次の ## の前まで。全文表示の同じところと同じ文字 */
+  text: string;
+  /** この節のコードの囲みと「動かしてみる」だけ */
+  code: string;
+  /** この節にある「動かしてみる」の番号（全文表示と同じ番号） */
+  tries: number[];
+}
+
+export interface LessonView {
+  /** 最初の ## より前の文 */
+  intro: string;
+  /** 最初の ## より前の、コードの囲みと「動かしてみる」だけ */
+  introCode: string;
+  sections: LessonSection[];
+}
+
+/** 全文を一度だけ描き、一番上の段の ## で分ける（番号は全文と同じになる） */
+export function lessonView(lesson: Lesson): LessonView {
+  const r = renderMarkdown(lesson.body, lesson.id);
+  const groups: HtmlNode[][] = [[]];
+  for (const n of r.nodes) {
+    if (isElement(n) && n.tagName === "H2") groups.push([]);
+    groups[groups.length - 1].push(n);
+  }
+  const [intro, ...rest] = groups;
+  const codeOf = (nodes: HtmlNode[]) => r.blocks(codeNodes(nodes)).join("\n\n");
+  return {
+    intro: r.blocks(intro).join("\n\n"),
+    introCode: codeOf(intro),
+    sections: rest.map((nodes) => ({
+      heading: inlineText((nodes[0] as HtmlElement).childNodes).trim(),
+      text: r.blocks(nodes).join("\n\n"),
+      code: codeOf(nodes),
+      tries: nodes.flatMap(tryNumbers),
+    })),
+  };
+}
+
+const isTryDiv = (el: HtmlElement) => el.tagName === "DIV" && el.getAttribute("data-try") !== undefined;
+
+/** コードの囲み（pre）と「動かしてみる」（data-try）だけを、出てくる順に */
+function codeNodes(nodes: HtmlNode[]): HtmlNode[] {
+  return nodes.filter(isElement).flatMap((el) => {
+    if (el.tagName === "PRE" || isTryDiv(el)) return [el];
+    return codeNodes(el.childNodes);
+  });
+}
+
+function tryNumbers(n: HtmlNode): number[] {
+  if (!isElement(n)) return [];
+  if (isTryDiv(n)) return [Number(n.getAttribute("data-try"))];
+  return n.childNodes.flatMap(tryNumbers);
+}
+
+/**
+ * sim lesson <id> の目次。節の番号・見出し・「動かしてみる」の番号。
+ * withCode なら、各節のコードも出す（流し読みの人は、見出しとコードを先に見る）。
+ */
+export function formatLessonToc(lesson: Lesson, content: SimContent, o: { withCode: boolean }): string {
+  const view = lessonView(lesson);
+  const intro = o.withCode ? view.introCode : view.intro;
+  const lines = [dayHeading(lesson.day, "lesson"), lesson.title, ""];
+  if (intro !== "") lines.push(intro, "");
+  if (view.sections.length === 0) {
+    lines.push("この解説に節はありません。", "");
+  } else {
+    lines.push("■ 目次");
+    view.sections.forEach((s, i) => {
+      const tries = s.tries.length ? `（動かしてみる ${s.tries.join("・")}）` : "";
+      lines.push(`${i + 1}. ${s.heading}${tries}`);
+      if (o.withCode && s.code !== "") lines.push(s.code, "");
+    });
+    if (lines[lines.length - 1] !== "") lines.push("");
+    lines.push(`節を読むには: sim lesson ${lesson.id} <節の番号>（はじめは sim lesson ${lesson.id} 1）`, "");
+  }
+  lines.push(nextLine(lesson, content), "");
+  return lines.join("\n");
+}
+
+/** sim lesson <id> <n>。n は 1 から。範囲は呼ぶ側で確かめる */
+export function formatLessonSection(lesson: Lesson, content: SimContent, n: number): string {
+  const view = lessonView(lesson);
+  const section = view.sections[n - 1];
+  const next =
+    n < view.sections.length ? `次の節  → sim lesson ${lesson.id} ${n + 1}` : nextLine(lesson, content);
+  return [
+    dayHeading(lesson.day, "lesson"),
+    `${lesson.title}（節 ${n} / ${view.sections.length}）`,
+    "",
+    section.text,
+    "",
+    `目次  → sim lesson ${lesson.id}`,
+    next,
     "",
   ].join("\n");
 }

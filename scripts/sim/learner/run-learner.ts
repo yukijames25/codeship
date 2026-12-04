@@ -182,7 +182,13 @@ export function learnerBinDir(workDir: string): string {
 }
 
 /** binDir に sim の wrapper を書く。失敗の理由（できれば null） */
-function installSimWrapper(o: { binDir: string; repo: string; runDir: string; workDir: string }): string | null {
+function installSimWrapper(o: {
+  binDir: string;
+  repo: string;
+  runDir: string;
+  workDir: string;
+  persona: PersonaId;
+}): string | null {
   const overlap = checkWorkDir(o.binDir, o.repo);
   if (overlap) return overlap;
   const npm = findExecutable("npm", process.env.PATH);
@@ -191,7 +197,14 @@ function installSimWrapper(o: { binDir: string; repo: string; runDir: string; wo
   const sim = path.join(o.binDir, "sim");
   fs.writeFileSync(
     sim,
-    wrapperScript({ repo: o.repo, stateDir: o.runDir, workDir: o.workDir, npm, hostPath: process.env.PATH ?? "" }),
+    wrapperScript({
+      repo: o.repo,
+      stateDir: o.runDir,
+      workDir: o.workDir,
+      npm,
+      hostPath: process.env.PATH ?? "",
+      persona: o.persona,
+    }),
   );
   fs.chmodSync(sim, 0o755);
   return null;
@@ -427,7 +440,7 @@ export async function main(argv: string[]): Promise<number> {
     const binDir = learnerBinDir(workDir);
     fs.mkdirSync(workDir, { recursive: true });
     fs.mkdirSync(runDir, { recursive: true });
-    const installError = installSimWrapper({ binDir, repo, runDir, workDir });
+    const installError = installSimWrapper({ binDir, repo, runDir, workDir, persona: opts.persona });
     if (installError) return fail(installError);
     session = {
       sessionId: randomUUID(),
@@ -455,11 +468,12 @@ export async function main(argv: string[]): Promise<number> {
     }
     const overlap = checkWorkDir(realpathLoose(session.workDir), repo);
     if (overlap) return fail(overlap);
+    // wrapper は毎回書き直す（古い wrapper には SIM_PERSONA が無い）。
+    // 計画5より前の session.json には binDir が無い: bin がリポジトリの中で、PATH が bin だけだと npm が見つからない。隣に作り直す
+    const binDir = session.binDir ?? learnerBinDir(session.workDir);
+    const installError = installSimWrapper({ binDir, repo, runDir, workDir: session.workDir, persona: session.persona });
+    if (installError) return fail(installError);
     if (!session.binDir) {
-      // 計画5より前の session.json: bin がリポジトリの中で、PATH が bin だけだと npm が見つからない。隣に作り直す
-      const binDir = learnerBinDir(session.workDir);
-      const installError = installSimWrapper({ binDir, repo, runDir, workDir: session.workDir });
-      if (installError) return fail(installError);
       session = { ...session, binDir };
       writeJson(sessionFile, session);
     }

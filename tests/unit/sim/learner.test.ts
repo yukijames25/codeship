@@ -56,7 +56,7 @@ describe("buildClaudeArgs", () => {
     const i = start.indexOf("--disallowedTools");
     expect(i).toBeGreaterThan(0);
     const denied = start[i + 1].split(",");
-    for (const c of ["cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed", "pwd", "true", "type", "test", "help", "history", "builtin"]) {
+    for (const c of ["cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed", "pwd", "true", "type", "test", "help", "history", "builtin", ".", "command", "[["]) {
       expect(denied).toContain(`Bash(${c}:*)`);
     }
     expect(denied.some((d) => d.startsWith("Bash(sim"))).toBe(false);
@@ -153,6 +153,7 @@ describe("wrapperScript", () => {
       workDir: "/w $HOME/`z`",
       npm: "/opt/node bin/npm",
       hostPath: "/usr/bin:/b'in",
+      persona: "literal",
     };
     const script = wrapperScript(o);
     const file = path.join(dir, "sim");
@@ -169,6 +170,11 @@ describe("wrapperScript", () => {
       encoding: "utf8",
     });
     expect(out).toBe("/s t/x'y\n/w $HOME/`z`\n/usr/bin:/b'in\n");
+  });
+
+  it("ペルソナを SIM_PERSONA で sim に渡す", () => {
+    const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
+    expect(script).toContain("export SIM_PERSONA='skimmer'\n");
   });
 });
 
@@ -324,6 +330,31 @@ describe("scanTranscript", () => {
     }
     expect(scan(use("Bash", { command: "sim course > x" })).violations[0].reason).toContain("リダイレクト");
     expect(scan(use("Bash", { command: "FOO=1 sim course" })).violations[0].reason).toContain("環境変数");
+  });
+  it("ワイルドカード・/ から始まる引数・. ・command・[[ ・PATH= は違反", () => {
+    const cases: [string, string][] = [
+      ["sim lesson /home/user/codeship/*", "ワイルドカード"],
+      ["sim lesson day1-?", "ワイルドカード"],
+      ["sim lesson [ab]", "ワイルドカード"],
+      ["sim run a /home/user/codeship", "/ から始まる"],
+      ["sim lesson ~/x", "/ から始まる"],
+      ["sim lesson ../../home/user/codeship", ".."],
+      ["sim run a ..", ".."],
+      ['sim run a "/x"', "/ から始まる"],
+      [". /home/user/codeship/package.json", "組み込みの命令"],
+      ["command -p cat /home/user/codeship/package.json", "組み込みの命令"],
+      ["[[ -f /home/user/codeship/package.json ]]", "組み込みの命令"],
+      ["PATH=/usr/bin nl /home/user/codeship/package.json", "環境変数"],
+      ["/bin/cat /home/user/codeship/package.json", "sim 以外"],
+    ];
+    for (const [c, reason] of cases) {
+      const r = scan(use("Bash", { command: c }));
+      expect(r.violations, c).toHaveLength(1);
+      expect(r.violations[0].reason, c).toContain(reason);
+    }
+    for (const ok of ["sim lesson day1-html 2", "sim run a1 ./a1", "sim try day3-css 1 ex1", "sim run a1 a1/x..y"]) {
+      expect(scan(use("Bash", { command: ok })).violations, ok).toEqual([]);
+    }
   });
   it("作業フォルダの中のファイルは ok、外は違反", () => {
     expect(scan(use("Read", { file_path: `${work}/notes.md` })).violations).toEqual([]);

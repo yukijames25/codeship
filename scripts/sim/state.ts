@@ -22,25 +22,72 @@ export interface SubmissionRecord {
   offSyllabus: OffSyllabus;
 }
 
+/** sim が関所で断った種類。commands.jsonl の refused に残し、sim:summary が数える */
+export const REFUSAL_KINDS = ["submit-before-run", "assignment-before-try", "skim-limit"] as const;
+export type RefusalKind = (typeof REFUSAL_KINDS)[number];
+
+/** commands.jsonl の1行 */
+export interface CommandRecord {
+  ts: string;
+  argv: string[];
+  exitCode: number;
+  output: string;
+  refused?: RefusalKind;
+}
+
 export interface SimState {
   readLessons: string[];
+  /** 解説ごとに、本文を出した節の番号（sim lesson <id> <節>） */
+  sectionsRead: Record<string, number[]>;
+  /** sim try が動いた解説 */
+  triedLessons: string[];
+  /** 課題ごとに、sim run で動かした中身（html・css・js）のハッシュ */
+  runHashes: Record<string, string[]>;
 }
 
 const STATE_FILE = "state.json";
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function stringArray(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+function recordOf<T>(v: unknown, item: (x: unknown) => x is T): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  if (!isRecord(v)) return out;
+  for (const [k, list] of Object.entries(v)) if (Array.isArray(list)) out[k] = list.filter(item);
+  return out;
+}
+
 export function readState(stateDir: string): SimState {
   const file = path.join(stateDir, STATE_FILE);
-  if (!fs.existsSync(file)) return { readLessons: [] };
-  const data = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<SimState>;
-  return { readLessons: Array.isArray(data.readLessons) ? data.readLessons : [] };
+  const data: unknown = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  const d = isRecord(data) ? data : {};
+  return {
+    readLessons: stringArray(d.readLessons),
+    sectionsRead: recordOf(d.sectionsRead, (x): x is number => typeof x === "number"),
+    triedLessons: stringArray(d.triedLessons),
+    runHashes: recordOf(d.runHashes, (x): x is string => typeof x === "string"),
+  };
+}
+
+/** state.json を読み、change で書きかえて保存する */
+export function updateState(stateDir: string, change: (state: SimState) => void): void {
+  const state = readState(stateDir);
+  change(state);
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, STATE_FILE), JSON.stringify(state, null, 2) + "\n");
+}
+
+/** 配列に無ければ足す */
+export function addOnce<T>(list: T[], value: T): void {
+  if (!list.includes(value)) list.push(value);
 }
 
 export function markRead(stateDir: string, lessonId: string): void {
-  const state = readState(stateDir);
-  if (state.readLessons.includes(lessonId)) return;
-  state.readLessons.push(lessonId);
-  fs.mkdirSync(stateDir, { recursive: true });
-  fs.writeFileSync(path.join(stateDir, STATE_FILE), JSON.stringify(state, null, 2) + "\n");
+  if (readState(stateDir).readLessons.includes(lessonId)) return;
+  updateState(stateDir, (s) => addOnce(s.readLessons, lessonId));
 }
 
 export function appendJsonl(file: string, record: unknown): void {

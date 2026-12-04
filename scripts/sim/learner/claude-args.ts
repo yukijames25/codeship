@@ -23,6 +23,8 @@ const DENIED_BASH = [
   "cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed",
   // PATH が無くても動く、組み込みの命令のうち、dontAsk で通ったもの（task-3-report.md の Fix round 1）
   "pwd", "true", "false", "type", "test", "[", "help", "history", "builtin",
+  // ファイルを読みこむ「.」、PATH を使わずに命令を探す command、ファイルがあるかを調べられる [[（計画5 Task 4）
+  ".", "command", "[[",
 ];
 const DISALLOWED = DENIED_BASH.map((c) => `Bash(${c}:*)`);
 
@@ -110,12 +112,21 @@ export function shQuote(s: string): string {
  * resolveLearnerDir がそれを使う。学習者の PATH は bin だけなので、npm は絶対パスで呼び、
  * sim の中では元の PATH（hostPath）に戻す。
  */
-export function wrapperScript(o: { repo: string; stateDir: string; workDir: string; npm: string; hostPath: string }): string {
+export function wrapperScript(o: {
+  repo: string;
+  stateDir: string;
+  workDir: string;
+  npm: string;
+  hostPath: string;
+  persona: string;
+}): string {
   return [
     "#!/bin/sh",
     `export PATH=${shQuote(o.hostPath)}`,
     `export SIM_STATE_DIR=${shQuote(o.stateDir)}`,
     `export SIM_WORK_DIR=${shQuote(o.workDir)}`,
+    // sim はこれを見て、関所（run・try を先に）と、ペルソナごとの読み方（skimmer は1節まで）を決める
+    `export SIM_PERSONA=${shQuote(o.persona)}`,
     `exec ${shQuote(o.npm)} --prefix ${shQuote(o.repo)} run --silent sim -- "$@"`,
     "",
   ].join("\n");

@@ -55,11 +55,14 @@ export interface Violation {
 
 const SIM_COMMAND = /^sim(\s|$)/;
 const ENV_PREFIX = /^[A-Za-z_][A-Za-z0-9_]*=/;
+/** ファイルを読みこむ「.」、PATH を使わずに命令を探す command、条件の [[ */
+const BUILTIN = /^(\.|command|\[\[)(\s|$)/;
 
 /**
  * Bash の命令を調べ、違反の理由を返す（ok なら null）。ok なのは sim の命令1つだけ。
  * つなぐこと（; && || 改行）は、sim どうしでも違反（1回に1つ打ち、結果を読んでから次を打つ）。
- * パイプ・` ・$( ・リダイレクト・& ・環境変数の前置きも違反。
+ * パイプ・` ・$( ・リダイレクト・& ・環境変数の前置き・ワイルドカード・. ・command・[[ も違反。
+ * sim の引数が / か ~ から始まるか、.. を含むのも違反（作業用のフォルダの外を指す）。
  * 引用符の中も区別しない（sim の引数にこれらの記号は要らないので、厳しめに見る）。
  */
 export function checkBashCommand(raw: string): string | null {
@@ -71,7 +74,13 @@ export function checkBashCommand(raw: string): string | null {
   if (command.includes("|")) return "パイプ（|）を使っている";
   if (command.includes("&")) return "& で後ろで動かしている";
   if (ENV_PREFIX.test(command)) return "環境変数を前に付けている";
+  if (BUILTIN.test(command)) return "組み込みの命令（. command [[）";
+  // シェルが展開してしまう（sim lesson /repo/* でリポジトリのファイル名が sim に渡る）
+  if (/[*?[]/.test(command)) return "ワイルドカード（* ? [）を使っている";
   if (!SIM_COMMAND.test(command)) return "sim 以外の命令";
+  if (command.split(/\s+/).slice(1).some((a) => /^["']?[/~]/.test(a) || /(^|\/)\.\.(\/|$|["'])/.test(a))) {
+    return "/ から始まる引数か .. （作業用のフォルダの外を指している）";
+  }
   return null;
 }
 // 実際の文（2.1.336）: "Permission to use Bash has been denied because ... don't ask mode."

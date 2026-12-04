@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCommand, type SimDeps } from "../../../scripts/sim/app";
 import { loadSimContent } from "../../../scripts/sim/content";
-import { codeFrame, extractTryExamples, formatLesson, markdownToText } from "../../../scripts/sim/lesson-text";
+import { codeFrame, extractTryExamples, formatLesson, lessonView, markdownToText } from "../../../scripts/sim/lesson-text";
 import { readState } from "../../../scripts/sim/state";
 import { loadAllLessons } from "../../../src/lib/content/lesson";
 
@@ -113,6 +113,23 @@ describe("real lessons", () => {
       const text = formatLesson(l, real);
       const n = (text.match(/^【動かしてみる/gm) ?? []).length;
       expect(n, l.id).toBe(extractTryExamples(l.body).length);
+    }
+  });
+  it("節に分けても、つなげると全文と同じ。「動かしてみる」の番号も全文と同じところにある", () => {
+    const real = loadSimContent();
+    for (const l of real.lessons) {
+      const view = lessonView(l);
+      const full = markdownToText(l.body, { lessonId: l.id });
+      const joined = [view.intro, ...view.sections.map((s) => s.text)].filter((t) => t !== "").join("\n\n");
+      expect(joined, l.id).toBe(full);
+      expect(view.sections.length, l.id).toBe((l.body.match(/^## /gm) ?? []).length);
+      const tries = [...view.intro.matchAll(/^【動かしてみる (\d+)】/gm)].map((m) => Number(m[1]));
+      for (const s of view.sections) {
+        const inText = [...s.text.matchAll(/^【動かしてみる (\d+)】/gm)].map((m) => Number(m[1]));
+        expect(s.tries, `${l.id} ${s.heading}`).toEqual(inText);
+        tries.push(...inText);
+      }
+      expect(tries, l.id).toEqual(extractTryExamples(l.body).map((_, i) => i + 1));
     }
   });
 });

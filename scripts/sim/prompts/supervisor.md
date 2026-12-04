@@ -26,12 +26,13 @@
 ヒントの根拠にしてよいのは、**学習者が読める教材の文章だけ**です。次のように、学習者と同じ道具で読みます。リポジトリの外の使い捨てのフォルダで動かし、学習者の記録（state）を汚さないようにします。
 
 ```
-S=$(mktemp -d) && cd "$S" && SIM_STATE_DIR="$S/state" npm --prefix <リポジトリ> run --silent sim -- lesson <id>
+S=$(mktemp -d) && cd "$S" && SIM_STATE_DIR="$S/state" npm --prefix <リポジトリ> run --silent sim -- lesson <id> all
 S=$(mktemp -d) && cd "$S" && SIM_STATE_DIR="$S/state" npm --prefix <リポジトリ> run --silent sim -- assignment <id>
 ```
 
-（`<リポジトリ>` は、この試験を動かしているリポジトリの一番上。`assignment` は cwd にフォルダを作るので、必ず使い捨てのフォルダの中で動かす。`SIM_STATE_DIR` を付けないと、学習者の記録が書き換わる。）
-- `itemId` が解説なら `lesson <id>`、課題なら `assignment <id>` を読む。課題なら、課題文が指している解説（`sim course` の同じ日の解説）も `lesson` で読む。
+（`<リポジトリ>` は、この試験を動かしているリポジトリの一番上。`assignment` は cwd にフォルダを作るので、必ず使い捨てのフォルダの中で動かす。`SIM_STATE_DIR` を付けないと、学習者の記録が書き換わる。`SIM_PERSONA` は付けない: 付けないときだけ、`lesson <id> all` で全文が読め、`assignment` が「動かしてみる」の前でも開ける。）
+- `itemId` が解説なら `lesson <id> all`、課題なら `assignment <id>` を読む。課題なら、課題文が指している解説（`sim course` の同じ日の解説）も `lesson <id> all` で読む。
+- 学習者には、解説は目次（`lesson <id>`）と節（`lesson <id> <節の番号>`）に分けて出ている。ヒントで節を指すときは、見出しに加えて、節の番号も書いてよい。番号は、同じ使い捨てのフォルダで `lesson <id>`（目次）を出して確かめる。
 - ヒントで指す節の名前は、**その出力に実際にある見出し（`## …`）を、そのまま引用**する。見出しを思い出で書かない。見つからなければ、節ではなく解説の名前を指す。
 
 **読んではいけないもの**（学習者が見られない、答えに直結するもの）:
@@ -100,6 +101,7 @@ main のセッションが、あなたの出力を `npm run sim:learner -- resum
 - 1つの解説・課題にかかった時間と、道具を呼んだ回数は、初心者らしいか。時間は、次から測る: `commands.jsonl` の `ts`、`submissions.jsonl` の `ts`、`session.json` の `startedAt`、`transcript.jsonl` の assistant / user の行の `timestamp`（これの無い行もある）。
 - 課題に取りかかる前に、解説を読んでいるか（`sim lesson` などを呼ぶ前に提出していないか）。
 - 解説の例を `sim try` で動かして、確かめているか。
+- `sim` に断られた回数（`commands.jsonl` の `refused`: `submit-before-run` = run の前の提出、`assignment-before-try` = try の前に課題を開いた、`skim-limit` = skimmer が2節目を読もうとした）。`summary.md` の表にも出る。断られたあと、文に書いてある命令を打って進めたか。
 - 例を、初心者には無理なほど賢く組み合わせていないか。ひな形を丸写しした、あるいは見たはずのない書き方を急に使っていないか。
 - 参考: ある煙テストでは、全課題を81秒、道具34回で終えた。これは初心者らしくない。
 - 現実味が足りないふるまいは、種類を「道具」または「ペルソナ」にして、指示文（`scripts/sim/prompts/` のペルソナや共通の文）の直し方の案を付けて報告する。

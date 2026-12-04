@@ -75,6 +75,12 @@ function makeRun(): string {
     nudges: [{ ts: "t", kind: "continue" }, { ts: "t", kind: "continue" }, { ts: "t", kind: "continue" }],
     violations: [{ tool: "Bash", input: "ls", reason: "sim 以外の命令" }],
   });
+  jsonl(path.join(runDir, "b", "commands.jsonl"), [
+    { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
+    { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
+    { ts: "t", argv: ["assignment", "x"], exitCode: 1, refused: "assignment-before-try" },
+    { ts: "t", argv: ["course"], exitCode: 0 },
+  ]);
   // session.json の無いフォルダは数えない
   fs.mkdirSync(path.join(runDir, "work-copy"));
   return runDir;
@@ -112,6 +118,10 @@ describe("collectStats", () => {
     expect(a.offSyllabusSubmissions).toBe(0);
     expect(a.nudges).toBe(0);
   });
+  it("sim に断られた回数を、種類ごとに commands.jsonl から数える", () => {
+    expect(b.refusals).toEqual({ "submit-before-run": 2, "assignment-before-try": 1, "skim-limit": 0 });
+    expect(a.refusals).toEqual({ "submit-before-run": 0, "assignment-before-try": 0, "skim-limit": 0 });
+  });
   it("提出の無い課題は attempts 0・fullAt null", () => {
     const runDir = tmp();
     persona(runDir, "c", { subs: [] });
@@ -134,6 +144,7 @@ describe("renderSummary", () => {
     expect(out).toContain("r1");
     expect(out).toContain("bank 件数: 12");
     expect(out).toMatch(/続ける[^\n]*3/);
+    expect(out).toContain("- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回");
   });
   it("全員が5回以内・メンター0なら基準1と3は達成", () => {
     const runDir = tmp();

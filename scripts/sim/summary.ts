@@ -4,7 +4,7 @@ import path from "node:path";
 import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
 import { REPO_ROOT } from "./paths";
-import { readJsonl, type SubmissionRecord } from "./state";
+import { REFUSAL_KINDS, readJsonl, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
 // supervisor（と main のセッション）だけが使う。学習者（AI）には見せない。
 
@@ -25,7 +25,15 @@ export interface PersonaStats {
   valid: boolean;
   /** nudges.jsonl の行数（「続ける」の回数）。メンターのヒントとは別で、基準3には数えない */
   nudges: number;
+  /** sim が関所で断った回数（commands.jsonl の refused） */
+  refusals: Record<RefusalKind, number>;
 }
+
+const REFUSAL_LABELS: Record<RefusalKind, string> = {
+  "submit-before-run": "提出の前の実行",
+  "assignment-before-try": "課題の前の「動かしてみる」",
+  "skim-limit": "流し読みの上限",
+};
 
 function hasOffSyllabus(r: SubmissionRecord): boolean {
   const o = r.offSyllabus;
@@ -79,8 +87,15 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       // status.json が無ければ、違反を調べられていないので valid ではない
       valid: status === null ? false : (status.valid ?? (status.violations?.length ?? 0) === 0),
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
+      refusals: countRefusals(readJsonl<CommandRecord>(path.join(dir, "commands.jsonl"))),
     };
   });
+}
+
+function countRefusals(commands: CommandRecord[]): Record<RefusalKind, number> {
+  const out = Object.fromEntries(REFUSAL_KINDS.map((k) => [k, 0])) as Record<RefusalKind, number>;
+  for (const c of commands) if (c.refused !== undefined && Object.hasOwn(out, c.refused)) out[c.refused] += 1;
+  return out;
 }
 
 function bar1(stats: PersonaStats[]): string {
@@ -130,6 +145,7 @@ function table(stats: PersonaStats[]): string {
         "",
         `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
+        `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
       ].join("\n");
     })
     .join("\n\n");
