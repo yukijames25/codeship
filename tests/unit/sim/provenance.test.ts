@@ -92,3 +92,14 @@ describe("provenanceMarks", () => {
     ]);
   });
 });
+
+describe("provenanceMarks: メンターのヒント", () => {
+  it("提出より前に受け取ったヒントの語は、出ていたものとして扱う。あとのヒントは数えない", () => {
+    const subs = [sub("t2", { html: "<section>s</section>" })];
+    const early = [{ ts: at("t1"), hint: "section を使うといいですよ" }];
+    expect(provenanceMarks(subs, [], early)).toEqual([]);
+    const late = [{ ts: at("t3"), hint: "section を使うといいですよ" }];
+    expect(provenanceMarks(subs, [], late)).toHaveLength(1);
+    expect(provenanceMarks(subs, [])).toHaveLength(1);
+  });
+});

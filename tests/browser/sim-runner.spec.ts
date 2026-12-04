@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { withSimBrowser } from "../../scripts/sim/browser";
+import { runForSim, withSimBrowser } from "../../scripts/sim/browser";
 import { loadSimContent } from "../../scripts/sim/content";
-import { runForSim } from "../../scripts/sim/browser";
 import { IME_PERSONA, injectImeMistakes, injectSlip, mistakeSeed } from "../../scripts/sim/inject";
 import { RESULT_PANE, screenshotRun } from "../../scripts/sim/render";
 import { loadAllAssignments } from "../../src/lib/content/load";

@@ -8,7 +8,6 @@ import type { RunResult } from "../../src/lib/runner/srcdoc";
 import { runFiles, setupRunnerPage } from "../../tests/helpers/browser-runner";
 import { SimUserError, type SimRun } from "./app";
 
-
 /**
  * sim で学習者のコードを動かす、ただ1つの場所。課題があれば本番の提出と同じ probes で dom も集める
  * （課題画面と同じ採点になるように）。解説の例（try）は課題なし。

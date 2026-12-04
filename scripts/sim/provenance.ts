@@ -33,10 +33,18 @@ export interface ProvenanceMark {
  * 打ったものではない）の語を「出ていた語」とし、出ていない語に印を付ける。どちらも空の提出は返さない。
  * ts はどちらも toISOString の形なので、文字の順で比べる
  */
-export function provenanceMarks(submissions: SubmissionRecord[], commands: CommandRecord[]): ProvenanceMark[] {
+export function provenanceMarks(
+  submissions: SubmissionRecord[],
+  commands: CommandRecord[],
+  /** mentor.jsonl の ts と hint。学習者が受け取った教材なので、その提出より前のものは「出ていた語」に入れる */
+  hints: { ts: string; hint: string }[] = [],
+): ProvenanceMark[] {
   return submissions.flatMap((s) => {
     const before = commands.filter((c) => c.ts < s.ts);
-    const seenText = before.flatMap((c) => [c.output ?? "", ...(c.injected ?? []).map((m) => m.to)]).join("\n");
+    const seenText = [
+      ...before.flatMap((c) => [c.output ?? "", ...(c.injected ?? []).map((m) => m.to)]),
+      ...hints.filter((h) => h.ts < s.ts).map((h) => h.hint),
+    ].join("\n");
     const seen = new Set(wordsOf(seenText, { katakana: true }));
     const unseen = (words: string[]) => words.filter((w) => !seen.has(w));
     const code = unseen(wordsOf([s.html, s.css, s.js].map((t) => t ?? "").join("\n"), { katakana: false }));

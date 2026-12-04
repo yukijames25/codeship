@@ -94,7 +94,8 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
     const state = readState(dir);
     const mentorByDay: Record<number, number> = {};
     let mentorUnknownDay = 0;
-    for (const m of readJsonl<{ itemId?: string }>(path.join(dir, "mentor.jsonl"))) {
+    const mentor = readJsonl<{ ts: string; itemId?: string; hint?: string }>(path.join(dir, "mentor.jsonl"));
+    for (const m of mentor) {
       const day = m.itemId === undefined ? undefined : dayOfItem.get(resolveItemId(m.itemId, content.course));
       if (day !== undefined) mentorByDay[day] = (mentorByDay[day] ?? 0) + 1;
       else mentorUnknownDay += 1;
@@ -116,7 +117,11 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       imeFixed: Object.values(state.imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
       slipsInjected: injected.filter((m) => isSlipKey(m.key)).length,
       slipsFixed: Object.values(state.slips).filter((m) => m.fixed).length,
-      provenance: provenanceMarks(subs, commands),
+      provenance: provenanceMarks(
+        subs,
+        commands,
+        mentor.flatMap((m) => (typeof m.hint === "string" ? [{ ts: m.ts, hint: m.hint }] : [])),
+      ),
     };
   });
 }

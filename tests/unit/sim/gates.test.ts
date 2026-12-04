@@ -72,7 +72,10 @@ const shots: (string | undefined)[] = [];
 const ranFiles: { html: string; css: string; js: string }[] = [];
 /** 合言葉は、この順に出る（足りなくなったら p9 など） */
 const PASSES = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
-function makeDeps(persona: string | null, opts: { shellKey?: string | null } = {}): { deps: SimDeps; work: string } {
+function makeDeps(
+  persona: string | null,
+  opts: { shellKey?: string | null; content?: SimContent } = {},
+): { deps: SimDeps; work: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "sim-gate-"));
   tmpDirs.push(root);
   const work = path.join(root, "work");
@@ -86,7 +89,7 @@ function makeDeps(persona: string | null, opts: { shellKey?: string | null } = {
   return {
     work,
     deps: {
-      content,
+      content: opts.content ?? content,
       stateDir: path.join(root, "sim-runs", "r", persona ?? "manual"),
       callerCwd: work,
       workDir: work,
@@ -371,6 +374,37 @@ describe("合言葉: try・run の出力の最後の命令を打たないと、a
     expect(sub.output.split("\n")[0]).toBe("10/10点");
     const again = await runCommand(["try", "day2-style", "1"], deps);
     expect(lastLine(again.output)).toBe("課題を開くときの合言葉: ccc（sim assignment <課題の名前> ccc）");
+  });
+
+  it("その日の課題が2つあるとき、try は提出のまだ無い課題を勧め、ほかの課題も同じ合言葉で開けると伝える", async () => {
+    // 5日目の js-02（部分点）と js-03（未提出）の形
+    const second = { ...day3Assignment, id: "fx-03-second" };
+    const two = [...assignments, second];
+    const twoContent: SimContent = { lessons, assignments: two, course: buildCourse(two, lessons) };
+    const { deps } = makeDeps("literal", { content: twoContent });
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    const partial = { assignmentId: "fx-03-multi", result: { score: 3, status: "partial" } };
+    fs.writeFileSync(path.join(deps.stateDir, "submissions.jsonl"), `${JSON.stringify(partial)}\n`);
+    const out = (await runCommand(["try", "day3-multi", "1"], deps)).output;
+    expect(lastLine(out)).toBe("課題を開くには、次の命令を打ちます: sim assignment fx-03-second aaa");
+    expect(out).toContain("同じ合言葉で、この日のほかの課題も開けます: sim assignment fx-03-multi aaa\n");
+    // 同じ合言葉で、勧めなかった課題も開ける
+    expect((await runCommand(["assignment", "fx-03-multi", "aaa"], deps)).exitCode).toBe(0);
+  });
+
+  it("その日の課題がぜんぶ提出ずみなら、try は最初の満点でない課題を勧める", async () => {
+    const second = { ...day3Assignment, id: "fx-03-second" };
+    const two = [...assignments, second];
+    const twoContent: SimContent = { lessons, assignments: two, course: buildCourse(two, lessons) };
+    const { deps } = makeDeps("literal", { content: twoContent });
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    const rows = [
+      { assignmentId: "fx-03-multi", result: { score: day3Assignment.points, status: "passed" } },
+      { assignmentId: "fx-03-second", result: { score: 1, status: "partial" } },
+    ];
+    fs.writeFileSync(path.join(deps.stateDir, "submissions.jsonl"), rows.map((r) => `${JSON.stringify(r)}\n`).join(""));
+    const out = (await runCommand(["try", "day3-multi", "1"], deps)).output;
+    expect(lastLine(out)).toBe("課題を開くには、次の命令を打ちます: sim assignment fx-03-second aaa");
   });
 
   it("合言葉なし・古い合言葉の assignment は断る。新しい合言葉なら開ける", async () => {

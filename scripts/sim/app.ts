@@ -280,24 +280,35 @@ const tryCommand: SimCommand = async (args, deps) => {
   updateState(deps.stateDir, (s) => {
     s.passes.assignment = pass;
   });
-  const next = firstUnfinishedAssignment(lesson.day, deps);
+  const { next, others } = nextAssignments(lesson.day, deps);
+  const othersLine =
+    next && others.length > 0
+      ? `同じ合言葉で、この日のほかの課題も開けます: ${others.map((a) => `sim assignment ${a.id} ${pass}`).join(" / ")}\n`
+      : "";
   return (
     output +
     "\n" +
+    othersLine +
     (next
       ? `課題を開くには、次の命令を打ちます: sim assignment ${next.id} ${pass}\n`
       : `課題を開くときの合言葉: ${pass}（sim assignment <課題の名前> ${pass}）\n`)
   );
 };
 
-/** その日の課題のうち、コースの順で最初の、まだ満点でない課題 */
-function firstUnfinishedAssignment(day: number, deps: SimDeps): Assignment | undefined {
+/**
+ * その日の課題のうち、try の最後の行で勧めるもの。
+ * まだ1回も提出していない最初の課題を先にし、ぜんぶ提出ずみなら、最初の満点でない課題。others は、その日のほかの課題
+ */
+function nextAssignments(day: number, deps: SimDeps): { next: Assignment | undefined; others: Assignment[] } {
   const submissions = readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir));
   // 暫定（partial）でも、点が満点なら満点とみなす（sim course の「最高点」と同じ見方）
   const full = (a: Assignment) => submissions.some((s) => s.assignmentId === a.id && s.result.score >= a.points);
-  return (deps.content.course.find((d) => d.day === day)?.items ?? [])
-    .flatMap((i) => (i.kind === "assignment" ? [i.assignment] : []))
-    .find((a) => !full(a));
+  const submitted = (a: Assignment) => submissions.some((s) => s.assignmentId === a.id);
+  const all = (deps.content.course.find((d) => d.day === day)?.items ?? []).flatMap((i) =>
+    i.kind === "assignment" ? [i.assignment] : [],
+  );
+  const next = all.find((a) => !submitted(a)) ?? all.find((a) => !full(a));
+  return { next, others: all.filter((a) => a !== next) };
 }
 
 const runAssignment: SimCommand = async (args, deps, log) => {
@@ -313,7 +324,7 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   const result = await deps.withRunner((run) =>
     run({ html, css, js }, assignment, { screenshot: path.join(dir, "screen.png") }),
   );
-  const shot = `画面の画像: ${dirArg}/screen.png（ファイルを読む道具で開くと、実行結果の画面が見られます）\n`;
+  const shot = `画面の画像: ${path.posix.join(dirArg, "screen.png")}（ファイルを読む道具で開くと、実行結果の画面が見られます）\n`;
   if (!isLearner(deps)) return formatRunOutput(result) + shot;
   const pass = newPass(deps);
   const hash = contentHash({ html, css, js });

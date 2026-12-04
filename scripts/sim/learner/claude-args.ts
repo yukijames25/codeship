@@ -10,6 +10,11 @@ export const LEARNER_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob"] as const;
 export const LEARNER_MODELS = ["sonnet", "haiku"] as const;
 export type LearnerModel = (typeof LEARNER_MODELS)[number];
 
+/** session.json のモデル。無い・知らない値（古いファイルなど）は sonnet */
+export function sessionModel(s: { model?: string }): LearnerModel {
+  return LEARNER_MODELS.find((m) => m === s.model) ?? "sonnet";
+}
+
 /**
  * Bash は sim だけ。ファイルの道具は作業用のフォルダ（cwd）の中だけ（--restricted が閉じこめる）。
  * Write・Edit に (./**) を付けない: 付けると、cwd へのリダイレクト（echo a > x、sim course > x）も

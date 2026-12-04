@@ -9,7 +9,7 @@ import type { CourseDay } from "../../../src/lib/course";
 import { REPO_ROOT } from "../paths";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../prompts";
 import { appendJsonl, readJsonl, type SubmissionRecord } from "../state";
-import { LEARNER_MODELS, buildClaudeArgs, findExecutable, learnerEnv, wrapperScript, type LearnerModel } from "./claude-args";
+import { LEARNER_MODELS, buildClaudeArgs, findExecutable, learnerEnv, sessionModel, wrapperScript, type LearnerModel } from "./claude-args";
 import { checkInit, hasInit, isInside, realpathLoose, scanTranscript, type Violation } from "./transcript";
 
 // supervisor だけが使う。学習者（AI）には見せない。
@@ -232,7 +232,7 @@ interface Launch {
 
 async function launch(o: Launch): Promise<LearnerStatus> {
   const { runDir, session } = o;
-  const model = session.model ?? "sonnet";
+  const model = sessionModel(session);
   const transcriptFile = path.join(runDir, "transcript.jsonl");
   const stderrFile = path.join(runDir, "stderr.log");
   const args = buildClaudeArgs({
@@ -522,7 +522,7 @@ export async function main(argv: string[]): Promise<number> {
   writeJson(statusFile, status);
   refreshWorkCopy(runDir, session.workDir);
   process.stdout.write(
-    `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた試み ${status.deniedAttempts.length}・モデル ${session.model ?? "sonnet"}）\n`,
+    `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた試み ${status.deniedAttempts.length}・モデル ${sessionModel(session)}）\n`,
   );
   if (status.mentorQuestion) process.stdout.write(`メンターに聞く（${status.itemId ?? "?"}）: ${status.mentorQuestion}\n`);
   if (status.problems) process.stdout.write(`${status.problems.join("\n")}\n`);

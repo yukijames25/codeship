@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildClaudeArgs, findExecutable, learnerEnv, wrapperScript } from "../../../scripts/sim/learner/claude-args";
+import { buildClaudeArgs, findExecutable, learnerEnv, sessionModel, wrapperScript } from "../../../scripts/sim/learner/claude-args";
 import { loadSimContent } from "../../../scripts/sim/content";
 import {
   TESTED_CLAUDE_VERSION,
@@ -40,6 +40,14 @@ describe("sim:learner --model", () => {
     expect(typeof parseArgs(["resume", "--run", "r3", "--persona", "ime", "--hint", "h", "--model", "haiku"])).toBe(
       "string",
     );
+  });
+});
+
+describe("sessionModel", () => {
+  it("無い・知らないモデルは sonnet、haiku は haiku", () => {
+    expect(sessionModel({})).toBe("sonnet");
+    expect(sessionModel({ model: "gpt" })).toBe("sonnet");
+    expect(sessionModel({ model: "haiku" })).toBe("haiku");
   });
 });
 

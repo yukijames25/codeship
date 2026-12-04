@@ -138,8 +138,9 @@ entries:
       正解です。`margin-top` のように、上だけに余白を付ける書き方もあります。
   # Chromium では 1つ目の h1 が「はると」で閉じ、2つ目の <h1> が p と ul を包む。
   # 見出し・文章・2つの項目はどれも画面にあり、どの基準も欠けないので correct。見た目は p と li も見出しの大きさ・太さ・色になる。
-  - id: typo-h1-close-missing-slash
+  - id: blind-h1-close-missing-slash
     type: correct
+    hits: []
     html: |
       <!-- ここに書きます -->
       <h1>はると<h1>

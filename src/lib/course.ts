@@ -85,7 +85,7 @@ export function writeTabsOf(a: { writeIn: FileKind; writeTabs?: FileKind[] }): F
   return a.writeTabs ?? [a.writeIn];
 }
 
-/** 「Aと B」「A、Bと C」のようにつなぐ（タブの名前はかなで終わるので「と」の前に空白を入れない）。 */
+/** 名前を、「と」の前は空けず、あとに空白を入れてつなぐ。2つなら「Aと B」、3つなら「A、Bと C」（タブの名前はかなで終わる）。 */
 function joinTabNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join("、")}と ${names[names.length - 1]}`;
 }
