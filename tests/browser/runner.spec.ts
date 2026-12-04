@@ -1106,6 +1106,110 @@ test.describe("自動の操作", () => {
     expect(r.out.logs).toEqual([]);
   });
 
+  test("学習者が作った MessageEvent（dispatchEvent）の手は行わない", async ({ page }) => {
+    const r = await act(
+      page,
+      '<button id="b">b</button>',
+      'document.getElementById("b").addEventListener("click", function () { console.log("押された"); });' +
+        'window.dispatchEvent(new MessageEvent("message", { source: parent, data: { type: "codeship:run-step", seq: 1, step: { kind: "click", selector: "#b" } } }));',
+      [],
+    );
+    expect(r.out.logs).toEqual([]);
+  });
+
+  test("MessageEvent の source と data の getter を書き換えても、学習者の手は行わない", async ({ page }) => {
+    const r = await act(
+      page,
+      '<button id="b">b</button>',
+      'document.getElementById("b").addEventListener("click", function () { console.log("押された"); });' +
+        'Object.defineProperty(MessageEvent.prototype, "source", { get: function () { return parent; }, configurable: true });' +
+        'Object.defineProperty(MessageEvent.prototype, "data", { get: function () { return { type: "codeship:run-step", seq: 1, step: { kind: "click", selector: "#b" } }; }, configurable: true });' +
+        'window.postMessage("x", "*");',
+      [],
+    );
+    expect(r.out.logs).toEqual([]);
+  });
+
+  test("collect で渡した出力は、あとから onLateOutput に重ねて届かない。collect のあとの出力は届く", async ({ page }) => {
+    const late = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      const got: { logs: string[]; errors: string[] }[] = [];
+      // @ts-expect-error バンドルが定義するグローバル
+      const run = window.CodeshipRunner.runInIframe(
+        box,
+        {
+          html: '<button id="a">a</button><button id="c">c</button>',
+          css: "",
+          js:
+            'document.getElementById("a").addEventListener("click", function () { console.log("tick"); console.error("e-tick"); });' +
+            'document.getElementById("c").addEventListener("click", function () { console.log("after"); });',
+        },
+        { onLateOutput: (o: { logs: string[]; errors: string[] }) => got.push(o) },
+      );
+      await run.result;
+      await run.step({ kind: "click", selector: "#a" });
+      const snap = await run.collect();
+      await new Promise((res) => setTimeout(res, 300));
+      const beforeAfter = got.length;
+      await run.step({ kind: "click", selector: "#c" });
+      await new Promise((res) => setTimeout(res, 300));
+      run.stop();
+      return { snap, got, beforeAfter };
+    });
+    expect(late.snap.logs).toEqual(["tick"]);
+    expect(late.snap.errors).toEqual(["e-tick"]);
+    expect(late.beforeAfter).toBe(0);
+    expect(late.got.flatMap((o) => o.logs)).toEqual(["after"]);
+    expect(late.got.flatMap((o) => o.errors)).toEqual([]);
+  });
+
+  test("Object.prototype に setter・getter があっても runId は読めず、結果も出力も偽れない", async ({ page }) => {
+    const learner =
+      "window.__leaks = [];" +
+      'function grab(o) { var d = Object.getOwnPropertyDescriptor(o, "runId"); if (d && typeof d.value === "string") {' +
+      "  window.__leaks.push(d.value);" +
+      '  parent.postMessage({ type: "codeship:run-result", runId: d.value, logs: ["FORGED"], errors: [], bodyText: "FORGED BODY", dom: { selectorCounts: [{ selector: "#add", count: 1 }], cssDecls: [] } }, "*");' +
+      '  parent.postMessage({ type: "codeship:run-log", runId: d.value, logs: ["FORGED"], errors: [] }, "*"); } }' +
+      '["type", "runId", "logs", "errors", "bodyText", "dom", "items", "seq", "problem"].forEach(function (name) {' +
+      "  Object.defineProperty(Object.prototype, name, { configurable: true," +
+      "    get: function () { grab(this); return undefined; }," +
+      "    set: function (v) { grab(this); Object.defineProperty(this, name, { value: v, writable: true, enumerable: true, configurable: true }); } });" +
+      "});" +
+      'document.getElementById("b").addEventListener("click", function () { console.log("clicked"); localStorage.setItem("k", "v");' +
+      '  setTimeout(function () { var p = document.createElement("p"); p.textContent = "leaked=" + window.__leaks.length; document.body.appendChild(p); }, 0); });';
+    const r = await page.evaluate(async (js) => {
+      const box = document.getElementById("box")!;
+      const late: { logs: string[]; errors: string[] }[] = [];
+      const storages: Record<string, string>[] = [];
+      // @ts-expect-error バンドルが定義するグローバル
+      const run = window.CodeshipRunner.runInIframe(
+        box,
+        { html: '<p>real</p><button id="b">b</button>', css: "", js },
+        {
+          probes: { selectors: ["#add"], css: [] },
+          onLateOutput: (o: { logs: string[]; errors: string[] }) => late.push(o),
+          onStorage: (items: Record<string, string>) => storages.push(items),
+        },
+      );
+      const result: RunResult = await run.result;
+      const problem = await run.step({ kind: "click", selector: "#b" });
+      await new Promise((res) => setTimeout(res, 300));
+      const snap = await run.collect();
+      run.stop();
+      return { result, problem, snap, late, storages };
+    }, learner);
+    expect(r.result.logs).toEqual([]);
+    expect(r.result.errors).toEqual([]);
+    expect(r.result.bodyText).toContain("real");
+    expect(r.result.bodyText).not.toContain("FORGED");
+    expect(r.result.dom?.selectorCounts).toEqual([{ selector: "#add", count: 0 }]);
+    expect(r.problem).toBeNull();
+    expect(r.snap.logs).toEqual(["clicked"]);
+    expect(r.snap.bodyText).toContain("leaked=0");
+    expect(r.late.flatMap((o) => o.logs)).toEqual(["clicked"]);
+    expect(r.storages.at(-1)).toEqual({ k: "v" });
+  });
+
   test("click の処理の例外は errors に入る", async ({ page }) => {
     const r = await act(
       page,
@@ -1255,6 +1359,18 @@ test.describe("台本どおりの実行", () => {
     expect(r.result.timedOut).toBe(false);
     expect(r.result.errors).toEqual(["load", "自動の操作: `#none` が見つかりませんでした"]);
     expect(r.result.logs).toEqual([]);
+  });
+
+  test("errors が上限まであっても、手の問題の文は errors の最後に残る", async ({ page }) => {
+    const r = await withSteps(
+      page,
+      files({ html: '<button id="b">b</button>', js: 'for (var i = 0; i < 250; i++) console.error("e" + i);' }),
+      [{ kind: "click", selector: "#none" }],
+    );
+    expect(r.result.timedOut).toBe(false);
+    expect(r.result.errors).toHaveLength(200);
+    expect(r.result.errors.at(-1)).toBe("自動の操作: `#none` が見つかりませんでした");
+    expect(r.result.errors[198]).toBe("e198");
   });
 
   test("入力欄でないと、その文を errors の最後に入れる", async ({ page }) => {

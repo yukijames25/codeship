@@ -101,10 +101,11 @@ export function runWithSteps(
 
     await settle(RUN_STEPS_FINAL_WAIT_MS);
     const last = await ask(current.collect());
-    const errors = [...earlierErrors, ...last.errors];
+    // 手の問題の文は、上限まで errors があっても必ず最後に残す（spec §5.1.1）
+    const errors = [...earlierErrors, ...last.errors].slice(0, problem === null ? MAX_ERRORS : MAX_ERRORS - 1);
     if (problem !== null) errors.push(problem);
 
-    const r: RunResult = { logs: last.logs, errors: errors.slice(0, MAX_ERRORS), bodyText: last.bodyText, timedOut: false };
+    const r: RunResult = { logs: last.logs, errors, bodyText: last.bodyText, timedOut: false };
     if (first.dom) r.dom = first.dom;
     return r;
   }

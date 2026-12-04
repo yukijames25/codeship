@@ -120,6 +120,9 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var textareaValueSetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
   var selectValueSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
   var innerTextGetter = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "innerText").get;
+  // 親からのメッセージを読む getter。学習者が MessageEvent.prototype を書き換えても、本物を読む。
+  var messageSourceGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "source").get;
+  var messageDataGetter = Object.getOwnPropertyDescriptor(MessageEvent.prototype, "data").get;
 
   // 配列への追加。Array.prototype の添字に学習者が setter や書き込み禁止を付けても壊れないよう、
   // 自分の添字として defineProperty で書く（添字への代入は prototype の setter を通る）。
@@ -501,11 +504,16 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
     sent = true;
     var body = "";
     try { body = document.body ? String(document.body.innerText) : ""; } catch (e) {}
-    var message = { type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: clip(body, MAX_BODY_CHARS) };
+    var bodyText = clip(body, MAX_BODY_CHARS);
+    // 送るメッセージは1つのリテラルで作る。作ったあとに message.dom = … と代入すると、
+    // 学習者が Object.prototype に付けた setter が message（runId 入り）を this にして呼ばれてしまう。
+    var message;
     if (PROBES !== null) {
       // HTML 欄が収集用の script を飲み込んだ（閉じていない <textarea> など）ときは、ここで初めて集める。
       try { snapshot(); } catch (e) {}
-      message.dom = dom || { selectorCounts: [], cssDecls: [] };
+      message = { type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: bodyText, dom: dom || { selectorCounts: [], cssDecls: [] } };
+    } else {
+      message = { type: TYPE, runId: RUN_ID, logs: logs, errors: errors, bodyText: bodyText };
     }
     flushStorage();
     sentLogs = logs.length;
@@ -513,7 +521,9 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
     post(message, "*");
   }
   // ---- 親からの自動の操作（fill / click）と、今の出力の取り出し ----
-  // 受け取るのは、親（captured な parent）から来たものだけ。学習者が window.postMessage で偽の手を送っても動かない。
+  // 受け取るのは、ブラウザが届けた（isTrusted）、親（captured な parent）からのものだけ。学習者が window.postMessage や
+  // dispatchEvent で偽の手を送っても、MessageEvent.prototype の getter を書き換えても動かない
+  // （source と data は先に取っておいた getter で読む。isTrusted は各イベント自身の書き換えられない property）。
   // 値を入れる setter は、入力欄でない要素に使うと TypeError になるので、その失敗で「入力欄でない」と判断する
   // （instanceof は Symbol.hasInstance を書き換えられるので使わない）。
   function fillValue(el, value) {
@@ -558,8 +568,9 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
     return out;
   }
   listen("message", function (event) {
-    if (event.source !== parentWindow) return;
-    var data = event.data;
+    if (event.isTrusted !== true) return;
+    if (apply(messageSourceGetter, event, []) !== parentWindow) return;
+    var data = apply(messageDataGetter, event, []);
     if (data === null || typeof data !== "object") return;
     try {
       if (data.type === RUN_STEP_TYPE) {
@@ -574,8 +585,13 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
         var collectSeq = data.seq;
         var text = "";
         try { text = document.body ? toStr(apply(innerTextGetter, document.body, [])) : ""; } catch (e) {}
+        var snapLogs = copyList(logs);
+        var snapErrors = copyList(errors);
+        // ここまでの出力は collect の返事で渡したので、あとから run-log で重ねて送らない。
+        sentLogs = logs.length;
+        sentErrors = errors.length;
         flushStorage();
-        post({ type: SNAPSHOT_TYPE, runId: RUN_ID, seq: collectSeq, logs: copyList(logs), errors: copyList(errors), bodyText: clip(text, MAX_BODY_CHARS) }, "*");
+        post({ type: SNAPSHOT_TYPE, runId: RUN_ID, seq: collectSeq, logs: snapLogs, errors: snapErrors, bodyText: clip(text, MAX_BODY_CHARS) }, "*");
       }
     } catch (e) {}
   });
