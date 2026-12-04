@@ -10,6 +10,7 @@ import type { DomFacts, DomProbes } from "@/lib/runner/dom";
 import { instrumentHtml } from "@/lib/runner/instrument-html";
 import { instrumentLoops, LOOP_GUARD_FN } from "@/lib/runner/instrument";
 import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
+import { COLLECT_MESSAGE, RUN_STEP_MESSAGE, SNAPSHOT_MESSAGE, STEP_DONE_MESSAGE } from "@/lib/runner/steps";
 
 export const RUN_RESULT_MESSAGE = "codeship:run-result";
 /** iframe → 親: localStorage の代わりの中身全体（変えたタスクの終わりに、最後の中身を1通だけ送る）。{ type, runId, items } */
@@ -83,6 +84,10 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var INITIAL_STORAGE = ${jsonForScript(Object.entries(storage))};
   var STORAGE_MAX_CHARS = ${SANDBOX_STORAGE_MAX_CHARS};
   var STORAGE_MAX_KEYS = ${SANDBOX_STORAGE_MAX_KEYS};
+  var RUN_STEP_TYPE = ${jsonForScript(RUN_STEP_MESSAGE)};
+  var STEP_DONE_TYPE = ${jsonForScript(STEP_DONE_MESSAGE)};
+  var COLLECT_TYPE = ${jsonForScript(COLLECT_MESSAGE)};
+  var SNAPSHOT_TYPE = ${jsonForScript(SNAPSHOT_MESSAGE)};
   var logs = [];
   var errors = [];
   // 学習者のコードが上書きしても影響を受けないよう、先に取っておく。
@@ -103,6 +108,18 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var DOMExc = DOMException;
   var TypeErr = TypeError;
   var microtask = window.queueMicrotask.bind(window);
+  // 自動の操作（親からの fill / click）に使うもの。これも学習者のコードが動く前に取っておく。
+  var parentWindow = parent;
+  var listen = window.addEventListener.bind(window);
+  var stepQuerySelector = Document.prototype.querySelector;
+  var stepClick = HTMLElement.prototype.click;
+  var stepDispatch = EventTarget.prototype.dispatchEvent;
+  var EventCtor = Event;
+  var MouseEventCtor = MouseEvent;
+  var inputValueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+  var textareaValueSetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+  var selectValueSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
+  var innerTextGetter = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "innerText").get;
 
   // 配列への追加。Array.prototype の添字に学習者が setter や書き込み禁止を付けても壊れないよう、
   // 自分の添字として defineProperty で書く（添字への代入は prototype の setter を通る）。
@@ -495,6 +512,74 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
     sentErrors = errors.length;
     post(message, "*");
   }
+  // ---- 親からの自動の操作（fill / click）と、今の出力の取り出し ----
+  // 受け取るのは、親（captured な parent）から来たものだけ。学習者が window.postMessage で偽の手を送っても動かない。
+  // 値を入れる setter は、入力欄でない要素に使うと TypeError になるので、その失敗で「入力欄でない」と判断する
+  // （instanceof は Symbol.hasInstance を書き換えられるので使わない）。
+  function fillValue(el, value) {
+    var setters = [inputValueSetter, textareaValueSetter, selectValueSetter];
+    for (var i = 0; i < 3; i++) {
+      try { apply(setters[i], el, [value]); return true; } catch (e) {}
+    }
+    return false;
+  }
+  function fireEvent(el, type) {
+    var init = create(null);
+    init.bubbles = true;
+    apply(stepDispatch, el, [new EventCtor(type, init)]);
+  }
+  function clickElement(el) {
+    try {
+      apply(stepClick, el, []);
+    } catch (e) {
+      // HTMLElement でない（SVG など）要素は、click と同じイベントを起こす
+      var init = create(null);
+      init.bubbles = true;
+      init.cancelable = true;
+      apply(stepDispatch, el, [new MouseEventCtor("click", init)]);
+    }
+  }
+  function runStep(step) {
+    var el = null;
+    try { el = apply(stepQuerySelector, document, [toStr(step.selector)]); } catch (e) {}
+    if (!el) return "not-found";
+    if (step.kind === "fill") {
+      if (!fillValue(el, toStr(step.value))) return "not-input";
+      fireEvent(el, "input");
+      fireEvent(el, "change");
+      return null;
+    }
+    clickElement(el);
+    return null;
+  }
+  function copyList(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) append(out, list[i]);
+    return out;
+  }
+  listen("message", function (event) {
+    if (event.source !== parentWindow) return;
+    var data = event.data;
+    if (data === null || typeof data !== "object") return;
+    try {
+      if (data.type === RUN_STEP_TYPE) {
+        var step = data.step;
+        if (step === null || typeof step !== "object" || (step.kind !== "fill" && step.kind !== "click")) return;
+        var seq = data.seq;
+        var problem = null;
+        try { problem = runStep(step); } catch (e) { problem = "not-found"; }
+        flushStorage();
+        post({ type: STEP_DONE_TYPE, runId: RUN_ID, seq: seq, problem: problem }, "*");
+      } else if (data.type === COLLECT_TYPE) {
+        var collectSeq = data.seq;
+        var text = "";
+        try { text = document.body ? toStr(apply(innerTextGetter, document.body, [])) : ""; } catch (e) {}
+        flushStorage();
+        post({ type: SNAPSHOT_TYPE, runId: RUN_ID, seq: collectSeq, logs: copyList(logs), errors: copyList(errors), bodyText: clip(text, MAX_BODY_CHARS) }, "*");
+      }
+    } catch (e) {}
+  });
+
   // 画像などの読み込み（load）は待たない。HTML の解析が終わってから 300ms 後に送る。
   document.addEventListener("DOMContentLoaded", function () { schedule(send, 300); });
 

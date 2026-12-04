@@ -997,3 +997,158 @@ test.describe("結果を送ったあとの出力", () => {
     expect(r.after).toBe(r.atStart);
   });
 });
+
+test.describe("自動の操作", () => {
+  test.beforeEach(async ({ page }) => {
+    await loadRunner(page);
+  });
+
+  type Out = { logs: string[]; errors: string[]; bodyText: string };
+  type Step = { kind: "fill"; selector: string; value: string } | { kind: "click"; selector: string };
+
+  /** result を待ってから steps を順に行い、各手の問題と最後の collect を返す */
+  async function act(page: Page, html: string, js: string, steps: Step[]) {
+    return page.evaluate(
+      async ({ html, js, steps }) => {
+        const box = document.getElementById("box")!;
+        // @ts-expect-error バンドルが定義するグローバル
+        const run = window.CodeshipRunner.runInIframe(box, { html, css: "", js });
+        await run.result;
+        const problems: (string | null)[] = [];
+        for (const s of steps) problems.push(await run.step(s));
+        await new Promise((r) => setTimeout(r, 150));
+        const out: Out = await run.collect();
+        const sandbox = box.querySelector("iframe")?.getAttribute("sandbox") ?? null;
+        run.stop();
+        return { problems, out, sandbox };
+      },
+      { html, js, steps },
+    );
+  }
+
+  test("fill は値を入れ、input と change を起こす", async ({ page }) => {
+    const r = await act(
+      page,
+      '<input id="i">',
+      'var i = document.getElementById("i"); i.addEventListener("input", function (e) { console.log(e.type, i.value); }); i.addEventListener("change", function (e) { console.log(e.type, i.value); });',
+      [{ kind: "fill", selector: "#i", value: "あ" }],
+    );
+    expect(r.problems).toEqual([null]);
+    expect(r.out.logs).toEqual(["input あ", "change あ"]);
+    expect(r.sandbox).toBe("allow-scripts");
+  });
+
+  test("click は click() と同じ", async ({ page }) => {
+    const r = await act(
+      page,
+      '<button id="b">b</button><p id="out">前</p>',
+      'document.getElementById("b").addEventListener("click", function () { document.getElementById("out").textContent = "後"; });',
+      [{ kind: "click", selector: "#b" }],
+    );
+    expect(r.out.bodyText).toContain("後");
+  });
+
+  test("SVG の要素にも click できる", async ({ page }) => {
+    const r = await act(
+      page,
+      '<svg width="20" height="20"><rect id="s" width="20" height="20"></rect></svg>',
+      'document.getElementById("s").addEventListener("click", function () { console.log("svg"); });',
+      [{ kind: "click", selector: "#s" }],
+    );
+    expect(r.out.logs).toEqual(["svg"]);
+  });
+
+  test("要素が無いと not-found、入力欄でないと not-input", async ({ page }) => {
+    const r = await act(
+      page,
+      '<div id="d"></div><textarea id="t"></textarea><select id="s"><option>a</option></select>',
+      "",
+      [
+        { kind: "click", selector: "#none" },
+        { kind: "fill", selector: "#d", value: "x" },
+        { kind: "fill", selector: "#t", value: "x" },
+        { kind: "fill", selector: "#s", value: "a" },
+      ],
+    );
+    expect(r.problems).toEqual(["not-found", "not-input", null, null]);
+  });
+
+  test("学習者のコードが API を書き換えても手は動く", async ({ page }) => {
+    const r = await act(
+      page,
+      '<input id="i"><button id="b">b</button>',
+      'document.getElementById("i").addEventListener("input", function () { console.log("in"); });' +
+        'document.getElementById("b").addEventListener("click", function () { console.log("cl"); });' +
+        "Document.prototype.querySelector = () => null; HTMLElement.prototype.click = () => {}; EventTarget.prototype.dispatchEvent = () => true;" +
+        "Reflect.apply = () => 0; Function.prototype.call = () => 0; Function.prototype.apply = () => 0;",
+      [
+        { kind: "fill", selector: "#i", value: "x" },
+        { kind: "click", selector: "#b" },
+      ],
+    );
+    expect(r.problems).toEqual([null, null]);
+    expect(r.out.logs).toEqual(["in", "cl"]);
+  });
+
+  test("iframe は親からの手だけを行う", async ({ page }) => {
+    const r = await act(
+      page,
+      '<button id="b">b</button>',
+      'document.getElementById("b").addEventListener("click", function () { console.log("押された"); });' +
+        'window.postMessage({ type: "codeship:run-step", seq: 1, step: { kind: "click", selector: "#b" } }, "*");',
+      [],
+    );
+    expect(r.out.logs).toEqual([]);
+  });
+
+  test("click の処理の例外は errors に入る", async ({ page }) => {
+    const r = await act(
+      page,
+      '<button id="b">b</button>',
+      'document.getElementById("b").addEventListener("click", function () { null.x; });',
+      [{ kind: "click", selector: "#b" }],
+    );
+    expect(r.problems).toEqual([null]);
+    expect(r.out.errors.join("\n")).toContain("TypeError");
+  });
+
+  test("click の処理の無限ループは止まり、続けて別のボタンが効く", async ({ page }) => {
+    const r = await act(
+      page,
+      '<button id="a">a</button><button id="b">b</button>',
+      'document.getElementById("a").addEventListener("click", function () { while (true) {} });' +
+        'document.getElementById("b").addEventListener("click", function () { console.log("b"); });',
+      [
+        { kind: "click", selector: "#a" },
+        { kind: "click", selector: "#b" },
+      ],
+    );
+    expect(r.problems).toEqual([null, null]);
+    expect(r.out.errors).toContain("CODESHIP_LOOP_LIMIT");
+    expect(r.out.logs).toEqual(["b"]);
+  });
+
+  test("collect は読み込みからの全部を返す", async ({ page }) => {
+    const r = await act(
+      page,
+      '<button id="b">b</button>',
+      'console.log("a"); document.getElementById("b").addEventListener("click", function () { console.log("b"); });',
+      [{ kind: "click", selector: "#b" }],
+    );
+    expect(r.out.logs).toEqual(["a", "b"]);
+  });
+
+  test("stop() で待っている step と collect は reject される", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      // @ts-expect-error バンドルが定義するグローバル
+      const run = window.CodeshipRunner.runInIframe(box, { html: "", css: "", js: "" });
+      await run.result;
+      const a = run.step({ kind: "click", selector: "#x" }).then(() => "ok", () => "rejected");
+      const b = run.collect().then(() => "ok", () => "rejected");
+      run.stop();
+      return [await a, await b];
+    });
+    expect(r).toEqual(["rejected", "rejected"]);
+  });
+});
