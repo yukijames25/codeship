@@ -11,6 +11,7 @@ import { isSlipKey, type InjectedMistake } from "../../../scripts/sim/inject";
 import { readJsonl, readState } from "../../../scripts/sim/state";
 import type { Lesson } from "../../../src/lib/content/lesson";
 import { buildCourse } from "../../../src/lib/course";
+import type { OperationFacts } from "../../../scripts/sim/operate";
 import { EMPTY_RUN_RESULT } from "../../../src/lib/runner/srcdoc";
 
 // 解説を節ごとに出すこと（目次・節・流し読みの上限）と、run・try を先にさせる関所
@@ -71,6 +72,10 @@ const tmpDirs: string[] = [];
 const shots: (string | undefined)[] = [];
 /** 偽の runner に渡った中身 */
 const ranFiles: { html: string; css: string; js: string }[] = [];
+/** 偽の runner が呼ぶ onOperations の事実（null なら呼ばない） */
+let fakeFacts: OperationFacts | null = null;
+/** 偽の runner に渡った onOperations があったか */
+const gotOnOperations: boolean[] = [];
 /** 合言葉は、この順に出る（足りなくなったら p9 など） */
 const PASSES = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
 function makeDeps(
@@ -83,6 +88,8 @@ function makeDeps(
   fs.mkdirSync(work);
   const run: SimRun = async (f, _a, o) => {
     shots.push(o?.screenshot);
+    gotOnOperations.push(o?.onOperations !== undefined);
+    if (fakeFacts) o?.onOperations?.(fakeFacts);
     ranFiles.push({ html: f.html, css: f.css, js: f.js });
     return { ...EMPTY_RUN_RESULT, logs: ["ok"] };
   };
@@ -115,6 +122,8 @@ function nextArgv(out: string): string[] {
 const passOf = (out: string) => lastLine(out).split(" ").at(-1)!;
 afterEach(() => {
   shots.length = 0;
+  gotOnOperations.length = 0;
+  fakeFacts = null;
   ranFiles.length = 0;
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
@@ -633,6 +642,50 @@ describe("sim run は、画面の画像を学習者のフォルダに書かせ�
     expect(lines.indexOf(notice)).toBeGreaterThan(-1);
     expect(lines.indexOf(notice)).toBeLessThan(lines.length - 1);
     expect(lines.at(-1)).toMatch(/^提出するには、次の命令を打ちます: sim submit fx-01-heading fx-01-heading \S+$/);
+  });
+});
+
+describe("sim run は、操作の結果の節を出す", () => {
+  const FACTS: OperationFacts = {
+    labels: [{ text: "金額", control: '入力欄（id="price"）' }],
+    numbers: [],
+    buttons: [],
+  };
+  it("節は ■ 出力 のあと、画面の画像の行の前にあり、最後の行は submit の命令のまま", async () => {
+    fakeFacts = FACTS;
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    const lines = r.output.trimEnd().split("\n");
+    const i = lines.findIndex((l) => l.startsWith("■ 操作の結果"));
+    expect(i).toBeGreaterThan(lines.indexOf("■ 出力"));
+    expect(i).toBeLessThan(lines.findIndex((l) => l.startsWith("画面の画像:")));
+    expect(lines[i + 1]).toBe('名札『金額』を押すと: 入力欄（id="price"）にカーソルが入ります');
+    expect(lines.at(-1)).toMatch(/^提出するには、次の命令を打ちます: sim submit fx-01-heading fx-01-heading \S+$/);
+  });
+  it("監督（persona なし）にも出す", async () => {
+    fakeFacts = FACTS;
+    const { deps, work } = makeDeps(null);
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(r.output).toContain("■ 操作の結果");
+  });
+  it("onOperations が呼ばれなければ節は無い", async () => {
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(r.output).not.toContain("操作の結果");
+  });
+  it("sim try と sim submit では onOperations を渡さない", async () => {
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const run = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    gotOnOperations.length = 0;
+    await runCommand(nextArgv(run.output), deps);
+    expect(gotOnOperations).toEqual([false]);
+    gotOnOperations.length = 0;
+    await runCommand(["try", "fx-01-heading", "1"], deps);
+    expect(gotOnOperations.every((g) => g === false)).toBe(true);
   });
 });
 

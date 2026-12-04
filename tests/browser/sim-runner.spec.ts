@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { runForSim, withSimBrowser } from "../../scripts/sim/browser";
 import { loadSimContent } from "../../scripts/sim/content";
 import { IME_PERSONA, injectImeMistakes, injectSlip, mistakeSeed } from "../../scripts/sim/inject";
+import type { OperationFacts } from "../../scripts/sim/operate";
 import { RESULT_PANE, screenshotRun } from "../../scripts/sim/render";
 import { loadAllAssignments } from "../../src/lib/content/load";
 import { gradeSubmission } from "../../src/lib/grading/grade";
@@ -57,6 +58,64 @@ test("withSimBrowser の run は、screenshot があれば実行結果の欄と�
   await withSimBrowser((run) => run({ html: "<h1>a</h1>", css: "", js: "" }, null, { screenshot: out }));
   const png = fs.readFileSync(out);
   expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual({ width: 584, height: 248 });
+});
+
+test("名札・数の入力欄・ボタンを、使い捨ての iframe で試す。採点の結果と画像は変わらない", async ({}, testInfo) => {
+  const out = testInfo.outputPath("screen.png");
+  const f = {
+    html: '<label for="p">金額</label><input type="number" id="p"><label>品名</label><input id="i"><button id="b">追加</button>',
+    css: "",
+    js: 'document.getElementById("b").addEventListener("click", () => { console.log("押した"); });',
+  };
+  let facts: OperationFacts | null = null;
+  const r = await withSimBrowser((run) =>
+    run(f, null, {
+      screenshot: out,
+      onOperations: (x) => {
+        facts = x;
+      },
+    }),
+  );
+  expect(r.logs).toEqual([]);
+  expect(facts!.labels).toEqual([
+    { text: "金額", control: '入力欄（id="p"）' },
+    { text: "品名", control: null },
+  ]);
+  expect(facts!.numbers).toEqual([{ name: '入力欄（id="p"）', value: "" }]);
+  expect(facts!.buttons).toEqual([{ text: "追加", pressed: true, logs: ["押した"], errors: [], pageChanged: false }]);
+  // 試しは画像を撮りなおさない: 採点の結果と同じ大きさの画像が1枚だけ
+  const png = fs.readFileSync(out);
+  expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual(RESULT_PANE);
+});
+
+test("押すと止まらないループのボタン、押すと自分を消すボタン、隠れたボタンでも終わる", async () => {
+  test.setTimeout(30_000);
+  const started = Date.now();
+  let facts: OperationFacts | null = null;
+  const r = await withSimBrowser((run) =>
+    run(
+      {
+        html: '<button id="loop">ループ</button><button id="gone">消える</button><button id="hid" style="display:none">隠れた</button>',
+        css: "",
+        js: 'document.getElementById("loop").addEventListener("click", () => { while (true) {} });\ndocument.getElementById("gone").addEventListener("click", function () { this.remove(); });',
+      },
+      null,
+      {
+        onOperations: (x) => {
+          facts = x;
+        },
+      },
+    ),
+  );
+  expect(Date.now() - started).toBeLessThan(20_000);
+  expect(r.errors).toEqual([]);
+  const [loop, gone, hidden] = facts!.buttons;
+  expect(loop.pressed).toBe(true);
+  expect(loop.errors.some((e) => e.includes(LOOP_LIMIT_ERROR))).toBe(true);
+  expect(gone.text).toBe("消える");
+  expect(gone.pressed).toBe(true);
+  expect(gone.pageChanged).toBe(true);
+  expect(hidden).toMatchObject({ text: "隠れた", pressed: false });
 });
 
 test("ime のまちがいを模範解答に入れて動かすと、満点でない課題が1つ以上ある", async ({ page }) => {

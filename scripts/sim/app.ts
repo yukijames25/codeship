@@ -27,6 +27,7 @@ import {
 import { extractTryExamples, firstTryLessonOfDay, formatLesson, formatLessonSection, formatLessonToc, lessonView } from "./lesson-text";
 import { REPO_ROOT, resolveLearnerDir } from "./paths";
 import { BUSY_STALE_MS, SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE, SAME_TURN_MS, parseCalledAt } from "./same-turn";
+import { formatOperations, type OperationFacts } from "./operate";
 import { formatRunOutput, formatTryOutput } from "./run-text";
 import { buildSyllabus, checkOffSyllabus } from "./syllabus";
 import {
@@ -44,7 +45,7 @@ import {
 export type SimRun = (
   files: TryFiles,
   assignment: Assignment | null,
-  o?: { screenshot?: string },
+  o?: { screenshot?: string; onOperations?: (f: OperationFacts) => void },
 ) => Promise<RunResult>;
 
 export interface SimDeps {
@@ -334,18 +335,27 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   const dir = learnerDir(dirArg, deps);
   const { html, css, js } = injectForLearner(assignment, dir, readLearnerFiles(dir, dirArg), deps, log);
   // 画面の画像は、学習者のファイルではない。採点にも中身のハッシュにも入れない
+  // 操作の試しは、これらが決まったあとの、使い捨ての iframe だけで行う（結果は変えない）
+  let facts: OperationFacts | null = null;
   const result = await deps.withRunner((run) =>
-    run({ html, css, js }, assignment, { screenshot: path.join(dir, "screen.png") }),
+    run({ html, css, js }, assignment, {
+      screenshot: path.join(dir, "screen.png"),
+      onOperations: (f) => {
+        facts = f;
+      },
+    }),
   );
+  const ops = facts ? formatOperations(facts) : "";
+  const output = formatRunOutput(result) + (ops ? `\n${ops}\n` : "");
   const shot = `画面の画像: ${path.posix.join(dirArg, "screen.png")}（ファイルを読む道具で開くと、実行結果の画面が見られます）\n`;
-  if (!isLearner(deps)) return formatRunOutput(result) + shot;
+  if (!isLearner(deps)) return output + shot;
   const pass = newPass(deps);
   const hash = contentHash({ html, css, js });
   updateState(deps.stateDir, (s) => {
     s.passes.submit[id] = { value: pass, hash };
   });
   return (
-    formatRunOutput(result) +
+    output +
     shot +
     `\n提出するには、次の命令を打ちます: sim submit ${id} ${shellWord(dirArg)} ${pass}\n`
   );
