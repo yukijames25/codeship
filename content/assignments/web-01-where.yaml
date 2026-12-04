@@ -39,8 +39,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<tr[\s>](?=(?:(?!</tr>|<tr[\s>])[\s\S])*?実行)(?=(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:フロントエンド))(?!(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:バックエンド|DB|ＤＢ|データベース))'
-      flags: i
+      pattern: '<[tT][rR][\s>](?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?実行)(?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:フロントエンド))(?!(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:バックエンド|DB|db|ＤＢ|データベース))'
       violated_when: no_match
   - id: grade
     condition: "「提出したコードに点をつける」の行に、正しい場所（バックエンド）が1つだけ書かれていない"
@@ -50,8 +49,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<tr[\s>](?=(?:(?!</tr>|<tr[\s>])[\s\S])*?点をつける)(?=(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:バックエンド))(?!(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:フロントエンド|DB|ＤＢ|データベース))'
-      flags: i
+      pattern: '<[tT][rR][\s>](?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?点をつける)(?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:バックエンド))(?!(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:フロントエンド|DB|db|ＤＢ|データベース))'
       violated_when: no_match
   - id: store
     condition: "「点数を残して、次の日も見られるようにする」の行に、正しい場所（DB）が1つだけ書かれていない"
@@ -61,8 +59,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<tr[\s>](?=(?:(?!</tr>|<tr[\s>])[\s\S])*?点数を残)(?=(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:DB|ＤＢ|データベース))(?!(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:フロントエンド|バックエンド))'
-      flags: i
+      pattern: '<[tT][rR][\s>](?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?点数を残)(?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:DB|db|ＤＢ|データベース))(?!(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:フロントエンド|バックエンド))'
       violated_when: no_match
   - id: login
     condition: "「ログインした人が本人か確かめる」の行に、正しい場所（バックエンド）が1つだけ書かれていない"
@@ -72,8 +69,7 @@ criteria:
     check:
       type: regex
       target: html
-      pattern: '<tr[\s>](?=(?:(?!</tr>|<tr[\s>])[\s\S])*?ログイン)(?=(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:バックエンド))(?!(?:(?!</tr>|<tr[\s>])[\s\S])*?(?:フロントエンド|DB|ＤＢ|データベース))'
-      flags: i
+      pattern: '<[tT][rR][\s>](?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?ログイン)(?=(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:バックエンド))(?!(?:(?!</[tT][rR]>|<[tT][rR][\s>])[\s\S])*?(?:フロントエンド|DB|db|ＤＢ|データベース))'
       violated_when: no_match
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
