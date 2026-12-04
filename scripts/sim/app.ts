@@ -43,7 +43,8 @@ import {
 export type SimRun = (
   files: TryFiles,
   assignment: Assignment | null,
-  o?: { screenshot?: string },
+  /** steps: 課題の台本（runSteps）どおりに動かす。提出（sim submit）のときだけ true */
+  o?: { screenshot?: string; steps?: boolean },
 ) => Promise<RunResult>;
 
 export interface SimDeps {
@@ -401,7 +402,10 @@ const submitCommand: SimCommand = async (args, deps) => {
   // まちがいは入れない（run で入れた中身と同じでなければ、下の関所で断る）
   const files = readLearnerFiles(dir, dirArg);
   if (isLearner(deps)) checkSubmitGates(id, dirArg, contentHash(files), pass, deps);
-  const run = await deps.withRunner((r) => r({ html: files.html, css: files.css, js: files.js }, assignment));
+  // 本番の提出と同じく、台本があれば台本どおりに動かす（sim run では動かさない）
+  const run = await deps.withRunner((r) =>
+    r({ html: files.html, css: files.css, js: files.js }, assignment, { steps: true }),
+  );
   const parsed = submissionRequestSchema.safeParse({ assignmentId: id, ...files, run });
   if (!parsed.success) throw new SimUserError(`${BAD_REQUEST_MESSAGE}\n書いた内容はフォルダに残っています`);
   const req = parsed.data;

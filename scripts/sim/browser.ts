@@ -11,9 +11,17 @@ import { SimUserError, type SimRun } from "./app";
 /**
  * sim で学習者のコードを動かす、ただ1つの場所。課題があれば本番の提出と同じ probes で dom も集める
  * （課題画面と同じ採点になるように）。解説の例（try）は課題なし。
+ * 課題の台本（runSteps）は、提出（steps: true）のときだけ動かす。課題画面の「実行」ボタンと同じく、
+ * sim run では動かさない（spec §5.1.1）。
  */
-export function runForSim(page: Page, files: TryFiles, assignment: Assignment | null): Promise<RunResult> {
-  return runFiles(page, files, assignment ? probesFor(assignment) : null, assignment?.runSteps ?? null);
+export function runForSim(
+  page: Page,
+  files: TryFiles,
+  assignment: Assignment | null,
+  o?: { steps?: boolean },
+): Promise<RunResult> {
+  const steps = o?.steps ? (assignment?.runSteps ?? null) : null;
+  return runFiles(page, files, assignment ? probesFor(assignment) : null, steps);
 }
 
 /**
@@ -29,12 +37,13 @@ export async function screenshotRun(
   files: TryFiles,
   assignment: Assignment | null,
   out: string,
+  o?: { steps?: boolean },
 ): Promise<RunResult> {
   await page.addStyleTag({
     content: `#box{width:${RESULT_PANE.width}px;height:${RESULT_PANE.height}px;overflow:hidden;background:#fff}
 #box>iframe{display:block;width:100%;height:100%;border:0}`,
   });
-  const r = await runForSim(page, files, assignment);
+  const r = await runForSim(page, files, assignment, o);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   await page.locator("#box").screenshot({ path: out });
   return r;
@@ -48,7 +57,9 @@ export async function withSimBrowser<T>(fn: (run: SimRun, page: Page) => Promise
     await setupRunnerPage(page);
     return await fn((files, assignment, o) => {
       const f = { html: files.html, css: files.css, js: files.js };
-      return o?.screenshot ? screenshotRun(page, f, assignment, o.screenshot) : runForSim(page, f, assignment);
+      return o?.screenshot
+        ? screenshotRun(page, f, assignment, o.screenshot, { steps: o.steps })
+        : runForSim(page, f, assignment, { steps: o?.steps });
     }, page);
   } finally {
     await browser.close();
