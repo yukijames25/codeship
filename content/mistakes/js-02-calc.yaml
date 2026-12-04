@@ -196,6 +196,18 @@ entries:
     hits: [output, uses-variable]
     explain: '合計のうしろに全角の空白を付けたので、出力が「660　」になっています。全角の空白も1つの文字です。`console.log(total);` のように、変数だけを表示しましょう。'
 
+  - id: fullwidth-semicolon-with-answer-memo
+    type: fullwidth
+    js: |
+      // ここに書きます
+      // 答えは 660 になるはず
+      let total = 120 * 3 + 150 * 2；
+      console.log(total);
+    reflection: |
+      変数に入れておくと、合計をあとで何回でも使えるので便利です。
+    hits: [output]
+    explain: '`let total` の行の最後の `;` が全角なので、構文エラーで JS が動きません。メモの 660 はコードではないので問題ありません。セミコロンを半角に直しましょう。'
+
   # ---------- misconception ----------
   - id: misconception-x-for-times
     type: misconception

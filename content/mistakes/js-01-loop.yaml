@@ -280,6 +280,20 @@ entries:
     explain: >-
       数の前に全角の空白を付けたので、出力の数が1文字ずつ右にずれています。全角の空白も文字です。`console.log(i);` と書きます。
 
+  - id: fullwidth-brace-with-log-memo
+    type: fullwidth
+    js: |
+      // ここに書きます
+      // console.log で1行ずつ表示する
+      for (let i = 1; i <= 10; i++) ｛
+        console.log(i);
+      ｝
+    reflection: |
+      初期化の let i = 1 で 1 から始め、条件の i <= 10 で 10 まで続け、更新の i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      `｛` と `｝` が全角なので、構文エラーで JS が動きません。メモの `console.log` はコードではないので、`console.log` は1回だけで大丈夫です。半角の `{` と `}` に直しましょう。
+
   # ---------- misconception ----------
   - id: misconception-quoted-i
     type: misconception

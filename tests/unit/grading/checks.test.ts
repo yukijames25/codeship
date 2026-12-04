@@ -225,6 +225,34 @@ describe("regex", () => {
     expect(runCheck(c, input({ js: "/* console.log */ console.log(1)" })).status).toBe("ok");
     expect(runCheck(c, input({ js: "console.log(1)\nconsole.log(2)" })).status).toBe("violated");
   });
+  test("js に全角の記号の構文エラーがあっても、メモは判定に使わない", () => {
+    const noDirect = {
+      type: "regex",
+      target: "js",
+      pattern: "ミケ[\\s\\S]*ミケ|(?<![\\w$.])4(?![\\w$.])[\\s\\S]*(?<![\\w$.])4(?![\\w$.])",
+      violatedWhen: "match",
+    } as const;
+    const js03 = '// ミケは猫\nlet name = "ミケ"；\nlet age = 4;\nconsole.log(name + "は" + age + "歳です");';
+    expect(runCheck(noDirect, input({ js: js03 })).status).toBe("ok");
+    const js03b = 'let name = "ミケ";\nlet age = 4; // 年齢は 4\nconsole.log(name + "は" + age + "歳です")；';
+    expect(runCheck(noDirect, input({ js: js03b })).status).toBe("ok");
+    const oneLog = {
+      type: "regex",
+      target: "js",
+      pattern: "console\\.log[\\s\\S]*console\\.log",
+      violatedWhen: "match",
+    } as const;
+    const js01 = "// console.log で1行ずつ表示する\nfor (let i = 1; i <= 10; i++) ｛\n  console.log(i);\n｝";
+    expect(runCheck(oneLog, input({ js: js01 })).status).toBe("ok");
+    const noAnswer = {
+      type: "regex",
+      target: "js",
+      pattern: "(?<![\\w.])(?:660|360|300)(?![\\w.])",
+      violatedWhen: "match",
+    } as const;
+    const js02 = "// 答えは 660\nlet total = 120 * 3 + 150 * 2；\nconsole.log(total);";
+    expect(runCheck(noAnswer, input({ js: js02 })).status).toBe("ok");
+  });
   test("reflection はコメントを除かない", () => {
     const c = { type: "regex", target: "reflection", pattern: "<!--", violatedWhen: "no_match" } as const;
     expect(runCheck(c, input({ reflection: "<!-- はコメント" })).status).toBe("ok");

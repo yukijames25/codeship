@@ -46,7 +46,7 @@ Priority is how often beginners will hit it, times how misleading the feedback i
   - js-02 `uses-variable` is satisfied by `// let total = …`.
 - Fix idea: strip comments (`<!-- -->`, `/* */`, `//`) before every regex check.
 - Sources: Task 3 #5, Task 4 #7, Task 5 #7, Task 6 js-1 and mini-4.
-- 計画3の結果: 直した（HTML は計画3 Task 3、CSS は Task 4、JS は Task 6）。正規表現の判定は、コメントを取りのぞいてから読む。`reflection` は、学習者の文なので取りのぞかない。
+- 計画3の結果: 直した（HTML は計画3 Task 3、CSS は Task 4、JS は Task 6）。正規表現の判定は、コメントを取りのぞいてから読む。`reflection` は、学習者の文なので取りのぞかない。JS に全角の `；` などの構文エラーがあって字句解析に失敗したときは、acorn-loose でコメントを見つけ直して取りのぞく（最終レビュー C1）。acorn-loose でも読めないときだけ、そのまま照合する。
 
 **A4 ⚠FN. CSS values are never checked for validity.**
 - Examples:

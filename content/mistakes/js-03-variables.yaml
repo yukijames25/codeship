@@ -233,6 +233,31 @@ entries:
     hits: [output]
     explain: '`"歳です　"` の最後に全角の空白が入っているので、出力の最後にも空白が付いています。空白を消しましょう。'
 
+  - id: fullwidth-semicolon-with-name-memo
+    type: fullwidth
+    js: |
+      // ここに書きます
+      // ミケは猫
+      let name = "ミケ"；
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は " で囲んだ文字列で、4 は数です。文字列と数を + でつなぎました。
+    hits: [output]
+    explain: '`let name` の行の最後の `;` が全角なので、構文エラーで JS が動きません。メモの「ミケ」はコードではないので問題ありません。セミコロンを半角に直しましょう。'
+
+  - id: fullwidth-semicolon-last-line-with-age-memo
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4; // 年齢は 4
+      console.log(name + "は" + age + "歳です")；
+    reflection: |
+      "ミケ" は文字列なので " で囲みました。4 は数なので、" を付けていません。
+    hits: [output]
+    explain: '`console.log` の行の最後の `;` が全角なので、構文エラーで JS が動きません。メモの 4 はコードではないので問題ありません。セミコロンを半角に直しましょう。'
+
   # ---------- misconception ----------
   - id: misconception-comma-args
     type: misconception
