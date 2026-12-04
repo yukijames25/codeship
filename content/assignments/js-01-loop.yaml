@@ -26,21 +26,26 @@ starter:
 criteria:
   - id: uses-for
     condition: "for 文を使っていない"
-    deduct: 10
+    deduct: 8
     explain: "この課題では for 文を使います。`for (let i = 1; 続ける条件; i++) { ... }` の形で書きます。"
     check: { type: js_uses, node: ForStatement }
   - id: no-while
     condition: "while 文を使っている"
-    deduct: 5
+    deduct: 2
     explain: "while 文は使わない指示です。for 文で書きなおしてください。"
     check: { type: js_not_uses, node: WhileStatement }
   - id: output
     condition: "1〜10が1行ずつ表示されない"
-    deduct: 5
+    deduct: 4
     explain: "1 から 10 までを、1行に1つずつ `console.log` で表示してください。数だけを表示し、ほかの文字は付けません。"
     check: { type: console_equals, lines: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] }
+  - id: one-log
+    condition: "`console.log` を何回も書いている"
+    deduct: 3
+    explain: "`console.log` は for 文の `{ }` の中に1回だけ書きます。"
+    check: { type: regex, target: js, pattern: "console\\.log[\\s\\S]*console\\.log", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
-    deduct: 5
+    deduct: 3
     explain: "考察では、for 文の初期化・条件・更新の役割を説明してください。"
     check: { type: ai }

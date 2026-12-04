@@ -14,12 +14,12 @@ statement: |
 
   - `let` で変数（名前の付いた箱）を2つ作ります。1つには名前 `"ミケ"`（文字列）、もう1つには年齢 `4`（数）を入れます（解説「JavaScript のはじめの一歩」の「変数: 名前の付いた箱」）。変数の名前は、半角の英字で自分で付けます。
   - 2つの変数と、`"は"`・`"歳です"` のような文字列を `+` でつないで、`console.log` で表示します（解説の「計算する」の、文字列の `+`）。
-  - 文の中に「ミケ」や「4」を直接書かず、変数を使います。
+  - 文の中に「ミケ」や「4」を直接書かず、変数を使います。「ミケ」と書くのは `let` の行の1回だけです（`//` のメモにも書きません）。
 
   **確かめ方**: 「実行」を押すと、「実行結果」の下にある「出力」の欄に `ミケは4歳です` と1行出ます。空白や「。」を付けず、この形のとおりに出しましょう。
 write_in: js
 lesson: day5-js-intro
-reflection_prompt: "`\"ミケ\"` には `\"` を付けて、`4` には付けませんでした。この2つは何がちがうのか、説明してください。"
+reflection_prompt: "\"ミケ\" には \" を付けて、4 には付けませんでした。この2つは何がちがうのか、説明してください。"
 starter:
   html: ""
   css: ""
@@ -27,24 +27,24 @@ starter:
 criteria:
   - id: output
     condition: "「ミケは4歳です」が1行で表示されない"
-    deduct: 3
-    explain: "`ミケは4歳です` を、空白や「。」を付けずに1行で表示してください。`console.log` は1回だけ使います。"
+    deduct: 2
+    explain: "`ミケは4歳です` を、空白や「。」を付けずに1行で表示してください。`console.log` は1回だけ使います。`,` で区切ると、間に空白が入ります。`+` でつなぎましょう。"
     check: { type: console_equals, lines: ["ミケは4歳です"] }
   - id: uses-let
     condition: "`let` で変数を作っていない"
     deduct: 2
     explain: "名前と年齢は、`let name = \"ミケ\";` のように、`let` で作った変数に入れてください。"
-    check: { type: regex, target: js, pattern: "\\blet\\s+[A-Za-z_$]", violated_when: no_match }
+    check: { type: regex, target: js, pattern: "\\blet\\s+[^\\s=;]", violated_when: no_match }
   - id: uses-plus
     condition: "`+` で文をつないでいない"
     deduct: 2
     explain: "変数と文字列は、`name + \"は\"` のように `+` でつなぎます。"
     check: { type: js_uses, node: BinaryExpression }
-  - id: no-direct-sentence
-    condition: "名前を変数から取り出さず、「ミケは」と文の中に直接書いている"
-    deduct: 1
-    explain: "`\"ミケは\"` のように名前と文をまとめて書かず、名前は変数から取り出して `+` でつないでください。"
-    check: { type: regex, target: js, pattern: "ミケは", violated_when: match }
+  - id: no-direct-name
+    condition: "「ミケ」を変数のほかにも直接書いている"
+    deduct: 2
+    explain: "「ミケ」は `let` の行に1回だけ書きます。表示するときは、名前を変数から取り出して `+` でつないでください。"
+    check: { type: regex, target: js, pattern: "ミケ[\\s\\S]*ミケ", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 2

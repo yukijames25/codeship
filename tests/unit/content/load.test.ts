@@ -59,10 +59,11 @@ describe("loadAllAssignments", () => {
     const js = list.find((a) => a.id === "js-01-loop")!;
     expect(js.points).toBe(20);
     expect(js.criteria.map((c) => [c.id, c.deduct, c.check.type])).toEqual([
-      ["uses-for", 10, "js_uses"],
-      ["no-while", 5, "js_not_uses"],
-      ["output", 5, "console_equals"],
-      ["reflection", 5, "ai"],
+      ["uses-for", 8, "js_uses"],
+      ["no-while", 2, "js_not_uses"],
+      ["output", 4, "console_equals"],
+      ["one-log", 3, "regex"],
+      ["reflection", 3, "ai"],
     ]);
   });
 });
