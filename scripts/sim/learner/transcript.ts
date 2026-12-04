@@ -200,16 +200,19 @@ function permissionDecisions(event: Record<string, unknown>): Map<string, string
   return out;
 }
 
+/** ただの語だけ（英数字・空白・- _ . = : ,）。リダイレクト・置換・引用符・つなぎなど、ほかが動きうる記号は無い */
+const PLAIN_WORDS = /^[A-Za-z0-9 \-_.=:,]+$/;
+
 /**
- * Bash の命令1つ（つなぎ・パイプ・& ・` ・$( が無い）が、PATH に無くて動かなかったか。
- * exit 127 と「<最初の語>: command not found」の両方を見る（学習者の PATH は sim だけ。r5 の sleep 1）。
- * つないだ命令は、前の部分が動いていることがあるので、動かなかったことにしない。
+ * Bash の命令が、PATH に無くて動かなかったか。exit 127 と「<最初の語>: command not found」の両方を見る
+ * （学習者の PATH は sim だけ。r5 の sleep 1）。命令がただの語だけで、最初の語に / が無いときだけ。
+ * つなぎ・> （ファイルを作る）・<( ) （中の命令が動く）などは、127 でもほかが動いていることがあるので、動かなかったことにしない。
  */
 function commandNotFound(command: string, result: string): boolean {
   const c = command.trim();
-  if (/[;&|\n`]|\$\(/.test(c)) return false;
+  if (!PLAIN_WORDS.test(c)) return false;
   const first = c.split(/\s+/)[0];
-  return first !== "" && /(^|\n)Exit code 127(\n|$)/.test(result) && result.includes(`${first}: command not found`);
+  return first !== "" && !first.includes("/") && /(^|\n)Exit code 127(\n|$)/.test(result) && result.includes(`${first}: command not found`);
 }
 
 function contentBlocks(event: Record<string, unknown>): Record<string, unknown>[] {

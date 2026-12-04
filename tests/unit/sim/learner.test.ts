@@ -593,6 +593,14 @@ describe("scanTranscript", () => {
       expect(r.violations).toHaveLength(1);
       expect(r.violations[0].reason).toContain("つない");
     });
+    it("リダイレクト・プロセス置換・パス付きの命令は、127 でも動かなかったことにしない（副作用が動きうる）", () => {
+      for (const command of ["sleep 1 > out", "sleep <(sim course)", "sleep $HOME", "sleep 'a b'", "./sleep 1", "/x/sleep 1"]) {
+        const first = command.split(" ")[0].replace(/^.*\//, "");
+        const r = scan(use("Bash", { command }, "m1"), result("t-last", `Exit code 127\n/bin/bash: line 1: ${first}: command not found`, true));
+        expect(r.deniedAttempts, command).toEqual([]);
+        expect(r.violations, command).toHaveLength(1);
+      }
+    });
     it("tool_result_meta の permission_decision が reject なら、本文が許可の文でなくても断られた試み", () => {
       const r = scan(lessonUse, sleepUse, lessonResult, sleepResult("Error: something went wrong", "reject"));
       expect(r.violations).toEqual([]);
