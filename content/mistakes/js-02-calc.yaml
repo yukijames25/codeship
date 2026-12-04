@@ -37,7 +37,7 @@ entries:
     hits: []
     explain: '個数も変数に入れて計算しています。結果を total に入れて表示できているので、正解です。'
 
-  - id: misread-answer-in-comment
+  - id: correct-answer-in-comment
     type: correct
     js: |
       // ここに書きます

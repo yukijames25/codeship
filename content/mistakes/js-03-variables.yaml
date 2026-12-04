@@ -37,7 +37,7 @@ entries:
     hits: []
     explain: '年齢の変数を先に作っていますが、表示する順番は `+` でつなぐ順番で決まるので、問題ありません。'
 
-  - id: misread-sentence-in-comment
+  - id: correct-sentence-in-comment
     type: correct
     js: |
       // ここに書きます

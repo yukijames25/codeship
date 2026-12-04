@@ -25,6 +25,10 @@ describe("stripComments", () => {
     expect(stripComments("/* a */b", "js")).toBe(" b");
     expect(stripComments("// a\n/* b */ x", "js")).toBe(" \n  x");
   });
+  test("js の <!-- はブラウザと同じく行コメントとして消し、文字列の中の <!-- は残す", () => {
+    expect(stripComments("// a\n/* b */ x <!-- c -->", "js")).toBe(" \n  x  ");
+    expect(stripComments('let s = "<!-- a -->";', "js")).toBe('let s = "<!-- a -->";');
+  });
   test("js が字句として読めないときはそのまま返す", () => {
     expect(stripComments("let a = 1；// x", "js")).toBe("let a = 1；// x");
   });
