@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CodeBlock } from "@/app/_components/code-block";
 import ReactMarkdown from "react-markdown";
 import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
@@ -35,7 +36,7 @@ interface DraftRow {
 
 // 課題文の Markdown 用。生の HTML は描画しない（react-markdown の既定どおりエスケープ。rehype-raw は使わない）
 const markdownClass =
-  "space-y-3 [&_code]:rounded [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:font-mono [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-auto [&_pre]:rounded [&_pre]:bg-gray-100 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:underline";
+  "space-y-3 [&_code]:rounded [&_:not(pre)>code]:bg-gray-100 [&_:not(pre)>code]:px-1 [&_code]:font-mono [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:underline";
 
 export default async function AssignmentPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
@@ -102,7 +103,23 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
               課題
             </h2>
             <div className={markdownClass}>
-              <ReactMarkdown>{assignment.statement}</ReactMarkdown>
+              <ReactMarkdown
+                components={{
+                  pre({ node, children }) {
+                    const code = node?.children[0];
+                    if (code?.type === "element" && code.tagName === "code") {
+                      const className = code.properties?.className;
+                      const cls = Array.isArray(className) ? String(className[0] ?? "") : "";
+                      const lang = cls.startsWith("language-") ? cls.slice("language-".length) : "";
+                      const text = code.children.map((c) => (c.type === "text" ? c.value : "")).join("");
+                      return <CodeBlock lang={lang} code={text} />;
+                    }
+                    return <pre>{children}</pre>;
+                  },
+                }}
+              >
+                {assignment.statement}
+              </ReactMarkdown>
             </div>
           </section>
 

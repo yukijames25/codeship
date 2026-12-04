@@ -3,6 +3,7 @@
 import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
+import { dracula } from "@uiw/codemirror-theme-dracula";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { useMemo } from "react";
 
@@ -33,6 +34,7 @@ export default function CodeEditor({
       value={value}
       onChange={onChange}
       extensions={extensions}
+      theme={dracula}
       height={height}
       className="text-sm"
     />
