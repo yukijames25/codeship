@@ -1,0 +1,65 @@
+// 学習者（AI）を、切り離した claude -p で動かすための引数・環境・sim の入口。
+
+/** 学習者に見せる道具。これ以外は init で見つけたら止める。 */
+export const LEARNER_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob"] as const;
+
+/** Bash は sim だけ。ファイルの道具は作業用のフォルダ（cwd）の中だけ。 */
+const ALLOWED = ["Bash(sim:*)", "Read(./**)", "Write(./**)", "Edit(./**)", "Glob(./**)"];
+
+/**
+ * claude -p の引数。最初の指示は stdin で渡す（可変長の --allowedTools に飲まれないように）。
+ * --restricted: ファイルの道具を cwd に閉じこめ、ユーザーとプロジェクトの設定を読まない。
+ * --safe-mode: CLAUDE.md・skills・plugins・hooks・MCP を切る（OAuth はそのまま使える）。
+ */
+export function buildClaudeArgs(o: { sessionId: string; resume: boolean; systemPrompt: string }): string[] {
+  return [
+    "-p",
+    "--model",
+    "sonnet",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--system-prompt",
+    o.systemPrompt,
+    "--tools",
+    LEARNER_TOOLS.join(","),
+    "--allowedTools",
+    ALLOWED.join(","),
+    "--permission-mode",
+    "dontAsk",
+    "--permission-prompts",
+    "none",
+    "--restricted",
+    "--safe-mode",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    ...(o.resume ? ["--resume", o.sessionId] : ["--session-id", o.sessionId]),
+  ];
+}
+
+/** CLAUDECODE を消し（入れ子の起動が断られるため）、binDir を PATH の先頭に置いた写し。 */
+export function learnerEnv(base: NodeJS.ProcessEnv, binDir: string): NodeJS.ProcessEnv {
+  const env = { ...base };
+  delete env.CLAUDECODE;
+  env.PATH = base.PATH ? `${binDir}:${base.PATH}` : binDir;
+  return env;
+}
+
+/** sh の単一引用符で囲む */
+export function shQuote(s: string): string {
+  return `'${s.replaceAll("'", `'\\''`)}'`;
+}
+
+/**
+ * 学習者の bin/sim。npm は INIT_CWD を呼んだ人の cwd（作業用のフォルダ）にするので、
+ * resolveLearnerDir がそれを使う。
+ */
+export function wrapperScript(o: { repo: string; stateDir: string; workDir: string }): string {
+  return [
+    "#!/bin/sh",
+    `export SIM_STATE_DIR=${shQuote(o.stateDir)}`,
+    `export SIM_WORK_DIR=${shQuote(o.workDir)}`,
+    `exec npm --prefix ${shQuote(o.repo)} run --silent sim -- "$@"`,
+    "",
+  ].join("\n");
+}

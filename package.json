@@ -15,7 +15,8 @@
     "mistakes:verify": "playwright test tests/browser/mistakes.spec.ts --trace off",
     "mistakes:stats": "tsx scripts/mistake-stats.ts",
     "sim": "tsx scripts/sim/cli.ts",
-    "sim:syllabus": "tsx scripts/sim/syllabus-cli.ts"
+    "sim:syllabus": "tsx scripts/sim/syllabus-cli.ts",
+    "sim:learner": "tsx scripts/sim/learner/run-learner.ts"
   },
   "dependencies": {
     "@codemirror/lang-css": "6.3.1",

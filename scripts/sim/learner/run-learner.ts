@@ -1,0 +1,308 @@
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadSimContent } from "../content";
+import { REPO_ROOT } from "../paths";
+import { KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../prompts";
+import { appendJsonl, readJsonl, type SubmissionRecord } from "../state";
+import { buildClaudeArgs, learnerEnv, wrapperScript } from "./claude-args";
+import { checkInit, isInside, scanTranscript, type Violation } from "./transcript";
+
+// supervisor だけが使う。学習者（AI）には見せない。
+
+export type LearnerState = "finished" | "waiting_mentor" | "stopped" | "timeout" | "isolation_failed" | "error";
+
+export interface LearnerStatus {
+  state: LearnerState;
+  exitCode: number | null;
+  mentorQuestion?: string;
+  itemId?: string;
+  toolCalls: number;
+  violations: Violation[];
+  denied: number;
+  /** isolation_failed のときの checkInit の問題 */
+  problems?: string[];
+}
+
+interface SessionInfo {
+  sessionId: string;
+  persona: PersonaId;
+  workDir: string;
+  model: "sonnet";
+  startedAt: string;
+}
+
+interface MentorRecord {
+  ts: string;
+  itemId?: string;
+  question: string;
+  hint: string;
+}
+
+const MENTOR_LINE = /^\s*- メンターに聞く:\s*(.*)$/;
+
+/** notes.md の「- メンターに聞く:」が返事より多ければ、最後の質問と、その上の一番近い ## 見出し。 */
+export function pendingMentorQuestion(notes: string, mentorCount: number): { question: string; itemId?: string } | null {
+  const lines = notes.split("\n");
+  const asks = lines.flatMap((l, i) => (MENTOR_LINE.test(l) ? [i] : []));
+  if (asks.length <= mentorCount) return null;
+  const last = asks[asks.length - 1];
+  const question = MENTOR_LINE.exec(lines[last])![1].trim();
+  for (let i = last - 1; i >= 0; i--) {
+    if (lines[i].startsWith("## ")) return { question, itemId: lines[i].slice(3).trim() };
+  }
+  return { question };
+}
+
+/** 作業用のフォルダがリポジトリと重なるなら、その理由（重ならなければ null）。 */
+export function checkWorkDir(workDir: string, repo: string): string | null {
+  if (isInside(workDir, repo)) return `作業用のフォルダがリポジトリの中です: ${workDir}`;
+  if (isInside(repo, workDir)) return `作業用のフォルダがリポジトリを含んでいます: ${workDir}`;
+  return null;
+}
+
+/** 存在する一番近い祖先を realpath し、残りをつなげる */
+function realpathLoose(p: string): string {
+  const rest: string[] = [];
+  let cur = path.resolve(p);
+  while (!fs.existsSync(cur)) {
+    rest.unshift(path.basename(cur));
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return path.join(fs.realpathSync(cur), ...rest);
+}
+
+function allAssignmentsPerfect(stateDir: string): boolean {
+  const records = readJsonl<SubmissionRecord>(path.join(stateDir, "submissions.jsonl"));
+  const perfect = new Set(records.filter((r) => r.result.score === r.result.maxScore).map((r) => r.assignmentId));
+  const ids = loadSimContent(REPO_ROOT).course.flatMap((d) =>
+    d.items.flatMap((i) => (i.kind === "assignment" ? [i.assignment.id] : [])),
+  );
+  return ids.length > 0 && ids.every((id) => perfect.has(id));
+}
+
+interface Launch {
+  runDir: string;
+  session: SessionInfo;
+  resume: boolean;
+  prompt: string;
+  timeoutMin: number;
+}
+
+async function launch(o: Launch): Promise<LearnerStatus> {
+  const { runDir, session } = o;
+  const transcriptFile = path.join(runDir, "transcript.jsonl");
+  const stderrFile = path.join(runDir, "stderr.log");
+  const args = buildClaudeArgs({
+    sessionId: session.sessionId,
+    resume: o.resume,
+    systemPrompt: learnerSystemPrompt(session.persona),
+  });
+  const child = spawn("claude", args, {
+    cwd: session.workDir,
+    env: learnerEnv(process.env, path.join(runDir, "bin")),
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+
+  let initSeen = false;
+  let problems: string[] = [];
+  let timedOut = false;
+  let buf = "";
+
+  const onLine = (line: string) => {
+    fs.appendFileSync(transcriptFile, `${line}\n`);
+    if (initSeen) return;
+    let event: unknown;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      return;
+    }
+    const e = event as { type?: unknown; subtype?: unknown };
+    if (e.type !== "system" || e.subtype !== "init") return;
+    initSeen = true;
+    problems = checkInit(event, REPO_ROOT);
+    if (problems.length) child.kill("SIGKILL");
+  };
+
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk: string) => {
+    buf += chunk;
+    let nl: number;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      onLine(buf.slice(0, nl));
+      buf = buf.slice(nl + 1);
+    }
+  });
+  child.stderr.on("data", (chunk: Buffer) => fs.appendFileSync(stderrFile, chunk));
+
+  let killTimer: NodeJS.Timeout | undefined;
+  const timer = setTimeout(
+    () => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      killTimer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+    },
+    o.timeoutMin * 60_000,
+  );
+
+  child.stdin.on("error", () => {}); // すぐ殺したときの EPIPE
+  child.stdin.end(o.prompt);
+
+  const exitCode = await new Promise<number | null>((resolve) => {
+    child.on("error", (err) => {
+      fs.appendFileSync(stderrFile, `spawn error: ${err.message}\n`);
+      resolve(null);
+    });
+    child.on("close", (code) => resolve(code));
+  });
+  clearTimeout(timer);
+  clearTimeout(killTimer);
+  if (buf !== "") onLine(buf);
+
+  // 作業用のフォルダの写しを取り直す
+  const workCopy = path.join(runDir, "work");
+  fs.rmSync(workCopy, { recursive: true, force: true });
+  fs.cpSync(session.workDir, workCopy, { recursive: true });
+
+  const lines = fs.existsSync(transcriptFile) ? fs.readFileSync(transcriptFile, "utf8").split("\n") : [];
+  const scan = scanTranscript(lines, session.workDir);
+  const base = { exitCode, ...scan };
+
+  if (problems.length) return { state: "isolation_failed", ...base, problems };
+  if (timedOut) return { state: "timeout", ...base };
+  if (allAssignmentsPerfect(runDir)) return { state: "finished", ...base };
+  const notesFile = path.join(session.workDir, "notes.md");
+  const notes = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, "utf8") : "";
+  const mentorCount = readJsonl<MentorRecord>(path.join(runDir, "mentor.jsonl")).length;
+  const pending = pendingMentorQuestion(notes, mentorCount);
+  if (pending) return { state: "waiting_mentor", ...base, mentorQuestion: pending.question, itemId: pending.itemId };
+  if (!initSeen || exitCode !== 0) return { state: "error", ...base };
+  return { state: "stopped", ...base };
+}
+
+interface Options {
+  command: "start" | "resume";
+  run: string;
+  persona: PersonaId;
+  workRoot: string;
+  timeoutMin: number;
+  hint?: string;
+}
+
+const USAGE = [
+  "使い方:",
+  "  npm run sim:learner -- start --run <runId> --persona <id> [--work-root <dir>] [--timeout-min 120]",
+  "  npm run sim:learner -- resume --run <runId> --persona <id> --hint <text> [--timeout-min 120]",
+].join("\n");
+
+function parseArgs(argv: string[]): Options | string {
+  const [command, ...rest] = argv;
+  if (command !== "start" && command !== "resume") return USAGE;
+  const flags = new Map<string, string>();
+  for (let i = 0; i < rest.length; i += 2) {
+    const k = rest[i];
+    const v = rest[i + 1];
+    if (!k.startsWith("--") || v === undefined) return USAGE;
+    flags.set(k.slice(2), v);
+  }
+  const run = flags.get("run");
+  const persona = flags.get("persona");
+  if (!run || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(run)) return `--run が正しくありません\n${USAGE}`;
+  if (!persona || !PERSONAS.includes(persona as PersonaId)) {
+    return `--persona は ${PERSONAS.join(" / ")} のどれかです\n${USAGE}`;
+  }
+  const timeoutMin = Number(flags.get("timeout-min") ?? "120");
+  if (!(timeoutMin > 0)) return `--timeout-min が正しくありません\n${USAGE}`;
+  const hint = flags.get("hint");
+  if (command === "resume" && !hint) return `resume には --hint が要ります\n${USAGE}`;
+  return {
+    command,
+    run,
+    persona: persona as PersonaId,
+    workRoot: flags.get("work-root") ?? path.join(os.tmpdir(), "codeship-sim"),
+    timeoutMin,
+    hint,
+  };
+}
+
+function writeJson(file: string, data: unknown): void {
+  fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+export async function main(argv: string[]): Promise<number> {
+  const opts = parseArgs(argv);
+  if (typeof opts === "string") {
+    process.stderr.write(`${opts}\n`);
+    return 2;
+  }
+  const repo = fs.realpathSync(REPO_ROOT);
+  const runDir = path.join(repo, "sim-runs", opts.run, opts.persona);
+  const sessionFile = path.join(runDir, "session.json");
+  const statusFile = path.join(runDir, "status.json");
+  const fail = (msg: string) => {
+    process.stderr.write(`${msg}\n`);
+    return 1;
+  };
+
+  let session: SessionInfo;
+  let prompt: string;
+  if (opts.command === "start") {
+    const workDir = realpathLoose(path.join(opts.workRoot, opts.run, opts.persona));
+    const overlap = checkWorkDir(workDir, repo);
+    if (overlap) return fail(overlap);
+    if (fs.existsSync(sessionFile)) return fail(`もう始まっています: ${sessionFile}`);
+    if (fs.existsSync(workDir) && fs.readdirSync(workDir).length > 0) {
+      return fail(`作業用のフォルダが空ではありません: ${workDir}`);
+    }
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.mkdirSync(path.join(runDir, "bin"), { recursive: true });
+    session = { sessionId: randomUUID(), persona: opts.persona, workDir, model: "sonnet", startedAt: new Date().toISOString() };
+    writeJson(sessionFile, session);
+    const sim = path.join(runDir, "bin", "sim");
+    fs.writeFileSync(sim, wrapperScript({ repo, stateDir: runDir, workDir }));
+    fs.chmodSync(sim, 0o755);
+    prompt = KICKOFF_PROMPT;
+  } else {
+    if (!fs.existsSync(sessionFile) || !fs.existsSync(statusFile)) return fail(`まだ始まっていません: ${runDir}`);
+    session = JSON.parse(fs.readFileSync(sessionFile, "utf8")) as SessionInfo;
+    const status = JSON.parse(fs.readFileSync(statusFile, "utf8")) as LearnerStatus;
+    if (status.state !== "waiting_mentor") return fail(`メンターを待っていません（${status.state}）`);
+    const overlap = checkWorkDir(realpathLoose(session.workDir), repo);
+    if (overlap) return fail(overlap);
+    const record: MentorRecord = {
+      ts: new Date().toISOString(),
+      itemId: status.itemId,
+      question: status.mentorQuestion ?? "",
+      hint: opts.hint!,
+    };
+    appendJsonl(path.join(runDir, "mentor.jsonl"), record);
+    prompt = resumePrompt(opts.hint!);
+  }
+
+  const status = await launch({
+    runDir,
+    session,
+    resume: opts.command === "resume",
+    prompt,
+    timeoutMin: opts.timeoutMin,
+  });
+  writeJson(statusFile, status);
+  process.stdout.write(
+    `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた ${status.denied}）\n`,
+  );
+  if (status.mentorQuestion) process.stdout.write(`メンターに聞く（${status.itemId ?? "?"}）: ${status.mentorQuestion}\n`);
+  if (status.problems) process.stdout.write(`${status.problems.join("\n")}\n`);
+  return status.state === "isolation_failed" || status.state === "error" ? 1 : 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  void main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  });
+}

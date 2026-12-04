@@ -1,0 +1,240 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildClaudeArgs, learnerEnv, wrapperScript } from "../../../scripts/sim/learner/claude-args";
+import { checkWorkDir, pendingMentorQuestion } from "../../../scripts/sim/learner/run-learner";
+import { checkInit, scanTranscript } from "../../../scripts/sim/learner/transcript";
+import { KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
+
+const SID = "11111111-2222-3333-4444-555555555555";
+
+describe("buildClaudeArgs", () => {
+  const start = buildClaudeArgs({ sessionId: SID, resume: false, systemPrompt: "SYS" });
+  const resume = buildClaudeArgs({ sessionId: SID, resume: true, systemPrompt: "SYS" });
+
+  function hasSeq(args: string[], seq: string[]): boolean {
+    return args.some((_, i) => seq.every((s, j) => args[i + j] === s));
+  }
+
+  it("sonnet・stream-json・verbose・-p", () => {
+    expect(start[0]).toBe("-p");
+    expect(hasSeq(start, ["--model", "sonnet"])).toBe(true);
+    expect(hasSeq(start, ["--output-format", "stream-json", "--verbose"])).toBe(true);
+    expect(hasSeq(start, ["--system-prompt", "SYS"])).toBe(true);
+  });
+
+  it("道具と許可は1つの引数にまとめる", () => {
+    expect(hasSeq(start, ["--tools", "Bash,Read,Write,Edit,Glob"])).toBe(true);
+    expect(hasSeq(start, ["--allowedTools", "Bash(sim:*),Read(./**),Write(./**),Edit(./**),Glob(./**)"])).toBe(true);
+    expect(hasSeq(start, ["--permission-mode", "dontAsk", "--permission-prompts", "none"])).toBe(true);
+    for (const f of ["--restricted", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands"]) {
+      expect(start).toContain(f);
+    }
+    expect(start).not.toContain("--bare");
+  });
+
+  it("start は --session-id、resume は --resume", () => {
+    expect(hasSeq(start, ["--session-id", SID])).toBe(true);
+    expect(start).not.toContain("--resume");
+    expect(hasSeq(resume, ["--resume", SID])).toBe(true);
+    expect(resume).not.toContain("--session-id");
+  });
+
+  it("最初の指示は引数に入れない（stdin で渡す）", () => {
+    for (const a of [...start, ...resume]) expect(a).not.toContain(KICKOFF_PROMPT);
+  });
+});
+
+describe("learnerEnv", () => {
+  it("CLAUDECODE を消し、binDir を PATH の先頭に置く。ほかは残す", () => {
+    const base: NodeJS.ProcessEnv = {
+      NODE_ENV: "test",
+      CLAUDECODE: "1",
+      PATH: "/usr/bin:/bin",
+      HOME: "/root",
+      CLAUDE_CODE_OAUTH_X: "keep",
+    };
+    const env = learnerEnv(base, "/runs/a/bin");
+    expect(env.CLAUDECODE).toBeUndefined();
+    expect(env.PATH).toBe("/runs/a/bin:/usr/bin:/bin");
+    expect(env.HOME).toBe("/root");
+    expect(env.CLAUDE_CODE_OAUTH_X).toBe("keep");
+    expect(base.CLAUDECODE).toBe("1"); // 元は変えない
+  });
+});
+
+describe("wrapperScript", () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "sim-learner-"));
+  });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it("空白や ' を含むパスを安全に囲む（sh -n が通り、値がそのまま渡る）", () => {
+    const o = { repo: "/a b/it's repo", stateDir: "/s t/x'y", workDir: "/w $HOME/`z`" };
+    const script = wrapperScript(o);
+    const file = path.join(dir, "sim");
+    fs.writeFileSync(file, script);
+    expect(() => execFileSync("sh", ["-n", file])).not.toThrow();
+    expect(script.startsWith("#!/bin/sh\n")).toBe(true);
+    expect(script).toContain('exec npm --prefix \'/a b/it\'\\\'\'s repo\' run --silent sim -- "$@"');
+    // export の行だけ実行して、値がそのまま入ることを確かめる
+    const exports = script
+      .split("\n")
+      .filter((l) => l.startsWith("export "))
+      .join("\n");
+    const out = execFileSync("sh", ["-c", `${exports}\nprintf '%s\\n' "$SIM_STATE_DIR" "$SIM_WORK_DIR"`], {
+      encoding: "utf8",
+    });
+    expect(out).toBe("/s t/x'y\n/w $HOME/`z`\n");
+  });
+});
+
+describe("checkInit", () => {
+  const ok = {
+    type: "system",
+    subtype: "init",
+    cwd: "/tmp/codeship-sim/r/literal",
+    tools: ["Bash", "Read", "Write", "Edit", "Glob"],
+    mcp_servers: [],
+    additional_directories: [],
+    model: "claude-sonnet-5-5",
+  };
+  const repo = "/home/user/codeship-sim";
+
+  it("問題が無ければ空", () => {
+    expect(checkInit(ok, repo)).toEqual([]);
+  });
+  it("余計な道具の名前を出す", () => {
+    const p = checkInit({ ...ok, tools: ["Bash", "Read", "Task"] }, repo);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toContain("Task");
+  });
+  it("MCP サーバーがあれば問題", () => {
+    expect(checkInit({ ...ok, mcp_servers: [{ name: "x" }] }, repo)).toHaveLength(1);
+  });
+  it("追加のフォルダがあれば問題", () => {
+    expect(checkInit({ ...ok, additional_directories: ["/home/user/codeship"] }, repo)).toHaveLength(1);
+  });
+  it("sonnet でなければ問題", () => {
+    expect(checkInit({ ...ok, model: "claude-opus-4" }, repo)).toHaveLength(1);
+  });
+  it("cwd がリポジトリの中、またはリポジトリを含むなら問題", () => {
+    expect(checkInit({ ...ok, cwd: `${repo}/x` }, repo)).toHaveLength(1);
+    expect(checkInit({ ...ok, cwd: repo }, repo)).toHaveLength(1);
+    expect(checkInit({ ...ok, cwd: "/home/user" }, repo)).toHaveLength(1);
+  });
+  it("init でなければ問題", () => {
+    expect(checkInit({ type: "assistant" }, repo).length).toBeGreaterThan(0);
+    expect(checkInit(null, repo).length).toBeGreaterThan(0);
+  });
+});
+
+describe("scanTranscript", () => {
+  const work = "/tmp/codeship-sim/r/literal";
+  let n = 0;
+  function use(name: string, input: Record<string, unknown>): string {
+    n += 1;
+    return JSON.stringify({
+      type: "assistant",
+      message: { content: [{ type: "tool_use", id: `t${n}`, name, input }] },
+    });
+  }
+  function scan(...lines: string[]) {
+    return scanTranscript(lines, work);
+  }
+
+  it("sim course は違反ではない", () => {
+    const r = scan(use("Bash", { command: "sim course" }), use("Bash", { command: "sim" }));
+    expect(r.toolCalls).toBe(2);
+    expect(r.violations).toEqual([]);
+  });
+  it("sim 以外の命令は違反", () => {
+    const r = scan(use("Bash", { command: "cat /home/user/codeship/x" }));
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0]).toMatchObject({ tool: "Bash", input: "cat /home/user/codeship/x" });
+  });
+  it("つなげた命令は違反", () => {
+    for (const c of ["sim course && cat x", "sim course; cat x", "sim course | cat", "sim `x`", "sim $(x)", "simx"]) {
+      expect(scan(use("Bash", { command: c })).violations).toHaveLength(1);
+    }
+  });
+  it("作業フォルダの中のファイルは ok、外は違反", () => {
+    expect(scan(use("Read", { file_path: `${work}/notes.md` })).violations).toEqual([]);
+    expect(scan(use("Write", { file_path: "notes.md" })).violations).toEqual([]);
+    expect(scan(use("Read", { file_path: "/etc/passwd" })).violations).toHaveLength(1);
+    expect(scan(use("Edit", { file_path: `${work}/../other/a.html` })).violations).toHaveLength(1);
+    expect(scan(use("Read", { file_path: `${work}-evil/a` })).violations).toHaveLength(1);
+  });
+  it("Glob は path と絶対パスの pattern を見る", () => {
+    expect(scan(use("Glob", { pattern: "**/*.html" })).violations).toEqual([]);
+    expect(scan(use("Glob", { pattern: "*.md", path: "/home/user" })).violations).toHaveLength(1);
+    expect(scan(use("Glob", { pattern: "/home/user/codeship/**" })).violations).toHaveLength(1);
+  });
+  it("許していない道具は違反", () => {
+    expect(scan(use("WebFetch", { url: "https://x" })).violations).toHaveLength(1);
+  });
+  it("許可で断られた tool_result を数える", () => {
+    const denied = JSON.stringify({
+      type: "user",
+      message: {
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "t1",
+            is_error: true,
+            content: "Permission to use Bash with command cat x has been denied.",
+          },
+          {
+            type: "tool_result",
+            tool_use_id: "t4",
+            is_error: true,
+            content: "/x is outside /w; --restricted confines the file tools to the working directory.",
+          },
+          { type: "tool_result", tool_use_id: "t2", is_error: true, content: "File does not exist." },
+          { type: "tool_result", tool_use_id: "t3", content: "ok" },
+        ],
+      },
+    });
+    expect(scan(denied, "not json", "").denied).toBe(2);
+  });
+});
+
+describe("pendingMentorQuestion", () => {
+  const notes = [
+    "## はじめての HTML",
+    "- わからない言葉: タグ",
+    "- メンターに聞く: タグって何ですか",
+    "",
+    "## 色を変える",
+    "- 迷ったこと: 色",
+    "- メンターに聞く: どっちの色ですか",
+    "",
+  ].join("\n");
+
+  it("メンターの返事より多ければ、最後の質問と、その上の ## 見出し", () => {
+    expect(pendingMentorQuestion(notes, 1)).toEqual({ question: "どっちの色ですか", itemId: "色を変える" });
+  });
+  it("返事の数と同じなら null", () => {
+    expect(pendingMentorQuestion(notes, 2)).toBeNull();
+    expect(pendingMentorQuestion("", 0)).toBeNull();
+  });
+  it("見出しが無ければ itemId は無い", () => {
+    expect(pendingMentorQuestion("- メンターに聞く: なに", 0)).toEqual({ question: "なに" });
+  });
+});
+
+describe("checkWorkDir", () => {
+  const repo = "/home/user/codeship-sim";
+  it("リポジトリの外なら null", () => {
+    expect(checkWorkDir("/tmp/codeship-sim/r/literal", repo)).toBeNull();
+    expect(checkWorkDir("/home/user/codeship-sim-work", repo)).toBeNull();
+  });
+  it("リポジトリの中・リポジトリそのもの・リポジトリを含むフォルダは断る", () => {
+    expect(checkWorkDir(`${repo}/sim-runs/x`, repo)).not.toBeNull();
+    expect(checkWorkDir(repo, repo)).not.toBeNull();
+    expect(checkWorkDir("/home/user", repo)).not.toBeNull();
+  });
+});

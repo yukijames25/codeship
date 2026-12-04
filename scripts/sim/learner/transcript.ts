@@ -1,0 +1,116 @@
+import path from "node:path";
+import { REPO_ROOT } from "../paths";
+import { LEARNER_TOOLS } from "./claude-args";
+
+const ALLOWED_TOOLS: ReadonlySet<string> = new Set(LEARNER_TOOLS);
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** child が parent そのものか、その中にあるか */
+export function isInside(child: string, parent: string): boolean {
+  const rel = path.relative(parent, child);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+/** stream-json の最初の {type:"system", subtype:"init"} を調べ、問題を返す（空なら ok）。 */
+export function checkInit(event: unknown, repo: string = REPO_ROOT): string[] {
+  if (!isRecord(event) || event.type !== "system" || event.subtype !== "init") {
+    return ["init の行ではありません"];
+  }
+  const problems: string[] = [];
+  const tools = Array.isArray(event.tools) ? event.tools.map(String) : null;
+  if (tools === null) problems.push("tools がありません");
+  else {
+    const extra = tools.filter((t) => !ALLOWED_TOOLS.has(t));
+    if (extra.length) problems.push(`許していない道具があります: ${extra.join(", ")}`);
+  }
+  if (!Array.isArray(event.mcp_servers) || event.mcp_servers.length > 0) {
+    problems.push(`MCP サーバーがあります: ${JSON.stringify(event.mcp_servers)}`);
+  }
+  if (typeof event.model !== "string" || !event.model.includes("sonnet")) {
+    problems.push(`モデルが sonnet ではありません: ${String(event.model)}`);
+  }
+  if (!Array.isArray(event.additional_directories) || event.additional_directories.length > 0) {
+    problems.push(`追加のフォルダがあります: ${JSON.stringify(event.additional_directories)}`);
+  }
+  if (typeof event.cwd !== "string") problems.push("cwd がありません");
+  else if (isInside(event.cwd, repo) || isInside(repo, event.cwd)) {
+    problems.push(`cwd がリポジトリと重なっています: ${event.cwd}`);
+  }
+  return problems;
+}
+
+export interface Violation {
+  tool: string;
+  input: string;
+  reason: string;
+}
+
+const SIM_COMMAND = /^sim(\s|$)/;
+const CHAINING = [";", "&&", "|", "`", "$(", "\n"];
+// 実際の文（2.1.336）: "Permission to use Bash has been denied because ... don't ask mode."
+// と "<path> is outside <cwd>; --restricted confines the file tools to the working directory."
+const DENIED_TEXT = /permission|denied|haven't granted|not allowed|--restricted confines/i;
+
+function resultText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content.map((c) => (isRecord(c) && typeof c.text === "string" ? c.text : "")).join("\n");
+  }
+  return "";
+}
+
+function checkToolUse(name: string, input: Record<string, unknown>, workDir: string): Violation | null {
+  const inputText = name === "Bash" ? String(input.command ?? "") : JSON.stringify(input);
+  const v = (reason: string): Violation => ({ tool: name, input: inputText, reason });
+  if (!ALLOWED_TOOLS.has(name)) return v("許していない道具");
+  if (name === "Bash") {
+    if (!SIM_COMMAND.test(inputText)) return v("sim 以外の命令");
+    const bad = CHAINING.find((c) => inputText.includes(c));
+    if (bad !== undefined) return v(`命令をつなげている（${JSON.stringify(bad)}）`);
+    return null;
+  }
+  const paths: string[] = [];
+  if (name === "Glob") {
+    if (typeof input.path === "string") paths.push(input.path);
+    if (typeof input.pattern === "string" && path.isAbsolute(input.pattern)) paths.push(input.pattern);
+  } else if (typeof input.file_path === "string") {
+    paths.push(input.file_path);
+  } else {
+    return v("file_path がありません");
+  }
+  const outside = paths.find((p) => !isInside(path.resolve(workDir, p), workDir));
+  return outside === undefined ? null : v(`作業用のフォルダの外: ${outside}`);
+}
+
+/** assistant の tool_use と、断られた tool_result を数える。 */
+export function scanTranscript(
+  lines: string[],
+  workDir: string,
+): { toolCalls: number; violations: Violation[]; denied: number } {
+  let toolCalls = 0;
+  let denied = 0;
+  const violations: Violation[] = [];
+  for (const line of lines) {
+    let event: unknown;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!isRecord(event) || !isRecord(event.message) || !Array.isArray(event.message.content)) continue;
+    for (const block of event.message.content) {
+      if (!isRecord(block)) continue;
+      if (event.type === "assistant" && block.type === "tool_use") {
+        toolCalls += 1;
+        const found = checkToolUse(String(block.name), isRecord(block.input) ? block.input : {}, workDir);
+        if (found) violations.push(found);
+      } else if (event.type === "user" && block.type === "tool_result" && block.is_error === true) {
+        if (DENIED_TEXT.test(resultText(block.content))) denied += 1;
+      }
+    }
+  }
+  return { toolCalls, violations, denied };
+}
