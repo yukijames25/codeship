@@ -194,3 +194,15 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 
 - mini-01-profile `fullwidth-space-in-selector`（`h1　{ color: teal; }`）: 計画3 Task 4 で消した。ブラウザはこの規則を受け入れる（セレクタ `h1　` はどの要素にも合わないだけ）ので、`has-color` は通る。mini の `has-color` には、「色を、どの要素にも合わないセレクタに書いている」という見落としが残る。
 - ほかに、`hits` が空になったエントリは、消さずに `correct` に型を変えて id を残した（css-01 `typo-missing-close-brace`・`typo-extra-close-brace`、css-02 `typo-missing-close-brace`・`copied-background-shorthand`、ほか）。
+
+### 3週目の台本の課題で、採点に見えないまちがい（計画6c Task 8）
+
+mini-03-expense の台本は「足す → 足す → 読み込み直す → 全部消す → 足す → 読み込み直す」で、`restores` と `clear-and-total` は最後の画面だけを見る。次は、最後の画面が正しいので通る（保存庫では `blind-` で入れた）。
+
+- 「全部消す」が配列だけを空にして保存を消さない、`removeItem` の名前がちがう、`removeitem` の綴りまちがい: 空にしたあと足すと、保存が `expenses` の全部で上書きされる。足す前に読み込み直すと、消したはずの出費が戻る。
+- 「全部消す」のあと `render()` を呼ばない: 次に足すと直る。
+- `getItem` の `null` を `JSON.parse` に渡す（`null` を守らない）: 「全部消す」の `expenses = [];` で直るので、最後は正しい。js-10-storage の台本には「全部消す」が無いので、こちらは捕まる。
+- 合計の `total` を最後の1件の金額にする、`total` を `render` の外に書く: 最後が1件だけなので通る。
+- `<form>` で囲み `type` を書かないボタン: 実行する場所ではフォームの送信が止められ、ページは読み込み直されない。本物のブラウザでは読み込み直される。
+- CSS の最後の `}` が無い、どの部品にも合わないセレクタ: `css_has` は書かれた宣言を見るので通る。
+- `localStorage["expenses"]` と `localStorage.expenses`: 本物のブラウザでは使えるが、この画面の保存は `getItem`・`setItem` だけで、`undefined` になって落ちる（js-10 の `off-syllabus` で入れた）。`sessionStorage` も、「実行」を押し直すと残らない。

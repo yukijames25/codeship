@@ -1,0 +1,4698 @@
+assignment: mini-03-expense
+entries:
+  - id: correct-clear-all
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.clear();
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`localStorage.clear()` でも、保存を全部消せます。ただしほかの保存まで消えるので、この講座では `removeItem(\"expenses\")` で、この名前だけを消します。"
+
+  - id: correct-input-type-button
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <input type="button" id="add" value="追加">
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <input type="button" id="clear" value="全部消す">
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`<input type=\"button\" value=\"追加\">` も、ボタンとして押せます。この講座では `<button type=\"button\">` を使います。"
+
+  - id: correct-price-type-text
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="text" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。金額の欄が `type=\"text\"` でも、`Number(…)` で数にすれば動きます。数だけを入れてほしいので、この講座では `type=\"number\"` を使います。"
+
+  - id: correct-const-arrow-template
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      const render = () => {
+        const list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          const li = document.createElement("li");
+          li.textContent = `${expenses[i].item}に${expenses[i].price}円`;
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = `合計${total}円`;
+      };
+
+      const save = () => {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      };
+
+      document.getElementById("add").addEventListener("click", () => {
+        const item = document.getElementById("item").value;
+        const price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", () => {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      const saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`const`・アロー関数（`=>`）・テンプレート文字列（バッククォートの中の `${…}`）も、同じように動きます。この講座では `let`・`function`・`+` で書きます。"
+
+  - id: correct-innerhtml-render
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let html = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          html = html + "<li>" + expenses[i].item + "に" + expenses[i].price + "円</li>";
+          total = total + expenses[i].price;
+        }
+        document.getElementById("list").innerHTML = html;
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`innerHTML` でも、一覧を作れます。この講座では `createElement` と `appendChild` で書きます。"
+
+  - id: correct-clear-saves-empty
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        save();
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。空の配列を保存し直しても、保存は空になります。`removeItem` で消すのと、結果は同じです。"
+
+  - id: correct-length-zero
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses.length = 0;
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`expenses.length = 0;` でも、配列を空にできます。この講座では `expenses = [];` と書きます。"
+
+  - id: correct-foreach-render
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        expenses.forEach(function (e) {
+          let li = document.createElement("li");
+          li.textContent = e.item + "に" + e.price + "円";
+          list.appendChild(li);
+          total = total + e.price;
+        });
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`forEach` でも、全部を回せます。この講座では、番号を使った `for` で書きます。"
+
+  - id: correct-onclick-property
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").onclick = function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      };
+
+      document.getElementById("clear").onclick = function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      };
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`.onclick = function () { … }` も、押したときの動きを決める書き方です。この講座では `addEventListener(\"click\", …)` で書きます。"
+
+  - id: correct-or-default-load
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      expenses = JSON.parse(localStorage.getItem("expenses") || "[]");
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`|| \"[]\"` で、`null` のときも空の配列の文字を使えます。この講座では `if (saved !== null)` で守ります。"
+
+  - id: correct-extra-date-field
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <label for="day">日付</label>
+        <input type="text" id="day">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円（" + expenses[i].day + "）";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        let day = document.getElementById("day").value;
+        expenses.push({ item: item, price: price, day: day });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。日付の欄を足しても、1行の中に「おにぎりに80円」が続けて入っていれば、確かめを通ります。"
+
+  - id: correct-css-margin-padding
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      body {
+        margin: 16px;
+        padding: 8px;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。`margin` や `padding` も、見た目を変える書き方です。何を書くかは自由です。"
+
+  - id: correct-no-label
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <input type="text" id="item">
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。名札（`label`）が無くても、動きます。ただし、`label` があると、文字を押して欄に入れるようになり、使いやすくなります。"
+
+  - id: blind-total-last-price-only
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、合計が「最後の1件の金額」になっています。いまの台本は、最後は1件だけなので通ります。`total = total + expenses[i].price;` と、足していきましょう。"
+
+  - id: blind-total-not-reset
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      let total = 0;
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、`let total = 0;` を `render` の外に書くと、`render` を呼ぶたびに合計が積み重なります。この確かめでは、最後が1件なので通ります。`render` の中で、毎回 `0` から数えましょう。"
+
+  - id: clear-screen-only
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        document.getElementById("list").textContent = "";
+        document.getElementById("total").textContent = "合計0円";
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [clear-and-total]
+    explain: "「全部消す」が画面だけ消して、保存を消していません。読み込み直すと前の2件が戻り、`合計430円` になります。`localStorage.removeItem(\"expenses\");` も呼びましょう。"
+
+  - id: blind-clear-array-only
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、「全部消す」が配列を空にしただけで、保存を消していません。このあと足すと保存が上書きされるので、この台本では通ります。足す前に読み込み直すと、消したはずの出費が戻ります。`localStorage.removeItem(\"expenses\");` も呼びましょう。"
+
+  - id: clear-forgot-empty-array
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [clear-and-total]
+    explain: "保存は消していますが、`expenses` を空にし忘れています。次に足すと、前の2件ごと保存し直して、`合計430円` になります。`expenses = [];` も書きましょう。"
+
+  - id: blind-clear-remove-wrong-key
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expense");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、`removeItem` の名前が `\"expense\"` で、保存の名前 `\"expenses\"` とちがいます。別の名前を消しても、保存は残ります。このあと足すと上書きされるので、この台本では通ります。"
+
+  - id: blind-clear-no-render
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、配列と保存は空にしていても、画面を作り直していないので、「全部消す」を押した直後の画面が前のままです。次に足すと直るので、この台本では通ります。`render();` も呼びましょう。"
+
+  - id: clear-handler-called-at-load
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      function clearAll() {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      }
+      document.getElementById("clear").addEventListener("click", clearAll());
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`addEventListener(\"click\", clear…)` のように、関数を呼ぶ `()` を付けると、ページを開いた瞬間に実行され、開くたびに全部消えます。押したときに動かすなら、`function () { … }` を渡します。"
+
+  - id: clear-sets-null
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = null;
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`expenses = null;` では、配列ではなくなり、次の `push` や `render` でエラーになります。空にするなら `expenses = [];` と、空の配列を入れます。"
+
+  - id: clear-all-at-load
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      localStorage.clear();
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "読み込みの前に `localStorage.clear()` を書くと、開くたびに保存が消えます。消すのは、「全部消す」ボタンを押したときだけにしましょう。"
+
+  - id: id-as-class
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" class="item">
+        <label for="price">金額</label>
+        <input type="number" class="price">
+        <button type="button" class="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" class="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-item, has-price, has-add, has-clear, restores, clear-and-total]
+    explain: "`id` ではなく `class` で名前を付けています。台本は `id` を探すので、`id=\"item\"` のように、`id` で書きましょう。"
+
+  - id: class-item-only
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" class="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-item, restores, clear-and-total]
+    explain: "品名の欄だけ、`id` ではなく `class` で書いています。台本は `id=\"item\"` の欄に入力するので、`id` にしましょう。"
+
+  - id: wrong-id-name-add
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add-button">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-add, restores, clear-and-total]
+    explain: "追加ボタンの `id` が `add-button` になっています。台本が探す `id` は、決まった `add` です。表のとおりに付けましょう。"
+
+  - id: wrong-id-clear-japanese
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear-all">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-clear, restores, clear-and-total]
+    explain: "全部消すボタンの `id` が `clear-all` です。台本が探す `id` は `clear` です。表のとおりに付けましょう。"
+
+  - id: missing-clear-button
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-clear, restores, clear-and-total]
+    explain: "「全部消す」ボタンがありません。`<button type=\"button\" id=\"clear\">全部消す</button>` を足しましょう。"
+
+  - id: hash-in-id
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="#price">
+        <button type="button" id="#add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-price, has-add, restores, clear-and-total]
+    explain: "`id=\"#price\"` のように、`id` に `#` を付けています。`#` は、CSS や JS で `id` を指すときの書き方で、HTML の `id` には付けません。"
+
+  - id: typo-id-upper
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="Item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-item, restores, clear-and-total]
+    explain: "`id=\"Item\"` と、大文字が混じっています。`id` は大文字・小文字を区別するので、`item` と小文字で書きます。"
+
+  - id: blind-form-submit
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <form class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button id="add">追加</button>
+      </form>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、`<form>` で囲み、ボタンの `type` を書かないと、本物のブラウザでは、押すたびに送信になり、ページが読み込み直されます。この講座では `<form>` を使わず、ボタンは `type=\"button\"` にします。"
+
+  - id: table-cells
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tbody id="list"></tbody>
+      </table>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let tr = document.createElement("tr");
+          tr.innerHTML = "<td>" + expenses[i].item + "</td><td>" + expenses[i].price + "円</td>";
+          list.appendChild(tr);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores]
+    explain: "一覧の1行を、表のマス（`td`）に分けると、「おにぎり」と「80円」の間に空白が入り、「おにぎりに80円」と続かなくなります。1行を1つの文字にしましょう。"
+
+  - id: correct-span-pieces
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.innerHTML = "<span>" + expenses[i].item + "</span>に<span>" + expenses[i].price + "円</span>";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "正解です。品名と金額を別々の `span` に入れても、1行の文字が「おにぎりに80円」と続いていれば、確かめを通ります。この講座では、1つの文字にまとめて `textContent` に入れます。"
+
+  - id: no-css
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-style]
+    explain: "CSS タブが、最初のコメントだけです。`color`・`margin`・`padding`・`display`・`border`・`font-size` のどれかで、見た目を1つ書きましょう。"
+
+  - id: css-invalid-property
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      #total {
+        colour: red;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-style]
+    explain: "`colour` という名前は、CSS にありません。`color` と書きます。ブラウザは、知らない名前を読み飛ばします。"
+
+  - id: css-no-unit
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      #total {
+        font-size: 20;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-style]
+    explain: "`font-size: 20;` のように、単位（`px`）が無いと、ブラウザは読めません。`font-size: 20px;` と書きましょう。"
+
+  - id: css-fullwidth-colon
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      #total {
+        color：red;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-style]
+    explain: "`color：red;` の `:` が全角（：）です。半角の `:` にしましょう。"
+
+  - id: blind-css-selector-matches-nothing
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .total {
+        color: red;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、`.total` は `class=\"total\"` の部品を指します。合計は `id=\"total\"` なので、`#total` と書きます。どの部品にも合わないと、見た目は付きません。"
+
+  - id: blind-css-missing-brace
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      #total {
+        color: red;
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、最後の `}` がありません。ブラウザは、ファイルの終わりで自動的に閉じるので、見た目は付きます。`{` で開いたら、`}` で閉じる習慣をつけましょう。"
+
+  - id: no-stringify
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", expenses);
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`expenses` をそのまま入れると、`[object Object]` という文字が保存されます。`JSON.stringify(expenses)` で文字にして入れましょう。"
+
+  - id: blind-no-null-guard
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      expenses = JSON.parse(saved);
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、最初は `getItem` が `null` を返し、`null` を `expenses` に入れるとエラーになります。この台本では、「全部消す」の `expenses = [];` が直してくれるので通ります。`if (saved !== null)` で守りましょう。"
+
+  - id: no-render-at-load
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "読み込んだあと、`render()` を呼ばないと、画面は空のままです。ページを開いたときにも、`render();` を呼びましょう。"
+
+  - id: save-key-mismatch
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expense", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "保存の名前が `\"expense\"` で、読むときの `\"expenses\"` とちがいます。同じ名前でないと、読めません。"
+
+  - id: never-saves
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "足したあとの `save()` を呼んでいないので、何も保存されません。「追加」の中で、`push` のあとに保存しましょう。"
+
+  - id: save-before-push
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        save();
+        expenses.push({ item: item, price: price });
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "保存を `push` の前に呼ぶと、足す前の中身を保存します。いつも1件ぶん遅れます。`push` のあとに保存しましょう。"
+
+  - id: no-parse
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = saved;
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "読んだ中身は、まだ文字です。`JSON.parse(saved)` で配列に戻さないと、画面も `push` も正しく動きません。"
+
+  - id: price-as-string
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = document.getElementById("price").value;
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [clear-and-total]
+    explain: "`Number(…)` を付けないと、金額が文字のままで、合計が `合計080円` のように、文字のつなぎになります。`Number(document.getElementById(\"price\").value)` で数にしましょう。"
+
+  - id: getelementbyid-with-hash
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("#add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`getElementById(\"#add\")` のように `#` を付けると、部品が見つからず、`null` になってエラーになります。`getElementById` には、`#` なしの名前を渡します。"
+
+  - id: lower-localstorage
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localstorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`localStorage` は、`S` が大文字です。`localstorage` と書くと、そんな名前は無い、というエラーになります。"
+
+  - id: blind-typo-removeitem-case
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeitem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
+    explain: "確かめでは見えませんが、`removeItem` の `I` が小文字で、`removeitem` ではエラーになります。この台本では、そのあと足すと保存が上書きされるので通ります。"
+
+  - id: typo-addeventlistener
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventlistener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`addEventListener` の `L` は大文字です。`addEventlistener` では、そんな動きは無い、というエラーになります。"
+
+  - id: typo-textcontent-total
+    type: typo
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textcontent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [clear-and-total]
+    explain: "`textcontent` は `C` が大文字の `textContent` です。小文字だと、ただの名前として扱われ、合計の文字は変わりません。"
+
+  - id: total-label-colon
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計: " + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [clear-and-total]
+    explain: "合計の書き方が「合計: 80円」になっています。決まりは `合計80円` で、`:` や空白は入れません。"
+
+  - id: item-line-without-ni
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + " " + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores]
+    explain: "一覧の1行は「品名に金額円」です。「に」が抜けると、「おにぎりに80円」と続かないので、確かめを通りません。"
+
+  - id: no-yen
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price;
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores]
+    explain: "一覧の1行は「品名に金額円」で、最後に「円」が付きます。「おにぎりに80」では、確かめを通りません。"
+
+  - id: total-with-comma-style
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + " 円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [clear-and-total]
+    explain: "合計は `合計80円` と、数のあとにすぐ「円」を付けます。「合計80 円」のように空白を入れると、確かめを通りません。"
+
+  - id: fullwidth-quotes-js
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem(“expenses”);
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "名前を囲む引用符が、全角（“ ”）になっています。半角の `\"` で囲みましょう。"
+
+  - id: fullwidth-paren-js
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save（） {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "かっこが全角（（ ））になっています。半角の `(` と `)` に直しましょう。"
+
+  - id: fullwidth-semicolon-js
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render()；
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "行の終わりの `;` が全角（；）です。半角の `;` にしましょう。"
+
+  - id: missing-close-brace-js
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`function render() {` の `}` が足りません。`{` で開いたら、`}` で閉じましょう。"
+
+  - id: only-html
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+    js: |
+      // ここに書きます
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-style, restores, clear-and-total]
+    explain: "HTML タブだけで、CSS と JS が空です。見た目と動きも書きましょう。ボタンを押しても、何も起きません。"
+
+  - id: empty-handler
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        // あとで書きます
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "「追加」を押したときの動きが空です。`.value` を読み、`push` して、保存と `render()` までを書きましょう。"
+
+  - id: starter-only
+    type: incomplete
+    html: |
+      <!-- ここに書きます -->
+    css: |
+      /* ここに書きます */
+    js: |
+      // ここに書きます
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-item, has-price, has-add, has-clear, has-style, restores, clear-and-total]
+    explain: "初期コードのままで、何も書いていません。まず HTML タブに、入力欄とボタンを書きましょう。"
+
+  - id: copied-js10-no-clear
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    css: |
+      /* ここに書きます */
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [has-clear, has-style, restores, clear-and-total]
+    explain: "「保存」の課題の答えをそのまま使い、「全部消す」と見た目を作っていません。ボタンと、その動き（`expenses = [];`、`removeItem`、`render()`）、CSS を足しましょう。"
+
+  - id: select-listener-twice
+    type: misconception
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [clear-and-total]
+    explain: "「追加」のイベントを2回登録しているので、1回押すと、同じ出費が2件足されます。合計も倍になるので、登録は1回だけにしましょう。"
+
+  - id: drop-first-on-load
+    type: off-by-one
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved).slice(1);
+      }
+      render();
+    reflection: |
+      動かしてみましたが、うまく残りませんでした。
+    hits: [restores, clear-and-total]
+    explain: "`.slice(1)` は、最初の1件を捨てます。保存した中身を、そのまま `expenses` に戻しましょう。"
+
+  - id: reflection-no-flow
+    type: reflection-mismatch
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      出費メモを作りました。ちゃんと動きました。むずかしかったです。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が、データの流れを説明していません。`expenses`・`render`・`save` などの名前を使い、「配列 → 画面」「配列 → 保存」「保存 → 配列」の3つを書きましょう。"
+
+  - id: reflection-wrong-flow
+    type: reflection-mismatch
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      画面に出ている一覧が元のデータで、そこから localStorage に入れて、配列は最後に作ります。開発期ではゲームを作りたいです。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察の流れが逆です。足したときは、配列から画面と保存へ流れ、ページを開いたときは、保存から配列へ流れます。"
+
+  - id: reflection-no-next
+    type: reflection-mismatch
+    html: |
+      <!-- ここに書きます -->
+      <h1>出費メモ</h1>
+      <div class="row">
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </div>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+      <button type="button" id="clear">全部消す</button>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      #total {
+        font-size: 20px;
+        color: #333;
+      }
+    js: |
+      // ここに書きます
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        save();
+        render();
+      });
+
+      document.getElementById("clear").addEventListener("click", function () {
+        expenses = [];
+        localStorage.removeItem("expenses");
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+      render();
+    reflection: |
+      追加を押すと expenses に push して save 関数で保存し、render で画面に出します。開くと saved を JSON.parse で expenses に戻します。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察に、開発期で作りたいアプリの話がありません。何を足したいかも書きましょう。"
