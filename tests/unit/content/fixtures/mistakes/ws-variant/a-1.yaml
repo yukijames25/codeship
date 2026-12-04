@@ -1,0 +1,12 @@
+assignment: a-1
+entries:
+  - id: one
+    type: typo
+    js: "a b"
+    hits: [c-1]
+    explain: e
+  - id: two
+    type: typo
+    js: "a\u3000b"
+    hits: [c-1]
+    explain: e

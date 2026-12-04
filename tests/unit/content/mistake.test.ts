@@ -61,6 +61,7 @@ describe("loadAllMistakeBanks", () => {
     expect(banks).toHaveLength(1);
     expect(banks[0].assignmentId).toBe("a-1");
     const full = banks[0].entries.find((e) => e.id === "full-1")!;
+    expect(full.js).toBe('console.log("こんにちは")；\n　console.log("a");\n');
     expect(full.js).toContain("　");
     expect(full.js).toContain("；");
     const ok = banks[0].entries.find((e) => e.id === "ok-1")!;
@@ -82,6 +83,23 @@ describe("loadAllMistakeBanks", () => {
 
   test("空白を除くと同じ提出は、両方の id を挙げてエラー", () => {
     expect(() => loadAllMistakeBanks(fx("dup-body"))).toThrow(/one.*two/);
+  });
+
+  test("全角空白だけ違う提出は重複にしない", () => {
+    const banks = loadAllMistakeBanks(fx("ws-variant"));
+    expect(banks[0].entries).toHaveLength(2);
+  });
+
+  test("同じ文字列でも置かれたタブが違えば重複にしない", () => {
+    expect(loadAllMistakeBanks(fx("tabs"))[0].entries).toHaveLength(2);
+  });
+
+  test(".yml ファイルはエラー", () => {
+    expect(() => loadAllMistakeBanks(fx("yml"))).toThrow(/拡張子は \.yaml/);
+  });
+
+  test("hits の中の重複はエラー", () => {
+    expect(() => loadAllMistakeBanks(fx("dup-hits"))).toThrow(/c-1/);
   });
 
   test("correct に hits があるとエラー", () => {
@@ -113,6 +131,18 @@ describe("checkMistakeRefs", () => {
   test("課題がなければ報告", () => {
     const errors = checkMistakeRefs(banks(), [assignment("other")]);
     expect(errors.some((m) => m.includes("a-1"))).toBe(true);
+  });
+
+  test("reflection-mismatch の hits に ai 以外があれば報告", () => {
+    const bank = banks()[0];
+    const bad = {
+      ...bank,
+      entries: bank.entries.map((e) => (e.type === "reflection-mismatch" ? { ...e, hits: ["c-ai", "c-1"] } : e)),
+    };
+    const errors = checkMistakeRefs([bad], [assignment()]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("refl-1");
+    expect(errors[0]).toContain("c-1");
   });
 
   test("ファイル名と assignment が違えば報告", () => {

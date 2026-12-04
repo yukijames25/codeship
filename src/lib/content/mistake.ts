@@ -71,7 +71,8 @@ function defaultDir(): string {
   return path.join(/*turbopackIgnore: true*/ process.cwd(), "content/mistakes");
 }
 
-const squash = (s: string) => s.replace(/\s+/g, "");
+// 全角空白（U+3000）は意味のある違いなので、ASCII の空白だけを無視する。
+const squash = (s: string) => s.replace(/[ \t\r\n]+/g, "");
 
 function checkEntries(filePath: string, entries: MistakeEntry[]): void {
   const ids = new Set<string>();
@@ -79,13 +80,15 @@ function checkEntries(filePath: string, entries: MistakeEntry[]): void {
   for (const e of entries) {
     if (ids.has(e.id)) throw new MistakeFileError(filePath, `エントリ id「${e.id}」が重複しています`);
     ids.add(e.id);
+    const dup = e.hits.find((h, i) => e.hits.indexOf(h) !== i);
+    if (dup !== undefined) throw new MistakeFileError(filePath, `エントリ「${e.id}」の hits に「${dup}」が重複しています`);
     if (e.type === "correct" && e.hits.length > 0) {
       throw new MistakeFileError(filePath, `エントリ「${e.id}」は correct なのに hits が空ではありません`);
     }
     if (e.type !== "correct" && e.hits.length === 0) {
       throw new MistakeFileError(filePath, `エントリ「${e.id}」は correct 以外なので hits が必要です`);
     }
-    const body = squash(e.html + e.css + e.js + e.reflection);
+    const body = [e.html, e.css, e.js, e.reflection].map(squash).join("\u0000");
     const prev = bodies.get(body);
     if (prev !== undefined) {
       throw new MistakeFileError(
@@ -106,6 +109,8 @@ export function loadAllMistakeBanks(dir: string = defaultDir()): MistakeBank[] {
     throw new MistakeFileError(dir, `ディレクトリを読めません（${(e as Error).message}）`);
   }
   const banks: MistakeBank[] = [];
+  const yml = files.find((f) => f.endsWith(".yml"));
+  if (yml !== undefined) throw new MistakeFileError(path.join(dir, yml), "拡張子は .yaml にしてください");
   for (const file of files.filter((f) => f.endsWith(".yaml")).sort()) {
     const filePath = path.join(dir, file);
     let data: unknown;
@@ -142,7 +147,13 @@ export function checkMistakeRefs(banks: MistakeBank[], assignments: Assignment[]
       continue;
     }
     const criterionIds = new Set(assignment.criteria.map((c) => c.id));
+    const aiIds = new Set(assignment.criteria.filter((c) => c.check.type === "ai").map((c) => c.id));
     for (const e of bank.entries) {
+      if (e.type === "reflection-mismatch") {
+        for (const h of e.hits.filter((x) => criterionIds.has(x) && !aiIds.has(x))) {
+          errors.push(`${file}: エントリ「${e.id}」は reflection-mismatch なので、hits は ai の基準だけにしてください（「${h}」は違います）`);
+        }
+      }
       for (const h of e.hits) {
         if (!criterionIds.has(h)) {
           errors.push(`${file}: エントリ「${e.id}」の hits にある基準「${h}」が課題「${assignment.id}」にありません`);
