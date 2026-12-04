@@ -86,6 +86,16 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
           <h1 className="text-2xl font-bold">{assignment.title}</h1>
         </div>
 
+        {/* 解説 day0-how-to-use の「画面の上に『書く場所…』が出ます」と合わせて、タイトルのすぐ下に出す */}
+        <p className="rounded border border-gray-300 bg-gray-50 p-3">
+          <span className="block font-bold">書く場所: {writeInLabel(assignment.writeIn)}</span>
+          {lesson && (
+            <Link href={`/lessons/${lesson.id}`} className="underline">
+              わからなくなったら → 解説『{lesson.title}』を読み直す
+            </Link>
+          )}
+        </p>
+
         <div className="grid gap-6 lg:grid-cols-2">
           <section aria-labelledby="statement-heading">
             <h2 id="statement-heading" className="mb-2 text-lg font-bold">
@@ -109,15 +119,6 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
             </ul>
           </section>
         </div>
-
-        <p className="rounded border border-gray-300 bg-gray-50 p-3">
-          <span className="block font-bold">書く場所: {writeInLabel(assignment.writeIn)}</span>
-          {lesson && (
-            <Link href={`/lessons/${lesson.id}`} className="underline">
-              わからなくなったら → 解説『{lesson.title}』を読み直す
-            </Link>
-          )}
-        </p>
 
         <SubmissionArea
           renderId={crypto.randomUUID()}

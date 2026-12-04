@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  firstUnreadLesson,
   markLessonReadInSession,
   readLessonState,
   resetLessonReadSession,
@@ -36,5 +37,16 @@ describe("use-lesson-read logic", () => {
     markLessonReadInSession(throwing, "u1", "x");
     expect(readLessonState(throwing, "u1", "x")).toBe(true);
     expect(readLessonState(throwing, "u2", "x")).toBe(false);
+  });
+  it("firstUnreadLesson returns the first unread id, moving on as lessons are read", () => {
+    const ids = ["day0-a", "day0-b", "day1"];
+    expect(firstUnreadLesson(null, "u1", ids)).toBe("day0-a");
+    markLessonReadInSession(null, "u1", "day0-a");
+    expect(firstUnreadLesson(null, "u1", ids)).toBe("day0-b");
+    markLessonReadInSession(null, "u1", "day0-b");
+    markLessonReadInSession(null, "u1", "day1");
+    expect(firstUnreadLesson(null, "u1", ids)).toBeNull();
+    expect(firstUnreadLesson(null, "u2", ids)).toBe("day0-a");
+    expect(firstUnreadLesson(null, "u1", [])).toBeNull();
   });
 });

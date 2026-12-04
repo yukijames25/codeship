@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { daysRemaining } from "@/lib/dates";
 import { Nav } from "./_components/nav";
 import { getLesson } from "@/lib/content/lesson";
+import { lessonsBefore } from "@/lib/course";
 import { loadMyProgress } from "./_components/load-progress";
 import { TodayTask } from "./today-task";
 
@@ -13,9 +14,11 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const { userId, profile } = await requireUser();
-  const { assignments, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
+  const { assignments, course, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
   const next = assignments.find((a) => a.id === nextAssignmentId);
   const nextLesson = next ? getLesson(next.lesson) : null;
+  // 0日目の解説のように課題の無い解説も、読んでいなければ先に案内する
+  const earlierLessons = next ? lessonsBefore(course, next.id) : [];
   const remaining = profile.targetEndDate ? daysRemaining(profile.targetEndDate) : null;
 
   return (
@@ -33,6 +36,7 @@ export default async function HomePage() {
               userId={userId}
               assignment={{ id: next.id, title: next.title, day: next.day }}
               lesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
+              earlierLessons={earlierLessons}
             />
           ) : (
             <p>基礎期の課題はすべて提出しました</p>

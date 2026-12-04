@@ -30,6 +30,11 @@ export function readLessonState(storage: Storage | null, userId: string, lessonI
   return sessionRead.has(lessonReadKey(userId, lessonId)) || isLessonRead(storage, userId, lessonId);
 }
 
+/** The first lesson id in `ids` that is not read yet, or null when all are read. */
+export function firstUnreadLesson(storage: Storage | null, userId: string, ids: readonly string[]): string | null {
+  return ids.find((id) => !readLessonState(storage, userId, id)) ?? null;
+}
+
 /** Test helper. */
 export function resetLessonReadSession(): void {
   sessionRead.clear();
@@ -59,4 +64,16 @@ export function useLessonRead(
     [userId, lessonId],
   );
   return { read, markRead };
+}
+
+/**
+ * The first unread lesson among `ids`. The snapshot is a string (or null), so it is stable between calls.
+ * Server render and hydration assume nothing is read yet (ids[0]).
+ */
+export function useFirstUnread(userId: string, ids: readonly string[]): string | null {
+  return useSyncExternalStore(
+    subscribeLessonRead,
+    () => firstUnreadLesson(getStorage(), userId, ids),
+    () => ids[0] ?? null,
+  );
 }

@@ -52,6 +52,19 @@ export function nextAfterLesson(
     : { kind: "assignment", id: next.assignment.id, title: next.assignment.title };
 }
 
+/**
+ * ホームの「まず解説を読もう」用: コースの順で、その課題より前にある解説（0日目を含む）。
+ * 課題がコースに無いときは空。
+ */
+export function lessonsBefore(course: CourseDay[], assignmentId: string): { id: string; title: string }[] {
+  const flat = course.flatMap((d) => d.items);
+  const idx = flat.findIndex((i) => i.kind === "assignment" && i.assignment.id === assignmentId);
+  if (idx < 0) return [];
+  return flat
+    .slice(0, idx)
+    .flatMap((i) => (i.kind === "lesson" ? [{ id: i.lesson.id, title: i.lesson.title }] : []));
+}
+
 export function nextLinkFor(next: ReturnType<typeof nextAfterLesson>): { href: string; label: string } {
   if (!next) return { href: "/assignments", label: "課題一覧へ" };
   return next.kind === "lesson"

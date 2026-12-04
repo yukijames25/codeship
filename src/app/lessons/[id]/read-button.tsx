@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLessonRead } from "@/lib/use-lesson-read";
 
 export function ReadButton({ userId, lessonId }: { userId: string; lessonId: string }) {
@@ -13,5 +14,25 @@ export function ReadButton({ userId, lessonId }: { userId: string; lessonId: str
     >
       {read ? "読みました ✓" : "読んだ ✓"}
     </button>
+  );
+}
+
+/** 「次へ」で先に進んだら、この解説は読んだことにする（「読んだ ✓」を押し忘れても、ホームで案内し続けない）。 */
+export function NextLink({
+  userId,
+  lessonId,
+  href,
+  label,
+}: {
+  userId: string;
+  lessonId: string;
+  href: string;
+  label: string;
+}) {
+  const { markRead } = useLessonRead(userId, lessonId);
+  return (
+    <Link href={href} onClick={markRead} className="underline">
+      {label}
+    </Link>
   );
 }

@@ -7,7 +7,7 @@ import { getLesson, loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse, nextAfterLesson, nextLinkFor } from "@/lib/course";
 import { Nav } from "../../_components/nav";
 import { LessonMarkdown } from "../_components/lesson-markdown";
-import { ReadButton } from "./read-button";
+import { NextLink, ReadButton } from "./read-button";
 
 // ログイン中のユーザーごとの画面なので、ビルド時に静的生成しない
 export const dynamic = "force-dynamic";
@@ -43,9 +43,7 @@ export default async function LessonPage(props: { params: Promise<{ id: string }
         <LessonMarkdown body={lesson.body} />
         <div className="flex flex-wrap items-center gap-4 border-t border-gray-300 pt-6">
           <ReadButton userId={userId} lessonId={lesson.id} />
-          <Link href={link.href} className="underline">
-            {link.label}
-          </Link>
+          <NextLink userId={userId} lessonId={lesson.id} href={link.href} label={link.label} />
         </div>
       </main>
     </>

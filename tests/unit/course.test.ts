@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCourse, nextAfterLesson, writeInLabel } from "@/lib/course";
+import { buildCourse, lessonsBefore, nextAfterLesson, writeInLabel } from "@/lib/course";
 import type { Lesson } from "@/lib/content/lesson";
 import type { Assignment } from "@/lib/content/schema";
 
@@ -42,6 +42,21 @@ describe("nextAfterLesson", () => {
   });
   it("returns null for an unknown lesson", () => {
     expect(nextAfterLesson(course, "nope")).toBeNull();
+  });
+});
+
+describe("lessonsBefore", () => {
+  const course = buildCourse(
+    [A("a1", 1, 2), A("a2", 2, 2)],
+    [L("l0a", 0, 1), L("l0b", 0, 2), L("l1", 1, 1), L("l2", 2, 1), L("l3", 3, 1)],
+  );
+  it("lists the lessons before the assignment, day 0 included, in course order", () => {
+    expect(lessonsBefore(course, "a1").map((l) => l.id)).toEqual(["l0a", "l0b", "l1"]);
+    expect(lessonsBefore(course, "a2").map((l) => l.id)).toEqual(["l0a", "l0b", "l1", "l2"]);
+    expect(lessonsBefore(course, "a1")[0]).toEqual({ id: "l0a", title: "T-l0a" });
+  });
+  it("returns [] for an unknown assignment", () => {
+    expect(lessonsBefore(course, "nope")).toEqual([]);
   });
 });
 
