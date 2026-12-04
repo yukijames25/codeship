@@ -110,6 +110,14 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 **C3 ⚠FP. `has-color` compares the selector as an exact string.** `H1 { color: red; }` loses 5 points. mini's `correct-uppercase-tags` shows that the same idea is accepted there for HTML and properties, so the behavior is inconsistent between checks. Source: Task 4 #3.
 - 計画3の結果: 直した（計画3 Task 4）。セレクタをブラウザに渡して判定するので、`H1 { color: red; }` も満点になる。
 
+**C4 ⚠FN. 2週目の html-03・html-04 で、採点が見ない形（計画6a Task 5）。** 保存庫には `blind-` の `correct` として入れた。
+- html-03 `label-item`・`label-price` は、`label[for="…"]` があれば、その `for` がどの欄とも結ばれていなくても通る。今は `has-item`・`has-price-number` が壊れた `id` を拾うので減点の数は合うが、名札が結ばれているかは見ていない。
+- html-03: 1つの `<label>` で品名と金額の両方の欄をはさむと、`label #price` が合うので満点になる。ブラウザでは名札は最初の欄（品名）としか結ばれず、「金額」を押すと品名の欄にカーソルが入る（`blind-one-label-wraps-both`）。
+- html-04: 1行ごとに別の `<table>` を作っても、`table tr`・`table th` はページ全体で数えるので満点になる。表が4つに分かれ、列のはばがそろわない（`blind-table-per-row`）。
+- html-04: 日付と時間を別々の `<tr>` に1マスずつ入れても、`tr` が4つ以上・`td` が6つ以上で満点になる。「時間」の列が空になる（`blind-one-cell-per-row`）。
+- html-04: 解説の3列の読書の表に1行足しただけでも満点になる。列の数と中身を見ていない（`blind-copied-lesson-table-plus-row`）。
+- html-04: `＜tr＞`（全角）は、ブラウザが `tr` を補うので満点になるが、表の上に `＜tr＞＜/tr＞` の文字が出る（`blind-fullwidth-brackets-tr`）。
+
 ### P4: wording and edge cases
 
 **D1 ⚠FP. css-01 `color-value-english` scans the whole CSS.** It flags a `background-color: 黄色` in another rule, and `color: red /* 赤 */;`. Source: Task 4 #2.
