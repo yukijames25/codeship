@@ -149,13 +149,30 @@ export function extractTryExamples(body: string): TryFiles[] {
   return renderMarkdown(body, undefined).examples;
 }
 
+/** その日の解説のうち、コースの順で最初の、「動かしてみる」のある解説 */
+export function firstTryLessonOfDay(content: SimContent, day: number): Lesson | undefined {
+  return (content.course.find((d) => d.day === day)?.items ?? [])
+    .flatMap((i) => (i.kind === "lesson" ? [i.lesson] : []))
+    .find((l) => extractTryExamples(l.body).length > 0);
+}
+
+/**
+ * 課題を開くために打つ命令。学習者には、その日に「動かしてみる」があれば、合言葉の出る try の命令を出す
+ * （合言葉の無い sim assignment は断られるので）。監督・メンターと、「動かしてみる」の無い日は sim assignment
+ */
+export function openAssignmentCommand(id: string, content: SimContent, learner: boolean): string {
+  const day = content.assignments.find((a) => a.id === id)?.day;
+  const first = learner && day !== undefined ? firstTryLessonOfDay(content, day) : undefined;
+  return first ? `まず sim try ${first.id} 1 を打ちます（課題を開く命令は、その結果の最後に出ます）` : `sim assignment ${id}`;
+}
+
 /** 画面の一番下の「次へ」を、sim の命令にした行 */
-function nextLine(lesson: Lesson, content: SimContent): string {
+function nextLine(lesson: Lesson, content: SimContent, learner: boolean): string {
   const next = nextLinkFor(nextAfterLesson(content.course, lesson.id));
   const nextCommand = next.href.startsWith("/lessons/")
     ? `sim lesson ${next.href.slice("/lessons/".length)}`
     : next.href.startsWith("/assignments/")
-      ? `sim assignment ${next.href.slice("/assignments/".length)}`
+      ? openAssignmentCommand(next.href.slice("/assignments/".length), content, learner)
       : "sim course";
   return `${next.label}  → ${nextCommand}`;
 }
@@ -168,7 +185,7 @@ export function formatLesson(lesson: Lesson, content: SimContent): string {
     "",
     markdownToText(lesson.body, { lessonId: lesson.id }),
     "",
-    nextLine(lesson, content),
+    nextLine(lesson, content, false),
     "",
   ].join("\n");
 }
@@ -234,7 +251,11 @@ function tryNumbers(n: HtmlNode): number[] {
  * sim lesson <id> の目次。節の番号・見出し・「動かしてみる」の番号。
  * withCode なら、各節のコードも出す（流し読みの人は、見出しとコードを先に見る）。
  */
-export function formatLessonToc(lesson: Lesson, content: SimContent, o: { withCode: boolean }): string {
+export function formatLessonToc(
+  lesson: Lesson,
+  content: SimContent,
+  o: { withCode: boolean; learner?: boolean },
+): string {
   const view = lessonView(lesson);
   const intro = o.withCode ? view.introCode : view.intro;
   const lines = [dayHeading(lesson.day, "lesson"), lesson.title, ""];
@@ -251,16 +272,16 @@ export function formatLessonToc(lesson: Lesson, content: SimContent, o: { withCo
     if (lines[lines.length - 1] !== "") lines.push("");
     lines.push(`節を読むには: sim lesson ${lesson.id} <節の番号>（はじめは sim lesson ${lesson.id} 1）`, "");
   }
-  lines.push(nextLine(lesson, content), "");
+  lines.push(nextLine(lesson, content, !!o.learner), "");
   return lines.join("\n");
 }
 
 /** sim lesson <id> <n>。n は 1 から。範囲は呼ぶ側で確かめる */
-export function formatLessonSection(lesson: Lesson, content: SimContent, n: number): string {
+export function formatLessonSection(lesson: Lesson, content: SimContent, n: number, learner = false): string {
   const view = lessonView(lesson);
   const section = view.sections[n - 1];
   const next =
-    n < view.sections.length ? `次の節  → sim lesson ${lesson.id} ${n + 1}` : nextLine(lesson, content);
+    n < view.sections.length ? `次の節  → sim lesson ${lesson.id} ${n + 1}` : nextLine(lesson, content, learner);
   return [
     dayHeading(lesson.day, "lesson"),
     `${lesson.title}（節 ${n} / ${view.sections.length}）`,

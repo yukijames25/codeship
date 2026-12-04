@@ -14,7 +14,7 @@ import { formatAssignment, formatResult, runHintLine } from "./assignment-text";
 import { loadSimContent, type SimContent } from "./content";
 import { formatCourse } from "./course-text";
 import { IME_PERSONA, MISTAKE_FILES, injectImeMistakes, mistakeSeed, type InjectedMistake } from "./inject";
-import { extractTryExamples, formatLesson, formatLessonSection, formatLessonToc, lessonView } from "./lesson-text";
+import { extractTryExamples, firstTryLessonOfDay, formatLesson, formatLessonSection, formatLessonToc, lessonView } from "./lesson-text";
 import { REPO_ROOT, resolveLearnerDir } from "./paths";
 import { formatRunOutput, formatTryOutput } from "./run-text";
 import { buildSyllabus, checkOffSyllabus } from "./syllabus";
@@ -117,9 +117,15 @@ function readProcStat(pid: string): string | null {
   }
 }
 
+/** sim を呼んだ親として、同じシェルの判定をする名前 */
+const SHELL_NAMES = new Set(["bash", "sh", "dash", "zsh"]);
+
 /**
  * シェルを見分ける "<pid>:<開始時刻>"。開始時刻は /proc/<pid>/stat の22番目の欄
- * （PID が使い回されても、別のシェルを同じとみなさないため）。読めなければ null
+ * （PID が使い回されても、別のシェルを同じとみなさないため）。読めなければ null。
+ * 親がシェルでなければ（bash -c が最後の命令を exec して、node や claude が親になったとき）も null:
+ * その親は呼ぶたびに同じなので、判定すると2回目からずっと断ってしまう。名前は stat の2番目の欄
+ * （/proc/<pid>/comm と同じ値）を読む
  */
 export function shellKeyOf(
   pid: string | undefined,
@@ -129,8 +135,9 @@ export function shellKeyOf(
   const stat = readStat(pid);
   if (stat === null) return null;
   // 2番目の欄（名前）は空白や ) を含むことがあるので、最後の ) のあとを数える。) のあとは3番目の欄から
+  const open = stat.indexOf("(");
   const close = stat.lastIndexOf(")");
-  if (close < 0) return null;
+  if (open < 0 || close < open || !SHELL_NAMES.has(stat.slice(open + 1, close))) return null;
   const start = stat.slice(close + 1).trim().split(/\s+/)[22 - 3];
   return start !== undefined && /^[0-9]+$/.test(start) ? `${pid}:${start}` : null;
 }
@@ -249,6 +256,7 @@ const tryCommand: SimCommand = async (args, deps) => {
 /** その日の課題のうち、コースの順で最初の、まだ満点でない課題 */
 function firstUnfinishedAssignment(day: number, deps: SimDeps): Assignment | undefined {
   const submissions = readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir));
+  // 暫定（partial）でも、点が満点なら満点とみなす（sim course の「最高点」と同じ見方）
   const full = (a: Assignment) => submissions.some((s) => s.assignmentId === a.id && s.result.score >= a.points);
   return (deps.content.course.find((d) => d.day === day)?.items ?? [])
     .flatMap((i) => (i.kind === "assignment" ? [i.assignment] : []))
@@ -305,9 +313,10 @@ function checkAssignmentGates(assignment: Assignment, pass: string | undefined, 
   const day = deps.content.course.find((d) => d.day === assignment.day);
   const lessons = (day?.items ?? []).flatMap((i) => (i.kind === "lesson" ? [i.lesson] : []));
   const withTries = lessons.filter((l) => extractTryExamples(l.body).length > 0);
-  if (withTries.length === 0) return;
+  // sim course と解説の「次へ」が出す try の命令（openAssignmentCommand）と同じ解説
+  const first = firstTryLessonOfDay(deps.content, assignment.day);
+  if (!first) return;
   const state = readState(deps.stateDir);
-  const first = withTries[0];
   const nextLine = `次の命令を打ちます: sim try ${first.id} 1`;
   if (!withTries.some((l) => state.triedLessons.includes(l.id))) {
     throw new SimRefusal(
@@ -410,7 +419,7 @@ const lessonCommand: SimCommand = async (args, deps) => {
   // 画面では「読んだ ✓」か「次へ」で読んだことになる。sim にボタンはないので、目次か節を見せたら読んだことにする
   if (part === undefined) {
     markRead(deps.stateDir, lesson.id);
-    return formatLessonToc(lesson, deps.content, { withCode: deps.persona === SKIMMER });
+    return formatLessonToc(lesson, deps.content, { withCode: deps.persona === SKIMMER, learner: isLearner(deps) });
   }
   // 監督とメンターは全文を読む。学習者には出さない
   if (part === "all" && !isLearner(deps)) return formatLesson(lesson, deps.content);
@@ -439,7 +448,7 @@ const lessonCommand: SimCommand = async (args, deps) => {
   }
   markRead(deps.stateDir, lesson.id);
   updateState(deps.stateDir, (s) => addOnce((s.sectionsRead[id] ??= []), n));
-  return formatLessonSection(lesson, deps.content, n);
+  return formatLessonSection(lesson, deps.content, n, isLearner(deps));
 };
 
 /** 命令の表。あとの命令はここに足す */
@@ -450,6 +459,7 @@ export const COMMANDS: Record<string, SimCommand> = {
       deps.content,
       readState(deps.stateDir).readLessons,
       readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir)),
+      isLearner(deps),
     ),
   lesson: lessonCommand,
   try: tryCommand,
@@ -483,6 +493,7 @@ const SAME_SHELL_MESSAGE =
  * そうでなければ、このシェルを覚えて false
  */
 function isSameShell(deps: SimDeps): boolean {
+  // パイプや & で同時に動いた2つ、( ) のサブシェルは見分けられない。それは合言葉の関所と transcript の判定が受け持つ
   const key = deps.shellKey;
   if (!isLearner(deps) || !key) return false;
   if (readState(deps.stateDir).lastShell === key) return true;

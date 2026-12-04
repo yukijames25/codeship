@@ -154,7 +154,7 @@ describe("sim lesson（目次と節）", () => {
     expect(r.output).not.toContain("一つ目の説明です。");
     expect(r.output).toContain("→ sim lesson day3-multi 3");
     const last = await runCommand(["lesson", "day3-multi", "3"], deps);
-    expect(last.output).toMatch(/→ sim (lesson|assignment) \S+\n$/);
+    expect(last.output).toMatch(/→ (sim (lesson|assignment) \S+|まず sim try \S+ 1 を打ちます.*)\n$/);
   });
   it("節の番号が範囲外・数字でないなら exit 1 で、目次の命令を出す", async () => {
     const { deps } = makeDeps("literal");
@@ -505,5 +505,43 @@ describe("合言葉: try・run の出力の最後の命令を打たないと、a
       expect(out).not.toContain("aaa");
     }
     expect(r.output).not.toContain("sim submit");
+  });
+});
+
+describe("学習者に出す課題への命令は、断られない", () => {
+  it("course: その日に「動かしてみる」があれば try の命令を、無ければ assignment の命令を出し、どれもそのまま打てる", async () => {
+    const { deps } = makeDeps("literal");
+    const out = (await runCommand(["course"], deps)).output;
+    expect(out).toContain("  色を付ける　未提出  → まず sim try day2-style 1 を打ちます（課題を開く命令は、その結果の最後に出ます）");
+    expect(out).toContain("→ まず sim try day3-multi 1 を打ちます");
+    expect(out).not.toContain("sim assignment fx-02-color");
+    expect(out).not.toContain("sim assignment fx-03-multi");
+    const printed = [...out.matchAll(/→ (?:まず )?sim (\S+ \S+(?: 1)?)/g)].map((m) => m[1].split(" "));
+    expect(printed.some(([c, id]) => c === "assignment" && id === "fx-01-heading")).toBe(true);
+    for (const argv of printed.filter(([c]) => c !== "lesson")) {
+      deps.shellKey = null;
+      expect((await runCommand(argv, deps)).exitCode, argv.join(" ")).toBe(0);
+    }
+  });
+  it("lesson の最後の節の「次へ」も、その日に「動かしてみる」があれば try の命令", async () => {
+    const { deps } = makeDeps("literal");
+    const out = (await runCommand(["lesson", "day3-multi", "3"], deps)).output;
+    expect(out).toContain("→ まず sim try day3-multi 1 を打ちます（課題を開く命令は、その結果の最後に出ます）");
+    expect(out).not.toContain("sim assignment");
+    const toc = (await runCommand(["lesson", "day3-multi"], deps)).output;
+    expect(toc).not.toContain("sim assignment");
+  });
+  it("監督（persona なし）には、今までどおり sim assignment の命令を出す", async () => {
+    const { deps } = makeDeps(null);
+    expect((await runCommand(["course"], deps)).output).toContain("→ sim assignment fx-02-color");
+    expect((await runCommand(["lesson", "day3-multi", "3"], deps)).output).toContain("→ sim assignment fx-03-multi");
+  });
+  it("フォルダの名前に空白があれば、出す命令では ' で囲み、そのまま打てる", async () => {
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "my dir"));
+    fs.writeFileSync(path.join(work, "my dir", "html"), "<h1>やあ</h1>");
+    const ran = await runCommand(["run", "fx-01-heading", "my dir"], deps);
+    expect(lastLine(ran.output)).toBe("提出するには、次の命令を打ちます: sim submit fx-01-heading 'my dir' aaa");
+    expect((await runCommand(["submit", "fx-01-heading", "my dir", "aaa"], deps)).exitCode).toBe(0);
   });
 });

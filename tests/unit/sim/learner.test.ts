@@ -185,11 +185,29 @@ describe("wrapperScript", () => {
 });
 
 describe("shellKeyOf", () => {
-  const stat = "123 (ba sh)) S 1 " + "0 ".repeat(17) + "4567 8 9";
+  const statOf = (name: string) => `123 (${name}) S 1 ` + "0 ".repeat(17) + "4567 8 9";
+  const stat = statOf("bash");
   it("PID と /proc/<pid>/stat の22番目の欄（開始時刻）を組にする", () => {
     expect(shellKeyOf("123", () => "123 (bash) S 1 " + "0 ".repeat(17) + "4567 8 9")).toBe("123:4567");
-    // 名前の欄に空白や ) があっても、22番目の欄を読む
-    expect(shellKeyOf("123", () => stat)).toBe("123:4567");
+  });
+  it("親がシェル（bash・sh・dash・zsh）のときだけ。それ以外（exec されて node や claude が親）なら null", () => {
+    for (const name of ["bash", "sh", "dash", "zsh"]) expect(shellKeyOf("123", () => statOf(name)), name).toBe("123:4567");
+    // 名前の欄に空白や ) があっても読みちがえない（シェルではないので null）
+    for (const name of ["node", "claude", "ba sh)", "MainThread"]) expect(shellKeyOf("123", () => statOf(name)), name).toBeNull();
+  });
+  it("exec された命令の親（bash -c の最後の命令）はシェルでないので null。シェルが親なら key になる", async () => {
+    if (!fs.existsSync("/proc/self/stat")) return;
+    // bash -c は最後の命令を exec するので、sh の $PPID はこのテスト（node）になる
+    const ppid = execFileSync("bash", ["-c", "sh -c 'echo $PPID'"], { encoding: "utf8" }).trim();
+    expect(ppid).toBe(String(process.pid));
+    expect(shellKeyOf(ppid)).toBeNull();
+    const shell = spawn("bash", ["-c", "sleep 5; true"], { stdio: "ignore" });
+    try {
+      await new Promise((r) => setTimeout(r, 100));
+      expect(shellKeyOf(String(shell.pid))).toMatch(new RegExp(`^${shell.pid}:[0-9]+$`));
+    } finally {
+      shell.kill();
+    }
   });
   it("読めない・PID が無い・数字でないなら null", () => {
     expect(shellKeyOf("123", () => null)).toBeNull();
@@ -198,9 +216,7 @@ describe("shellKeyOf", () => {
     expect(shellKeyOf("", () => stat)).toBeNull();
     expect(shellKeyOf("../1", () => stat)).toBeNull();
   });
-  it("既定では /proc から読む（自分の PID なら読める）", () => {
-    if (!fs.existsSync("/proc/self/stat")) return;
-    expect(shellKeyOf(String(process.pid))).toMatch(new RegExp(`^${process.pid}:[0-9]+$`));
+  it("既定では /proc から読む。無い PID なら null", () => {
     expect(shellKeyOf("999999999")).toBeNull();
   });
 });
