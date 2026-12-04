@@ -111,7 +111,7 @@ function lastOwnWrite(before: TranscriptItem[], file: string, workDir: string): 
     if (call.name === "Write") content = str(call.input.content);
     else if (call.name === "Edit" && content !== null) {
       const old = str(call.input.old_string);
-      const at = content.indexOf(old);
+      const at: number = content.indexOf(old);
       content = old === "" || at < 0 ? null : content.slice(0, at) + str(call.input.new_string) + content.slice(at + old.length);
     }
   }
