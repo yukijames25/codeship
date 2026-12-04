@@ -1,0 +1,626 @@
+assignment: js-04-if
+entries:
+  # ---------- correct ----------
+  - id: correct-and-condition
+    type: correct
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 6 && h <= 8) {
+          console.log(h + "時間は休憩45分");
+        } else if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので、6時間は else に進み「休憩なし」でした。確かめ方の 2. で >= にすると、6時間が「休憩45分」、8時間が「休憩1時間」に変わりました。
+    explain: "正解です。`h > 6 && h <= 8` のように範囲を `&&` でしぼると、条件の順番を気にしなくてすみます。解説では、せまい条件を先に書く形で分けています。"
+
+  - id: correct-ternary
+    type: correct
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        let rest = h > 8 ? "1時間" : h > 6 ? "45分" : "なし";
+        console.log(h + "時間は休憩" + rest);
+      }
+    reflection: |
+      「超える」はその数を入れないので、6時間は h > 6 に合わず「休憩なし」になりました。2. で >= に変えると、6時間と8時間の行だけが1つ上の休憩に変わりました。
+    explain: "正解です。`? :`（三項演算子）も、条件で分ける書き方です。この講座では `if`・`else if`・`else` で書くと読みやすくなります。"
+
+  - id: correct-const-limits
+    type: correct
+    js: |
+      // ここに書きます
+      const longLimit = 8;
+      const shortLimit = 6;
+      for (let h = 5; h <= 9; h++) {
+        if (h > longLimit) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > shortLimit) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 6 を超えていないので、else の「休憩なし」に進みました。2. で > を >= にすると、ちょうど 6 と 8 のときが変わり、6時間は45分、8時間は1時間になりました。
+    explain: "正解です。`const` は、あとで中身を変えない箱を作る書き方です。`let` で作っても同じ結果になります。"
+
+  # ---------- blind（採点では当たらない） ----------
+  - id: blind-trailing-half-space
+    type: correct
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間 ");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分 ");
+        } else {
+          console.log(h + "時間は休憩なし ");
+        }
+      }
+    reflection: |
+      6 > 6 は合わないので、6時間は「休憩なし」でした。2. で >= に変えると、6時間と8時間の休憩が長くなりました。
+    explain: "採点では減点されませんが、どの行も最後に半角の空白が付いています。課題文のとおり、`\"時間は休憩なし\"` のように、`\"` の前に空白を入れずに書きましょう。"
+
+  - id: blind-equals-each-hour
+    type: correct
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h === 9) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h === 7 || h === 8) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 7 でも 8 でもないので「休憩なし」になりました。2. は > を使っていないので、何も変わりませんでした。
+    explain: "採点では減点されませんが、「超える」を `>` で書いていないので、10時間のときは「休憩なし」になってしまいます。`h > 8`・`h > 6` のように、その数を入れない記号で書きましょう。"
+
+  # ---------- typo ----------
+  - id: typo-arrow-instead-of-gte
+    type: typo
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h => 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      2. で >= に変えようとして => と打ちました。すると全部の時間が「休憩1時間」になりました。
+    hits: [output]
+    explain: "`=>` は比べる記号ではないので、エラーは出ずに、条件がいつも「はい」になります。5行がすべて同じになったら、記号の向きを見ましょう。「以上」は `>=`、ただしこの課題は `>` に戻します。"
+
+  - id: typo-elseif
+    type: typo
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } elseif (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので、6時間は休憩なしになるはずです。でも実行するとエラーが出て、出力の欄に何も出なかったので、2. の >= の違いは見られませんでした。
+    hits: [output]
+    explain: "`elseif` とくっつけると、エラーになって何も出ません。`else` と `if` の間に半角の空白を1つ入れて、`else if` と書きましょう。"
+
+  - id: typo-assign-in-condition
+    type: typo
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h = 9) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 6 を超えていないので、休憩なしになるはずです。でも出力は「9時間は休憩1時間」の1行だけで、2. で >= に変えても、この1行のままでした。
+    hits: [output]
+    explain: "条件の中の `=` は、比べるのではなく、`h` に 9 を入れてしまいます。そのため1行だけ出て、ループが終わります。比べるときは `===` か `>` を使いましょう。"
+
+  - id: typo-consol
+    type: typo
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          consol.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          consol.log(h + "時間は休憩45分");
+        } else {
+          consol.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      「超える」は 6 を入れないので、6時間は休憩なしのはずです。実行するとエラーが出て、2. で >= に変えてもエラーのままでした。
+    hits: [output]
+    explain: "`consol` は `console` のつづりちがいで、最初の1行でエラーになって止まります。エラーの文に出ている名前を見て、`c-o-n-s-o-l-e` と打ち直しましょう。"
+
+  - id: typo-missing-quote
+    type: typo
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間);
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間ちょうどは 6 を超えないので、休憩なしになると思います。実行すると赤いエラーが出て、2. でも5行は出ませんでした。
+    hits: [output]
+    explain: "`\"時間は休憩1時間` の終わりの `\"` がありません。文字列は `\"` で始めて `\"` で閉じます。エラーの行番号の行を見ましょう。"
+
+  - id: typo-h-plus-one
+    type: typo
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h + 1) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので6時間は休憩なしのはずですが、「5時間は休憩なし」がずっと出つづけて止まらず、2. は確かめられませんでした。
+    hits: [output]
+    explain: "`h + 1` は計算するだけで、`h` は 5 のまま変わらないので、ループが止まりません。更新は `h++` と書きましょう。"
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-greater-than
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h ＞ 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は「超える」に入らないので休憩なしになるはずです。でもエラーが出て、2. で >= にしても何も表示されませんでした。
+    hits: [output]
+    explain: "`＞` が全角なので、エラーになって何も出ません。比べる記号は半角の `>` で打ちましょう。"
+
+  - id: fullwidth-space-in-string
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は　休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は　休憩45分");
+        } else {
+          console.log(h + "時間は　休憩なし");
+        }
+      }
+    reflection: |
+      6時間ちょうどは 6 を超えていないので「休憩なし」でした。2. で >= にすると、6時間と8時間の行が変わりました。
+    hits: [output]
+    explain: "「時間は」と「休憩」の間に全角の空白が入っていて、課題文の形とちがいます。5行を1行ずつ見比べて、空白を消しましょう。"
+
+  - id: fullwidth-parentheses
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if （h > 8） {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 は 6 を超えないので、6時間は休憩なしのはずです。実行するとエラーになり、2. で記号を変えても出力の欄は空のままでした。
+    hits: [output]
+    explain: "`if` の後ろの `（` `）` が全角なので、エラーになります。条件を囲むかっこは、半角の `(` `)` で打ちましょう。"
+
+  - id: fullwidth-digits-in-string
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩１時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩４５分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 6 > 6 が合わないので「休憩なし」になりました。2. で >= に変えると、6時間が45分に、8時間が1時間になりました。
+    hits: [output]
+    explain: "`\"時間は休憩４５分\"` の数が全角なので、課題文の `45`（半角）と別の文字になります。文字列の中の数も半角で打ちましょう。"
+
+  # ---------- misconception ----------
+  - id: misconception-wide-condition-first
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 6 を超えていないので「休憩なし」です。2. で >= にすると6時間が45分に変わりました。9時間は、どちらでも「休憩45分」でした。
+    hits: [output]
+    explain: "条件は上から順に見られ、最初に合ったところだけが動きます。9 は先に `h > 6` に合うので「45分」になります。せまい条件の `h > 8` を先に書きましょう。"
+
+  - id: misconception-three-separate-ifs
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        }
+        if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        }
+        if (h <= 6) {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は h > 6 に合わないので「休憩なし」でした。2. で >= にすると、6時間の行が45分に変わりました。9時間のときは、2行出てしまいました。
+    hits: [output]
+    explain: "`if` を3つ並べると、3つともそれぞれ調べられるので、9時間は「1時間」と「45分」の2行が出ます。2つ目からを `else if`・`else` にすると、1つだけが動きます。"
+
+  - id: misconception-else-with-condition
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else (h <= 6) {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 6 を超えないので休憩なしになるはずです。でもエラーが出て出力の欄は空のままで、2. の違いも見られませんでした。
+    hits: [output]
+    explain: "`else` には条件を書きません。`else (h <= 6) {` はエラーになります。`} else {` とだけ書きましょう。"
+
+  - id: misconception-comma-in-log
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h, "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h, "時間は休憩45分");
+        } else {
+          console.log(h, "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので、6時間は休憩なしでした。2. で >= にすると、6時間と8時間が変わりました。
+    hits: [output]
+    explain: "`console.log(h, \"…\")` のように `,` で区切ると、間に空白が入って `5 時間は休憩なし` になります。`h + \"時間は休憩なし\"` のように `+` でつなぎましょう。"
+
+  - id: misconception-debug-log-left
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        console.log(h);
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      h が 5 から 9 まで変わるのを確かめました。6時間は 6 を超えていないので休憩なしです。2. で >= にすると、6時間と8時間が変わりました。
+    hits: [output, no-hardcode]
+    explain: "確かめるために書いた `console.log(h);` が残っていて、数だけの行が5つ増えています。見終わったら消して、出力を5行にしましょう。"
+
+  - id: misconception-no-loop
+    type: misconception
+    js: |
+      // ここに書きます
+      let h = 7;
+      if (h > 8) {
+        console.log(h + "時間は休憩1時間");
+      } else if (h > 6) {
+        console.log(h + "時間は休憩45分");
+      } else {
+        console.log(h + "時間は休憩なし");
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので、h を 6 にすると「休憩なし」でした。2. で >= に変えると、h が 6 のとき「休憩45分」になりました。
+    hits: [output, uses-loop]
+    explain: "`h` を1つ決めただけなので、1行しか出ません。`for (let h = 5; h <= 9; h++) { ... }` の `{ }` の中に、`if` の部分を入れましょう。"
+
+  # ---------- off-by-one ----------
+  - id: off-by-one-gte-six-only
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h >= 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間も働いたら休憩があると思ったので >= にしました。6時間は「休憩45分」になりました。
+    hits: [output, reflection]
+    explain: "「超える」は、その数を入れません。`h >= 6` だと 6時間ちょうども「45分」になります。境目の 6 を入れない `h > 6` にしましょう。"
+
+  - id: off-by-one-loop-stops-at-8
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let h = 5; h < 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので、6時間は休憩なしでした。2. で >= にすると、6時間が45分、8時間が1時間に変わりました。9時間の行は出ませんでした。
+    hits: [output]
+    explain: "`h < 9` だと 9 は入らないので、4行で終わります。9 まで出すには、続ける条件を `h <= 9` にしましょう。"
+
+  - id: off-by-one-loop-starts-at-6
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let h = 6; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 6 を超えないので休憩なしです。2. で >= にすると、6時間と8時間が変わりました。
+    hits: [output]
+    explain: "`let h = 6` から始めているので、5時間の行がありません。勤務時間は 5 から 9 までなので、`let h = 5` にしましょう。"
+
+  - id: off-by-one-and-excludes-eight
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 6 && h < 8) {
+          console.log(h + "時間は休憩45分");
+        } else if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 は 6 を超えないので休憩なしです。2. で >= にすると6時間が45分になりました。8時間は、もとから「休憩なし」になっていました。
+    hits: [output]
+    explain: "`h < 8` だと 8 は入らないので、8時間が else の「休憩なし」に落ちます。8時間はまだ 8 を超えていないので、`h <= 8` にしましょう。"
+
+  # ---------- misread ----------
+  - id: misread-forgot-to-revert-gte
+    type: misread
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h >= 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h >= 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので、6時間は休憩なしでした。2. で >= に変えると、6時間が45分、8時間が1時間になりました。
+    hits: [output]
+    explain: "確かめ方の 2. で `>=` に変えたまま提出しています。見たら `>` に戻して、もう一度実行し、5行が課題文と同じになったか確かめましょう。"
+
+  - id: misread-period-at-end
+    type: misread
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間。");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分。");
+        } else {
+          console.log(h + "時間は休憩なし。");
+        }
+      }
+    reflection: |
+      6時間ちょうどは「超える」に入らないので、休憩なしでした。2. で >= にすると、6時間と8時間の休憩が変わりました。
+    hits: [output]
+    explain: "どの行も最後に「。」が付いています。課題文に「空白や「。」は付けません」とあるので、`\"時間は休憩なし\"` のように「。」を消しましょう。"
+
+  - id: misread-minutes-wording
+    type: misread
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩60分");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間は 6 を超えていないので休憩なしでした。2. で >= に変えると、6時間と8時間の行が1つ上の休憩になりました。
+    hits: [output]
+    explain: "9時間の行が `休憩60分` になっています。意味は同じでも、課題文の形は `9時間は休憩1時間` です。5行を1行ずつ見比べましょう。"
+
+  - id: misread-two-branches-only
+    type: misread
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 は 6 を超えないので「休憩なし」でした。2. で >= にすると、6時間も45分になりました。
+    hits: [output]
+    explain: "休憩は3つに分かれます。8時間を超えると「1時間」なので、`if (h > 8)` を先に書き、そのあと `else if (h > 6)` と `else` を続けましょう。"
+
+  # ---------- copied ----------
+  - id: copied-five-logs
+    type: copied
+    js: |
+      // ここに書きます
+      console.log("5時間は休憩なし");
+      console.log("6時間は休憩なし");
+      console.log("7時間は休憩45分");
+      console.log("8時間は休憩45分");
+      console.log("9時間は休憩1時間");
+    reflection: |
+      課題文の5行をそのまま表示しました。6時間は休憩なしと書いてあったので、そのとおりにしました。
+    hits: [uses-if, uses-loop, no-hardcode, reflection]
+    explain: "5行を `console.log` で書き並べています。`for` 文で `h` を 5 から 9 まで変え、`if`・`else if`・`else` で休憩を分けて表示しましょう。"
+
+  - id: copied-lesson-pages
+    type: copied
+    js: |
+      // ここに書きます
+      let pages = 150;
+      if (pages > 300) {
+        console.log("厚い本です");
+      } else if (pages > 100) {
+        console.log("ふつうの本です");
+      } else {
+        console.log("薄い本です");
+      }
+    reflection: |
+      解説の例を写して動かすと「ふつうの本です」と出ました。
+    hits: [output, uses-loop, reflection]
+    explain: "解説の本の例のままです。`pages` を勤務時間の `h` に、`300`・`100` を `8`・`6` に、表示を休憩の文に変え、`for` 文の中に入れましょう。"
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-switch-true
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        switch (true) {
+          case h > 8:
+            console.log(h + "時間は休憩1時間");
+            break;
+          case h > 6:
+            console.log(h + "時間は休憩45分");
+            break;
+          default:
+            console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6 > 6 は「いいえ」なので default の「休憩なし」になりました。2. で >= にすると、6時間と8時間の行が変わりました。
+    hits: [uses-if]
+    explain: "`switch` でも5行は出ますが、この課題は解説の `if`・`else if`・`else` で分けます。`case h > 8:` を `if (h > 8) {` のように書きかえましょう。"
+
+  - id: off-syllabus-array-lookup
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      let rests = ["なし", "なし", "45分", "45分", "1時間"];
+      for (let h = 5; h <= 9; h++) {
+        console.log(h + "時間は休憩" + rests[h - 5]);
+      }
+    reflection: |
+      5時間から9時間の休憩を順に配列に入れて、h - 5 番目を取り出しました。6時間は2つ目なので「なし」です。
+    hits: [uses-if, reflection]
+    explain: "休憩を配列に書き並べていて、条件で分けていません。勤務時間を `>` で比べて、`if`・`else if`・`else` で休憩を決めましょう。"
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-skips-step-two
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      for (let h = 5; h <= 9; h++) {
+        if (h > 8) {
+          console.log(h + "時間は休憩1時間");
+        } else if (h > 6) {
+          console.log(h + "時間は休憩45分");
+        } else {
+          console.log(h + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      for 文で h を 5 から 9 まで1ずつ増やしました。if と else if と else で3つに分けたら、5行がちゃんと出ました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。6時間ちょうどがなぜ「休憩なし」になるのかと、確かめ方の 2. で `>=` にしたとき、どの行がどう変わったかを書きましょう。"
+
+  - id: reflection-wrong-reason
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      for (let hour = 5; hour <= 9; hour++) {
+        if (hour > 8) {
+          console.log(hour + "時間は休憩1時間");
+        } else if (hour > 6) {
+          console.log(hour + "時間は休憩45分");
+        } else {
+          console.log(hour + "時間は休憩なし");
+        }
+      }
+    reflection: |
+      6時間ちょうどは、働く時間が短いので休憩なしになりました。>= にしても、何も変わりませんでした。
+    hits: [reflection]
+    explain: "考察の理由が、課題の決まりとずれています。「超える」はその数を入れないので `6 > 6` が「いいえ」になることと、`>=` にしたとき6時間と8時間の行が変わったことを、見たとおりに書きましょう。"

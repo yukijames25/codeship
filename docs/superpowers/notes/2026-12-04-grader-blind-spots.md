@@ -118,6 +118,14 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - html-04: 解説の3列の読書の表に1行足しただけでも満点になる。列の数と中身を見ていない（`blind-copied-lesson-table-plus-row`）。
 - html-04: `＜tr＞`（全角）は、ブラウザが `tr` を補うので満点になるが、表の上に `＜tr＞＜/tr＞` の文字が出る（`blind-fullwidth-brackets-tr`）。
 
+**C5 ⚠FN. 2週目の css-03・js-04 で、採点が見ない形（計画6a Task 6）。** 保存庫には `blind-` の `correct` として入れた。
+- css-03 `border`: `table, th, td { border: 1px; }` は、ブラウザが `border: 1px` を受け入れる（線の種類は `none`）ので、`border` の値が空にならず満点になる。線は出ない。解説の「表の枠線と border-collapse」がこの形を最初に見せているので、写した学習者がそのまま提出しやすい（`blind-border-no-style`）。直す案: 線の種類（`border-top-style` など）が `none` 以外かを見る。
+- css-03 `border`: `table { border: … }` だけで `th`・`td` に書かなくても満点になる。線は表の外側だけに出て、マスのまわりには出ない（`blind-border-table-only`）。`css_has` にセレクタが無く、どの規則の `border` でも通るため。
+- css-03 `row-gap`: セレクタを見ないので、`input { gap: 8px; }` や `.row { margin: 8px; }`（行の外側の余白）でも通る。欄とボタンの間はあかない（`blind-gap-on-input`、`blind-margin-on-row-box`）。`row { gap: 8px; }` や `．row { gap: 8px; }`（全角の `．`。ブラウザは `．row` というタグ名のセレクタとして受け入れる）の `gap` も、どこにも届かないのに通る（この2つは `row-display` で減点されるので、保存庫では `blind-` にしていない）。
+- css-03 `row-display`: 結果を集めるスクリプトの `normSelector`（`src/lib/runner/srcdoc.ts`）がセレクタを小文字にするので、`.Row { display: flex; }` が `.row` と同じに扱われて満点になる。ブラウザ（標準モード）は class の大文字・小文字を区別するので、`.Row` は `class="row"` に届かず、縦のまま（`blind-capital-row-class`）。小文字にするのはタグ名（C3 の `H1`）のためで、class と id の名前は小文字にしてはいけない。mini-02-shift の `row-display` も同じ形になるはず（未確かめ）。
+- js-04 `output`: `if (h === 9) … else if (h === 7 || h === 8)` のように時間ごとに `===` で書いても、5〜9 では出力が同じなので満点になる。課題文の「超える」を `>` で書く決まりは見ていない（`blind-equals-each-hour`）。
+- js-04 `output`: 行の終わりの半角の空白（`"時間は休憩なし "`）は、`console_equals` が半角の空白を削るので満点になる（B3 の直しのとおりで、決めたふるまい。`blind-trailing-half-space`）。全角の空白は減点される。
+
 ### P4: wording and edge cases
 
 **D1 ⚠FP. css-01 `color-value-english` scans the whole CSS.** It flags a `background-color: 黄色` in another rule, and `color: red /* 赤 */;`. Source: Task 4 #2.
