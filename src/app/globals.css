@@ -393,3 +393,16 @@
   opacity: 0;
   animation: loading-fade-in 150ms ease-out 200ms both;
 }
+
+/*
+ * リンクを押した瞬間に「押せた」と分かるように（Yuki の確かめ: 押したかどうか分からない）。
+ * レイヤーの外に置く: ナビの hover などの utilities より強くするため（押しているあいだは hover でもある）。
+ * ボタンの形のリンク（.btn）は、ボタン自身の見た目にまかせる。
+ */
+a {
+  -webkit-tap-highlight-color: rgb(139 233 253 / 0.3);
+}
+a:not(.btn):active {
+  background-color: rgb(139 233 253 / 0.25);
+  border-radius: var(--radius);
+}
