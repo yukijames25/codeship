@@ -37,13 +37,17 @@ export interface Assignment {
   points: number;
   statement: string;
   reflectionPrompt: string;
+  /** 最初に開くタブ（write_in の最初） */
   writeIn: FileKind;
+  /** 書くタブのすべて（write_in の順）。schema は常に入れる。無ければ writeIn だけ */
+  writeTabs?: FileKind[];
   lesson: string;
   starter: { html: string; css: string; js: string };
   criteria: Criterion[];
   contentVersion: string;
 }
 
+const fileKindSchema = z.enum(["html", "css", "js"]);
 const NODE_NAME = /^[A-Z][A-Za-z]+$/;
 const nodeSchema = z.union([z.string().regex(NODE_NAME), z.array(z.string().regex(NODE_NAME)).min(1)]);
 
@@ -150,7 +154,13 @@ export const assignmentFileSchema = z
     points: z.number().int().min(1),
     statement: z.string().min(1),
     reflection_prompt: z.string().min(1),
-    write_in: z.enum(["html", "css", "js"]),
+    write_in: z.union([
+      fileKindSchema.transform((k) => [k]),
+      z
+        .array(fileKindSchema)
+        .min(1)
+        .refine((ks) => new Set(ks).size === ks.length, { message: "write_in に同じタブが2回あります" }),
+    ]),
     lesson: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
     starter: z
       .object({
@@ -165,5 +175,6 @@ export const assignmentFileSchema = z
   .transform(({ reflection_prompt, write_in, ...rest }) => ({
     ...rest,
     reflectionPrompt: reflection_prompt,
-    writeIn: write_in,
+    writeIn: write_in[0],
+    writeTabs: write_in,
   }));

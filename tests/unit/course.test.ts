@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCourse, lessonsBefore, nextAfterLesson, writeInLabel } from "@/lib/course";
+import { buildCourse, lessonsBefore, nextAfterLesson, writeInLabel, writeTabsOf } from "@/lib/course";
 import type { Lesson } from "@/lib/content/lesson";
 import type { Assignment } from "@/lib/content/schema";
 
@@ -65,5 +65,21 @@ describe("writeInLabel", () => {
     expect(writeInLabel("html")).toBe("HTML タブ（HTML）");
     expect(writeInLabel("css")).toBe("CSS タブ（CSS）");
     expect(writeInLabel("js")).toBe("JS タブ（JavaScript）");
+  });
+  it("1つだけの列は、1つのときと同じ文", () => {
+    expect(writeInLabel(["css"])).toBe("CSS タブ（CSS）");
+  });
+  it("2つ以上はタブの名前を「、」と「と」でつなぐ", () => {
+    expect(writeInLabel(["html", "css"])).toBe("HTML タブと CSS タブ");
+    expect(writeInLabel(["html", "css", "js"])).toBe("HTML タブ、CSS タブと JS タブ");
+  });
+});
+
+describe("writeTabsOf", () => {
+  it("writeTabs が無ければ writeIn だけ", () => {
+    expect(writeTabsOf({ writeIn: "js" })).toEqual(["js"]);
+  });
+  it("writeTabs があればそれを返す", () => {
+    expect(writeTabsOf({ writeIn: "html", writeTabs: ["html", "css"] })).toEqual(["html", "css"]);
   });
 });

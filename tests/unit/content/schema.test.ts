@@ -120,6 +120,22 @@ describe("write_in と lesson", () => {
     expect(r.success && r.data.writeIn).toBe("css");
     expect(r.success && r.data.lesson).toBe("day3-css");
   });
+  test("write_in は1つでも、重ならない1つ以上の列でもよい（最初が writeIn、全部が writeTabs）", () => {
+    const ok = (write_in: unknown) => {
+      const r = parse({ write_in, lesson: "day1-html" });
+      if (!r.success) throw new Error(JSON.stringify(r.error.issues));
+      return r.data;
+    };
+    expect(ok("css")).toMatchObject({ writeIn: "css", writeTabs: ["css"] });
+    expect(ok(["html", "css"])).toMatchObject({ writeIn: "html", writeTabs: ["html", "css"] });
+    expect(ok(["css", "html", "js"])).toMatchObject({ writeIn: "css", writeTabs: ["css", "html", "js"] });
+    expect(ok(["js"])).toMatchObject({ writeIn: "js", writeTabs: ["js"] });
+  });
+  test("空の列・重なる列・知らないタブの入った列は失敗", () => {
+    expect(parse({ write_in: [], lesson: "day1-html" }).success).toBe(false);
+    expect(parse({ write_in: ["html", "html"], lesson: "day1-html" }).success).toBe(false);
+    expect(parse({ write_in: ["html", "py"], lesson: "day1-html" }).success).toBe(false);
+  });
 });
 
 describe("基準の label", () => {

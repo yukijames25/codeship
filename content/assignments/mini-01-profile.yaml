@@ -25,7 +25,7 @@ statement: |
   - まとめは、解説「1週目のふりかえり」にあります。
 
   **確かめ方**: 「実行」を押すと、「実行結果」にページが出ます。HTML を書いたら一度実行し、CSS を1つ書くたびにまた実行して、見た目が変わったか確かめましょう。
-write_in: html
+write_in: [html, css]
 lesson: day5-review
 reflection_prompt: "HTML と CSS は、それぞれページのどこを受け持っていましたか。自分のページを例にして説明してください。"
 starter:
