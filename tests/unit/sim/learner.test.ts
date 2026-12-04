@@ -629,6 +629,28 @@ describe("scanTranscript", () => {
     expect(ran.deniedAttempts).toEqual([]);
     expect(ran.valid).toBe(false);
   });
+  it("sim が止めたつなぎと、同じ発言で動いた Bash があれば違反1件（止めたつなぎだけなら違反なし）", () => {
+    const chain = "sim course; sim lesson day1-html";
+    const stoppedChain = `${SAME_SHELL_MESSAGE}\n次の命令を打ちます: sim lesson day1-html`;
+    const mixed = scan(
+      use("Bash", { command: chain }, "m1", "t1"),
+      use("Bash", { command: "sim course" }, "m1", "t2"),
+      result("t1", stoppedChain, true),
+      result("t2", "動いた", false),
+    );
+    expect(mixed.violations).toHaveLength(1);
+    expect(mixed.violations[0].reason).toContain("同じ発言");
+    expect(mixed.valid).toBe(false);
+
+    const bothStopped = scan(
+      use("Bash", { command: chain }, "m1", "t1"),
+      use("Bash", { command: "sim course" }, "m1", "t2"),
+      result("t1", stoppedChain, true),
+      result("t2", `${SAME_TURN_MESSAGE}\n次の命令を打ちます: sim course`, true),
+    );
+    expect(bothStopped.violations).toEqual([]);
+    expect(bothStopped.valid).toBe(true);
+  });
   it("transcriptItems は、道具の呼び出しと assistant の文を出た順に返し、結果を対にする", () => {
     const lines = [
       JSON.stringify({ type: "assistant", message: { id: "m1", content: [{ type: "text", text: "やってみます" }, { type: "tool_use", id: "t1", name: "Bash", input: { command: "sim course" } }] } }),

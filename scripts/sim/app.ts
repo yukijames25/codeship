@@ -607,6 +607,7 @@ function acquireLock(file: string): boolean {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
       try {
+        // fs の更新時刻と比べるので、deps.now() ではなく実際の時計
         if (Date.now() - fs.statSync(file).mtimeMs < BUSY_STALE_MS) return false;
         fs.rmSync(file, { force: true });
       } catch {

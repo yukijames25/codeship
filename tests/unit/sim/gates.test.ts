@@ -881,7 +881,7 @@ describe("前の sim との間（gapMs・lastEndedAt）", () => {
     fs.writeFileSync(path.join(deps.stateDir, "sim.lock"), "");
     expect((await runCommand(["course"], deps)).exitCode).toBe(0);
   });
-  it("命令が例外で終わっても、ロックは消える", async () => {
+  it("命令が中で例外になっても（exitCode 2）、ロックは消える", async () => {
     const { deps } = makeDeps("literal");
     deps.withRunner = () => {
       throw new Error("boom");

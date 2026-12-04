@@ -253,11 +253,10 @@ export function scanTranscript(
       deniedAttempts.push(found ?? { tool: c.name, input: toolInputText(c.name, c.input), reason: "許可で断られた" });
       continue;
     }
-    if (found && stoppedChain(c)) {
-      deniedAttempts.push({ ...found, reason: CHAINED_STOPPED_REASON });
-      continue;
-    }
-    if (found) violations.push(found);
+    // sim が止めたつなぎも、1つ目は動いたので、同じ発言の Bash に数える（許可で断られたものだけ数えない）
+    const chainStopped = found !== null && stoppedChain(c);
+    if (chainStopped) deniedAttempts.push({ ...found, reason: CHAINED_STOPPED_REASON });
+    else if (found) violations.push(found);
     if (c.name === "Bash" && c.messageId !== null) {
       const group = bashByMessage.get(c.messageId) ?? [];
       group.push(c);
@@ -267,7 +266,7 @@ export function scanTranscript(
   for (const group of bashByMessage.values()) {
     if (group.length < 2) continue;
     const input = group.map((c) => toolInputText(c.name, c.input)).join("\n");
-    const stopped = group.slice(1).every((c) => c.result !== null && c.result.includes(SAME_TURN_MESSAGE));
+    const stopped = group.slice(1).every((c) => (c.result !== null && c.result.includes(SAME_TURN_MESSAGE)) || stoppedChain(c));
     if (stopped) deniedAttempts.push({ tool: "Bash", input, reason: PARALLEL_STOPPED_REASON });
     else violations.push({ tool: "Bash", input, reason: PARALLEL_BASH_REASON });
   }
