@@ -20,7 +20,9 @@ summary: タグを「箱」として考え、背景の色・内側と外側の�
 | 枠線 | 額縁 | `border` |
 | 外側の余白 | となりの額縁との間のすきま | `margin` |
 
-内側から順に「中身 → padding → border → margin」と重なっています。
+内側から順に「中身 → padding → border → margin」と重なっています。下の図で、4つの重なり方を見ましょう。
+
+![「買い物メモ」の中身を、内側から padding（内側の余白）、border（枠線）、margin（外側の余白）が囲む4重の箱の図。背景の色は padding と中身にだけつきます。](/lessons/day4-box.svg)
 
 ## 背景の色: background-color
 

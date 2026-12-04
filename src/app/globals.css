@@ -351,6 +351,13 @@
     padding-left: 1rem;
     color: var(--color-fg-muted);
   }
+  /* 図（public/lessons の SVG）: 列の幅に合わせて縮め、前後を少し広くあける */
+  & img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: 1.5rem;
+  }
   /* 表: 狭い画面では表だけを横にスクロールさせる */
   & table {
     display: block;

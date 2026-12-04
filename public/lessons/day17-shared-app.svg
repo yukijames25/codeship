@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 540" width="640" height="540">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <rect class="bg" x="1" y="1" width="638" height="538" rx="12"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+    <!-- 鍵のしるし（中心が 0,0） -->
+    <g id="key">
+      <circle cx="-9" cy="0" r="7" fill="#21222c" stroke="#f1fa8c" stroke-width="3"/>
+      <path d="M-2,0 L14,0 M8,0 L8,6 M13,0 L13,6" fill="none" stroke="#f1fa8c" stroke-width="3"/>
+    </g>
+  </defs>
+  <!-- Aさんのブラウザ -->
+  <rect x="20" y="24" width="288" height="140" rx="8" fill="#343746" stroke="#8be9fd" stroke-width="2.5"/>
+  <text class="b" x="40" y="58" style="fill:#8be9fd">Aさんのブラウザ</text>
+  <text x="40" y="104">名前</text>
+  <path class="line" d="M98,97 L186,97" marker-end="url(#arrow)"/>
+  <use href="#key" x="142" y="84"/>
+  <text x="196" y="104">暗号文</text>
+  <text class="s mute" x="40" y="146">合言葉から作った鍵で</text>
+  <!-- Bさんのブラウザ -->
+  <rect x="332" y="24" width="288" height="140" rx="8" fill="#343746" stroke="#8be9fd" stroke-width="2.5"/>
+  <text class="b" x="352" y="58" style="fill:#8be9fd">Bさんのブラウザ</text>
+  <text x="352" y="104">暗号文</text>
+  <path class="line" d="M440,97 L520,97" marker-end="url(#arrow)"/>
+  <use href="#key" x="480" y="84"/>
+  <text x="530" y="104">名前</text>
+  <text class="s mute" x="352" y="146">同じ鍵で元に戻す</text>
+  <!-- ここから下へ、合言葉と鍵は行かない -->
+  <path d="M20,196 L620,196" fill="none" stroke="#ff79c6" stroke-width="2" stroke-dasharray="8 6"/>
+  <rect x="118" y="180" width="404" height="32" rx="8" fill="#21222c"/>
+  <text class="s mid" x="320" y="204" style="fill:#ff79c6">合言葉と鍵は、サーバーに送らない</text>
+  <!-- 暗号文だけが行き来する -->
+  <path class="line" d="M100,164 L100,250" marker-end="url(#arrow)"/>
+  <text class="s" x="112" y="238">暗号文</text>
+  <path class="line" d="M540,252 L540,166" marker-end="url(#arrow)"/>
+  <text class="s end" x="528" y="238">暗号文</text>
+  <!-- サーバー -->
+  <rect x="60" y="252" width="520" height="80" rx="8" fill="#343746" stroke="#bd93f9" stroke-width="2.5"/>
+  <text class="b" x="84" y="286" style="fill:#bd93f9">サーバー</text>
+  <text class="s mute" x="84" y="316">持っているのは暗号文だけ</text>
+  <path class="line" d="M300,332 L300,396" marker-end="url(#arrow)"/>
+  <path class="line" d="M340,398 L340,334" marker-end="url(#arrow)"/>
+  <text class="s" x="354" y="372">暗号文</text>
+  <!-- DB -->
+  <rect x="60" y="398" width="520" height="116" rx="8" fill="#343746" stroke="#ffb86c" stroke-width="2.5"/>
+  <text class="b" x="84" y="432" style="fill:#ffb86c">DB</text>
+  <text class="s" x="84" y="464">名前は暗号文のまま、しまう</text>
+  <text class="s mute" x="84" y="494"><tspan class="code" style="fill:#f8f8f2">RLS</tspan>：自分の職場の行しか読めない</text>
+</svg>

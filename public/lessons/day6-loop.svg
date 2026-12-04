@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500" width="640" height="500">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="1" y="1" width="638" height="498" rx="12"/>
+  <!-- はじめ -->
+  <rect class="box" x="100" y="24" width="360" height="72" rx="8"/>
+  <text class="b" x="124" y="56">はじめ</text>
+  <text class="code" x="224" y="56">let i = 1</text>
+  <text class="s mute" x="124" y="84">最初に1回だけ</text>
+  <path class="line" d="M280,96 L280,118" marker-end="url(#arrow)"/>
+  <!-- 続ける条件（六角形） -->
+  <path d="M100,156 L126,120 L434,120 L460,156 L434,192 L126,192 Z" fill="#343746" stroke="#f1fa8c" stroke-width="2.5"/>
+  <text class="b" x="140" y="152">続ける条件</text>
+  <text x="276" y="152" style="font-size:26px"><tspan class="code">i &lt;= 5</tspan> ？</text>
+  <text class="s mute" x="140" y="180">中身をやる前に、毎回見る</text>
+  <!-- はい -->
+  <path class="line" d="M280,192 L280,230" marker-end="url(#arrow)"/>
+  <text class="b" x="294" y="220" style="fill:#50fa7b">はい</text>
+  <!-- 中身 -->
+  <rect class="box" x="100" y="232" width="360" height="72" rx="8"/>
+  <text class="b" x="124" y="264">くり返す中身</text>
+  <text class="code s" x="124" y="292">console.log(…)</text>
+  <path class="line" d="M280,304 L280,342" marker-end="url(#arrow)"/>
+  <!-- 1回ごとの変化 -->
+  <rect class="box" x="100" y="344" width="360" height="72" rx="8"/>
+  <text class="b" x="124" y="376">1回ごとの変化</text>
+  <text class="code" x="300" y="376">i++</text>
+  <text class="s mute" x="124" y="404">i を1増やす</text>
+  <!-- 条件へもどる -->
+  <path class="line" d="M100,380 L56,380 L56,156 L98,156" marker-end="url(#arrow)"/>
+  <!-- いいえ → 終わり -->
+  <path class="line" d="M460,156 L550,156 L550,342" marker-end="url(#arrow)"/>
+  <text class="b" x="480" y="144" style="fill:#ff79c6">いいえ</text>
+  <rect x="490" y="344" width="120" height="72" rx="8" fill="#343746" stroke="#ff79c6" stroke-width="2.5"/>
+  <text class="b mid" x="550" y="388">終わり</text>
+  <!-- i の進み方 -->
+  <text class="s mute" x="56" y="466"><tspan class="code" style="fill:#f8f8f2">i</tspan> は 1→2→3→4→5 と進み、6 で「いいえ」</text>
+</svg>

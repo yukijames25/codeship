@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="1" y="1" width="638" height="478" rx="12"/>
+  <!-- 客席 -->
+  <rect x="140" y="24" width="360" height="80" rx="8" fill="#343746" stroke="#8be9fd" stroke-width="2.5"/>
+  <text class="b" x="164" y="58"><tspan style="fill:#8be9fd">客席</tspan> ＝ フロントエンド</text>
+  <text class="s mute" x="164" y="88">使う人のブラウザ</text>
+  <!-- リクエスト / レスポンス -->
+  <path class="line" d="M290,104 L290,198" marker-end="url(#arrow)"/>
+  <path class="line" d="M350,200 L350,106" marker-end="url(#arrow)"/>
+  <text class="b end" x="276" y="146">リクエスト</text>
+  <text class="s mute end" x="276" y="174">頼み（注文）</text>
+  <text class="b" x="364" y="146">レスポンス</text>
+  <text class="s mute" x="364" y="174">答え（料理）</text>
+  <!-- 厨房 -->
+  <rect x="140" y="200" width="360" height="80" rx="8" fill="#343746" stroke="#bd93f9" stroke-width="2.5"/>
+  <text class="b" x="164" y="234"><tspan style="fill:#bd93f9">厨房</tspan> ＝ バックエンド</text>
+  <text class="s mute" x="164" y="264">サーバー</text>
+  <!-- DB への頼み -->
+  <path class="line" d="M290,280 L290,374" marker-end="url(#arrow)"/>
+  <path class="line" d="M350,376 L350,282" marker-end="url(#arrow)"/>
+  <text class="b end" x="276" y="322">頼み</text>
+  <text class="s mute end" x="276" y="350">「しまって」「見せて」</text>
+  <text class="b" x="364" y="322">答え</text>
+  <!-- 倉庫 -->
+  <rect x="140" y="376" width="360" height="80" rx="8" fill="#343746" stroke="#ffb86c" stroke-width="2.5"/>
+  <text class="b" x="164" y="410"><tspan style="fill:#ffb86c">倉庫</tspan> ＝ DB</text>
+  <text class="s mute" x="164" y="440">データをしまう場所</text>
+</svg>
