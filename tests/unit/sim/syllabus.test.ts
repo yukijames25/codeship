@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { loadSimContent } from "../../../scripts/sim/content";
+import { undoInjections } from "../../../scripts/sim/inject";
 import { buildSyllabus, checkOffSyllabus, extractFromCode, extractFromItem, separateInjectedUnparsed } from "../../../scripts/sim/syllabus";
 
 const content = loadSimContent(fileURLToPath(new URL("./fixtures-syllabus", import.meta.url)));
@@ -116,6 +117,25 @@ describe("separateInjectedUnparsed", () => {
     const r = separateInjectedUnparsed(off, files, [{ file: "css", line: 1, key: "css:ime-css#0", from: ":", to: "：" }]);
     expect(r.unparsed).toEqual(["css"]);
     expect(r.unparsedInjected).toEqual([]);
+  });
+
+  it("ime が全角を打ってしまった css に、道具の全角が1つ入っていても、戻すのは入れた1つだけ。学習者の全角で読めなければ unparsed のまま", () => {
+    const files = { ...clean, css: "h1 { color： red; background： blue }\n" };
+    const off = checkOffSyllabus(syllabus, "fx-01-heading", files);
+    expect(off.unparsed).toEqual(["css"]);
+    const r = separateInjectedUnparsed(off, files, [{ file: "css", line: 1, key: "css:ime-css#0", from: ":", to: "：" }]);
+    expect(undoInjections(files.css, "css", [{ file: "css", line: 1, key: "css:ime-css#0", from: ":", to: "：" }])).toBe("h1 { color: red; background： blue }\n");
+    expect(r.unparsed).toEqual(["css"]);
+    expect(r.unparsedInjected).toEqual([]);
+  });
+
+  it("うっかりで }だけの行を消して読めない css は、行を戻せば読めるので unparsedInjected に移す", () => {
+    const files = { ...clean, css: "h1 {\n  color: red;\n\np { margin: 0; }\n" };
+    const off = checkOffSyllabus(syllabus, "fx-01-heading", files);
+    expect(off.unparsed).toEqual(["css"]);
+    const r = separateInjectedUnparsed(off, files, [{ file: "css", line: 3, key: "css:css-drop-brace#0", from: "}", to: "" }]);
+    expect(r.unparsed).toEqual([]);
+    expect(r.unparsedInjected).toEqual(["css"]);
   });
 
   it("入れたまちがいが無いファイルは移さない。unparsedInjected は必ず入る", () => {

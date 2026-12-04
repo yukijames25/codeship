@@ -438,17 +438,41 @@ describe("undoInjections", () => {
     );
   });
 
-  it("別のファイルの入れたまちがいは戻さない。全角は、その文字をすべて戻す", () => {
+  it("別のファイルの入れたまちがいは戻さない。全角は、入れた印（n 番目）だけを戻す", () => {
     const text = "a：b；c：d";
     const m = (key: string, from: string, to: string): InjectedMistake => ({ file: "css", line: 1, key, from, to });
     expect(undoInjections(text, "css", [{ ...m("html:x#0", "(", "（"), file: "html" }])).toBe(text);
-    expect(undoInjections(text, "css", [m("css:ime-css#0", ":", "：")])).toBe("a:b；c:d");
+    expect(undoInjections(text, "css", [m("css:ime-css#0", ":", "：")])).toBe("a:b；c：d");
+    expect(undoInjections(text, "css", [m("css:ime-css#2", ":", "：")])).toBe("a：b；c:d");
   });
 
-  it("to が空（trim して）の入れたまちがいは戻さない", () => {
-    const text = "p { color: red; }\n\n";
-    expect(undoInjections(text, "css", [{ file: "css", line: 2, key: "css:css-drop-brace#0", from: "}", to: "" }])).toBe(text);
-    expect(undoInjections(text, "css", [{ file: "css", line: 2, key: "css:css-drop-brace#0", from: "}", to: "  " }])).toBe(text);
+  it("入れた印の位置にあるのが to でなければ（ずれた、直した）、戻さない", () => {
+    const m = (key: string, from: string, to: string): InjectedMistake => ({ file: "css", line: 1, key, from, to });
+    expect(undoInjections("a:b；c", "css", [m("css:ime-css#0", ":", "：")])).toBe("a:b；c");
+    expect(undoInjections("a；b", "css", [m("css:ime-css#0", ":", "：")])).toBe("a；b");
+  });
+
+  it("ime の全角（日本語のあとの記号）は、n 番目の印だけを戻す", () => {
+    const m: InjectedMistake = { file: "html", line: 1, key: "html:あ(#1", from: "(", to: "（" };
+    expect(undoInjections("あ（い あ（う あ(え", "html", [m])).toBe("あ（い あ(う あ(え");
+    expect(undoInjections("あ（い え（う", "html", [m])).toBe("あ（い え（う");
+  });
+
+  it("うっかりで消した、}だけの行（to が空）は、行の位置で戻す", () => {
+    const css = "h1 {\n  color: red;\n}\np { margin: 0; }";
+    let found = null as ReturnType<typeof injectSlip>["injected"];
+    let broken = "";
+    for (let i = 0; i < 80 && found?.to !== ""; i++) {
+      const r = injectSlip(files({ css }), `seed${i}`, null);
+      found = r.injected;
+      broken = r.files.css;
+    }
+    expect(found?.key).toBe("css:css-drop-brace#0");
+    expect(found?.to).toBe("");
+    expect(broken).not.toBe(css);
+    expect(undoInjections(broken, "css", [found!])).toBe(css);
+    // 行の位置の行が空でなければ、戻さない
+    expect(undoInjections("a\nb\n", "css", [{ ...found!, line: 1 }])).toBe("a\nb\n");
   });
 
   it("うっかりと全角を両方入れたときは、あとに入れた方から戻す", () => {

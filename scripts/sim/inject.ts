@@ -362,21 +362,43 @@ export function injectSlip(
 
 /**
  * 入れたまちがいを、text（file の中身）から取り除く。あとに入れたものから戻す。
- * うっかり（isSlipKey）は、to と同じ行を from に戻す。それ以外（ime）は、to の文字をすべて from に戻す。
- * to を trim して空のものは、どの行か決められないので戻さない。
+ * 入れた印だけを戻す（学習者が自分で打った全角は戻さない）。入れた印が見つからなければ、戻さない。
+ * - うっかり（isSlipKey）: 記録の行（line）を to から from に戻す。to が空（`}` だけの行を消した）でもよい。
+ *   行の位置がずれていて、to が空でなければ、to と同じ最初の行を戻す。
+ * - ime の CSS（css:ime-css#n）: css の : ； ; ： を前から数えた n 番目が to のとき、from に戻す。
+ * - ime の全角（file:前の文字+記号#n）: その前の文字のあとに来る記号（半角・全角）の n 番目が to のとき、from に戻す。
  */
 export function undoInjections(text: string, file: MistakeFile, injected: InjectedMistake[]): string {
   let out = text;
   for (const m of [...injected].reverse()) {
-    if (m.file !== file || m.to.trim() === "") continue;
+    if (m.file !== file) continue;
     if (isSlipKey(m.key)) {
       const lines = out.split("\n");
-      const same = (l: string) => l.replace(/\r$/, "") === m.to;
-      const i = same(lines[m.line - 1] ?? "\u0000") ? m.line - 1 : lines.findIndex(same);
+      const same = (l: string | undefined) => l !== undefined && l.replace(/\r$/, "") === m.to;
+      const i = same(lines[m.line - 1]) ? m.line - 1 : m.to.trim() === "" ? -1 : lines.findIndex(same);
       if (i >= 0) lines[i] = m.from + (lines[i].endsWith("\r") ? "\r" : "");
       out = lines.join("\n");
+      continue;
+    }
+    const chars = Array.from(out);
+    const n = Number(m.key.slice(m.key.lastIndexOf("#") + 1));
+    let at = -1;
+    if (m.key.startsWith(IME_CSS_PREFIX)) {
+      let count = 0;
+      for (let i = 0; i < chars.length && at < 0; i++) {
+        if (CSS_MARK_CHARS.has(chars[i]) && count++ === n) at = i;
+      }
     } else {
-      out = out.split(m.to).join(m.from);
+      const pair = m.key.slice(file.length + 1, m.key.lastIndexOf("#"));
+      const prev = pair.slice(0, pair.length - m.from.length);
+      let count = 0;
+      for (let i = 1; i < chars.length && at < 0; i++) {
+        if (chars[i - 1] === prev && (chars[i] === m.from || chars[i] === m.to) && count++ === n) at = i;
+      }
+    }
+    if (at >= 0 && chars[at] === m.to) {
+      chars[at] = m.from;
+      out = chars.join("");
     }
   }
   return out;
