@@ -8,6 +8,13 @@
  * 色はここで一度だけ決めて、部品では bg-surface / text-fg-muted / border-line のような
  * 意味の名前で使う（bg-white や text-gray-600 のような色の名前は使わない）。
  * 主な組み合わせのコントラスト比（WCAG AA: 文字 4.5:1、大きな文字と部品の枠 3:1）は各行のコメントのとおり。
+ *
+ * 見た目のきまり（ノートやエディタのように、静かで読みやすく）:
+ * - 文字の大きさは5段階だけ: sm 13px / base 15px / prose 16px（解説の本文）/ lg 18px / xl 24px
+ * - 余白は 4・8・12・16・24・32・48px（Tailwind の 1・2・3・4・6・8・12）だけを使う
+ * - 角丸は 4px の1種類（rounded）。影は使わない。面の区切りは 1px の線と面の明るさで分ける
+ * - ボタンは2つの高さだけ: ふつう 36px（btn）/ 小さい 32px（btn btn-sm）
+ * - 入力欄は高さ 40px（field）
  */
 @theme {
   /* 面 */
@@ -39,6 +46,33 @@
   --color-ng-strong: #ff5555; /* red: 枠線（surface 4.5） */
   --color-ng-soft: #48303b; /* できていない行・エラーのお知らせの背景（red 15%）。fg 11.2 */
   --color-warn: #ffb86c; /* orange: 暫定・保留・未解決 surface 8.4 / raised 6.9（上の文字 on-accent 8.4） */
+
+  /* 文字の大きさ（5段階。Tailwind の既定の段階は使わない） */
+  --text-*: initial;
+  --text-sm: 0.8125rem; /* 13px 補足・日付・状態 */
+  --text-sm--line-height: 1.7;
+  --text-base: 0.9375rem; /* 15px 画面の文字（ボタン・入力欄・一覧） */
+  --text-base--line-height: 1.75;
+  --text-prose: 1rem; /* 16px 解説・課題文など長く読む文章 */
+  --text-prose--line-height: 1.85;
+  --text-lg: 1.125rem; /* 18px 見出し（h2） */
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.5rem; /* 24px ページの見出し（h1） */
+  --text-xl--line-height: 1.4;
+
+  /* 幅: ふつうのページは本文が1行40字前後になる幅。課題の画面だけ広い */
+  --container-form: 24rem; /* ログイン・パスワード設定など */
+  --container-page: 44rem; /* 余白 2rem×2 を引いて本文 40rem（16px で約38字） */
+  --container-wide: 80rem; /* 課題（エディタと実行結果を横に並べる） */
+
+  /* 角丸は1種類 */
+  --radius: 0.25rem;
+}
+
+/* 文字の書体（layout.tsx の next/font が --font-ud / --font-code を用意する） */
+@theme inline {
+  --font-sans: var(--font-ud), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: var(--font-code), ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
 }
 
 @layer base {
@@ -55,7 +89,29 @@
   }
 
   body {
-    font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    /* 和文は字間を少しあけると読みやすい */
+    letter-spacing: 0.02em;
+    /* 行頭・行末の約物（、。」など）の禁則をきびしめに */
+    line-break: strict;
+  }
+
+  /* 見出しは字間をつめて（palt）、文節の途中で改行しない */
+  h1,
+  h2,
+  h3 {
+    font-feature-settings: "palt";
+    letter-spacing: 0.04em;
+    word-break: auto-phrase;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    letter-spacing: 0;
   }
 
   ::selection {
@@ -79,5 +135,229 @@
   ::placeholder {
     color: var(--color-fg-muted);
     opacity: 1;
+  }
+
+  /* CodeMirror の文字も、コード表示と同じ等幅の書体にする（色は Dracula のまま） */
+  .cm-editor .cm-scroller {
+    font-family: var(--font-mono);
+    line-height: 1.6;
+  }
+}
+
+/* ---- 部品（どの画面でも同じ大きさ・同じ形にする） ---- */
+
+/* ページの外枠。幅は max-w-page / max-w-wide / max-w-form で選ぶ */
+@utility page {
+  margin-inline: auto;
+  width: 100%;
+  padding: 2rem 1rem 3rem;
+  @variant sm {
+    padding: 3rem 2rem 4rem;
+  }
+}
+
+/* ページの見出し（h1） */
+@utility page-title {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 700;
+}
+
+/* 区切りの見出し（h2） */
+@utility section-title {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+/* 見出しの上の小さな補足（「3日目の解説」など）や日付 */
+@utility meta {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--color-fg-muted);
+}
+
+/* 線で囲んだ面（一覧・お知らせ） */
+@utility panel {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background-color: var(--color-surface-raised);
+}
+
+/* ボタン: 形と大きさは btn（36px）/ btn-sm（32px）、色は btn-primary などで選ぶ */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+@utility btn-sm {
+  min-height: 2rem;
+  padding: 0.125rem 0.75rem;
+  font-size: var(--text-sm);
+}
+
+/* 主な操作（1つの画面に1つ） */
+@utility btn-primary {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  &:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+  }
+}
+
+/* 提出（緑） */
+@utility btn-ok {
+  background-color: var(--color-ok);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  &:hover:not(:disabled) {
+    background-color: var(--color-ok-hover);
+  }
+}
+
+/* 注意が必要な操作（赤） */
+@utility btn-danger {
+  background-color: var(--color-ng);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  &:hover:not(:disabled) {
+    background-color: var(--color-ng-strong);
+  }
+}
+
+/* そのほかの操作（枠だけ） */
+@utility btn-secondary {
+  border-color: var(--color-line-strong);
+  background-color: transparent;
+  color: var(--color-fg);
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface-line);
+  }
+}
+
+/* 入力欄の見出し */
+@utility field-label {
+  font-size: var(--text-base);
+  color: var(--color-fg);
+}
+
+/* 入力欄（input / select / textarea） */
+@utility field {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+/*
+ * 解説・課題文（Markdown）。生の HTML は描画しない（react-markdown の既定のまま）。
+ * 長く読む文章なので 16px・行間 1.85・字間 0.04em。段落は本文の幅（約38字）まで、
+ * 表と「動かせる例」は列の幅いっぱいまで使う。
+ */
+@utility prose-ja {
+  font-size: var(--text-prose);
+  line-height: var(--text-prose--line-height);
+  letter-spacing: 0.04em;
+
+  & > * + * {
+    margin-top: 1em;
+  }
+  & :where(p, li, blockquote) {
+    max-width: 38em;
+  }
+  & h2 {
+    margin-top: 2.5rem;
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    font-weight: 700;
+  }
+  & h3 {
+    margin-top: 2rem;
+    font-size: var(--text-prose);
+    font-weight: 700;
+  }
+  & :is(h2, h3) + * {
+    margin-top: 0.5rem;
+  }
+  /* コードと「動かせる例」は前後を少し広くあける */
+  & > :is(pre, [data-try-example]) {
+    margin-block: 1.5rem;
+  }
+  & > :first-child {
+    margin-top: 0;
+  }
+  & ul {
+    list-style: disc;
+    padding-left: 1.5em;
+  }
+  & ol {
+    list-style: decimal;
+    padding-left: 1.5em;
+  }
+  & li + li,
+  & li > ul,
+  & li > ol {
+    margin-top: 0.25rem;
+  }
+  & li::marker {
+    color: var(--color-fg-muted);
+  }
+  & a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  & :not(pre) > code {
+    border-radius: var(--radius);
+    background-color: var(--color-surface-line);
+    color: var(--color-fg);
+    padding: 0.0625rem 0.3em;
+    font-size: 0.875em;
+  }
+  & code {
+    font-family: var(--font-mono);
+  }
+  & blockquote {
+    border-left: 3px solid var(--color-line-strong);
+    padding-left: 1rem;
+    color: var(--color-fg-muted);
+  }
+  /* 表: 狭い画面では表だけを横にスクロールさせる */
+  & table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: var(--text-base);
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+  }
+  & :is(th, td) {
+    border: 1px solid var(--color-line);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  & th {
+    background-color: var(--color-surface-raised);
+    font-weight: 700;
   }
 }

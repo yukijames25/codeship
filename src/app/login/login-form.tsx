@@ -9,9 +9,9 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="font-medium">
+    <form action={formAction} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="email" className="field-label">
           メールアドレス
         </label>
         <input
@@ -20,11 +20,11 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           required
-          className="rounded border border-line-strong px-3 py-2"
+          className="field"
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="font-medium">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="password" className="field-label">
           パスワード
         </label>
         <input
@@ -33,7 +33,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className="rounded border border-line-strong px-3 py-2"
+          className="field"
         />
       </div>
       {state.message && (
@@ -44,7 +44,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+        className="btn btn-primary"
       >
         {pending ? "ログイン中…" : "ログイン"}
       </button>

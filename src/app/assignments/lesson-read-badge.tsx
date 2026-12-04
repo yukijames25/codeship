@@ -7,7 +7,7 @@ export function LessonReadBadge({ userId, lessonId }: { userId: string; lessonId
   const { read } = useLessonRead(userId, lessonId);
   if (!read) return null;
   return (
-    <span className="rounded border border-line-strong px-2 py-0.5 text-sm" aria-label="読みました">
+    <span className="font-bold text-ok" aria-label="読みました">
       ✓
     </span>
   );

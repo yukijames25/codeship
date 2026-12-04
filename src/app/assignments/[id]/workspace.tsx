@@ -15,7 +15,7 @@ import type { EditorLanguage } from "@/app/_components/code-editor";
 const CodeEditor = dynamic(() => import("@/app/_components/code-editor"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-96 items-center justify-center text-sm text-fg-muted">エディタを読み込んでいます…</div>
+    <div className="meta flex h-96 items-center justify-center">エディタを読み込んでいます…</div>
   ),
 });
 
@@ -267,10 +267,10 @@ export function Workspace({
   return (
     <div className="space-y-8">
       {conflict && <ConflictNotice message={conflict} onReload={reloadPage} announce />}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-8 lg:grid-cols-2">
         {/* エディタ */}
         <section aria-labelledby="editor-heading" className="min-w-0">
-          <h2 id="editor-heading" className="mb-2 text-lg font-bold">
+          <h2 id="editor-heading" className="section-title flex min-h-9 items-center">
             コード
           </h2>
           <div role="tablist" aria-label="ファイル" className="flex gap-1">
@@ -283,7 +283,7 @@ export function Workspace({
                 aria-selected={tab === t.key}
                 aria-controls={`panel-${t.key}`}
                 onClick={() => setTab(t.key)}
-                className={`rounded-t border border-b-0 px-4 py-1 text-sm font-bold ${
+                className={`inline-flex min-h-8 items-center rounded-t border border-b-0 px-4 text-sm font-bold ${
                   tab === t.key ? "border-line-strong bg-surface" : "border-transparent bg-surface-raised text-fg-muted hover:bg-surface-line hover:text-fg"
                 }`}
               >
@@ -312,7 +312,7 @@ export function Workspace({
 
         {/* 実行 */}
         <section aria-labelledby="run-heading" className="min-w-0">
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-3 flex items-center gap-2">
             <h2 id="run-heading" className="mr-auto text-lg font-bold">
               実行結果
             </h2>
@@ -320,7 +320,7 @@ export function Workspace({
               type="button"
               onClick={run}
               disabled={submitting}
-              className="rounded bg-accent px-4 py-1 font-bold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary"
             >
               実行
             </button>
@@ -328,7 +328,7 @@ export function Workspace({
               type="button"
               onClick={stop}
               disabled={!canStop || submitting}
-              className="rounded border border-line-strong px-4 py-1 hover:bg-surface-line disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-secondary"
             >
               停止
             </button>
@@ -340,14 +340,14 @@ export function Workspace({
             className="h-64 overflow-hidden rounded border-4 border-surface-line bg-white [&>iframe]:h-full [&>iframe]:w-full"
           />
 
-          <h3 id="output-heading" className="mt-4 mb-2 font-bold">
+          <h3 id="output-heading" className="mt-6 mb-2 font-bold">
             出力
           </h3>
           <div
             role="log"
             aria-labelledby="output-heading"
             aria-live="polite"
-            className="min-h-24 overflow-auto rounded border border-line bg-surface-raised p-2 font-mono text-sm whitespace-pre-wrap break-words"
+            className="panel min-h-24 overflow-auto p-3 font-mono text-sm leading-relaxed whitespace-pre-wrap break-words"
           >
             <RunOutput state={runState} />
           </div>
@@ -356,7 +356,7 @@ export function Workspace({
 
       {/* 考察 */}
       <section aria-labelledby="reflection-heading">
-        <h2 id="reflection-heading" className="mb-2 text-lg font-bold">
+        <h2 id="reflection-heading" className="section-title">
           <label htmlFor="reflection">考察：{reflectionPrompt}</label>
         </h2>
         <textarea
@@ -364,7 +364,7 @@ export function Workspace({
           value={reflection}
           onChange={(e) => changeReflection(e.target.value)}
           rows={6}
-          className="w-full rounded border border-line-strong p-2"
+          className="field w-full"
         />
       </section>
 
@@ -373,7 +373,7 @@ export function Workspace({
           type="button"
           onClick={submit}
           disabled={!onSubmit || submitting || conflict !== null}
-          className="rounded bg-ok px-6 py-2 font-bold text-on-accent hover:bg-ok-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-ok px-8"
         >
           {submitting ? "提出しています…" : "提出"}
         </button>
@@ -411,7 +411,7 @@ function ConflictNotice({
   announce: boolean;
 }) {
   return (
-    <div role={announce ? "alert" : undefined} className="rounded border-2 border-ng-strong bg-ng-soft p-4 text-fg">
+    <div role={announce ? "alert" : undefined} className="rounded border-2 border-ng-strong bg-ng-soft px-4 py-3 text-fg">
       <p className="font-bold text-ng">{message}</p>
       <p className="mt-1 text-sm">
         この画面で書いた内容は保存されていません（新しい内容を消さないように、自動保存を止めました）。
@@ -420,7 +420,7 @@ function ConflictNotice({
       <button
         type="button"
         onClick={onReload}
-        className="mt-3 rounded bg-ng px-4 py-2 font-bold text-on-accent hover:bg-ng-strong"
+        className="btn btn-danger mt-3"
       >
         再読み込み
       </button>

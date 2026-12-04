@@ -10,7 +10,7 @@ import { LOOP_LIMIT_ERROR } from "@/lib/runner/srcdoc";
 // CodeMirror はブラウザだけで動かす
 const CodeEditor = dynamic(() => import("@/app/_components/code-editor"), {
   ssr: false,
-  loading: () => <div className="p-3 text-sm text-fg-muted">エディタを読み込んでいます…</div>,
+  loading: () => <div className="meta p-3">エディタを読み込んでいます…</div>,
 });
 
 const TABS: { key: EditorLanguage; label: string }[] = [
@@ -59,8 +59,8 @@ export function TryExample({ initial }: { initial: TryFiles }) {
   const showPreview = output !== null && hasVisiblePreview(files);
 
   return (
-    <div data-try-example="" className="not-prose my-4 rounded border border-line-strong bg-surface-raised">
-      <div role="tablist" aria-label="コードの種類" className="flex gap-1 border-b border-line px-2 pt-2">
+    <div data-try-example="" className="rounded border border-line-strong bg-surface-raised">
+      <div role="tablist" aria-label="コードの種類" className="flex gap-1 border-b border-line px-3 pt-2">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -68,7 +68,7 @@ export function TryExample({ initial }: { initial: TryFiles }) {
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`rounded-t px-3 py-1 text-sm ${tab === t.key ? "bg-surface-line font-bold" : "underline hover:bg-surface-line"}`}
+            className={`inline-flex min-h-8 items-center rounded-t px-3 text-sm ${tab === t.key ? "bg-surface-line font-bold" : "underline underline-offset-4 hover:bg-surface-line"}`}
           >
             {t.label}
           </button>
@@ -85,12 +85,12 @@ export function TryExample({ initial }: { initial: TryFiles }) {
           />
         </div>
       ))}
-      <div className="flex gap-2 border-t border-line p-2">
+      <div className="flex gap-2 border-t border-line p-3">
         <button
           type="button"
           onClick={run}
           disabled={running}
-          className="rounded bg-accent px-3 py-1 text-sm font-bold text-on-accent hover:bg-accent-hover disabled:opacity-60"
+          className="btn btn-sm btn-primary"
         >
           動かしてみる
         </button>
@@ -99,12 +99,12 @@ export function TryExample({ initial }: { initial: TryFiles }) {
           onClick={() => {
             setFiles(initial);
           }}
-          className="rounded border border-line-strong px-3 py-1 text-sm"
+          className="btn btn-sm btn-secondary"
         >
           元に戻す
         </button>
       </div>
-      <div aria-live="polite" className="space-y-2 border-t border-line p-2 text-sm">
+      <div aria-live="polite" className="space-y-2 border-t border-line p-3 text-sm">
         {output === null ? (
           <p className="text-fg-muted">「動かしてみる」を押すと、ここに結果が出ます。</p>
         ) : (
@@ -116,7 +116,7 @@ export function TryExample({ initial }: { initial: TryFiles }) {
               </p>
             ))}
             {output.logs.length > 0 && (
-              <pre className="overflow-auto rounded border border-line bg-surface p-2">{output.logs.join("\n")}</pre>
+              <pre className="overflow-auto rounded border border-line bg-surface p-3 leading-relaxed">{output.logs.join("\n")}</pre>
             )}
             {output.logs.length === 0 && output.errors.length === 0 && !output.timedOut && !showPreview && (
               <p className="text-fg-muted">表示するものはありませんでした。</p>

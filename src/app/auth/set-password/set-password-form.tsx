@@ -9,9 +9,9 @@ export function SetPasswordForm() {
   const [state, formAction, pending] = useActionState(setPassword, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="font-medium">
+    <form action={formAction} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="password" className="field-label">
           新しいパスワード（8文字以上）
         </label>
         <input
@@ -21,11 +21,11 @@ export function SetPasswordForm() {
           autoComplete="new-password"
           minLength={8}
           required
-          className="rounded border border-line-strong px-3 py-2"
+          className="field"
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="confirm" className="font-medium">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="confirm" className="field-label">
           新しいパスワード（確認）
         </label>
         <input
@@ -34,7 +34,7 @@ export function SetPasswordForm() {
           type="password"
           autoComplete="new-password"
           required
-          className="rounded border border-line-strong px-3 py-2"
+          className="field"
         />
       </div>
       {state.message && (
@@ -45,7 +45,7 @@ export function SetPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+        className="btn btn-primary"
       >
         {pending ? "設定中…" : "パスワードを設定する"}
       </button>

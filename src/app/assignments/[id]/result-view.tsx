@@ -20,11 +20,11 @@ export function ResultView({ result, headingId }: { result: ResultViewData; head
       <h3
         id={headingId}
         tabIndex={-1}
-        className={`text-xl font-bold focus:outline-none ${result.status === "partial" ? "text-warn" : ""}`}
+        className={`text-lg font-bold focus:outline-none ${result.status === "partial" ? "text-warn" : ""}`}
       >
         {scoreLabel(result)}
       </h3>
-      <ul className="divide-y divide-line rounded border border-line bg-surface-raised">
+      <ul className="panel divide-y divide-line">
         {result.judgments.map((j) => (
           <JudgmentRow key={j.criterionId} judgment={j} />
         ))}
@@ -37,7 +37,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
   switch (j.status) {
     case "ok":
       return (
-        <li className="flex gap-3 px-3 py-2">
+        <li className="flex gap-3 px-4 py-2">
           <span className="shrink-0 font-bold text-ok">
             <span aria-hidden="true">✓ </span>できています
           </span>
@@ -46,14 +46,14 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
       );
     case "pending":
       return (
-        <li className="flex gap-3 px-3 py-2">
+        <li className="flex gap-3 px-4 py-2">
           <span className="shrink-0 font-bold text-warn">保留</span>
           <span>{j.condition}</span>
         </li>
       );
     case "violated":
       return (
-        <li className="space-y-1 bg-ng-soft px-3 py-2">
+        <li className="space-y-1 bg-ng-soft px-4 py-2">
           <div className="flex gap-3">
             <span className="shrink-0 font-bold text-ng">
               <span aria-hidden="true">✗ </span>できていません

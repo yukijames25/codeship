@@ -23,20 +23,20 @@ export function TodayTask({ userId, assignment, lesson, earlierLessons }: TodayT
   );
   const unread = candidates.find((l) => l.id === unreadId) ?? null;
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {unread && (
         <p>
-          <Link href={`/lessons/${unread.id}`} className="font-bold text-link underline">
+          <Link href={`/lessons/${unread.id}`} className="text-link underline underline-offset-4">
             まず解説を読もう: 『{unread.title}』
           </Link>
         </p>
       )}
       <Link
         href={`/assignments/${assignment.id}`}
-        className="block rounded border border-line bg-surface-raised p-4 hover:bg-surface-line"
+        className="panel block px-4 py-3 hover:bg-surface-line"
       >
-        <span className="block text-sm text-fg-muted">{assignment.day}日目の目安</span>
-        <span className="text-lg font-bold text-link underline">{assignment.title}</span>
+        <span className="meta block">{assignment.day}日目の目安</span>
+        <span className="text-lg font-bold text-link underline underline-offset-4">{assignment.title}</span>
       </Link>
     </div>
   );

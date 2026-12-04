@@ -11,12 +11,17 @@ async function logout() {
   redirect("/login");
 }
 
-const linkClass = "rounded px-2 py-1 hover:bg-surface-line";
+const linkClass = "inline-flex min-h-8 items-center rounded px-2 hover:bg-surface-line";
 
-export function Nav({ profile }: { profile: Profile }) {
+/** width はページの幅（page / wide）に合わせて、ナビの左右の端をページの本文とそろえる */
+export function Nav({ profile, width = "page" }: { profile: Profile; width?: "page" | "wide" }) {
   return (
     <nav aria-label="メインメニュー" className="border-b border-line bg-surface-raised">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <div
+        className={`mx-auto flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-2 py-2 sm:px-6 ${
+          width === "wide" ? "max-w-wide" : "max-w-page"
+        }`}
+      >
         <Link href="/" className={linkClass}>
           ホーム
         </Link>
@@ -27,15 +32,15 @@ export function Nav({ profile }: { profile: Profile }) {
           つまずき
         </Link>
         {profile.role === "mentor" && (
-          <span className="flex items-center gap-2 border-l border-line pl-4">
-            <span className="text-sm text-fg-muted">メンター:</span>
+          <span className="ml-2 flex items-center gap-1 border-l border-line pl-4">
+            <span className="meta">メンター:</span>
             <Link href="/mentor/invite" className={linkClass}>
               招待
             </Link>
           </span>
         )}
         <span className="ml-auto flex items-center gap-3">
-          <span className="text-sm">{profile.displayName}</span>
+          <span className="meta">{profile.displayName}</span>
           <LogoutForm logout={logout} />
         </span>
       </div>

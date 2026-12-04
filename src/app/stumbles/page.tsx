@@ -48,10 +48,10 @@ export default async function StumblesPage() {
   return (
     <>
       <Nav profile={profile} />
-      <main className="mx-auto w-full max-w-3xl space-y-8 p-4 sm:p-8">
-        <h1 className="text-2xl font-bold">つまずき記録</h1>
+      <main className="page max-w-page space-y-12">
+        <h1 className="page-title">つまずき記録</h1>
         <section aria-labelledby="new-stumble">
-          <h2 id="new-stumble" className="mb-3 text-lg font-bold">
+          <h2 id="new-stumble" className="section-title">
             新しく記録する
           </h2>
           <StumbleForm
@@ -67,7 +67,7 @@ export default async function StumblesPage() {
           />
         </section>
         <section aria-labelledby="stumble-list">
-          <h2 id="stumble-list" className="mb-3 text-lg font-bold">
+          <h2 id="stumble-list" className="section-title">
             これまでの記録
           </h2>
           {error ? (
@@ -77,7 +77,7 @@ export default async function StumblesPage() {
           ) : stumbles.length === 0 ? (
             <p className="text-fg-muted">まだ記録がありません。</p>
           ) : (
-            <ul className="divide-y divide-line rounded border border-line bg-surface-raised">
+            <ul className="panel divide-y divide-line">
               {stumbles.map((s) => (
                 <StumbleItem key={s.id} stumble={s} />
               ))}
