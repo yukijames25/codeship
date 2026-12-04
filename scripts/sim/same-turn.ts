@@ -5,6 +5,15 @@
 /** 前の sim が終わってから、これより早く呼ばれたら、同じ発言の2つ目以降の疑い（ms） */
 export const SAME_TURN_MS = 250;
 
+/** 1つの sim が動いている間に作る sim.lock が、これより古ければ、落ちた sim の残りとして取り直す（ms） */
+export const BUSY_STALE_MS = 10 * 60_000;
+
+export const SAME_SHELL_MESSAGE =
+  "sim の命令は、1回に1つだけ打ちます。この命令は動かしませんでした。前の命令の結果を読んでから、この命令だけを、もう一度打ちます。";
+
+export const SAME_TURN_MESSAGE =
+  "sim の命令は、1回に1つだけ打ちます。前の命令の結果を読む前に、この命令が届きました。この命令は動かしませんでした。前の命令の結果を読んでから、この命令だけを、もう一度打ちます。";
+
 /** wrapper の `date +%s%3N`（13桁の ms）だけを数にする。date が %3N を知らないとき（"%3N"）などは null */
 export function parseCalledAt(raw: string | undefined): number | null {
   return raw !== undefined && /^\d{13}$/.test(raw) ? Number(raw) : null;

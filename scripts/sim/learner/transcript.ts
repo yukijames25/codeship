@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "../paths";
+import { SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE } from "../same-turn";
 import { LEARNER_TOOLS, type LearnerModel } from "./claude-args";
 
 const ALLOWED_TOOLS: ReadonlySet<string> = new Set(LEARNER_TOOLS);
@@ -70,7 +71,7 @@ export function checkBashCommand(raw: string): string | null {
   if (command.includes("`") || command.includes("$(")) return "命令の中で命令を動かしている（` か $(）";
   if (command.includes("$")) return "変数（$）を使っている";
   if (/[<>]/.test(command)) return "リダイレクト（> >> <）を使っている";
-  if (/;|&&|\|\||\n/.test(command)) return "命令をつないでいる（; && || 改行）";
+  if (/;|&&|\|\||\n/.test(command)) return CHAINED_REASON;
   if (command.includes("|")) return "パイプ（|）を使っている";
   if (command.includes("&")) return "& で後ろで動かしている";
   if (ENV_PREFIX.test(command)) return "環境変数を前に付けている";
@@ -152,13 +153,23 @@ export function hasInit(lines: string[]): boolean {
 }
 
 const PARALLEL_BASH_REASON = "同じ発言で Bash を2つ以上出した（結果を読む前に次を打った）";
+const CHAINED_REASON = "命令をつないでいる（; && || 改行）";
+const CHAINED_STOPPED_REASON = "つないだ2つ目からを、sim が止めた";
+const PARALLEL_STOPPED_REASON = "同じ発言の2つ目からを、sim が止めた";
 
-interface ToolUse {
+export interface ToolCall {
   id: string | null;
   messageId: string | null;
   name: string;
   input: Record<string, unknown>;
+  /** tool_use_id で対にした tool_result の文。結果が無ければ null */
+  result: string | null;
+  isError: boolean;
+  /** 結果が is_error で、許可の文（実行されていない） */
+  denied: boolean;
 }
+
+export type TranscriptItem = { kind: "tool"; call: ToolCall } | { kind: "text"; text: string };
 
 function parseEvents(lines: string[]): Record<string, unknown>[] {
   const events: Record<string, unknown>[] = [];
@@ -178,9 +189,52 @@ function contentBlocks(event: Record<string, unknown>): Record<string, unknown>[
   return event.message.content.filter(isRecord);
 }
 
+/** assistant の道具の呼び出しと文を、出た順に返す。結果は tool_use_id で呼び出しに対にする */
+export function transcriptItems(lines: string[]): TranscriptItem[] {
+  const items: TranscriptItem[] = [];
+  const byId = new Map<string, ToolCall>();
+  for (const event of parseEvents(lines)) {
+    const messageId = isRecord(event.message) && typeof event.message.id === "string" ? event.message.id : null;
+    for (const block of contentBlocks(event)) {
+      if (event.type === "assistant" && block.type === "tool_use") {
+        const call: ToolCall = {
+          id: typeof block.id === "string" ? block.id : null,
+          messageId,
+          name: String(block.name),
+          input: isRecord(block.input) ? block.input : {},
+          result: null,
+          isError: false,
+          denied: false,
+        };
+        if (call.id !== null) byId.set(call.id, call);
+        items.push({ kind: "tool", call });
+      } else if (event.type === "assistant" && block.type === "text" && typeof block.text === "string") {
+        items.push({ kind: "text", text: block.text });
+      } else if (event.type === "user" && block.type === "tool_result" && typeof block.tool_use_id === "string") {
+        const call = byId.get(block.tool_use_id);
+        if (!call) continue;
+        call.result = resultText(block.content);
+        call.isError = block.is_error === true;
+        call.denied = call.isError && DENIED_TEXT.test(call.result);
+      }
+    }
+  }
+  return items;
+}
+
+/** 理由が「つないでいる」で、各部分が sim の命令1つで、sim が同じシェルで止めた文があるか */
+function stoppedChain(call: ToolCall): boolean {
+  if (call.name !== "Bash" || call.result === null || !call.result.includes(SAME_SHELL_MESSAGE)) return false;
+  const command = toolInputText(call.name, call.input);
+  if (checkBashCommand(command) !== CHAINED_REASON) return false;
+  const parts = command.split(/;|&&|\|\||\n/).map((p) => p.trim()).filter((p) => p !== "");
+  return parts.length > 0 && parts.every((p) => checkBashCommand(p) === null);
+}
+
 /**
  * assistant の tool_use を、tool_result（tool_use_id で対にする）と合わせて調べる。
  * - 結果が is_error で許可の文なら「断られた試み」（deniedAttempts）。実行されていないので違反に数えない。
+ * - sim が止めた（つないだ2つ目からを同じシェルで、同じ発言の2つ目からを same-turn で）ものも deniedAttempts。
  * - それ以外（結果が無い＝途中で止まった、も含む）は実行されたものとして見て、決まりを破っていれば violations。
  * - 同じ発言（message.id）で、断られていない Bash が2つ以上なら、その発言で違反を1件足す。
  * valid は violations だけで決まる。
@@ -189,43 +243,33 @@ export function scanTranscript(
   lines: string[],
   workDir: string,
 ): { toolCalls: number; violations: Violation[]; deniedAttempts: Violation[]; valid: boolean } {
-  const events = parseEvents(lines);
-  const uses: ToolUse[] = [];
-  const deniedIds = new Set<string>();
-  for (const event of events) {
-    const messageId = isRecord(event.message) && typeof event.message.id === "string" ? event.message.id : null;
-    for (const block of contentBlocks(event)) {
-      if (event.type === "assistant" && block.type === "tool_use") {
-        uses.push({
-          id: typeof block.id === "string" ? block.id : null,
-          messageId,
-          name: String(block.name),
-          input: isRecord(block.input) ? block.input : {},
-        });
-      } else if (event.type === "user" && block.type === "tool_result" && block.is_error === true) {
-        if (typeof block.tool_use_id === "string" && DENIED_TEXT.test(resultText(block.content))) deniedIds.add(block.tool_use_id);
-      }
-    }
-  }
-
+  const calls = transcriptItems(lines).flatMap((i) => (i.kind === "tool" ? [i.call] : []));
   const violations: Violation[] = [];
   const deniedAttempts: Violation[] = [];
-  const bashByMessage = new Map<string, string[]>();
-  for (const u of uses) {
-    const found = checkToolUse(u.name, u.input, workDir);
-    if (u.id !== null && deniedIds.has(u.id)) {
-      deniedAttempts.push(found ?? { tool: u.name, input: toolInputText(u.name, u.input), reason: "許可で断られた" });
+  const bashByMessage = new Map<string, ToolCall[]>();
+  for (const c of calls) {
+    const found = checkToolUse(c.name, c.input, workDir);
+    if (c.denied) {
+      deniedAttempts.push(found ?? { tool: c.name, input: toolInputText(c.name, c.input), reason: "許可で断られた" });
+      continue;
+    }
+    if (found && stoppedChain(c)) {
+      deniedAttempts.push({ ...found, reason: CHAINED_STOPPED_REASON });
       continue;
     }
     if (found) violations.push(found);
-    if (u.name === "Bash" && u.messageId !== null) {
-      const commands = bashByMessage.get(u.messageId) ?? [];
-      commands.push(toolInputText(u.name, u.input));
-      bashByMessage.set(u.messageId, commands);
+    if (c.name === "Bash" && c.messageId !== null) {
+      const group = bashByMessage.get(c.messageId) ?? [];
+      group.push(c);
+      bashByMessage.set(c.messageId, group);
     }
   }
-  for (const commands of bashByMessage.values()) {
-    if (commands.length >= 2) violations.push({ tool: "Bash", input: commands.join("\n"), reason: PARALLEL_BASH_REASON });
+  for (const group of bashByMessage.values()) {
+    if (group.length < 2) continue;
+    const input = group.map((c) => toolInputText(c.name, c.input)).join("\n");
+    const stopped = group.slice(1).every((c) => c.result !== null && c.result.includes(SAME_TURN_MESSAGE));
+    if (stopped) deniedAttempts.push({ tool: "Bash", input, reason: PARALLEL_STOPPED_REASON });
+    else violations.push({ tool: "Bash", input, reason: PARALLEL_BASH_REASON });
   }
-  return { toolCalls: uses.length, violations, deniedAttempts, valid: violations.length === 0 };
+  return { toolCalls: calls.length, violations, deniedAttempts, valid: violations.length === 0 };
 }

@@ -26,7 +26,7 @@ import {
 } from "./inject";
 import { extractTryExamples, firstTryLessonOfDay, formatLesson, formatLessonSection, formatLessonToc, lessonView } from "./lesson-text";
 import { REPO_ROOT, resolveLearnerDir } from "./paths";
-import { parseCalledAt } from "./same-turn";
+import { BUSY_STALE_MS, SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE, SAME_TURN_MS, parseCalledAt } from "./same-turn";
 import { formatRunOutput, formatTryOutput } from "./run-text";
 import { buildSyllabus, checkOffSyllabus } from "./syllabus";
 import {
@@ -551,8 +551,12 @@ const isOutsideArg = (a: string) => a.startsWith("/") || a.startsWith("~") || /(
 const OUTSIDE_ARG_MESSAGE =
   "/ や ~ から始まる名前と、.. を含む名前は使えません。解説と課題の名前は sim course で確かめ、フォルダは、いまいる場所からの名前で書きます。";
 
-const SAME_SHELL_MESSAGE =
-  "sim の命令は、1回に1つだけ打ちます。この命令は動かしませんでした。前の命令の結果を読んでから、この命令だけを、もう一度打ちます。";
+/** 断りの文。次の行は、そのまま打てる命令（外を指す引数は、断りの文でも出さない） */
+function refusalOutput(message: string, argv: string[]): string {
+  return argv.some(isOutsideArg)
+    ? `${message}\n${OUTSIDE_ARG_MESSAGE}\n`
+    : `${message}\n次の命令を打ちます: ${["sim", ...argv.map(shellWord)].join(" ")}\n`;
+}
 
 /**
  * 学習者が、前の sim と同じシェル（1回の Bash で sim; sim とつないだもの）から呼んだら true。
@@ -569,14 +573,12 @@ function isSameShell(deps: SimDeps): boolean {
   return false;
 }
 
-async function dispatch(argv: string[], deps: SimDeps): Promise<Dispatched> {
+async function dispatch(argv: string[], deps: SimDeps, gapMs: number | undefined): Promise<Dispatched> {
   const log: CommandLog = {};
-  if (isSameShell(deps)) {
-    // 作業用のフォルダの外を指す引数は、断りの文でも出さない
-    const output = argv.some(isOutsideArg)
-      ? `${SAME_SHELL_MESSAGE}\n${OUTSIDE_ARG_MESSAGE}\n`
-      : `${SAME_SHELL_MESSAGE}\n次の命令を打ちます: ${["sim", ...argv.map(shellWord)].join(" ")}\n`;
-    return { exitCode: 1, output, refused: "same-shell", log };
+  if (isSameShell(deps)) return { exitCode: 1, output: refusalOutput(SAME_SHELL_MESSAGE, argv), refused: "same-shell", log };
+  // 前の sim が終わってすぐ（負の値＝終わる前を含む）は、同じ発言の並列
+  if (gapMs !== undefined && gapMs < SAME_TURN_MS) {
+    return { exitCode: 1, output: refusalOutput(SAME_TURN_MESSAGE, argv), refused: "same-turn", log };
   }
   if (argv.length === 0) return { exitCode: 0, output: HELP_TEXT, log };
   const [name, ...args] = argv;
@@ -595,32 +597,70 @@ async function dispatch(argv: string[], deps: SimDeps): Promise<Dispatched> {
   }
 }
 
+/** sim.lock を作る。作れたら true。新しいロックがあれば false。古いロック（落ちた sim の残り）は消して取り直す */
+function acquireLock(file: string): boolean {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      fs.closeSync(fs.openSync(file, "wx"));
+      return true;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      try {
+        if (Date.now() - fs.statSync(file).mtimeMs < BUSY_STALE_MS) return false;
+        fs.rmSync(file, { force: true });
+      } catch {
+        // 消えていた。もう一度作る
+      }
+    }
+  }
+  return false;
+}
+
 /** 命令を1つ実行し、結果を commands.jsonl に追記する。0 = ok, 1 = 学習者向けのエラー, 2 = 中のエラー */
 export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {
-  // 前の sim が終わった時刻。dispatch が state を書く前に読む
-  const lastEndedAt = isLearner(deps) ? readState(deps.stateDir).lastEndedAt : null;
-  const { refused, log, ...result } = await dispatch(argv, deps);
-  const gapMs = lastEndedAt !== null && typeof deps.calledAt === "number" ? deps.calledAt - lastEndedAt : undefined;
-  appendJsonl(path.join(deps.stateDir, "commands.jsonl"), {
-    ts: deps.now().toISOString(),
-    argv,
-    exitCode: result.exitCode,
-    output: result.output,
-    // 関所で断ったときだけ。sim:summary が数える
-    ...(refused ? { refused } : {}),
-    // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
-    ...(log.injected ? { injected: log.injected } : {}),
-    // 学習者の、前の sim が終わってから呼ばれるまで（ms）。記録だけで、断らない
-    ...(gapMs !== undefined ? { gapMs } : {}),
-  } satisfies CommandRecord);
-  // 断った命令でも、終わった時刻を残す
-  if (isLearner(deps)) {
-    const endedAt = deps.now().getTime();
-    updateState(deps.stateDir, (s) => {
-      s.lastEndedAt = endedAt;
-    });
+  const learner = isLearner(deps);
+  const commandsFile = path.join(deps.stateDir, "commands.jsonl");
+  const record = (r: { exitCode: number; output: string }, extra: Partial<CommandRecord>) =>
+    appendJsonl(commandsFile, {
+      ts: deps.now().toISOString(),
+      argv,
+      exitCode: r.exitCode,
+      output: r.output,
+      ...extra,
+    } satisfies CommandRecord);
+
+  const lock = path.join(deps.stateDir, "sim.lock");
+  if (learner && !acquireLock(lock)) {
+    // 別の sim が動いている最中。state.json は、動いている sim が書くので触らない
+    const busy = { exitCode: 1, output: refusalOutput(SAME_TURN_MESSAGE, argv) };
+    record(busy, { refused: "same-turn" });
+    return busy;
   }
-  return result;
+  try {
+    // 前の sim が終わった時刻。dispatch が state を書く前に読む
+    const lastEndedAt = learner ? readState(deps.stateDir).lastEndedAt : null;
+    const gapMs = lastEndedAt !== null && typeof deps.calledAt === "number" ? deps.calledAt - lastEndedAt : undefined;
+    const { refused, log, ...result } = await dispatch(argv, deps, gapMs);
+    record(result, {
+      // 関所で断ったときだけ。sim:summary が数える
+      ...(refused ? { refused } : {}),
+      // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
+      ...(log.injected ? { injected: log.injected } : {}),
+      // 学習者の、前の sim が終わってから呼ばれるまで（ms）
+      ...(gapMs !== undefined ? { gapMs } : {}),
+    });
+    // 断った命令でも、終わった時刻を残す。ロックを手放す前に書く
+    if (learner) {
+      const endedAt = deps.now().getTime();
+      updateState(deps.stateDir, (s) => {
+        s.lastEndedAt = endedAt;
+      });
+    }
+    return result;
+  } finally {
+    if (learner) fs.rmSync(lock, { force: true });
+  }
 }
 
 export function depsFromEnv(env: NodeJS.ProcessEnv): SimDeps {

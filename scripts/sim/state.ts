@@ -31,6 +31,7 @@ export const REFUSAL_KINDS = [
   "assignment-pass",
   "submit-pass",
   "same-shell",
+  "same-turn",
 ] as const;
 export type RefusalKind = (typeof REFUSAL_KINDS)[number];
 

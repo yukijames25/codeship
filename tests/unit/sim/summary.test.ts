@@ -99,6 +99,7 @@ function makeRun(): string {
     { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-pass" },
     { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
     { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
+    { ts: "t", argv: ["course"], exitCode: 1, refused: "same-turn" },
     { ts: "t", argv: ["course"], exitCode: 0, gapMs: 40 },
     { ts: "t", argv: ["course"], exitCode: 0, gapMs: 1300 },
     {
@@ -179,6 +180,7 @@ describe("collectStats", () => {
       "assignment-pass": 1,
       "submit-pass": 1,
       "same-shell": 2,
+      "same-turn": 1,
     });
     expect(a.refusals).toEqual({
       "submit-before-run": 0,
@@ -187,6 +189,7 @@ describe("collectStats", () => {
       "assignment-pass": 0,
       "submit-pass": 0,
       "same-shell": 0,
+      "same-turn": 0,
     });
   });
   it("道具が入れたまちがいの数を commands.jsonl から、学習者が直した数を state.json から、全角とうっかりに分けて数える", () => {
@@ -223,7 +226,7 @@ describe("renderSummary", () => {
     expect(out).toMatch(/続ける[^\n]*3/);
     expect(out).toContain(
       "- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回、" +
-        "課題の合言葉 1 回、提出の合言葉 1 回、同じシェルの2回目 2 回\n",
+        "課題の合言葉 1 回、提出の合言葉 1 回、同じシェルの2回目 2 回、同じ発言の2つ目 1 回\n",
     );
     expect(out).toContain("- 道具が入れたまちがい: 全角 3 か所（直した 1）、うっかり 2 件（直した 1）\n");
     expect(out).toContain("- 道具が入れたまちがい: 全角 0 か所（直した 0）、うっかり 0 件（直した 0）\n");

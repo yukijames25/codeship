@@ -53,6 +53,7 @@ const REFUSAL_LABELS: Record<RefusalKind, string> = {
   "assignment-pass": "課題の合言葉",
   "submit-pass": "提出の合言葉",
   "same-shell": "同じシェルの2回目",
+  "same-turn": "同じ発言の2つ目",
 };
 
 function hasOffSyllabus(r: SubmissionRecord): boolean {

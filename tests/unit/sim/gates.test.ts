@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { PASS_ALPHABET, randomPass, runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
+import { PASS_ALPHABET, depsFromEnv, randomPass, runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
+import { BUSY_STALE_MS, SAME_TURN_MESSAGE, SAME_TURN_MS } from "../../../scripts/sim/same-turn";
 import { loadSimContent, type SimContent } from "../../../scripts/sim/content";
 import { formatLesson, lessonView } from "../../../scripts/sim/lesson-text";
 import { isSlipKey, type InjectedMistake } from "../../../scripts/sim/inject";
@@ -766,10 +767,10 @@ describe("前の sim との間（gapMs・lastEndedAt）", () => {
     const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
     await runCommand(["course"], deps);
     expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
-    deps.calledAt = NOW + 40;
+    deps.calledAt = NOW + 400;
     const r = await runCommand(["course"], deps);
     expect(r.exitCode).toBe(0);
-    expect(commands(deps).map((c) => c.gapMs)).toEqual([undefined, 40]);
+    expect(commands(deps).map((c) => c.gapMs)).toEqual([undefined, 400]);
   });
   it("監督（persona なし）と、calledAt の無い命令は gapMs を残さず、監督は lastEndedAt も書かない", async () => {
     const sup = makeDeps(null, { calledAt: NOW + 40 }).deps;
@@ -792,6 +793,107 @@ describe("前の sim との間（gapMs・lastEndedAt）", () => {
     expect(r.exitCode).toBe(1);
     expect(commands(deps).at(-1)).toMatchObject({ refused: "same-shell", gapMs: 10 });
     expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+  });
+  it("学習者で gapMs が SAME_TURN_MS 未満なら same-turn で断り、動かさない。次の行は、そのまま打てる命令", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + SAME_TURN_MS - 1;
+    const r = await runCommand(["lesson", "day3-multi"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(r.output).toContain(SAME_TURN_MESSAGE);
+    expect(lastLine(r.output)).toBe("次の命令を打ちます: sim lesson day3-multi");
+    expect(commands(deps).at(-1)?.refused).toBe("same-turn");
+    expect(readState(deps.stateDir).readLessons).not.toContain("day3-multi");
+  });
+  it("gapMs が負（calledAt が lastEndedAt より前）でも same-turn で断る", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW - 100;
+    const r = await runCommand(["lesson", "day3-multi"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-turn", gapMs: -100 });
+    expect(readState(deps.stateDir).readLessons).not.toContain("day3-multi");
+  });
+  it("same-turn の断りでも、外を指す引数は出さない", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + 10;
+    const r = await runCommand(["lesson", "/home/user/codeship/AGENTS.md"], deps);
+    expect(r.output).not.toContain("codeship");
+    expect(commands(deps).at(-1)?.refused).toBe("same-turn");
+  });
+  it("gapMs がちょうど SAME_TURN_MS なら通る", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + SAME_TURN_MS;
+    const r = await runCommand(["lesson", "day3-multi"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(commands(deps).at(-1)?.refused).toBeUndefined();
+    expect(readState(deps.stateDir).readLessons).toContain("day3-multi");
+  });
+  it("時刻が読めないとき（calledAt null、lastEndedAt の無い古い state.json）と監督は断らない", async () => {
+    const noCalled = makeDeps("literal").deps;
+    expect((await runCommand(["course"], noCalled)).exitCode).toBe(0);
+    expect((await runCommand(["course"], noCalled)).exitCode).toBe(0);
+
+    const old = makeDeps("literal", { calledAt: NOW }).deps;
+    fs.mkdirSync(old.stateDir, { recursive: true });
+    fs.writeFileSync(path.join(old.stateDir, "state.json"), "{}");
+    expect((await runCommand(["course"], old)).exitCode).toBe(0);
+
+    const sup = makeDeps(null, { calledAt: NOW }).deps;
+    expect((await runCommand(["course"], sup)).exitCode).toBe(0);
+    expect((await runCommand(["course"], sup)).exitCode).toBe(0);
+  });
+  it("3つ目の並列も断る（断った命令も lastEndedAt を書く）", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + 10;
+    expect((await runCommand(["lesson", "day3-multi"], deps)).exitCode).toBe(1);
+    deps.calledAt = NOW + 20;
+    const third = await runCommand(["lesson", "day2-style"], deps);
+    expect(third.exitCode).toBe(1);
+    expect(commands(deps).map((c) => c.refused)).toEqual([undefined, "same-turn", "same-turn"]);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+  });
+  it("ロックが新しければ same-turn で断り、state.json を書かない。古いロック（BUSY_STALE_MS より前）は取り直す。終わったらロックは消える", async () => {
+    const { deps } = makeDeps("literal");
+    const lock = path.join(deps.stateDir, "sim.lock");
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    fs.writeFileSync(lock, "");
+    const busy = await runCommand(["course"], deps);
+    expect(busy.exitCode).toBe(1);
+    expect(busy.output).toContain(SAME_TURN_MESSAGE);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-turn" });
+    expect(fs.existsSync(path.join(deps.stateDir, "state.json"))).toBe(false);
+    expect(fs.existsSync(lock)).toBe(true);
+
+    const old = new Date(Date.now() - BUSY_STALE_MS - 1000);
+    fs.utimesSync(lock, old, old);
+    const r = await runCommand(["course"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(fs.existsSync(lock)).toBe(false);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+  });
+  it("監督はロックを作らず、ロックがあっても断らない", async () => {
+    const { deps } = makeDeps(null);
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    fs.writeFileSync(path.join(deps.stateDir, "sim.lock"), "");
+    expect((await runCommand(["course"], deps)).exitCode).toBe(0);
+  });
+  it("命令が例外で終わっても、ロックは消える", async () => {
+    const { deps } = makeDeps("literal");
+    deps.withRunner = () => {
+      throw new Error("boom");
+    };
+    await runCommand(["try", "day3-multi", "1"], deps).catch(() => undefined);
+    expect(fs.existsSync(path.join(deps.stateDir, "sim.lock"))).toBe(false);
+  });
+  it("depsFromEnv は SIM_CALLED_AT を calledAt にする（13桁の数だけ。それ以外は null）", () => {
+    const base = { SIM_STATE_DIR: "/tmp/x", NODE_ENV: "test" } as const;
+    expect(depsFromEnv({ ...base, SIM_CALLED_AT: "1764817200123" }).calledAt).toBe(1764817200123);
+    expect(depsFromEnv({ ...base, SIM_CALLED_AT: "17648172%3N" }).calledAt).toBeNull();
+    expect(depsFromEnv({ ...base }).calledAt).toBeNull();
   });
   it("古い state.json（lastEndedAt なし・数でない）は null と読む", () => {
     const { deps } = makeDeps("literal");
