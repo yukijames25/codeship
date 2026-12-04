@@ -52,14 +52,18 @@ describe("loadAllAssignments", () => {
 
   test("実際の課題は読み込め、js-01-loop の基準が決まった形をしている", () => {
     const list = loadAllAssignments();
-    expect(list.map((a) => a.id)).toEqual(["html-01-heading", "css-01-color", "js-01-loop"]);
+    // 課題は増えていくので、既存の3問が含まれ、重複が無いことだけを確かめる
+    const ids = list.map((a) => a.id);
+    expect(ids).toEqual(expect.arrayContaining(["html-01-heading", "css-01-color", "js-01-loop"]));
+    expect(new Set(ids).size).toBe(ids.length);
     const js = list.find((a) => a.id === "js-01-loop")!;
     expect(js.points).toBe(20);
     expect(js.criteria.map((c) => [c.id, c.deduct, c.check.type])).toEqual([
-      ["uses-for", 10, "js_uses"],
-      ["no-while", 5, "js_not_uses"],
-      ["output", 5, "console_equals"],
-      ["reflection", 5, "ai"],
+      ["uses-for", 8, "js_uses"],
+      ["no-while", 2, "js_not_uses"],
+      ["output", 4, "console_equals"],
+      ["one-log", 3, "regex"],
+      ["reflection", 3, "ai"],
     ]);
   });
 });

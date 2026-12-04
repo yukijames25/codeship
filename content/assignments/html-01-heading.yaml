@@ -4,30 +4,43 @@ day: 1
 order: 1
 points: 10
 statement: |
-  HTML で、自分の名前を大きな見出しにして、その下に一言あいさつを書きなさい。
+  自分の名前を大きな見出しにして、その下に一言あいさつを書いたページを作りましょう。名前はニックネームでも大丈夫です。
 
-  - 名前は `<h1>` タグで書きます。
-  - 一言あいさつは `<p>` タグで書きます。
-
-  右側の「実行」を押すと、ブラウザでどう見えるか確認できます。
-reflection_prompt: "`<h1>` と `<p>` は、それぞれ何のためのタグだと思いますか。自分の言葉で説明してください。"
+  - **書く場所**: HTML タブに、HTML で書きます。`<!-- ここに書きます -->` の下に書きましょう。
+  - **使うもの**: 名前は一番大きな見出しの `<h1>` タグ、一言あいさつは段落の `<p>` タグで書きます（解説の「見出しと段落」）。
+    - 例: `<h1>名前</h1>` のように、開始タグと終了タグで文字をはさみます。
+  - **確かめ方**: 「実行」を押すと、「実行結果」にページが出ます。名前が大きな字で、その下にあいさつがふつうの字で出ていれば成功です。あいさつまで大きな字になっていたら、`</h1>` の `/` を確かめましょう。
+write_in: html
+lesson: day1-html
+reflection_prompt: "`<h1>` と `<p>` は、それぞれ何のためのタグですか。画面での見え方の違いもふくめて、自分の言葉で説明してください。"
 starter:
-  html: ""
+  html: |
+    <!-- ここに書きます -->
   css: ""
   js: ""
 criteria:
   - id: has-h1
     condition: "見出し（h1）が書かれていない"
-    deduct: 4
-    explain: "名前は `<h1>` タグで書く指示です。`<h1>名前</h1>` のように書きます。"
+    deduct: 2
+    explain: "名前は `<h1>` タグで書く指示です。`<h1>名前</h1>` のように、開始タグと終了タグではさみます。終了タグの `/` も確かめましょう。"
     check: { type: html_has, selector: h1 }
+  - id: closes-h1
+    condition: "見出しの終了タグ `</h1>` がない"
+    deduct: 1
+    explain: "見出しの終わりには `</h1>` を書きます。`/` を忘れて `<h1>` と書くと、下の文章まで大きな字になります。"
+    check: { type: regex, target: html, pattern: "</h1\\s*>", flags: "i", violated_when: no_match }
   - id: has-p
     condition: "段落（p）が書かれていない"
-    deduct: 4
+    deduct: 3
     explain: "一言あいさつは `<p>` タグで書く指示です。`<p>こんにちは</p>` のように書きます。"
     check: { type: html_has, selector: p }
+  - id: no-fullwidth-space-in-tag
+    condition: "タグの中に全角スペースがある"
+    deduct: 2
+    explain: "タグの中のスペースは半角で打ちます。全角スペースがあると、ブラウザはタグとして読めません。0日目の「全角と半角」を見返しましょう。"
+    check: { type: regex, target: html, pattern: "<(?!!--)[^>]*　", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 2
-    explain: "考察では、タグの役割を自分の言葉で説明してください。"
+    explain: "考察では、`<h1>` と `<p>` の役割を自分の言葉で説明してください。"
     check: { type: ai }

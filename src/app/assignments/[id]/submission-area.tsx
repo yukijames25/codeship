@@ -6,6 +6,7 @@ import { postSubmission } from "@/lib/submissions/client";
 import { hasUnsavedEdits } from "@/lib/pending-saves";
 import { markRenderSeen } from "@/lib/render-once";
 import { HISTORY_LIMIT, type SubmissionSummary } from "@/lib/submissions/history";
+import type { EditorLanguage } from "@/app/_components/code-editor";
 import { ResultView, scoreLabel } from "./result-view";
 import { Workspace, type Files, type SubmissionInput, type SubmitOutcome } from "./workspace";
 
@@ -19,6 +20,7 @@ export function SubmissionArea({
   initialFiles,
   initialReflection,
   initialSavedAt,
+  initialTab,
   initialHistory,
   historyError,
 }: {
@@ -29,6 +31,7 @@ export function SubmissionArea({
   initialFiles: Files;
   initialReflection: string;
   initialSavedAt: string | null;
+  initialTab: EditorLanguage;
   initialHistory: SubmissionSummary[];
   historyError: boolean;
 }) {
@@ -94,7 +97,7 @@ export function SubmissionArea({
 
   if (reloading) {
     return (
-      <p role="status" className="text-gray-700">
+      <p role="status" className="text-fg-muted">
         最新の内容を読み込んでいます…
       </p>
     );
@@ -108,6 +111,7 @@ export function SubmissionArea({
         initialFiles={initialFiles}
         initialReflection={initialReflection}
         initialSavedAt={initialSavedAt}
+        initialTab={initialTab}
         onSubmit={onSubmit}
       />
 
@@ -116,7 +120,7 @@ export function SubmissionArea({
           <h2 id="result-heading" className="mb-2 text-lg font-bold">
             採点結果
             {selected && (
-              <span className="ml-2 text-sm font-normal text-gray-700">
+              <span className="ml-2 text-sm font-normal text-fg-muted">
                 {dateTimeInTokyo(selected.createdAt)} の提出
               </span>
             )}
@@ -124,7 +128,7 @@ export function SubmissionArea({
           {selected ? (
             <ResultView result={selected} headingId={RESULT_HEADING_ID} />
           ) : (
-            <p className="text-sm text-gray-700">
+            <p className="text-sm text-fg-muted">
               {history.length > 0
                 ? "提出履歴を押すと、その回の採点結果が出ます"
                 : "［提出］を押すと、ここに採点結果が出ます"}
@@ -137,20 +141,20 @@ export function SubmissionArea({
             提出履歴
           </h2>
           {historyError && (
-            <p className="mb-2 text-sm text-red-700">提出履歴を読めませんでした。ページを読み込み直してください</p>
+            <p className="mb-2 text-sm text-ng">提出履歴を読めませんでした。ページを読み込み直してください</p>
           )}
           {history.length === 0 ? (
-            !historyError && <p className="text-sm text-gray-700">まだ提出していません</p>
+            !historyError && <p className="text-sm text-fg-muted">まだ提出していません</p>
           ) : (
-            <ul className="divide-y divide-gray-200 rounded border border-gray-300">
+            <ul className="divide-y divide-line rounded border border-line bg-surface-raised">
               {history.map((h) => (
                 <li key={h.id}>
                   <button
                     type="button"
                     onClick={() => setSelectedId(h.id)}
                     aria-pressed={h.id === selectedId}
-                    className={`flex w-full gap-4 px-3 py-2 text-left hover:bg-gray-100 ${
-                      h.id === selectedId ? "bg-blue-50 font-bold" : ""
+                    className={`flex w-full gap-4 px-3 py-2 text-left hover:bg-surface-line ${
+                      h.id === selectedId ? "bg-surface-line font-bold" : ""
                     }`}
                   >
                     <span className="shrink-0">{dateTimeInTokyo(h.createdAt)}</span>

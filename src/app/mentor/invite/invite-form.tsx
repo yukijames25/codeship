@@ -71,7 +71,7 @@ export function InviteForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded border border-gray-400 px-3 py-2"
+            className="rounded border border-line-strong px-3 py-2"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -84,7 +84,7 @@ export function InviteForm() {
             required
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            className="rounded border border-gray-400 px-3 py-2"
+            className="rounded border border-line-strong px-3 py-2"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -95,7 +95,7 @@ export function InviteForm() {
             id="invite-purpose"
             value={purpose}
             onChange={(e) => setPurpose(e.target.value as InviteInput["purpose"])}
-            className="rounded border border-gray-400 px-3 py-2"
+            className="rounded border border-line-strong px-3 py-2"
           >
             <option value="job_hunting">就活</option>
             <option value="other">その他</option>
@@ -111,14 +111,14 @@ export function InviteForm() {
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             aria-describedby="invite-start-date-help"
-            className="rounded border border-gray-400 px-3 py-2"
+            className="rounded border border-line-strong px-3 py-2"
           />
-          <p id="invite-start-date-help" className="text-sm text-gray-600">
+          <p id="invite-start-date-help" className="text-sm text-fg-muted">
             入力すると、終了予定日（開始日から60日後）も設定されます。
           </p>
         </div>
         {message && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-ng">
             {message}
           </p>
         )}
@@ -126,27 +126,27 @@ export function InviteForm() {
           type="submit"
           disabled={pending}
           aria-describedby="invite-submit-help"
-          className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+          className="self-start rounded bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
         >
           {pending ? "作成中…" : "招待リンクを作成"}
         </button>
-        <p id="invite-submit-help" className="text-sm text-gray-600">
+        <p id="invite-submit-help" className="text-sm text-fg-muted">
           登録済みのメールアドレスなら、代わりに「パスワード再設定リンク」を作ります（学習者の記録は消えません）。
         </p>
       </form>
 
       {created && (
-        <section aria-labelledby="invite-url-heading" className="flex flex-col gap-2 rounded border border-green-700 p-4">
+        <section aria-labelledby="invite-url-heading" className="flex flex-col gap-2 rounded border border-ok p-4">
           <h2 id="invite-url-heading" className="font-bold">
             {created.kind === "recovery" ? "パスワード再設定リンクができました" : "招待リンクができました"}
           </h2>
           {created.kind === "recovery" && (
-            <p className="text-sm text-gray-900">
+            <p className="text-sm text-fg">
               このメールアドレスは登録済みなので、招待リンクではなく<strong>パスワード再設定リンク</strong>
               を作りました。表示名・目的・開始日は変わっていません。
             </p>
           )}
-          <label htmlFor="invite-url" className="text-sm text-gray-700">
+          <label htmlFor="invite-url" className="text-sm text-fg-muted">
             このリンクを LINE で学習者に送ってください。リンクは1回だけ使えます。有効期限は Supabase の設定どおり（手順書 §2-4 の設定後は24時間）です
           </label>
           <div className="flex gap-2">
@@ -156,17 +156,17 @@ export function InviteForm() {
               readOnly
               value={created.url}
               onFocus={(e) => e.currentTarget.select()}
-              className="min-w-0 flex-1 rounded border border-gray-400 px-3 py-2 font-mono text-sm"
+              className="min-w-0 flex-1 rounded border border-line-strong px-3 py-2 font-mono text-sm"
             />
             <button
               type="button"
               onClick={handleCopy}
-              className="rounded border border-gray-500 px-4 py-2 font-medium hover:bg-gray-100"
+              className="rounded border border-line-strong px-4 py-2 font-medium hover:bg-surface-line"
             >
               コピー
             </button>
           </div>
-          <p aria-live="polite" className="text-sm text-green-800">
+          <p aria-live="polite" className="text-sm text-ok">
             {copyStatus}
           </p>
         </section>

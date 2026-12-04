@@ -10,7 +10,7 @@ const password = process.env.E2E_PASSWORD;
 
 const CODE = "for(let i=1;i<=10;i++){console.log(i)}";
 
-test("ログイン → 課題一覧 → js-01-loop を解いて提出し、暫定 20/20点が出る", async ({ page }) => {
+test("ログイン → 解説ページ → 課題一覧 → js-01-loop を解いて提出し、暫定 20/20点が出る", async ({ page }) => {
   test.setTimeout(120_000);
   if (!baseURL || !email || !password) {
     throw new Error("E2E_BASE_URL, E2E_EMAIL, E2E_PASSWORD をすべて設定してください");
@@ -22,6 +22,13 @@ test("ログイン → 課題一覧 → js-01-loop を解いて提出し、暫�
   await page.getByLabel("パスワード").fill(password);
   await page.getByRole("button", { name: "ログイン" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 30_000 });
+
+  // 解説ページ → 「動かしてみる」で出力が出る
+  await page.goto(new URL("/lessons/day0-what-is-programming", baseURL).toString());
+  await page.getByRole("button", { name: "動かしてみる" }).first().click();
+  await expect(page.locator("[data-try-example] pre").first()).toContainText("ページの準備ができました", {
+    timeout: 30_000,
+  });
 
   // 課題一覧 → js-01-loop
   await page.goto(new URL("/assignments", baseURL).toString());

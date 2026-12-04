@@ -1,0 +1,12 @@
+{
+  "html": "<!-- ここに書きます -->\n<h1>やまだ はなこ</h1>\n<p>はじめまして。プログラミングを始めたばかりです。</p>\n<ul>\n  <li>ねこ</li>\n  <li>カレーライス</li>\n  <li>散歩</li>\n</ul>\n",
+  "css": "/* ここに書きます */\nh1 {\n  color: teal;\n}\np {\n  padding: 10px;\n  background-color: lightyellow;\n}\n",
+  "js": "",
+  "reflection": "HTML は名前や自己紹介の文章、好きなもののリストといったページの中身を受け持っていました。CSS は、見出しの色や文章のまわりの余白など、見た目を受け持っていました。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "やまだ はなこ はじめまして。プログラミングを始めたばかりです。 ねこ カレーライス 散歩",
+    "timedOut": false
+  }
+}

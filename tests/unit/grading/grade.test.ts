@@ -8,6 +8,7 @@ import { EMPTY_RUN_RESULT } from "@/lib/runner/srcdoc";
 function assignmentWith(o: { points: number; deducts: number[]; ai?: boolean }): Assignment {
   return {
     id: "t", title: "t", day: 1, order: 0, points: o.points, statement: "s", reflectionPrompt: "r",
+    writeIn: "html", lesson: "day1-html",
     starter: { html: "", css: "", js: "" }, contentVersion: "v",
     criteria: [
       ...o.deducts.map((d, i) => ({
@@ -39,7 +40,7 @@ describe("gradeSubmission", () => {
     expect(r.judgments.map((j) => j.criterionId)).toEqual(["c0", "ai"]);
     expect(r.judgments[1].status).toBe("pending");
   });
-  test("js-01-loop サンプル: while で書いた提出は 15点減点", () => {
+  test("js-01-loop サンプル: while で書いた提出は 10点減点", () => {
     const a = getAssignment("js-01-loop");
     const logs = Array.from({ length: 10 }, (_, i) => String(i + 1));
     const r = gradeSubmission(a!, {
@@ -48,8 +49,14 @@ describe("gradeSubmission", () => {
       run: { ...EMPTY_RUN_RESULT, logs },
     });
     const st = Object.fromEntries(r.judgments.map((j) => [j.criterionId, j.status]));
-    expect(st).toEqual({ "uses-for": "violated", "no-while": "violated", output: "ok", reflection: "pending" });
-    expect(r.score).toBe(5);
+    expect(st).toEqual({
+      "uses-for": "violated",
+      "no-while": "violated",
+      output: "ok",
+      "one-log": "ok",
+      reflection: "pending",
+    });
+    expect(r.score).toBe(10);
     expect(r.maxScore).toBe(20);
     expect(r.status).toBe("partial");
   });

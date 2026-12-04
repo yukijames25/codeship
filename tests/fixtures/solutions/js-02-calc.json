@@ -1,0 +1,14 @@
+{
+  "html": "",
+  "css": "",
+  "js": "// ここに書きます\nlet total = 120 * 3 + 150 * 2;\nconsole.log(total);\n",
+  "reflection": "変数に入れておくと、同じ合計をあとで何度も使えます。たとえば、合計から割引を引くときに、もう一度計算を書かなくてすみます。",
+  "run": {
+    "logs": [
+      "660"
+    ],
+    "errors": [],
+    "bodyText": "",
+    "timedOut": false
+  }
+}

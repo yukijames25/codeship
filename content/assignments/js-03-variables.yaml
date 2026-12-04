@@ -1,0 +1,52 @@
+id: js-03-variables
+title: 変数を使って文を作る
+day: 5
+order: 3
+points: 10
+statement: |
+  ねこの名前と年齢を変数に入れて、それを使った文を1行表示しましょう。名前は「ミケ」、年齢は 4 です。表示する文は次のとおりです。
+
+  `ミケは4歳です`
+
+  **書く場所**: JS タブに JavaScript で書きます。最初から入っている `// ここに書きます` の行の下に書きましょう。
+
+  **使う書き方**:
+
+  - `let` で変数（名前の付いた箱）を2つ作ります。1つには名前 `"ミケ"`（文字列）、もう1つには年齢 `4`（数）を入れます（解説「JavaScript のはじめの一歩」の「変数: 名前の付いた箱」）。変数の名前は、半角の英字で自分で付けます。
+  - 2つの変数と、`"は"`・`"歳です"` のような文字列を `+` でつないで、`console.log` で表示します（解説の「計算する」の、文字列の `+`）。
+  - 文の中に「ミケ」や「4」を直接書かず、変数を使います。「ミケ」と「4」を書くのは、それぞれ `let` の行の1回だけです（`//` のメモにも書きません）。
+
+  **確かめ方**: 「実行」を押すと、「実行結果」の下にある「出力」の欄に `ミケは4歳です` と1行出ます。空白や「。」を付けず、この形のとおりに出しましょう。
+write_in: js
+lesson: day5-js-intro
+reflection_prompt: "\"ミケ\" には \" を付けて、4 には付けませんでした。この2つは何がちがうのか、説明してください。"
+starter:
+  html: ""
+  css: ""
+  js: "// ここに書きます\n"
+criteria:
+  - id: output
+    condition: "「ミケは4歳です」が1行で表示されない"
+    deduct: 2
+    explain: "`ミケは4歳です` を、空白や「。」を付けずに1行で表示してください。`console.log` は1回だけ使います。`,` で区切ると、間に空白が入ります。`+` でつなぎましょう。"
+    check: { type: console_equals, lines: ["ミケは4歳です"] }
+  - id: uses-let
+    condition: "名前と年齢を、それぞれ `let` で作った変数に入れていない"
+    deduct: 2
+    explain: "`let name = \"ミケ\";` と `let age = 4;` のように、名前と年齢をそれぞれ `let` で作った変数に入れてください。"
+    check: { type: regex, target: js, pattern: "^(?![\\s\\S]*\\blet\\s+[A-Za-z_$][\\w$]*\\s*=\\s*[\"']ミケ[\"'])|^(?![\\s\\S]*\\blet\\s+[A-Za-z_$][\\w$]*\\s*=\\s*4(?![\\w.]))", violated_when: match }
+  - id: uses-plus
+    condition: "`+` で文をつないでいない"
+    deduct: 2
+    explain: "変数と文字列は、`name + \"は\"` のように `+` でつなぎます。"
+    check: { type: js_uses, node: BinaryExpression }
+  - id: no-direct-name
+    condition: "「ミケ」や「4」を、変数のほかにも直接書いている"
+    deduct: 2
+    explain: "「ミケ」と 4 は、`let` の行に1回ずつだけ書きます。表示するときは、変数の名前を `+` でつないでください。`\"は4歳です\"` のように、文字列の中に 4 を書くのもやめましょう。"
+    check: { type: regex, target: js, pattern: "ミケ[\\s\\S]*ミケ|(?<![\\w$.])4(?![\\w$.])[\\s\\S]*(?<![\\w$.])4(?![\\w$.])", violated_when: match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    deduct: 2
+    explain: "考察では、文字列と数のちがいを、自分の言葉で説明してください。"
+    check: { type: ai }

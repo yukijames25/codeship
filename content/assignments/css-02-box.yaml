@@ -1,0 +1,43 @@
+id: css-02-box
+title: 文章に背景の色と余白をつける
+day: 4
+order: 2
+points: 10
+statement: |
+  CSS で、文章（`<p>`）に背景の色をつけ、文字のまわりに内側の余白（すきま）をつけましょう。
+
+  - **書く場所**: CSS タブに CSS で書きます。HTML タブには、見出しと文章がもう書いてあります。HTML は書きかえなくて大丈夫です。
+  - **使う書き方**: セレクタ（どのタグに注文するか）は `p` にします。背景の色は `background-color`、内側の余白は `padding` で指定します。`padding` の値は `20px` のように、数と `px` で書きます。解説『余白と背景（ボックスの考え方）』の「背景の色: background-color」と「内側の余白: padding」を見ましょう。
+  - `{` と `}` の中には、注文をいくつも並べられます。1つ書くごとに、最後に `;` を付けます。記号はすべて半角で打ちます。
+  - **確かめ方**: 「実行」を押すと、「実行結果」の欄にページが出ます。文章の背景（文字のうしろ側）に色がつき、文字と色のはしの間にすきまがあれば成功です。`padding` の行を消して実行すると、付けたときとの違いがわかります。
+write_in: css
+lesson: day4-box
+reflection_prompt: "`padding` を付ける前と後で、見た目はどう変わりましたか。`padding` が何をするものか、自分の言葉で説明してください。"
+starter:
+  html: |
+    <h1>図書館だより</h1>
+    <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+  css: |
+    /* ここに書きます */
+  js: ""
+criteria:
+  - id: has-background-color
+    condition: "p に background-color が指定されていない"
+    deduct: 3
+    explain: "背景の色は `background-color` で指定します。CSS タブに `p { background-color: lightyellow; }` のように、セレクタを `p` にして書きます。"
+    check: { type: css_has, property: background-color, selector: p }
+  - id: has-padding
+    condition: "p に padding が指定されていない"
+    deduct: 3
+    explain: "内側の余白は `padding` で指定します。`p` の `{` と `}` の中に `padding: 20px;` のように足します。外側の余白の `margin` とは別のものです。"
+    check: { type: css_has, property: padding, selector: p }
+  - id: padding-has-unit
+    condition: "padding の値に px が付いていない（または全角で書いている）"
+    deduct: 2
+    explain: "`padding` の値は `20px` のように、半角の数と `px` を、間をあけずに書きます。`20` だけや `20 px` では、すきまができません。"
+    check: { type: regex, target: css, pattern: "padding\\s*:(?!\\s*(?:0(?![\\d.])|\\d*\\.?\\d+(?:px|em|rem|%|vw|vh)))", flags: "i", violated_when: match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    deduct: 2
+    explain: "考察では、padding を付ける前と後の違いと、padding の役割を説明してください。"
+    check: { type: ai }

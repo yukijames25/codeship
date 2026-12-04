@@ -1,0 +1,46 @@
+id: js-02-calc
+title: 買い物の合計金額を計算する
+day: 5
+order: 2
+points: 10
+statement: |
+  お店で、1個120円のりんごを3個と、1個150円のパンを2個買いました。合計金額を JavaScript に計算させて、表示しましょう。
+
+  **書く場所**: JS タブに JavaScript で書きます。最初から入っている `// ここに書きます` の行の下に書きましょう。
+
+  **使う書き方**:
+
+  - 合計金額の計算は、かけ算 `*` とたし算 `+` で書きます（解説「JavaScript のはじめの一歩」の「計算する」）。
+  - 計算した結果を、`let` で作った変数（名前の付いた箱）に入れます。たとえば `let total = ...;` のように書きます（解説の「変数: 名前の付いた箱」）。
+  - その変数を `console.log` で表示します。表示するのは数だけです。「円」などの文字は付けません。
+  - 答えの数を自分で計算して、そのまま書くのはやめましょう。計算はコンピューターにまかせます。`//` のメモにも 660 を書かないでください。
+
+  **確かめ方**: 「実行」を押すと、「実行結果」の下にある「出力」の欄に、合計金額が1行で出ます。
+write_in: js
+lesson: day5-js-intro
+reflection_prompt: "計算した結果を、すぐ表示しないで、いったん変数に入れました。変数に入れておくと、どんなときに便利だと思いますか。"
+starter:
+  html: ""
+  css: ""
+  js: "// ここに書きます\n"
+criteria:
+  - id: output
+    condition: "合計金額（660）だけが1行で表示されない"
+    deduct: 4
+    explain: "120円を3個と150円を2個の合計を、数だけで1行表示してください。`console.log(total);` のように、変数を表示します。「円」などの文字は付けません。"
+    check: { type: console_equals, lines: ["660"] }
+  - id: uses-variable
+    condition: "計算の結果を `let` の変数に入れて、その変数を表示していない"
+    deduct: 2
+    explain: "計算の結果は、`let total = 計算の式;` のように変数に入れ、`console.log(total);` のように、その変数を表示します。"
+    check: { type: regex, target: js, pattern: "\\blet\\s+([A-Za-z_$][\\w$]*)\\s*=[\\s\\S]*console\\.log\\(\\s*\\1\\s*\\)", violated_when: no_match }
+  - id: no-answer-number
+    condition: "答えの数（660）をそのまま書いている"
+    deduct: 2
+    explain: "答えを自分で計算して書くのではなく、`120 * 3` のような式を書いて、コンピューターに計算させてください。`//` のメモにも 660 を書かないでください。"
+    check: { type: regex, target: js, pattern: "660", violated_when: match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    deduct: 2
+    explain: "考察では、変数に入れておくと何がうれしいかを、自分の言葉で書いてください。"
+    check: { type: ai }

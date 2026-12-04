@@ -10,6 +10,8 @@ function a(id: string, day: number, order: number, points = 10): Assignment {
     order,
     points,
     statement: "",
+    writeIn: "html",
+    lesson: "day1-html",
     reflectionPrompt: "",
     starter: { html: "", css: "", js: "" },
     criteria: [],

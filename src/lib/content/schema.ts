@@ -33,6 +33,8 @@ export interface Assignment {
   points: number;
   statement: string;
   reflectionPrompt: string;
+  writeIn: FileKind;
+  lesson: string;
   starter: { html: string; css: string; js: string };
   criteria: Criterion[];
   contentVersion: string;
@@ -135,6 +137,8 @@ export const assignmentFileSchema = z
     points: z.number().int().min(1),
     statement: z.string().min(1),
     reflection_prompt: z.string().min(1),
+    write_in: z.enum(["html", "css", "js"]),
+    lesson: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
     starter: z
       .object({
         html: z.string().default(""),
@@ -145,4 +149,8 @@ export const assignmentFileSchema = z
     criteria: z.array(criterionSchema).min(1),
   })
   .strict()
-  .transform(({ reflection_prompt, ...rest }) => ({ ...rest, reflectionPrompt: reflection_prompt }));
+  .transform(({ reflection_prompt, write_in, ...rest }) => ({
+    ...rest,
+    reflectionPrompt: reflection_prompt,
+    writeIn: write_in,
+  }));

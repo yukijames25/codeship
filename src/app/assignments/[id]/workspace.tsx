@@ -9,13 +9,13 @@ import { useDraftSaver } from "@/lib/draft-saver";
 import { createVersionedSave } from "@/lib/draft-version";
 import { registerPendingSaves } from "@/lib/pending-saves";
 import { saveDraft } from "./actions";
-import type { EditorLanguage } from "./code-editor";
+import type { EditorLanguage } from "@/app/_components/code-editor";
 
 // CodeMirror はブラウザだけで動かす
-const CodeEditor = dynamic(() => import("./code-editor"), {
+const CodeEditor = dynamic(() => import("@/app/_components/code-editor"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-96 items-center justify-center text-sm text-gray-600">エディタを読み込んでいます…</div>
+    <div className="flex h-96 items-center justify-center text-sm text-fg-muted">エディタを読み込んでいます…</div>
   ),
 });
 
@@ -73,6 +73,7 @@ export function Workspace({
   initialFiles,
   initialReflection,
   initialSavedAt,
+  initialTab,
   onSubmit,
 }: {
   assignmentId: string;
@@ -80,12 +81,14 @@ export function Workspace({
   initialFiles: Files;
   initialReflection: string;
   initialSavedAt: string | null;
+  /** 最初に開くタブ（課題の write_in） */
+  initialTab: EditorLanguage;
   /** 提出する。失敗したら画面に出すメッセージを返す（エディタの内容は消さない） */
   onSubmit?: (input: SubmissionInput) => Promise<SubmitOutcome>;
 }) {
   const [files, setFiles] = useState<Files>(initialFiles);
   const [reflection, setReflection] = useState(initialReflection);
-  const [tab, setTab] = useState<EditorLanguage>("html");
+  const [tab, setTab] = useState<EditorLanguage>(initialTab);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
     initialSavedAt ? { kind: "saved", savedAt: initialSavedAt } : { kind: "idle" },
   );
@@ -281,7 +284,7 @@ export function Workspace({
                 aria-controls={`panel-${t.key}`}
                 onClick={() => setTab(t.key)}
                 className={`rounded-t border border-b-0 px-4 py-1 text-sm font-bold ${
-                  tab === t.key ? "border-gray-400 bg-white" : "border-transparent bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  tab === t.key ? "border-line-strong bg-surface" : "border-transparent bg-surface-raised text-fg-muted hover:bg-surface-line hover:text-fg"
                 }`}
               >
                 {t.label}
@@ -295,7 +298,7 @@ export function Workspace({
               id={`panel-${t.key}`}
               aria-labelledby={`tab-${t.key}`}
               hidden={tab !== t.key}
-              className="rounded-b rounded-tr border border-gray-400 bg-white"
+              className="rounded-b rounded-tr border border-line-strong bg-surface"
             >
               <CodeEditor
                 language={t.key}
@@ -317,7 +320,7 @@ export function Workspace({
               type="button"
               onClick={run}
               disabled={submitting}
-              className="rounded bg-blue-700 px-4 py-1 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded bg-accent px-4 py-1 font-bold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               実行
             </button>
@@ -325,7 +328,7 @@ export function Workspace({
               type="button"
               onClick={stop}
               disabled={!canStop || submitting}
-              className="rounded border border-gray-400 px-4 py-1 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded border border-line-strong px-4 py-1 hover:bg-surface-line disabled:cursor-not-allowed disabled:opacity-50"
             >
               停止
             </button>
@@ -334,7 +337,7 @@ export function Workspace({
             ref={previewRef}
             role="region"
             aria-label="実行結果"
-            className="h-64 overflow-hidden rounded border border-gray-400 bg-white [&>iframe]:h-full [&>iframe]:w-full"
+            className="h-64 overflow-hidden rounded border-4 border-surface-line bg-white [&>iframe]:h-full [&>iframe]:w-full"
           />
 
           <h3 id="output-heading" className="mt-4 mb-2 font-bold">
@@ -344,7 +347,7 @@ export function Workspace({
             role="log"
             aria-labelledby="output-heading"
             aria-live="polite"
-            className="min-h-24 overflow-auto rounded border border-gray-400 bg-gray-50 p-2 font-mono text-sm whitespace-pre-wrap break-words"
+            className="min-h-24 overflow-auto rounded border border-line bg-surface-raised p-2 font-mono text-sm whitespace-pre-wrap break-words"
           >
             <RunOutput state={runState} />
           </div>
@@ -361,7 +364,7 @@ export function Workspace({
           value={reflection}
           onChange={(e) => changeReflection(e.target.value)}
           rows={6}
-          className="w-full rounded border border-gray-400 p-2"
+          className="w-full rounded border border-line-strong p-2"
         />
       </section>
 
@@ -370,21 +373,21 @@ export function Workspace({
           type="button"
           onClick={submit}
           disabled={!onSubmit || submitting || conflict !== null}
-          className="rounded bg-green-700 px-6 py-2 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded bg-ok px-6 py-2 font-bold text-on-accent hover:bg-ok-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? "提出しています…" : "提出"}
         </button>
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-ng">
           {submitError && (
             <>
               {submitError}
-              <span className="block text-gray-700">書いた内容はこの画面に残っています</span>
+              <span className="block text-fg-muted">書いた内容はこの画面に残っています</span>
             </>
           )}
         </p>
         <p aria-live="polite" className="ml-auto text-sm">
           {conflict ? (
-            <span className="text-red-700">自動保存を止めました（別の画面で新しい内容が保存されています）</span>
+            <span className="text-ng">自動保存を止めました（別の画面で新しい内容が保存されています）</span>
           ) : (
             <SaveStatusText status={saveStatus} />
           )}
@@ -408,8 +411,8 @@ function ConflictNotice({
   announce: boolean;
 }) {
   return (
-    <div role={announce ? "alert" : undefined} className="rounded border-2 border-red-700 bg-red-50 p-4 text-red-900">
-      <p className="font-bold">{message}</p>
+    <div role={announce ? "alert" : undefined} className="rounded border-2 border-ng-strong bg-ng-soft p-4 text-fg">
+      <p className="font-bold text-ng">{message}</p>
       <p className="mt-1 text-sm">
         この画面で書いた内容は保存されていません（新しい内容を消さないように、自動保存を止めました）。
         残したい部分があれば、コピーしてから再読み込みしてください。
@@ -417,7 +420,7 @@ function ConflictNotice({
       <button
         type="button"
         onClick={onReload}
-        className="mt-3 rounded bg-red-700 px-4 py-2 font-bold text-white hover:bg-red-800"
+        className="mt-3 rounded bg-ng px-4 py-2 font-bold text-on-accent hover:bg-ng-strong"
       >
         再読み込み
       </button>
@@ -428,16 +431,16 @@ function ConflictNotice({
 function RunOutput({ state }: { state: RunState }) {
   switch (state.kind) {
     case "idle":
-      return <span className="text-gray-600">［実行］を押すと、console.log の出力がここに出ます</span>;
+      return <span className="text-fg-muted">［実行］を押すと、console.log の出力がここに出ます</span>;
     case "running":
-      return <span className="text-gray-600">実行しています…</span>;
+      return <span className="text-fg-muted">実行しています…</span>;
     case "stopped":
-      return <span className="text-gray-600">実行を止めました</span>;
+      return <span className="text-fg-muted">実行を止めました</span>;
     case "done": {
       const { logs, errors, timedOut } = state.result;
-      if (timedOut) return <span className="text-red-700">実行に時間がかかりすぎたので止めました</span>;
+      if (timedOut) return <span className="text-ng">実行に時間がかかりすぎたので止めました</span>;
       if (logs.length === 0 && errors.length === 0) {
-        return <span className="text-gray-600">（出力はありません）</span>;
+        return <span className="text-fg-muted">（出力はありません）</span>;
       }
       return (
         <>
@@ -445,7 +448,7 @@ function RunOutput({ state }: { state: RunState }) {
             <div key={`log-${i}`}>{line === "" ? "\u00a0" : line}</div>
           ))}
           {errors.map((e, i) => (
-            <div key={`err-${i}`} className="text-red-700">
+            <div key={`err-${i}`} className="text-ng">
               {errorText(e)}
             </div>
           ))}
@@ -458,14 +461,14 @@ function RunOutput({ state }: { state: RunState }) {
 function SaveStatusText({ status }: { status: SaveStatus }) {
   switch (status.kind) {
     case "idle":
-      return <span className="text-gray-600">書いた内容は自動で保存されます</span>;
+      return <span className="text-fg-muted">書いた内容は自動で保存されます</span>;
     case "saving":
-      return <span className="text-gray-600">保存しています…</span>;
+      return <span className="text-fg-muted">保存しています…</span>;
     case "saved":
-      return <span className="text-gray-700">保存しました {timeInTokyo(status.savedAt)}</span>;
+      return <span className="text-fg-muted">保存しました {timeInTokyo(status.savedAt)}</span>;
     case "error":
       return (
-        <span className="text-red-700">
+        <span className="text-ng">
           保存に失敗しました（書いた内容はこの画面に残っています）
           {status.message && <span className="block">{status.message}</span>}
         </span>
