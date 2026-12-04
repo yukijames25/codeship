@@ -117,22 +117,25 @@ const IME_MISTAKE_ATTEMPTS = 2;
 
 /**
  * ime のペルソナだけ、学習者のファイルに日本語入力のままのまちがいを入れて書き戻す（inject.ts）。
- * run と submit の両方で、中身のハッシュを取る前にかける。種は提出の回数で決まり、run と次の submit の間では
- * 変わらない。入れた全角のあとは候補にならないので、run で入れたあとの submit では何も変わらず、
- * 「同じ中身で run」の関所で行き止まりにならない。ime 以外では、何も読まず何も書かない。
+ * sim run でだけ、中身のハッシュを取る前にかける。submit ではかけない: submit は、前の run と同じ中身で
+ * なければ断られ、その中身にはもう run で入れてあるから。こうすると、採点のあとに考察だけを書きかえた
+ * 出し直しも、関所で断られない。課題の最初のコード（starter）と同じ行には入れない（学習者が打っていない）。
+ * 種は提出の回数で決まる。ime 以外では、何も読まず何も書かない。
  */
 function injectForPersona(
-  id: string,
+  assignment: Assignment,
   dir: string,
   files: { html: string; css: string; js: string; reflection: string },
   deps: SimDeps,
   log: CommandLog,
 ): { html: string; css: string; js: string; reflection: string } {
   if (deps.persona !== IME_PERSONA) return files;
+  const id = assignment.id;
   const attempt = readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir)).filter((s) => s.assignmentId === id).length + 1;
   if (attempt > IME_MISTAKE_ATTEMPTS) return files;
   const memory = readState(deps.stateDir).imeMistakes[id] ?? { injected: [], fixed: [] };
-  const r = injectImeMistakes(files, mistakeSeed(deps.persona, id, attempt), memory);
+  const starter = { html: assignment.starter.html, css: assignment.starter.css, js: assignment.starter.js };
+  const r = injectImeMistakes(files, mistakeSeed(deps.persona, id, attempt), memory, starter);
   if (r.injected.length === 0 && r.fixed.length === 0) return files;
   for (const key of MISTAKE_FILES) if (r.files[key] !== files[key]) fs.writeFileSync(path.join(dir, key), r.files[key]);
   updateState(deps.stateDir, (s) => {
@@ -187,7 +190,7 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   const assignment = deps.content.assignments.find((a) => a.id === id);
   if (!assignment) throw new SimUserError(`課題「${id}」は見つかりません`);
   const dir = learnerDir(dirArg, deps);
-  const { html, css, js } = injectForPersona(id, dir, readLearnerFiles(dir, dirArg), deps, log);
+  const { html, css, js } = injectForPersona(assignment, dir, readLearnerFiles(dir, dirArg), deps, log);
   const result = await deps.withRunner((run) => run({ html, css, js }, assignment));
   updateState(deps.stateDir, (s) => addOnce((s.runHashes[id] ??= []), contentHash({ html, css, js })));
   return formatRunOutput(result);
@@ -231,7 +234,7 @@ function checkTriedBefore(assignment: Assignment, deps: SimDeps): void {
   );
 }
 
-const submitCommand: SimCommand = async (args, deps, log) => {
+const submitCommand: SimCommand = async (args, deps) => {
   const [id, dirArg] = args;
   if (!id || dirArg === undefined) {
     throw new SimUserError("課題の名前とフォルダを付けてください。例: sim submit <課題の名前> <フォルダ>");
@@ -240,7 +243,8 @@ const submitCommand: SimCommand = async (args, deps, log) => {
   const assignment = deps.content.assignments.find((a) => a.id === id);
   if (!assignment) throw new SimUserError(NOT_FOUND_MESSAGE);
   const dir = learnerDir(dirArg, deps);
-  const files = injectForPersona(id, dir, readLearnerFiles(dir, dirArg), deps, log);
+  // ime のまちがいは入れない（run で入れた中身と同じでなければ、下の関所で断る）
+  const files = readLearnerFiles(dir, dirArg);
   if (isLearner(deps) && !(readState(deps.stateDir).runHashes[id] ?? []).includes(contentHash(files))) {
     throw new SimRefusal(
       "submit-before-run",

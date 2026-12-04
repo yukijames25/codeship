@@ -78,7 +78,7 @@ export function checkBashCommand(raw: string): string | null {
   // シェルが展開してしまう（sim lesson /repo/* でリポジトリのファイル名が sim に渡る）
   if (/[*?[]/.test(command)) return "ワイルドカード（* ? [）を使っている";
   if (!SIM_COMMAND.test(command)) return "sim 以外の命令";
-  if (command.split(/\s+/).slice(1).some((a) => /^["']?[/~]/.test(a) || /(^|\/)\.\.(\/|$|["'])/.test(a))) {
+  if (command.split(/\s+/).slice(1).some((a) => /^["']?[/~]/.test(a) || /(^["']?|\/)\.\.(\/|$|["'])/.test(a))) {
     return "/ から始まる引数か .. （作業用のフォルダの外を指している）";
   }
   return null;

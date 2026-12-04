@@ -68,6 +68,30 @@ entries:
     explain: >-
       正しく動きます。タグやプロパティは大文字でも動きますが、ふつうは小文字で書くので、小文字にそろえると読みやすくなります。
 
+  - id: correct-example-name-copied
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>ゆき</h1>
+      <p>はじめまして。本を読むのが好きです。</p>
+      <ul>
+        <li>本</li>
+        <li>紅茶</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: teal;
+      }
+      p {
+        margin: 8px;
+      }
+    reflection: |
+      HTML は、見出しの名前と自己紹介の文と好きなもののリストという中身を受け持っていました。CSS は、見出しの色を青緑にして、文章のまわりに余白を付ける見た目を受け持っていました。
+    hits: []
+    explain: >-
+      正解です。課題文の例の `<h1>ゆき</h1>` のままでも、見出しは正しく書けています。`ゆき` のところは、あなたの名前やニックネームに書きかえましょう。
+
   - id: correct-p-without-close
     type: correct
     html: |
@@ -792,6 +816,29 @@ entries:
     hits: [has-color, has-space]
     explain: >-
       CSS を HTML タブの `<style>` の中に書いています。実行結果の見た目は合っていますが、この課題では CSS は CSS タブに書きます。
+  - id: misread-css-as-text-in-html-tab
+    type: misread
+    html: |
+      <!-- ここに書きます -->
+      <h1>はると</h1>
+      <p>電車の写真をとるのが好きです。</p>
+      <ul>
+        <li>電車</li>
+        <li>カメラ</li>
+      </ul>
+      h1 {
+        color: green;
+      }
+      p {
+        padding: 10px;
+      }
+    css: |
+      /* ここに書きます */
+    reflection: |
+      HTML は名前と自己紹介と好きなものの中身を受け持ち、CSS は見出しの色と文章の余白の見た目を受け持っていました。
+    hits: [has-color, has-space]
+    explain: >-
+      CSS を HTML タブの、リストの下に書いています。HTML タブに書いた CSS は、実行結果にそのまま文字として出て、見出しの色も余白も変わりません。この課題は HTML タブと CSS タブの両方に書きます。`h1 { ... }` のような CSS は、CSS タブに切りかえて書きましょう。
   - id: misread-swapped-tabs
     type: misread
     html: |

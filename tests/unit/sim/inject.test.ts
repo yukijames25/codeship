@@ -13,7 +13,9 @@ import {
   type InjectedMistake,
 } from "../../../scripts/sim/inject";
 import { readJsonl, readState } from "../../../scripts/sim/state";
+import { loadAllAssignments } from "../../../src/lib/content/load";
 import { EMPTY_RUN_RESULT } from "../../../src/lib/runner/srcdoc";
+import { readSolution } from "../../helpers/solutions";
 
 // ime のペルソナに、日本語入力のままのまちがい（日本語のすぐあとの全角の記号）を道具で入れる
 
@@ -99,6 +101,63 @@ describe("injectImeMistakes", () => {
     expect(third.injected.filter((m) => fixedKeys.has(m.key))).toEqual([]);
   });
 
+  it("最初のコード（starter）と同じ行は変えない。学習者が書いた行だけを変える", () => {
+    const starter = files({ html: "<h1>ごはん</h1>\n<p>カレーです。</p>\n", css: "/* ここに書きます */\n" });
+    const learner = Array.from({ length: 20 }, (_, i) => `<p>ねこ${i}</p>`).join("\n");
+    const src = files({ html: starter.html + learner, css: starter.css + "h1 { color: red; } /* 赤 */" });
+    let changedLearnerLine = false;
+    for (let n = 1; n <= 20; n++) {
+      const r = injectImeMistakes(src, mistakeSeed(IME_PERSONA, "x", n), empty, starter);
+      const out = r.files.html.split("\n");
+      expect(out.slice(0, 2)).toEqual(["<h1>ごはん</h1>", "<p>カレーです。</p>"]);
+      expect(r.files.css.split("\n")[0]).toBe("/* ここに書きます */");
+      expect(r.injected.every((m) => !(m.file === "html" && m.line <= 2) && !(m.file === "css" && m.line === 1))).toBe(true);
+      if (r.injected.length > 0) changedLearnerLine = true;
+    }
+    expect(changedLearnerLine).toBe(true);
+    // starter が無ければ、同じ行も候補になる（starter の行が守られているのは starter のおかげ）
+    const bare = Array.from({ length: 20 }, (_, n) =>
+      injectImeMistakes(files({ html: starter.html }), mistakeSeed(IME_PERSONA, "x", n + 1), empty),
+    );
+    expect(bare.some((r) => r.injected.length > 0)).toBe(true);
+  });
+
+  it("starter の行でも、前に入れて学習者が直した場所は、直したと数える", () => {
+    const starter = files({ html: "<p>ごはん</p>" });
+    const key = "html:ん<#0";
+    const r = injectImeMistakes(starter, mistakeSeed(IME_PERSONA, "x", 1), { injected: [key], fixed: [] }, starter);
+    expect(r.fixed).toEqual([key]);
+    expect(r.injected).toEqual([]);
+  });
+
+  it("本物の課題: starter と同じ行は、模範解答に入れても変わらない（1回目と2回目の種）", () => {
+    const touched: string[] = [];
+    for (const a of loadAllAssignments()) {
+      const starter = files(a.starter);
+      for (const attempt of [1, 2]) {
+        const seed = mistakeSeed(IME_PERSONA, a.id, attempt);
+        // starter そのままなら、何も変えない
+        expect(injectImeMistakes(starter, seed, empty, starter).injected, a.id).toEqual([]);
+        // starter が無いと変わってしまう課題を集める（このテストが空振りしていないことの確かめ）
+        if (attempt === 1 && injectImeMistakes(starter, seed, empty).injected.length > 0) touched.push(a.id);
+        const fx = readSolution(a.id);
+        if (!fx) continue;
+        const sol = files({ html: fx.html, css: fx.css, js: fx.js });
+        const r = injectImeMistakes(sol, seed, empty, starter);
+        for (const key of ["html", "css", "js"] as const) {
+          const starterLines = new Set(starter[key].split("\n"));
+          const before = sol[key].split("\n");
+          const after = r.files[key].split("\n");
+          before.forEach((line, i) => {
+            if (starterLines.has(line)) expect(after[i], `${a.id} ${key}:${i + 1}`).toBe(line);
+          });
+        }
+      }
+    }
+    // r1 で見つかった css-01・css-02 の starter は、starter が無いと変わる。ここで守られていることを確かめる
+    expect(touched).toEqual(expect.arrayContaining(["css-01-color", "css-02-box"]));
+  });
+
   it("日本語が無ければ何も変えない", () => {
     const src = files({ html: "<h1>Hello</h1>", css: "h1 { color: red; }", js: 'console.log("a");' });
     const r = injectImeMistakes(src, mistakeSeed(IME_PERSONA, "x", 1), empty);
@@ -107,7 +166,7 @@ describe("injectImeMistakes", () => {
   });
 });
 
-// sim run・submit からの使われ方
+// sim run からの使われ方（submit では入れない）
 
 const FIXTURE_ROOT = fileURLToPath(new URL("./fixtures", import.meta.url));
 const content = loadSimContent(FIXTURE_ROOT);
@@ -160,7 +219,7 @@ function setup(persona: string | null) {
   return { deps, dir, seen, read, write, commands, sim };
 }
 
-describe("sim run・submit（ime）", () => {
+describe("sim run・submit（ime。入れるのは run だけ）", () => {
   it("run の前にファイルを変えて書き戻し、変えた中身で動かし、commands.jsonl に残す", async () => {
     const h = setup(IME_PERSONA);
     const r = await h.sim("run", ID, ID);
@@ -185,14 +244,43 @@ describe("sim run・submit（ime）", () => {
     expect(h.commands()[1].injected).toBeUndefined();
   });
 
-  it("run をせずに submit すると、まちがいを入れたうえで関所の文を出し、そのあと run・submit で進める", async () => {
+  it("submit ではまちがいを入れない。run をせずに submit すると、ファイルはそのままで関所の文を出す", async () => {
     const h = setup(IME_PERSONA);
+    const before = h.read();
     const s = await h.sim("submit", ID, ID);
     expect(s.exitCode).toBe(1);
     expect(s.output).toContain(`sim run ${ID} ${ID}`);
-    expect(h.commands()[0].injected!.length).toBeGreaterThan(0);
+    expect(h.read()).toEqual(before);
+    expect(h.commands()[0].injected).toBeUndefined();
+    expect(readState(h.deps.stateDir).imeMistakes).toEqual({});
     expect((await h.sim("run", ID, ID)).exitCode).toBe(0);
     expect((await h.sim("submit", ID, ID)).exitCode).toBe(0);
+  });
+
+  it("採点されたあと、考察だけを書きかえて出し直しても断られない（種が変わっても submit では入れない）", async () => {
+    const h = setup(IME_PERSONA);
+    await h.sim("run", ID, ID);
+    expect((await h.sim("submit", ID, ID)).exitCode).toBe(0);
+    const afterFirst = h.read();
+    fs.writeFileSync(path.join(h.dir, "reflection.txt"), "考察: 書きなおしました。");
+    const again = await h.sim("submit", ID, ID);
+    expect(again.exitCode).toBe(0);
+    expect(h.read()).toEqual({ ...afterFirst, reflection: "考察: 書きなおしました。" });
+    expect(h.commands().filter((c) => c.argv[0] === "submit").every((c) => c.injected === undefined)).toBe(true);
+  });
+
+  it("run は、課題の最初のコード（starter）と同じ行には入れない", async () => {
+    const h = setup(IME_PERSONA);
+    const starter = "<h1>ごはん</h1>\n<p>カレーです。</p>";
+    const a = h.deps.content.assignments.find((x) => x.id === ID)!;
+    h.deps.content = {
+      ...h.deps.content,
+      assignments: h.deps.content.assignments.map((x) => (x === a ? { ...a, starter: { ...a.starter, html: starter } } : x)),
+    };
+    h.write({ html: `${starter}\n${HTML}`, css: CSS, js: JS });
+    await h.sim("run", ID, ID);
+    expect(h.read().html.startsWith(`${starter}\n`)).toBe(true);
+    expect(h.read().html).not.toBe(`${starter}\n${HTML}`);
   });
 
   it("学習者が直した場所は、次の提出の回でも戻らない", async () => {

@@ -340,6 +340,8 @@ describe("scanTranscript", () => {
       ["sim lesson ~/x", "/ から始まる"],
       ["sim lesson ../../home/user/codeship", ".."],
       ["sim run a ..", ".."],
+      ['sim run a "../x"', ".."],
+      ["sim run a '..'", ".."],
       ['sim run a "/x"', "/ から始まる"],
       [". /home/user/codeship/package.json", "組み込みの命令"],
       ["command -p cat /home/user/codeship/package.json", "組み込みの命令"],
@@ -352,7 +354,7 @@ describe("scanTranscript", () => {
       expect(r.violations, c).toHaveLength(1);
       expect(r.violations[0].reason, c).toContain(reason);
     }
-    for (const ok of ["sim lesson day1-html 2", "sim run a1 ./a1", "sim try day3-css 1 ex1", "sim run a1 a1/x..y"]) {
+    for (const ok of ["sim lesson day1-html 2", "sim run a1 ./a1", "sim try day3-css 1 ex1", "sim run a1 a1/x..y", 'sim run a1 "a1/x..y"']) {
       expect(scan(use("Bash", { command: ok })).violations, ok).toEqual([]);
     }
   });

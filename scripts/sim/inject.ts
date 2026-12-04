@@ -1,11 +1,12 @@
 /**
  * ime のペルソナ（日本語入力のまま打ってしまう人）のまちがいを、道具で決まった規則で入れる。
- * 指示文だけでは、学習者は全角を打たなかった（r1）ので、sim run・submit の前にファイルを変える。
+ * 指示文だけでは、学習者は全角を打たなかった（r1）ので、sim run の前にファイルを変える（submit では変えない）。
  *
  * 規則:
+ * - 課題の最初のコード（starter）の行と、まったく同じ行は変えない。学習者が打っていない文だから。
  * - 日本語の文字（ひらがな・カタカナ・漢字・全角の句読点）のすぐあとに来る、IME_TARGETS の半角の記号を、
  *   対応する全角にする。判定は変える前の文で行い、入れた全角のあとは日本語のあととみなさない（連鎖しない）。
- *   そのため、同じ種と記憶で二度かけても、二度目は何も変えない（run のあとの submit で中身が変わらない）。
+ *   そのため、同じ種と記憶で二度かけても、二度目は何も変えない（run を2回続けても、2回目は中身が変わらない）。
  * - 変えるかどうかは、場所ごとに 1/2。種（ペルソナ・課題・提出の回数）と場所の名前から決まる疑似乱数で決める。
  * - 前に変えて、いま半角に戻っている場所は、学習者が直した場所。もう変えない。
  *
@@ -105,11 +106,27 @@ function coinFlip(seed: string, key: string): boolean {
   return mulberry32(xmur3(`${seed}\u0000${key}`)())() < 0.5;
 }
 
-export function injectImeMistakes(files: MistakeFiles, seed: string, memory: MistakeMemory): InjectionResult {
+const NO_STARTER: MistakeFiles = { html: "", css: "", js: "" };
+
+/** 行の比べ方。行末の \r は無視する */
+const splitLines = (s: string) => s.split("\n").map((l) => l.replace(/\r$/, ""));
+
+/**
+ * starter: 課題の最初のコード。これと同じ行（同じファイルのどこかの行と、1文字も違わない行）には入れない。
+ * 前に入れて学習者が直した場所を「直した」と数えるのは、starter の行でも同じ。
+ */
+export function injectImeMistakes(
+  files: MistakeFiles,
+  seed: string,
+  memory: MistakeMemory,
+  starter: MistakeFiles = NO_STARTER,
+): InjectionResult {
   const out: MistakeFiles = { html: files.html, css: files.css, js: files.js };
   const injected: InjectedMistake[] = [];
   const fixed: string[] = [];
   for (const file of MISTAKE_FILES) {
+    const starterLines = new Set(splitLines(starter[file]));
+    const lines = splitLines(files[file]);
     const chars = Array.from(files[file]);
     const seen = new Map<string, number>();
     let line = 1;
@@ -129,6 +146,7 @@ export function injectImeMistakes(files: MistakeFiles, seed: string, memory: Mis
         fixed.push(key);
         continue;
       }
+      if (starterLines.has(lines[line - 1])) continue; // 学習者が打っていない行
       if (!coinFlip(seed, key)) continue;
       chars[i] = IME_TARGETS[half];
       injected.push({ file, line, key, from: half, to: chars[i] });

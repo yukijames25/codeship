@@ -80,7 +80,21 @@ function makeRun(): string {
     { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
     { ts: "t", argv: ["assignment", "x"], exitCode: 1, refused: "assignment-before-try" },
     { ts: "t", argv: ["course"], exitCode: 0 },
+    {
+      ts: "t",
+      argv: ["run", "x", "x"],
+      exitCode: 0,
+      injected: [
+        { file: "html", line: 1, key: "html:ん<#0", from: "<", to: "＜" },
+        { file: "css", line: 2, key: "css:色:#0", from: ":", to: "：" },
+      ],
+    },
+    { ts: "t", argv: ["run", "x", "x"], exitCode: 0, injected: [{ file: "js", line: 1, key: "js:こ;#0", from: ";", to: "；" }] },
   ]);
+  fs.writeFileSync(
+    path.join(runDir, "b", "state.json"),
+    JSON.stringify({ imeMistakes: { x: { injected: ["html:ん<#0", "css:色:#0", "js:こ;#0"], fixed: ["html:ん<#0"] } } }),
+  );
   // session.json の無いフォルダは数えない
   fs.mkdirSync(path.join(runDir, "work-copy"));
   return runDir;
@@ -122,6 +136,12 @@ describe("collectStats", () => {
     expect(b.refusals).toEqual({ "submit-before-run": 2, "assignment-before-try": 1, "skim-limit": 0 });
     expect(a.refusals).toEqual({ "submit-before-run": 0, "assignment-before-try": 0, "skim-limit": 0 });
   });
+  it("道具が入れた ime のまちがいの数を commands.jsonl から、学習者が直した数を state.json から数える", () => {
+    expect(b.imeInjected).toBe(3);
+    expect(b.imeFixed).toBe(1);
+    expect(a.imeInjected).toBe(0);
+    expect(a.imeFixed).toBe(0);
+  });
   it("提出の無い課題は attempts 0・fullAt null", () => {
     const runDir = tmp();
     persona(runDir, "c", { subs: [] });
@@ -145,6 +165,8 @@ describe("renderSummary", () => {
     expect(out).toContain("bank 件数: 12");
     expect(out).toMatch(/続ける[^\n]*3/);
     expect(out).toContain("- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回");
+    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 3 か所、学習者が半角に直した 1 か所");
+    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 0 か所、学習者が半角に直した 0 か所");
   });
   it("全員が5回以内・メンター0なら基準1と3は達成", () => {
     const runDir = tmp();
@@ -271,6 +293,12 @@ describe("supervisor.md", () => {
     for (const w of ["メンター役", "洗い出し", "transcript.jsonl", "origin: sim", "grader-blind-spots", "{{runId}}", "{{runDir}}", "現実味", "ペルソナ", "81", "nudges.jsonl", "SIM_STATE_DIR", "実在の見出し", "tests/fixtures/solutions", "content/mistakes", "答えを言葉", "sim:render", "10文字以内", "commands.jsonl"]) {
       expect(text).toContain(w);
     }
+  });
+  it("ime の道具が入れた全角（injected）を、学習者のものとして数えないと書いてある", () => {
+    for (const w of ["injected", "injected: true", "学習者が自分で打ったものとして数えない", "`Write` と違う"]) expect(text).toContain(w);
+  });
+  it("skimmer には、節を指さず、必要な文かコードを引用すると書いてある", () => {
+    for (const w of ["skimmer のペルソナのときは、節を指さない", "skim-limit", "そのまま引用"]) expect(text).toContain(w);
   });
   it("content/ src/ tests/ を直すよう言わない（直さないと言う）", () => {
     expect(text).toMatch(/content\/[^\n]*src\/[^\n]*tests\/[^\n]*(編集|直)しない/);

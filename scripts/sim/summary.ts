@@ -4,7 +4,7 @@ import path from "node:path";
 import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
 import { REPO_ROOT } from "./paths";
-import { REFUSAL_KINDS, readJsonl, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
+import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
 // supervisor（と main のセッション）だけが使う。学習者（AI）には見せない。
 
@@ -27,6 +27,10 @@ export interface PersonaStats {
   nudges: number;
   /** sim が関所で断った回数（commands.jsonl の refused） */
   refusals: Record<RefusalKind, number>;
+  /** 道具が入れた ime のまちがい（全角）の数（commands.jsonl の injected）。学習者が打ったものではない */
+  imeInjected: number;
+  /** そのうち、学習者が半角に直した場所の数（state.json の imeMistakes の fixed） */
+  imeFixed: number;
 }
 
 const REFUSAL_LABELS: Record<RefusalKind, string> = {
@@ -69,6 +73,7 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
         within5: fullAt !== null && fullAt <= MAX_ATTEMPTS,
       };
     });
+    const commands = readJsonl<CommandRecord>(path.join(dir, "commands.jsonl"));
     const mentorByDay: Record<number, number> = {};
     let mentorUnknownDay = 0;
     for (const m of readJsonl<{ itemId?: string }>(path.join(dir, "mentor.jsonl"))) {
@@ -87,7 +92,9 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       // status.json が無ければ、違反を調べられていないので valid ではない
       valid: status === null ? false : (status.valid ?? (status.violations?.length ?? 0) === 0),
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
-      refusals: countRefusals(readJsonl<CommandRecord>(path.join(dir, "commands.jsonl"))),
+      refusals: countRefusals(commands),
+      imeInjected: commands.reduce((n, c) => n + (c.injected?.length ?? 0), 0),
+      imeFixed: Object.values(readState(dir).imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
     };
   });
 }
@@ -146,6 +153,7 @@ function table(stats: PersonaStats[]): string {
         `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
+        `- 道具が入れた全角（ime のまちがい）: ${s.imeInjected} か所、学習者が半角に直した ${s.imeFixed} か所`,
       ].join("\n");
     })
     .join("\n\n");

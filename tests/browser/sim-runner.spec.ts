@@ -58,7 +58,12 @@ test("ime のまちがいを模範解答に入れて動かすと、満点でな�
   for (const a of loadAllAssignments()) {
     const fx = readSolution(a.id);
     if (!fx) continue;
-    const { files, injected } = injectImeMistakes(fx, mistakeSeed(IME_PERSONA, a.id, 1), { injected: [], fixed: [] });
+    const { files, injected } = injectImeMistakes(
+      fx,
+      mistakeSeed(IME_PERSONA, a.id, 1),
+      { injected: [], fixed: [] },
+      { html: a.starter.html, css: a.starter.css, js: a.starter.js },
+    );
     const run = await runForSim(page, files, a);
     const { score } = gradeSubmission(a, { ...files, reflection: fx.reflection, run });
     results.push({ id: a.id, score, points: a.points, injected: injected.length });
