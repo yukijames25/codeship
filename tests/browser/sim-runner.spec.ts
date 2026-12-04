@@ -3,9 +3,13 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadSimContent } from "../../scripts/sim/content";
 import { runForSim } from "../../scripts/sim/browser";
+import { IME_PERSONA, injectImeMistakes, mistakeSeed } from "../../scripts/sim/inject";
 import { RESULT_PANE, screenshotRun } from "../../scripts/sim/render";
+import { loadAllAssignments } from "../../src/lib/content/load";
+import { gradeSubmission } from "../../src/lib/grading/grade";
 import { LOOP_LIMIT_ERROR } from "../../src/lib/runner/srcdoc";
 import { setupRunnerPage } from "../helpers/browser-runner";
+import { readSolution } from "../helpers/solutions";
 
 const files = (p: Partial<{ html: string; css: string; js: string }>) => ({ html: "", css: "", js: "", ...p });
 
@@ -46,4 +50,18 @@ test("sim:render は、実行結果の欄と同じ大きさで iframe 全体を�
   const png = fs.readFileSync(out);
   // PNG の IHDR: 16 バイト目から幅、20 バイト目から高さ
   expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual(RESULT_PANE);
+});
+
+test("ime のまちがいを模範解答に入れて動かすと、満点でない課題が1つ以上ある", async ({ page }) => {
+  test.setTimeout(60_000);
+  const results: { id: string; score: number; points: number; injected: number }[] = [];
+  for (const a of loadAllAssignments()) {
+    const fx = readSolution(a.id);
+    if (!fx) continue;
+    const { files, injected } = injectImeMistakes(fx, mistakeSeed(IME_PERSONA, a.id, 1), { injected: [], fixed: [] });
+    const run = await runForSim(page, files, a);
+    const { score } = gradeSubmission(a, { ...files, reflection: fx.reflection, run });
+    results.push({ id: a.id, score, points: a.points, injected: injected.length });
+  }
+  expect(results.filter((r) => r.score < r.points).length, JSON.stringify(results)).toBeGreaterThan(0);
 });

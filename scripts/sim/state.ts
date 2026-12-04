@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { GradeResult } from "../../src/lib/grading/grade";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
+import type { InjectedMistake, MistakeMemory } from "./inject";
 import type { OffSyllabus } from "./syllabus";
 
 /** submissions.jsonl の1行 */
@@ -33,6 +34,8 @@ export interface CommandRecord {
   exitCode: number;
   output: string;
   refused?: RefusalKind;
+  /** ime のペルソナで、この命令の前にファイルに入れたまちがい（入れたときだけ） */
+  injected?: InjectedMistake[];
 }
 
 export interface SimState {
@@ -43,6 +46,8 @@ export interface SimState {
   triedLessons: string[];
   /** 課題ごとに、sim run で動かした中身（html・css・js）のハッシュ */
   runHashes: Record<string, string[]>;
+  /** 課題ごとに、ime のまちがいを入れた場所と、学習者が直した場所 */
+  imeMistakes: Record<string, MistakeMemory>;
 }
 
 const STATE_FILE = "state.json";
@@ -60,6 +65,15 @@ function recordOf<T>(v: unknown, item: (x: unknown) => x is T): Record<string, T
   return out;
 }
 
+function mistakeMemories(v: unknown): Record<string, MistakeMemory> {
+  const out: Record<string, MistakeMemory> = {};
+  if (!isRecord(v)) return out;
+  for (const [k, m] of Object.entries(v)) {
+    if (isRecord(m)) out[k] = { injected: stringArray(m.injected), fixed: stringArray(m.fixed) };
+  }
+  return out;
+}
+
 export function readState(stateDir: string): SimState {
   const file = path.join(stateDir, STATE_FILE);
   const data: unknown = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
@@ -69,6 +83,7 @@ export function readState(stateDir: string): SimState {
     sectionsRead: recordOf(d.sectionsRead, (x): x is number => typeof x === "number"),
     triedLessons: stringArray(d.triedLessons),
     runHashes: recordOf(d.runHashes, (x): x is string => typeof x === "string"),
+    imeMistakes: mistakeMemories(d.imeMistakes),
   };
 }
 
