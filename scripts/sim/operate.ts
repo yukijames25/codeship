@@ -13,6 +13,8 @@ const ACTION_TIMEOUT_MS = 1000;
 
 export interface OperationFacts {
   labels: { text: string; control: string | null }[];
+  /** id のある入力欄のうち、つながった名札が無いもの（「入力欄（id="x"）」の形） */
+  unlabeled: string[];
   numbers: { name: string; value: string }[];
   buttons: { text: string; pressed: boolean; logs: string[]; errors: string[]; pageChanged: boolean }[];
 }
@@ -75,6 +77,22 @@ async function probe(frame: Frame): Promise<OperationFacts> {
           text: (l.textContent ?? "").trim() || "（文字なし）",
           control: l.control ? describeControl(l.control) : null,
         }));
+    },
+    { src: DESCRIBE_SRC, limit: OPERATE_LIMIT },
+  );
+
+  const unlabeled: string[] = await frame.evaluate(
+    ({ src, limit }) => {
+      const describeControl = new Function(`${src}; return describeControl;`)() as (e: Element) => string;
+      return Array.from(document.querySelectorAll("input[id], textarea[id], select[id]"))
+        .filter((el) => {
+          const type = el instanceof HTMLInputElement ? el.type : "";
+          if (["button", "submit", "reset", "hidden", "image"].includes(type)) return false;
+          const ls = (el as HTMLInputElement).labels;
+          return !ls || ls.length === 0;
+        })
+        .slice(0, limit)
+        .map((el) => describeControl(el));
     },
     { src: DESCRIBE_SRC, limit: OPERATE_LIMIT },
   );
@@ -149,7 +167,7 @@ async function probe(frame: Frame): Promise<OperationFacts> {
       pageChanged: after.text !== before,
     });
   }
-  return { labels, numbers, buttons };
+  return { labels, unlabeled, numbers, buttons };
 }
 
 async function toHandles(arr: JSHandle): Promise<ElementHandle<HTMLElement>[]> {
@@ -184,6 +202,7 @@ export function formatOperations(f: OperationFacts): string {
         : `名札『${l.text}』を押すと: どの入力欄にもカーソルは入りません`,
     );
   }
+  for (const u of f.unlabeled) lines.push(`${u}には、押すとカーソルが入る名札がありません`);
   for (const n of f.numbers) {
     lines.push(
       n.value === ""
