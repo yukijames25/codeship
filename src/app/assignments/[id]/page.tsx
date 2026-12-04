@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CodeBlock } from "@/app/_components/code-block";
+import { InlineCodeText } from "@/app/_components/inline-code-text";
 import ReactMarkdown from "react-markdown";
 import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
@@ -130,7 +131,7 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
             <ul className="panel divide-y divide-line">
               {assignment.criteria.map((c) => (
                 <li key={c.id} className="px-4 py-2">
-                  {c.condition}　-{c.deduct}点
+                  <InlineCodeText text={c.condition} />　-{c.deduct}点
                 </li>
               ))}
             </ul>

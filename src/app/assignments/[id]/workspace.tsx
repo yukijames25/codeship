@@ -10,6 +10,7 @@ import { createVersionedSave } from "@/lib/draft-version";
 import { registerPendingSaves } from "@/lib/pending-saves";
 import { saveDraft } from "./actions";
 import type { EditorLanguage } from "@/app/_components/code-editor";
+import { InlineCodeText } from "@/app/_components/inline-code-text";
 
 // CodeMirror はブラウザだけで動かす
 const CodeEditor = dynamic(() => import("@/app/_components/code-editor"), {
@@ -357,7 +358,9 @@ export function Workspace({
       {/* 考察 */}
       <section aria-labelledby="reflection-heading">
         <h2 id="reflection-heading" className="section-title">
-          <label htmlFor="reflection">考察：{reflectionPrompt}</label>
+          <label htmlFor="reflection">
+            考察：<InlineCodeText text={reflectionPrompt} />
+          </label>
         </h2>
         <textarea
           id="reflection"

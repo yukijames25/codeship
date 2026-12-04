@@ -1,3 +1,4 @@
+import { InlineCodeText } from "@/app/_components/inline-code-text";
 import type { GradeResult, Judgment } from "@/lib/grading/grade";
 
 export interface ResultViewData {
@@ -41,14 +42,18 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
           <span className="shrink-0 font-bold text-ok">
             <span aria-hidden="true">✓ </span>できています
           </span>
-          <span>{j.condition}</span>
+          <span>
+            <InlineCodeText text={j.condition} />
+          </span>
         </li>
       );
     case "pending":
       return (
         <li className="flex gap-3 px-4 py-2">
           <span className="shrink-0 font-bold text-warn">保留</span>
-          <span>{j.condition}</span>
+          <span>
+            <InlineCodeText text={j.condition} />
+          </span>
         </li>
       );
     case "violated":
@@ -58,10 +63,14 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
             <span className="shrink-0 font-bold text-ng">
               <span aria-hidden="true">✗ </span>できていません
             </span>
-            <span>{j.condition}</span>
+            <span>
+              <InlineCodeText text={j.condition} />
+            </span>
             <span className="ml-auto shrink-0 font-bold text-ng">-{j.deduct}点</span>
           </div>
-          <p className="text-sm">{j.explain}</p>
+          <p className="text-sm">
+            <InlineCodeText text={j.explain} />
+          </p>
           {j.note && <p className="text-sm text-ng">{j.note}</p>}
         </li>
       );

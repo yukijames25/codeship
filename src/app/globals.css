@@ -267,6 +267,17 @@
   line-height: 1.6;
 }
 
+/* 文字列の中のコード（基準・考察の問いなどの `…`）。解説の中のインラインコードと同じ見た目 */
+@utility code-inline {
+  border-radius: var(--radius);
+  background-color: var(--color-surface-line);
+  color: var(--color-fg);
+  padding: 0.0625rem 0.3em;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  letter-spacing: 0;
+}
+
 /*
  * 解説・課題文（Markdown）。生の HTML は描画しない（react-markdown の既定のまま）。
  * 長く読む文章なので 16px・行間 1.85・字間 0.04em。段落は本文の幅（約38字）まで、
