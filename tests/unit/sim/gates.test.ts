@@ -677,15 +677,23 @@ describe("sim run は、操作の結果の節を出す", () => {
     expect(r.output).not.toContain("操作の結果");
   });
   it("sim try と sim submit では onOperations を渡さない", async () => {
+    fakeFacts = FACTS;
     const { deps, work } = makeDeps("literal");
-    fs.mkdirSync(path.join(work, "fx-01-heading"));
-    const run = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
-    gotOnOperations.length = 0;
-    await runCommand(nextArgv(run.output), deps);
+    const tried = await runCommand(["try", "day2-style", "1"], deps);
+    expect(tried.exitCode).toBe(0);
     expect(gotOnOperations).toEqual([false]);
     gotOnOperations.length = 0;
-    await runCommand(["try", "fx-01-heading", "1"], deps);
-    expect(gotOnOperations.every((g) => g === false)).toBe(true);
+    fs.mkdirSync(path.join(work, "fx-02-color"));
+    const run = await runCommand(nextArgv(tried.output), deps);
+    expect(run.exitCode).toBe(0);
+    const ran = await runCommand(["run", "fx-02-color", "fx-02-color"], deps);
+    expect(ran.exitCode).toBe(0);
+    expect(gotOnOperations).toEqual([true]);
+    gotOnOperations.length = 0;
+    const submitted = await runCommand(nextArgv(ran.output), deps);
+    expect(submitted.exitCode).toBe(0);
+    expect(gotOnOperations).toEqual([false]);
+    expect(submitted.output).not.toContain("操作の結果");
   });
 });
 

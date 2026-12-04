@@ -147,6 +147,7 @@ async function toHandles(arr: JSHandle): Promise<ElementHandle<HTMLElement>[]> {
  * 使い捨ての iframe の中で、名札・数の入力欄・ボタンを試した事実を集める。
  * 全体が OPERATE_BUDGET_MS を超えたら、止まったことを示すエラーで終わる（ぶら下がらない）。
  */
+/** 上限を超えたあとも、負けた側の probe は browser を閉じるまで裏で動く。超えたページは使い回さないこと */
 export async function probeOperations(frame: Frame): Promise<OperationFacts> {
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<never>((_, reject) => {
