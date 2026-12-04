@@ -23,11 +23,13 @@ starter:
 criteria:
   - id: has-color
     condition: "h1 に、ブラウザが読める文字の色（color）を指定していない"
+    label: "h1 に、ブラウザが読める文字の色（color）を指定している"
     deduct: 8
     explain: "`h1 { color: red; }` のように、色の名前を英語で、半角で書きます。`赤` や `rad`、全角の `：` `；` は、ブラウザに読まれないので色が変わりません。"
     check: { type: css_has, property: color, selector: h1 }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 2
     explain: "考察では、自分の CSS のどれがセレクタ・プロパティ・値かと、それぞれの役割を説明してください。"
     check: { type: ai }

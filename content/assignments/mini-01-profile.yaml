@@ -35,31 +35,37 @@ starter:
 criteria:
   - id: has-h1
     condition: "名前の見出し（h1）が書かれていない"
+    label: "名前の見出し（h1）が書かれている"
     deduct: 3
     explain: "名前は `<h1>ゆき</h1>` のように、`<h1>` タグで書きます。`ゆき` のところに、あなたの名前を書きます。"
     check: { type: html_has, selector: h1 }
   - id: has-p
     condition: "自己紹介の文章（p）が書かれていない"
+    label: "自己紹介の文章（p）が書かれている"
     deduct: 3
     explain: "自己紹介の文章は `<p>` と `</p>` ではさんで書きます。"
     check: { type: html_has, selector: p }
   - id: has-list
     condition: "好きなもののリスト（ul の中の li）が2つ以上ない"
+    label: "好きなもののリスト（ul の中の li）が2つ以上ある"
     deduct: 4
     explain: "`<ul>` の中に、`<li>好きなもの</li>` を2つ以上書きます。`<li>` は `<ul>` と `</ul>` の間に入れてください。"
     check: { type: html_has, selector: "ul > li", min: 2 }
   - id: has-color
     condition: "CSS で、ブラウザが読める文字の色（color）を指定していない"
+    label: "CSS で、ブラウザが読める文字の色（color）を指定している"
     deduct: 3
     explain: "CSS タブに `h1 { color: tomato; }` のように、`color` で文字の色を書きます。"
     check: { type: css_has, property: color }
   - id: has-space
     condition: "CSS で、ブラウザが読める余白（margin か padding）を指定していない"
+    label: "CSS で、ブラウザが読める余白（margin か padding）を指定している"
     deduct: 3
     explain: "CSS タブに `p { padding: 10px; }` のように、`margin` か `padding` で余白を書きます。"
     check: { type: css_has, property: [margin, padding, margin-top, margin-right, margin-bottom, margin-left, padding-top, padding-right, padding-bottom, padding-left] }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 4
     explain: "考察では、HTML（中身）と CSS（見た目）の役割を、自分のページを例にして説明してください。"
     check: { type: ai }

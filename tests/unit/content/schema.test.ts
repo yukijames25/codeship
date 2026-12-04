@@ -121,3 +121,23 @@ describe("write_in と lesson", () => {
     expect(r.success && r.data.lesson).toBe("day3-css");
   });
 });
+
+describe("基準の label", () => {
+  const withLabel = (label: unknown) => {
+    const f = fileWith({ type: "ai" });
+    return { ...f, criteria: [{ ...f.criteria[0], label }] };
+  };
+  test("label の無い基準は通り、label のキーを作らない", () => {
+    const r = assignmentFileSchema.safeParse(fileWith({ type: "ai" }));
+    expect(r.success).toBe(true);
+    expect(r.data && "label" in r.data.criteria[0]).toBe(false);
+  });
+  test("label のある基準は通る", () => {
+    const r = assignmentFileSchema.safeParse(withLabel("見出しが書かれている"));
+    expect(r.success).toBe(true);
+    expect(r.data?.criteria[0].label).toBe("見出しが書かれている");
+  });
+  test("空の label は落とす", () => {
+    expect(assignmentFileSchema.safeParse(withLabel("")).success).toBe(false);
+  });
+});

@@ -1,6 +1,6 @@
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import type { GradeResult, Judgment } from "@/lib/grading/grade";
-import { JUDGMENT_LABEL, scoreLabel } from "@/lib/screen-text";
+import { JUDGMENT_LABEL, judgmentText, scoreLabel } from "@/lib/screen-text";
 
 export { scoreLabel };
 
@@ -49,7 +49,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
             <span aria-hidden="true">{`${OK_MARK} `}</span>{OK_TEXT}
           </span>
           <span>
-            <InlineCodeText text={j.condition} />
+            <InlineCodeText text={judgmentText(j)} />
           </span>
         </li>
       );
@@ -58,7 +58,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
         <li className="flex gap-3 px-4 py-2">
           <span className="shrink-0 font-bold text-warn">{JUDGMENT_LABEL.pending}</span>
           <span>
-            <InlineCodeText text={j.condition} />
+            <InlineCodeText text={judgmentText(j)} />
           </span>
         </li>
       );
@@ -70,7 +70,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
               <span aria-hidden="true">{`${NG_MARK} `}</span>{NG_TEXT}
             </span>
             <span>
-              <InlineCodeText text={j.condition} />
+              <InlineCodeText text={judgmentText(j)} />
             </span>
             <span className="ml-auto shrink-0 font-bold text-ng">-{j.deduct}点</span>
           </div>

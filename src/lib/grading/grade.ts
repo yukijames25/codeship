@@ -4,6 +4,8 @@ import { runCheck, type CheckInput, type CheckStatus } from "./checks";
 export interface Judgment {
   criterionId: string;
   condition: string;
+  /** 基準に label があるときだけ入る（古い提出の判定には無い） */
+  label?: string;
   explain: string;
   deduct: number;
   status: CheckStatus;
@@ -26,6 +28,7 @@ export function gradeSubmission(assignment: Assignment, input: CheckInput): Grad
       deduct: c.deduct,
       status: o.status,
     };
+    if (c.label !== undefined) j.label = c.label;
     if (o.note !== undefined) j.note = o.note;
     return j;
   });

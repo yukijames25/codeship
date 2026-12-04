@@ -1,7 +1,7 @@
 import type { Assignment } from "../../src/lib/content/schema";
 import { writeInLabel } from "../../src/lib/course";
 import type { GradeResult } from "../../src/lib/grading/grade";
-import { JUDGMENT_LABEL, dayHeading, scoreLabel } from "../../src/lib/screen-text";
+import { JUDGMENT_LABEL, dayHeading, judgmentText, scoreLabel } from "../../src/lib/screen-text";
 import type { SimContent } from "./content";
 import { codeFrame, markdownToText } from "./lesson-text";
 
@@ -37,7 +37,7 @@ export function runHintLine(id: string): string {
 export function formatResult(r: GradeResult): string {
   const lines = [scoreLabel(r)];
   for (const j of r.judgments) {
-    lines.push(`${JUDGMENT_LABEL[j.status]}　${j.condition}${j.status === "violated" ? `　-${j.deduct}点` : ""}`);
+    lines.push(`${JUDGMENT_LABEL[j.status]}　${judgmentText(j)}${j.status === "violated" ? `　-${j.deduct}点` : ""}`);
     if (j.status === "violated") {
       lines.push(`    ${j.explain}`);
       if (j.note) lines.push(`    ${j.note}`);

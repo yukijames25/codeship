@@ -33,6 +33,13 @@ describe("gradeSubmission", () => {
     expect(r.score).toBe(10);
     expect(r.judgments[0]).toMatchObject({ criterionId: "c0", status: "ok", condition: "cond0", explain: "exp0", deduct: 8 });
   });
+  test("基準に label があるときだけ、判定に label を入れる", () => {
+    const base = assignmentWith({ points: 10, deducts: [1, 1] });
+    const a = { ...base, criteria: [{ ...base.criteria[0], label: "見出しがある" }, base.criteria[1]] };
+    const r = gradeSubmission(a, empty);
+    expect(r.judgments[0].label).toBe("見出しがある");
+    expect("label" in r.judgments[1]).toBe(false);
+  });
   test("ai 基準があれば partial で、その減点は数えない", () => {
     const r = gradeSubmission(assignmentWith({ points: 10, deducts: [3], ai: true }), empty);
     expect(r.status).toBe("partial");

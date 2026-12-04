@@ -23,6 +23,8 @@ export type Check =
 export interface Criterion {
   id: string;
   condition: string;
+  /** ok・保留の行に出す肯定の短い文。無ければ condition を出す */
+  label?: string;
   deduct: number;
   explain: string;
   check: Check;
@@ -131,6 +133,7 @@ const criterionSchema = z
   .object({
     id: z.string().min(1),
     condition: z.string().min(1),
+    label: z.string().min(1).optional(),
     deduct: z.number().int().min(0),
     explain: z.string().min(1),
     check: checkSchema,
