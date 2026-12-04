@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadSimContent } from "../../scripts/sim/content";
 import { runForSim } from "../../scripts/sim/browser";
+import { RESULT_PANE, screenshotRun } from "../../scripts/sim/render";
 import { LOOP_LIMIT_ERROR } from "../../src/lib/runner/srcdoc";
 import { setupRunnerPage } from "../helpers/browser-runner";
 
@@ -35,4 +37,13 @@ test("課題つきなら本番の提出と同じ probes で dom も集める。�
   expect(withDom.dom).toBeDefined();
   const withoutDom = await runForSim(page, files({ html: "<h1>a</h1>" }), null);
   expect(withoutDom.dom).toBeUndefined();
+});
+
+test("sim:render は、実行結果の欄と同じ大きさで iframe 全体を撮る", async ({ page }, testInfo) => {
+  const out = testInfo.outputPath("render.png");
+  const r = await screenshotRun(page, files({ html: "<h1>見出し</h1>", css: "body{height:2000px}" }), null, out);
+  expect(r.bodyText).toContain("見出し");
+  const png = fs.readFileSync(out);
+  // PNG の IHDR: 16 バイト目から幅、20 バイト目から高さ
+  expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual(RESULT_PANE);
 });

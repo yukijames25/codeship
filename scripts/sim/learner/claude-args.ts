@@ -3,11 +3,22 @@
 /** 学習者に見せる道具。これ以外は init で見つけたら止める。 */
 export const LEARNER_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob"] as const;
 
-/** Bash は sim だけ。ファイルの道具は作業用のフォルダ（cwd）の中だけ。 */
-const ALLOWED = ["Bash(sim:*)", "Read(./**)", "Write(./**)", "Edit(./**)", "Glob(./**)"];
+/**
+ * Bash は sim だけ。ファイルの道具は作業用のフォルダ（cwd）の中だけ（--restricted が閉じこめる）。
+ * Write・Edit に (./**) を付けない: 付けると、cwd へのリダイレクト（echo a > x、sim course > x）も
+ * その許可で通ってしまう（2.1.336 で確認。task-3-report.md）。
+ */
+const ALLOWED = ["Bash(sim:*)", "Read(./**)", "Write", "Edit", "Glob(./**)"];
 
 /**
- * claude -p の引数。最初の指示は stdin で渡す（可変長の --allowedTools に飲まれないように）。
+ * 読み取りだけの命令は、許可が無くても dontAsk で通る（r1 で ls・grep・echo > が通った）。
+ * よく使うものを名前で断る。ファイルを書くのは Write / Edit だけ。
+ */
+const DENIED_BASH = ["cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed"];
+const DISALLOWED = DENIED_BASH.map((c) => `Bash(${c}:*)`);
+
+/**
+ * claude -p の引数。最初の指示は stdin で渡す（可変長の --allowedTools・--disallowedTools に飲まれないように）。
  * --restricted: ファイルの道具を cwd に閉じこめ、ユーザーとプロジェクトの設定を読まない。
  * --safe-mode: CLAUDE.md・skills・plugins・hooks・MCP を切る（OAuth はそのまま使える）。
  */
@@ -25,6 +36,8 @@ export function buildClaudeArgs(o: { sessionId: string; resume: boolean; systemP
     LEARNER_TOOLS.join(","),
     "--allowedTools",
     ALLOWED.join(","),
+    "--disallowedTools",
+    DISALLOWED.join(","),
     "--permission-mode",
     "dontAsk",
     "--permission-prompts",

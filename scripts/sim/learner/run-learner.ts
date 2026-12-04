@@ -27,6 +27,8 @@ export interface LearnerStatus {
   toolCalls: number;
   violations: Violation[];
   denied: number;
+  /** 違反が1件も無いか。false なら、この学習者の結果で基準1を判定しない */
+  valid: boolean;
   /** isolation_failed のときの checkInit の問題 */
   problems?: string[];
 }

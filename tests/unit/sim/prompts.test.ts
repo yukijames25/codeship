@@ -17,6 +17,7 @@ describe("learnerSystemPrompt", () => {
           "教材の例をまねる",
           "- おわり",
           "報告するためだけに止まってはいけません",
+          "sim の命令は1回に1つだけ打ち、結果を読んでから次を打ちます",
         ]) {
           expect(text).toContain(w);
         }

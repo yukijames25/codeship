@@ -37,13 +37,20 @@ function jsonl(file: string, rows: unknown[]) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
 }
-function persona(runDir: string, id: string, o: { subs: unknown[]; mentor?: unknown[]; nudges?: unknown[]; violations?: unknown[] }) {
+function persona(
+  runDir: string,
+  id: string,
+  o: { subs: unknown[]; mentor?: unknown[]; nudges?: unknown[]; violations?: unknown[]; valid?: boolean | null },
+) {
   const dir = path.join(runDir, id);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "session.json"), "{}");
+  const violations = o.violations ?? [];
+  // valid: null は、valid の無い古い status.json（計画4まで）
+  const valid = o.valid === undefined ? violations.length === 0 : o.valid;
   fs.writeFileSync(
     path.join(dir, "status.json"),
-    JSON.stringify({ state: "finished", exitCode: 0, toolCalls: 5, violations: o.violations ?? [], denied: 0 }),
+    JSON.stringify({ state: "finished", exitCode: 0, toolCalls: 5, violations, denied: 0, ...(valid === null ? {} : { valid }) }),
   );
   jsonl(path.join(dir, "submissions.jsonl"), o.subs);
   if (o.mentor) jsonl(path.join(dir, "mentor.jsonl"), o.mentor);
@@ -118,8 +125,8 @@ describe("renderSummary", () => {
   it("{{ が残らない", () => {
     expect(out).not.toContain("{{");
   });
-  it("基準1と基準3が未達と書く", () => {
-    expect(out).toMatch(/基準1[^\n]*未達/);
+  it("基準1は違反のある b を数えずに未判定、基準3は未達と書く", () => {
+    expect(out).toMatch(/基準1[^\n]*未判定[^\n]*b/);
     expect(out).toMatch(/基準3[^\n]*未達/);
   });
   it("表に課題の行・続ける回数があり、runId と mistakes:stats が入る", () => {
@@ -179,6 +186,31 @@ describe("renderSummary", () => {
     const [a] = collectStats(runDir, content);
     expect(a.mentorByDay).toEqual({ 1: 1 });
     expect(a.mentorUnknownDay).toBe(0);
+  });
+  it("valid でないペルソナがいれば、基準1は「未判定」で、名前を出す", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)) });
+    persona(runDir, "b", {
+      subs: ASSIGNMENTS.map((id) => sub(id, 1, true)),
+      violations: [{ tool: "Bash", input: "sim a; sim b", reason: "命令をつないでいる" }],
+    });
+    const stats = collectStats(runDir, content);
+    expect(stats.map((s) => s.valid)).toEqual([true, false]);
+    const out = renderSummary(stats, "r", "");
+    expect(out).toMatch(/基準1[^\n]*未判定[^\n]*b/);
+    expect(out).not.toMatch(/基準1[^\n]*達成/);
+  });
+  it("valid なペルソナに5回を超えた課題があれば、基準1は未達", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: ASSIGNMENTS.map((id) => sub(id, 6, true)) });
+    persona(runDir, "b", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)), violations: [{ tool: "Bash", input: "ls", reason: "x" }] });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toMatch(/基準1[^\n]*未達/);
+  });
+  it("valid の無い古い status.json は、違反の数で決める", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [], valid: null });
+    persona(runDir, "b", { subs: [], valid: null, violations: [{ tool: "Bash", input: "ls", reason: "x" }] });
+    expect(collectStats(runDir, content).map((s) => s.valid)).toEqual([true, false]);
   });
   it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
     expect(ASSIGNMENTS).toContain("fx-09-extra");

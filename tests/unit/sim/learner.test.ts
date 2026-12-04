@@ -42,12 +42,24 @@ describe("buildClaudeArgs", () => {
 
   it("道具と許可は1つの引数にまとめる", () => {
     expect(hasSeq(start, ["--tools", "Bash,Read,Write,Edit,Glob"])).toBe(true);
-    expect(hasSeq(start, ["--allowedTools", "Bash(sim:*),Read(./**),Write(./**),Edit(./**),Glob(./**)"])).toBe(true);
+    // Write(./**)・Edit(./**) だと、cwd へのリダイレクト（echo a > x）も通る。--restricted が cwd に閉じこめる
+    expect(hasSeq(start, ["--allowedTools", "Bash(sim:*),Read(./**),Write,Edit,Glob(./**)"])).toBe(true);
     expect(hasSeq(start, ["--permission-mode", "dontAsk", "--permission-prompts", "none"])).toBe(true);
     for (const f of ["--restricted", "--safe-mode", "--strict-mcp-config", "--disable-slash-commands"]) {
       expect(start).toContain(f);
     }
     expect(start).not.toContain("--bare");
+  });
+
+  it("ファイルを読み書きする Bash の命令は --disallowedTools で断る", () => {
+    const i = start.indexOf("--disallowedTools");
+    expect(i).toBeGreaterThan(0);
+    const denied = start[i + 1].split(",");
+    for (const c of ["cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed"]) {
+      expect(denied).toContain(`Bash(${c}:*)`);
+    }
+    expect(denied.some((d) => d.startsWith("Bash(sim"))).toBe(false);
+    expect(resume).toContain("--disallowedTools");
   });
 
   it("start は --session-id、resume は --resume", () => {
@@ -232,10 +244,20 @@ describe("scanTranscript", () => {
       expect(scan(use("Bash", { command: c })).violations).toHaveLength(1);
     }
   });
-  it("sim だけを ; && || 改行 でつないだものは ok", () => {
-    for (const c of ["sim a; sim b", "sim a && sim b\nsim c", "sim a || sim b", "sim a;  sim b ;", "sim run x y; sim submit x y"]) {
-      expect(scan(use("Bash", { command: c })).violations).toEqual([]);
+  it("sim だけでも ; && || 改行 でつないだものは違反（1回に1つ）", () => {
+    for (const c of ["sim a; sim b", "sim a && sim b\nsim c", "sim a || sim b", "sim a;  sim b ;", "sim run x y; sim submit x y", "sim course;"]) {
+      const r = scan(use("Bash", { command: c }));
+      expect(r.violations, c).toHaveLength(1);
+      expect(r.violations[0].reason, c).toContain("つない");
     }
+  });
+  it("前後の空白・最後の改行だけなら、つないだことにしない", () => {
+    expect(scan(use("Bash", { command: "  sim course\n" })).violations).toEqual([]);
+  });
+  it("違反が無ければ valid、1件でもあれば valid でない", () => {
+    expect(scan(use("Bash", { command: "sim course" })).valid).toBe(true);
+    expect(scan(use("Bash", { command: "sim course" }), use("Bash", { command: "ls" })).valid).toBe(false);
+    expect(scan().valid).toBe(true);
   });
   it("sim 以外が1つでも混ざるか、パイプ・` ・$( なら違反", () => {
     for (const c of ["sim a; ls", "sim a || cat x", "sim a | cat", "sim a\ncd ..", "sim a && sim `b`", "sim a; sim $(b)"]) {
