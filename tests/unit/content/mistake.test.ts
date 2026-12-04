@@ -109,6 +109,11 @@ describe("loadAllMistakeBanks", () => {
   test("correct 以外で hits が空だとエラー", () => {
     expect(() => loadAllMistakeBanks(fx("no-hits"))).toThrow(/typo-no-hits/);
   });
+
+  test("ファイル名と assignment が違えばエラー（同じ課題のファイルが2つあると数がずれるため）", () => {
+    expect(() => loadAllMistakeBanks(fx("name-mismatch"))).toThrow(MistakeFileError);
+    expect(() => loadAllMistakeBanks(fx("name-mismatch"))).toThrow(/name-mismatch\/a-2\.yaml.*a-1/);
+  });
 });
 
 describe("checkMistakeRefs", () => {
@@ -143,12 +148,6 @@ describe("checkMistakeRefs", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain("refl-1");
     expect(errors[0]).toContain("c-1");
-  });
-
-  test("ファイル名と assignment が違えば報告", () => {
-    const bank = { ...banks()[0], filePath: "content/mistakes/zzz.yaml" };
-    const errors = checkMistakeRefs([bank], [assignment()]);
-    expect(errors.some((m) => m.includes("zzz.yaml"))).toBe(true);
   });
 });
 

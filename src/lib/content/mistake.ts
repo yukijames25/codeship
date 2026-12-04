@@ -126,6 +126,10 @@ export function loadAllMistakeBanks(dir: string = defaultDir()): MistakeBank[] {
         .join(" / ");
       throw new MistakeFileError(filePath, `形式が正しくありません（${detail}）`);
     }
+    // ファイル名を課題 id にそろえる。同じ課題のファイルが2つあると、統計や検証で片方が消えるため。
+    if (path.basename(file, ".yaml") !== result.data.assignment) {
+      throw new MistakeFileError(filePath, `ファイル名と assignment「${result.data.assignment}」が一致しません`);
+    }
     checkEntries(filePath, result.data.entries);
     banks.push({ assignmentId: result.data.assignment, entries: result.data.entries, filePath });
   }
@@ -138,9 +142,6 @@ export function checkMistakeRefs(banks: MistakeBank[], assignments: Assignment[]
   const byId = new Map(assignments.map((a) => [a.id, a]));
   for (const bank of banks) {
     const file = bank.filePath ?? `content/mistakes/${bank.assignmentId}.yaml`;
-    if (path.basename(file, ".yaml") !== bank.assignmentId) {
-      errors.push(`${file}: ファイル名と assignment「${bank.assignmentId}」が一致しません`);
-    }
     const assignment = byId.get(bank.assignmentId);
     if (!assignment) {
       errors.push(`${file}: assignment「${bank.assignmentId}」に合う課題が content/assignments にありません`);

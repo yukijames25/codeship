@@ -18,6 +18,9 @@ for (const bank of banks) {
       if (!assignment) return;
       await setupRunnerPage(page);
       const run = await runFiles(page, { html: entry.html, css: entry.css, js: entry.js });
+      // 終わらないループもループ上限で止まるので、時間切れになるエントリはない。
+      // 時間切れなら遅い環境のせいで、ラベルの不一致ではない。
+      expect(run.timedOut, `実行が時間切れになりました（logs: ${JSON.stringify(run.logs)}）`).toBe(false);
       const result = gradeSubmission(assignment, {
         html: entry.html,
         css: entry.css,
@@ -26,7 +29,7 @@ for (const bank of banks) {
         run,
       });
       const { ok, missing, unexpected } = compareLabels(assignment, entry, result);
-      expect(ok, JSON.stringify({ missing, unexpected, logs: run.logs, errors: run.errors })).toBe(true);
+      expect(ok, JSON.stringify({ missing, unexpected, logs: run.logs, errors: run.errors, timedOut: run.timedOut })).toBe(true);
     });
   }
 }
