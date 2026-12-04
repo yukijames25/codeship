@@ -211,6 +211,15 @@ describe("wrapperScript", () => {
     expect(script).toContain('export SIM_SHELL_PID="$PPID"\n');
   });
 
+  it("呼ばれた時刻（ms）を SIM_CALLED_AT で渡す。PATH の行のあと、exec の前", () => {
+    const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
+    const lines = script.split("\n");
+    const at = lines.indexOf('export SIM_CALLED_AT="$(date +%s%3N)"');
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBeGreaterThan(lines.findIndex((l) => l.startsWith("export PATH=")));
+    expect(at).toBeLessThan(lines.findIndex((l) => l.startsWith("exec ")));
+  });
+
   it("ペルソナを SIM_PERSONA で sim に渡す", () => {
     const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
     expect(script).toContain("export SIM_PERSONA='skimmer'\n");

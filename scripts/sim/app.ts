@@ -26,6 +26,7 @@ import {
 } from "./inject";
 import { extractTryExamples, firstTryLessonOfDay, formatLesson, formatLessonSection, formatLessonToc, lessonView } from "./lesson-text";
 import { REPO_ROOT, resolveLearnerDir } from "./paths";
+import { parseCalledAt } from "./same-turn";
 import { formatRunOutput, formatTryOutput } from "./run-text";
 import { buildSyllabus, checkOffSyllabus } from "./syllabus";
 import {
@@ -68,6 +69,8 @@ export interface SimDeps {
    * null なら判定しない（wrapper を通っていないとき）
    */
   shellKey?: string | null;
+  /** wrapper が呼ばれた時刻（ms。SIM_CALLED_AT）。null・無しなら、前の sim との間は測らない */
+  calledAt?: number | null;
 }
 
 /** 学習者に見せるエラー。exit 1 になり、message をそのまま出す */
@@ -594,7 +597,10 @@ async function dispatch(argv: string[], deps: SimDeps): Promise<Dispatched> {
 
 /** 命令を1つ実行し、結果を commands.jsonl に追記する。0 = ok, 1 = 学習者向けのエラー, 2 = 中のエラー */
 export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {
+  // 前の sim が終わった時刻。dispatch が state を書く前に読む
+  const lastEndedAt = isLearner(deps) ? readState(deps.stateDir).lastEndedAt : null;
   const { refused, log, ...result } = await dispatch(argv, deps);
+  const gapMs = lastEndedAt !== null && typeof deps.calledAt === "number" ? deps.calledAt - lastEndedAt : undefined;
   appendJsonl(path.join(deps.stateDir, "commands.jsonl"), {
     ts: deps.now().toISOString(),
     argv,
@@ -604,7 +610,16 @@ export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitC
     ...(refused ? { refused } : {}),
     // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
     ...(log.injected ? { injected: log.injected } : {}),
+    // 学習者の、前の sim が終わってから呼ばれるまで（ms）。記録だけで、断らない
+    ...(gapMs !== undefined ? { gapMs } : {}),
   } satisfies CommandRecord);
+  // 断った命令でも、終わった時刻を残す
+  if (isLearner(deps)) {
+    const endedAt = deps.now().getTime();
+    updateState(deps.stateDir, (s) => {
+      s.lastEndedAt = endedAt;
+    });
+  }
   return result;
 }
 
@@ -616,6 +631,7 @@ export function depsFromEnv(env: NodeJS.ProcessEnv): SimDeps {
     workDir: env.SIM_WORK_DIR || null,
     persona: env.SIM_PERSONA || null,
     shellKey: shellKeyOf(env.SIM_SHELL_PID),
+    calledAt: parseCalledAt(env.SIM_CALLED_AT),
     now: () => new Date(),
     withRunner: withSimBrowser,
   };

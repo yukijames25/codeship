@@ -74,7 +74,7 @@ const ranFiles: { html: string; css: string; js: string }[] = [];
 const PASSES = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
 function makeDeps(
   persona: string | null,
-  opts: { shellKey?: string | null; content?: SimContent } = {},
+  opts: { shellKey?: string | null; content?: SimContent; calledAt?: number | null } = {},
 ): { deps: SimDeps; work: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "sim-gate-"));
   tmpDirs.push(root);
@@ -98,9 +98,11 @@ function makeDeps(
       withRunner: (fn) => fn(run),
       newPass: () => PASSES[passIndex++] ?? `p${passIndex}`,
       shellKey: opts.shellKey ?? null,
+      calledAt: opts.calledAt ?? null,
     },
   };
 }
+const NOW = Date.parse("2026-12-04T03:00:00Z");
 const lastLine = (out: string) => out.trimEnd().split("\n").at(-1)!;
 /** 最後の行の「次の命令を打ちます: sim …」の、sim のあとの引数 */
 function nextArgv(out: string): string[] {
@@ -121,6 +123,7 @@ interface CommandRecord {
   exitCode: number;
   refused?: string;
   injected?: InjectedMistake[];
+  gapMs?: number;
 }
 const commands = (deps: SimDeps) => readJsonl<CommandRecord>(path.join(deps.stateDir, "commands.jsonl"));
 
@@ -755,5 +758,47 @@ describe("うっかり: 全ペルソナの sim run に、見えにくいまち�
     expect(injected.filter((m) => isSlipKey(m.key))).toHaveLength(1);
     expect(injected.filter((m) => !isSlipKey(m.key)).length).toBeGreaterThan(0);
     expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+  });
+});
+
+describe("前の sim との間（gapMs・lastEndedAt）", () => {
+  it("学習者の sim は、終わった時刻を lastEndedAt に残し、次の命令に gapMs を残す（断らない）", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+    deps.calledAt = NOW + 40;
+    const r = await runCommand(["course"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(commands(deps).map((c) => c.gapMs)).toEqual([undefined, 40]);
+  });
+  it("監督（persona なし）と、calledAt の無い命令は gapMs を残さず、監督は lastEndedAt も書かない", async () => {
+    const sup = makeDeps(null, { calledAt: NOW + 40 }).deps;
+    await runCommand(["course"], sup);
+    await runCommand(["course"], sup);
+    expect(readState(sup.stateDir).lastEndedAt).toBeNull();
+    expect(commands(sup).every((c) => c.gapMs === undefined)).toBe(true);
+
+    const { deps } = makeDeps("literal");
+    await runCommand(["course"], deps);
+    await runCommand(["course"], deps);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+    expect(commands(deps).every((c) => c.gapMs === undefined)).toBe(true);
+  });
+  it("断った命令（same-shell）にも gapMs を残し、lastEndedAt を書く", async () => {
+    const { deps } = makeDeps("literal", { shellKey: "1:2", calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + 10;
+    const r = await runCommand(["course"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-shell", gapMs: 10 });
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+  });
+  it("古い state.json（lastEndedAt なし・数でない）は null と読む", () => {
+    const { deps } = makeDeps("literal");
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    fs.writeFileSync(path.join(deps.stateDir, "state.json"), "{}");
+    expect(readState(deps.stateDir).lastEndedAt).toBeNull();
+    fs.writeFileSync(path.join(deps.stateDir, "state.json"), '{"lastEndedAt":"x"}');
+    expect(readState(deps.stateDir).lastEndedAt).toBeNull();
   });
 });

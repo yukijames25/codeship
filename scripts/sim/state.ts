@@ -46,6 +46,8 @@ export interface CommandRecord {
    * ime の全角は1文字ずつ（from → to が記号）、うっかり（isSlipKey）は1件で、from → to が行
    */
   injected?: InjectedMistake[];
+  /** 学習者のとき、wrapper が呼ばれた時刻と、前の sim が終わった時刻の間（ms）。どちらかが無ければ書かない */
+  gapMs?: number;
 }
 
 export interface SimState {
@@ -65,6 +67,8 @@ export interface SimState {
   passes: SimPasses;
   /** 前の sim を呼んだシェル（"<pid>:<開始時刻>"）。同じシェルからの2回目を断るのに使う */
   lastShell: string | null;
+  /** 前の sim が終わった時刻（ms。学習者のときだけ書く）。断った命令でも書く。古い state.json は null */
+  lastEndedAt: number | null;
 }
 
 export interface SimPasses {
@@ -137,6 +141,7 @@ export function readState(stateDir: string): SimState {
     slips: slipMemories(d.slips),
     passes: simPasses(d.passes),
     lastShell: typeof d.lastShell === "string" ? d.lastShell : null,
+    lastEndedAt: typeof d.lastEndedAt === "number" && Number.isFinite(d.lastEndedAt) ? d.lastEndedAt : null,
   };
 }
 

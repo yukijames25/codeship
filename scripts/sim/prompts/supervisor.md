@@ -72,7 +72,7 @@ main のセッションが、あなたの出力を `npm run sim:learner -- resum
 - `transcript.jsonl`: 学習者が実際にしたことの記録。**これが根拠。** 学習者が自分で書いた `work/notes.md` は、思い込みが混ざるので、根拠にしない（読み物として参考にするだけ）。
 - `work/notes.md`
 - `submissions.jsonl`（提出と採点結果と、教材に無い書き方の印 `offSyllabus`）
-- `commands.jsonl`（道具に出した命令とその出力）。行の `injected` に、道具が学習者のファイルに入れたまちがいが残っている（`file`、`line`、`key`、`from` → `to`）。下の「道具が入れたまちがい（全ペルソナ）」を読む。
+- `commands.jsonl`（道具に出した命令とその出力）。行の `gapMs` は、wrapper が呼ばれた時刻と、前の sim が終わった時刻の間（ms）。行の `injected` に、道具が学習者のファイルに入れたまちがいが残っている（`file`、`line`、`key`、`from` → `to`）。下の「道具が入れたまちがい（全ペルソナ）」を読む。
 - `mentor.jsonl`（メンターに聞いた質問とヒント）
 - `nudges.jsonl`（「続ける」と促した回数。メンターのヒントとは別。詰まりには数えない）
 - `status.json`（終わり方、道具の回数、`violations`（実行された違反。`valid` はこれだけで決まる）と `deniedAttempts`（許可で止まった試み））

@@ -99,7 +99,8 @@ function makeRun(): string {
     { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-pass" },
     { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
     { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
-    { ts: "t", argv: ["course"], exitCode: 0 },
+    { ts: "t", argv: ["course"], exitCode: 0, gapMs: 40 },
+    { ts: "t", argv: ["course"], exitCode: 0, gapMs: 1300 },
     {
       ts: "t",
       argv: ["run", "x", "x"],
@@ -226,6 +227,12 @@ describe("renderSummary", () => {
     );
     expect(out).toContain("- 道具が入れたまちがい: 全角 3 か所（直した 1）、うっかり 2 件（直した 1）\n");
     expect(out).toContain("- 道具が入れたまちがい: 全角 0 か所（直した 0）、うっかり 0 件（直した 0）\n");
+  });
+  it("前の sim との間: しきい値より短い回数と、以上の最小。gapMs が無ければ 0 回と -", () => {
+    const line = (below: number, min: string) =>
+      `- 前の sim との間: 250ms 未満 ${below} 回、250ms 以上の最小 ${min}（250ms 未満は、同じ発言の2つ目の疑い）\n`;
+    expect(out).toContain(line(1, "1300 ms"));
+    expect(out).toContain(line(0, "-"));
   });
   it("全員が5回以内・メンター0なら基準1と3は達成", () => {
     const runDir = tmp();

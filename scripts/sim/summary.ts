@@ -5,6 +5,7 @@ import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
 import { isSlipKey } from "./inject";
 import { REPO_ROOT } from "./paths";
+import { SAME_TURN_MS, gapStats } from "./same-turn";
 import { provenanceMarks, type ProvenanceMark } from "./provenance";
 import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
@@ -31,6 +32,8 @@ export interface PersonaStats {
   nudges: number;
   /** sim が関所で断った回数（commands.jsonl の refused） */
   refusals: Record<RefusalKind, number>;
+  /** 前の sim との間（commands.jsonl の gapMs）。しきい値（SAME_TURN_MS）より短い回数と、以上の最小 */
+  gaps: { below: number; minAbove: number | null };
   /** 道具が入れた ime のまちがい（全角）の数（commands.jsonl の injected の、うっかりでないもの）。学習者が打ったものではない */
   imeInjected: number;
   /** そのうち、学習者が半角に直した場所の数（state.json の imeMistakes の fixed） */
@@ -113,6 +116,7 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       valid: status === null ? false : (status.violations?.length ?? 0) === 0,
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
       refusals: countRefusals(commands),
+      gaps: gapStats(commands),
       imeInjected: injected.filter((m) => !isSlipKey(m.key)).length,
       imeFixed: Object.values(state.imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
       slipsInjected: injected.filter((m) => isSlipKey(m.key)).length,
@@ -189,6 +193,7 @@ function table(stats: PersonaStats[]): string {
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
         `- 断られた試み（許可で止まった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
+        `- 前の sim との間: ${SAME_TURN_MS}ms 未満 ${s.gaps.below} 回、${SAME_TURN_MS}ms 以上の最小 ${s.gaps.minAbove === null ? "-" : `${s.gaps.minAbove} ms`}（${SAME_TURN_MS}ms 未満は、同じ発言の2つ目の疑い）`,
         `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
         `- 出どころの印（それまでの sim の出力に無かった語）: ${s.provenance.length} 提出`,
         ...s.provenance.map(provenanceLine),
