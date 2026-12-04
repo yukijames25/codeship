@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "templates:check": "node scripts/templates/check-shift-demo.cjs",
     "test": "vitest run",
     "test:browser": "playwright test --pass-with-no-tests",
     "content:check": "tsx scripts/check-content.ts",
