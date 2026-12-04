@@ -61,7 +61,7 @@ export function baselineCases(): BaselineCase[] {
 }
 
 export async function recordFor(page: Page, c: BaselineCase): Promise<BaselineRecord> {
-  const run = await runFiles(page, c.files, probesFor(c.assignment));
+  const run = await runFiles(page, c.files, probesFor(c.assignment), c.assignment.runSteps ?? null);
   const result = gradeSubmission(c.assignment, { ...c.files, reflection: c.reflection, run });
   const judgments: BaselineRecord["judgments"] = {};
   for (const j of result.judgments) {

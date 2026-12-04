@@ -497,7 +497,12 @@ let bundle: string | undefined;
 async function loadRunner(page: Page) {
   if (!bundle) {
     const out = await build({
-      entryPoints: [fileURLToPath(new URL("../../src/lib/runner/run-in-iframe.ts", import.meta.url))],
+      // runInIframe・runForSubmission（run-submission.ts）と runWithSteps を1つのグローバルに入れる
+      stdin: {
+        contents: 'export * from "./run-submission"; export { runWithSteps } from "./run-steps";',
+        resolveDir: fileURLToPath(new URL("../../src/lib/runner/", import.meta.url)),
+        loader: "ts",
+      },
       bundle: true,
       write: false,
       format: "iife",
@@ -1150,5 +1155,248 @@ test.describe("自動の操作", () => {
       return [await a, await b];
     });
     expect(r).toEqual(["rejected", "rejected"]);
+  });
+});
+
+test.describe("台本どおりの実行", () => {
+  test.beforeEach(async ({ page }) => {
+    await loadRunner(page);
+  });
+
+  type Step = { kind: "fill"; selector: string; value: string } | { kind: "click"; selector: string } | { kind: "reload" };
+
+  /** runWithSteps を動かし、結果と、そのあとの箱の iframe の数を返す */
+  async function withSteps(page: Page, f: Files, steps: Step[], opts: { probes?: DomProbes | null; timeoutMs?: number } = {}) {
+    return page.evaluate(
+      async ({ f, steps, opts }) => {
+        const box = document.getElementById("box")!;
+        // @ts-expect-error バンドルが定義するグローバル
+        const run = window.CodeshipRunner.runWithSteps(box, f, steps, opts);
+        const result: RunResult = await run.result;
+        return { result, iframes: box.querySelectorAll("iframe").length };
+      },
+      { f, steps, opts },
+    );
+  }
+
+  test("fill と click のあとの本文と出力を返し、dom は最初の iframe", async ({ page }) => {
+    const r = await withSteps(
+      page,
+      files({
+        html: '<input id="i"><button id="b">足す</button><ul id="l"></ul>',
+        js:
+          'document.getElementById("b").addEventListener("click", function () {' +
+          ' var li = document.createElement("li"); li.textContent = document.getElementById("i").value;' +
+          ' document.getElementById("l").appendChild(li); console.log("足した"); });',
+      }),
+      [
+        { kind: "fill", selector: "#i", value: "りんご" },
+        { kind: "click", selector: "#b" },
+      ],
+      { probes: { selectors: ["li"], css: [] } },
+    );
+    expect(r.result.timedOut).toBe(false);
+    expect(r.result.bodyText).toContain("りんご");
+    expect(r.result.logs).toEqual(["足した"]);
+    expect(r.result.errors).toEqual([]);
+    expect(r.result.dom).toEqual({ selectorCounts: [{ selector: "li", count: 0 }], cssDecls: [] });
+  });
+
+  test("probes が無ければ結果に dom の項目は無い", async ({ page }) => {
+    const r = await withSteps(page, files({ html: '<button id="b">b</button>' }), [{ kind: "click", selector: "#b" }]);
+    expect(r.result.timedOut).toBe(false);
+    expect("dom" in r.result).toBe(false);
+  });
+
+  test("reload で中身が残り、errors は全部の iframe の分", async ({ page }) => {
+    const r = await withSteps(
+      page,
+      files({
+        html: '<p id="v"></p><button id="b">b</button>',
+        js:
+          'document.getElementById("v").textContent = "値:" + localStorage.getItem("k"); console.error("load");' +
+          'document.getElementById("b").addEventListener("click", function () { localStorage.setItem("k", "保存した"); });',
+      }),
+      [{ kind: "click", selector: "#b" }, { kind: "reload" }],
+    );
+    expect(r.result.timedOut).toBe(false);
+    expect(r.result.bodyText).toContain("値:保存した");
+    expect(r.result.errors).toEqual(["load", "load"]);
+    expect(r.iframes).toBe(1);
+  });
+
+  test("click の0ms あとの setItem も reload で残る", async ({ page }) => {
+    const r = await withSteps(
+      page,
+      files({
+        html: '<p id="v"></p><button id="b">b</button>',
+        js:
+          'document.getElementById("v").textContent = "値:" + localStorage.getItem("k");' +
+          'document.getElementById("b").addEventListener("click", function () { setTimeout(function () { localStorage.setItem("k", "あとで"); }, 0); });',
+      }),
+      [{ kind: "click", selector: "#b" }, { kind: "reload" }],
+    );
+    expect(r.result.timedOut).toBe(false);
+    expect(r.result.bodyText).toContain("値:あとで");
+  });
+
+  test("要素が無いと、文を errors の最後に入れて残りの手を飛ばす", async ({ page }) => {
+    const r = await withSteps(
+      page,
+      files({
+        html: '<button id="b">b</button>',
+        js: 'console.error("load"); document.getElementById("b").addEventListener("click", function () { console.log("b が動いた"); });',
+      }),
+      [
+        { kind: "click", selector: "#none" },
+        { kind: "click", selector: "#b" },
+      ],
+    );
+    expect(r.result.timedOut).toBe(false);
+    expect(r.result.errors).toEqual(["load", "自動の操作: `#none` が見つかりませんでした"]);
+    expect(r.result.logs).toEqual([]);
+  });
+
+  test("入力欄でないと、その文を errors の最後に入れる", async ({ page }) => {
+    const r = await withSteps(page, files({ html: '<div id="d"></div>' }), [{ kind: "fill", selector: "#d", value: "x" }]);
+    expect(r.result.errors).toEqual(["自動の操作: `#d` は入力欄ではありませんでした"]);
+  });
+
+  test("reload のあとの iframe も sandbox はちょうど allow-scripts", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      const seen: (string | null)[] = [];
+      const observer = new MutationObserver((records) => {
+        for (const rec of records) {
+          for (const n of rec.addedNodes) {
+            if (n instanceof HTMLIFrameElement) seen.push(n.getAttribute("sandbox"));
+          }
+        }
+      });
+      observer.observe(box, { childList: true });
+      // @ts-expect-error バンドルが定義するグローバル
+      const run = window.CodeshipRunner.runWithSteps(box, { html: '<button id="b">b</button>', css: "", js: "" }, [
+        { kind: "reload" },
+        { kind: "click", selector: "#b" },
+        { kind: "reload" },
+      ]);
+      const result: RunResult = await run.result;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      observer.disconnect();
+      return { result, seen, last: box.querySelector("iframe")?.getAttribute("sandbox") ?? null };
+    });
+    expect(r.result.timedOut).toBe(false);
+    expect(r.seen).toEqual(["allow-scripts", "allow-scripts", "allow-scripts"]);
+    expect(r.last).toBe("allow-scripts");
+  });
+
+  test("全体の上限で timedOut", async ({ page }) => {
+    const r = await withSteps(
+      page,
+      files({ js: "const t = Date.now(); while (Date.now() - t < 200) {}" }),
+      [{ kind: "reload" }, { kind: "reload" }, { kind: "reload" }],
+      { timeoutMs: 500 },
+    );
+    expect(r.result).toEqual({ logs: [], errors: [], bodyText: "", timedOut: true });
+    expect(r.iframes).toBe(0);
+  });
+
+  test("手の返事が来なくても、全体の上限で timedOut になり iframe を消す", async ({ page }) => {
+    // 1手目で学習者のコードが document.open() すると、iframe の中の受け取り手が消え、2手目は返事を待ち続ける
+    const r = await withSteps(
+      page,
+      files({
+        html: '<button id="b">b</button>',
+        js: 'document.getElementById("b").addEventListener("click", function () { document.open(); document.close(); });',
+      }),
+      [
+        { kind: "click", selector: "#b" },
+        { kind: "click", selector: "#b" },
+      ],
+      { timeoutMs: 1_000 },
+    );
+    expect(r.result).toEqual({ logs: [], errors: [], bodyText: "", timedOut: true });
+    expect(r.iframes).toBe(0);
+  });
+
+  test("stop() で timedOut になり、iframe を消す", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      // @ts-expect-error バンドルが定義するグローバル
+      const run = window.CodeshipRunner.runWithSteps(box, { html: "", css: "", js: "" }, [{ kind: "reload" }]);
+      run.stop();
+      const result: RunResult = await run.result;
+      return { result, iframes: box.querySelectorAll("iframe").length };
+    });
+    expect(r.result).toEqual({ logs: [], errors: [], bodyText: "", timedOut: true });
+    expect(r.iframes).toBe(0);
+  });
+
+  test("台本の途中で新しい実行を始めると、古い方は timedOut で終わる", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      // @ts-expect-error バンドルが定義するグローバル
+      const runner = window.CodeshipRunner;
+      const first = runner.runWithSteps(box, { html: "", css: "", js: 'console.log("1つ目")' }, [
+        { kind: "reload" },
+        { kind: "reload" },
+        { kind: "reload" },
+      ]);
+      // 1つ目の iframe の最初の結果（約300ms）のあと、台本の途中で始める
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const second = runner.runInIframe(box, { html: "<p>2つ目</p>", css: "", js: 'console.log("2つ目")' });
+      const firstResult: RunResult = await first.result;
+      const secondResult: RunResult = await second.result;
+      return { firstResult, secondResult, iframes: box.querySelectorAll("iframe").length };
+    });
+    expect(r.firstResult).toEqual({ logs: [], errors: [], bodyText: "", timedOut: true });
+    expect(r.secondResult).toEqual({ logs: ["2つ目"], errors: [], bodyText: "2つ目", timedOut: false });
+    expect(r.iframes).toBe(1);
+  });
+
+  test("runForSubmission は本物の localStorage を読まず書かない", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      localStorage.setItem("codeship:sandbox-storage:u:a", JSON.stringify({ expenses: "[1]" }));
+      const box = document.getElementById("box")!;
+      const f = {
+        html: '<p id="v"></p><button id="b">b</button>',
+        css: "",
+        js:
+          'document.getElementById("v").textContent = "値:" + localStorage.getItem("expenses");' +
+          'document.getElementById("b").addEventListener("click", function () { localStorage.setItem("expenses", "[2]"); });',
+      };
+      // @ts-expect-error バンドルが定義するグローバル
+      const runner = window.CodeshipRunner;
+      const plain: RunResult = await runner.runForSubmission(box, f, { probes: null, runSteps: null }).result;
+      const stepped: RunResult = await runner.runForSubmission(box, f, {
+        probes: null,
+        runSteps: [{ kind: "click", selector: "#b" }, { kind: "reload" }],
+      }).result;
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)!);
+      return { plain, stepped, keys, stored: localStorage.getItem("codeship:sandbox-storage:u:a") };
+    });
+    expect(r.plain.bodyText).toContain("値:null");
+    // 台本の reload の間だけ、中身をメモリで受け渡す
+    expect(r.stepped.bodyText).toContain("値:[2]");
+    expect(r.keys).toEqual(["codeship:sandbox-storage:u:a"]);
+    expect(r.stored).toBe(JSON.stringify({ expenses: "[1]" }));
+  });
+
+  test("台本なしの runForSubmission は runInIframe と同じ結果", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      const f = { html: "<h1>a</h1>", css: "h1 { color: red; }", js: 'console.log("x"); console.error("e");' };
+      const probes = { selectors: ["h1"], css: [{ selector: "h1", property: "color" }] };
+      // @ts-expect-error バンドルが定義するグローバル
+      const runner = window.CodeshipRunner;
+      const direct: RunResult = await runner.runInIframe(box, f, { probes }).result;
+      const viaNull: RunResult = await runner.runForSubmission(box, f, { probes, runSteps: null }).result;
+      const viaEmpty: RunResult = await runner.runForSubmission(box, f, { probes, runSteps: [] }).result;
+      return { direct, viaNull, viaEmpty };
+    });
+    expect(r.direct.timedOut).toBe(false);
+    expect(r.viaNull).toEqual(r.direct);
+    expect(r.viaEmpty).toEqual(r.direct);
   });
 });
