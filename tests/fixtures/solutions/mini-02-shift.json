@@ -25,6 +25,10 @@
           "count": 2
         },
         {
+          "selector": "table tr td",
+          "count": 8
+        },
+        {
           "selector": ".row input",
           "count": 1
         },

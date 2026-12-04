@@ -66,6 +66,18 @@ criteria:
     deduct: 1
     explain: "表の1行目は、`<th>日付</th>` と `<th>時間</th>` のように、見出しのマスを `<th>` で書きます。"
     check: { type: html_has, selector: "table th", min: 2 }
+  - id: td-count
+    condition: "表の中に、中身のマス（td）が8つ以上ない"
+    label: "表の中に、中身のマス（td）が8つ以上ある"
+    deduct: 1
+    explain: "4日分の行には、日付と時間の2つのマスを `<td>` で書きます。4日分で8つになります。`<td>` の中の空白は半角で打ちます。"
+    check: { type: html_has, selector: "table tr td", min: 8 }
+  - id: no-fullwidth-space-in-tag
+    condition: "タグの中に全角スペースがある"
+    label: "タグの中の空白は、半角だけである"
+    deduct: 2
+    explain: "タグの中のスペースは半角で打ちます。全角スペースがあると、ブラウザはタグとして読めず、表のマスや入力欄になりません。0日目の「全角と半角」を見返しましょう。"
+    check: { type: regex, target: html, pattern: "<(?!!--)[^>]*　", violated_when: match }
   - id: row-input
     condition: ".row の中に入力欄（input）が無い"
     label: "`.row` の中に入力欄（input）がある"

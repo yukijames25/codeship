@@ -231,6 +231,23 @@ entries:
     hits: [td-count]
     explain: '`＜td＞` の `＜` と `＞` が全角なので、タグにならず文字のまま表の上に出ています。`<` と `>` は半角で打ちましょう。'
 
+  # 出どころ: sim r3（literal、道具が入れたまちがい）
+  - id: fullwidth-space-in-th
+    type: fullwidth
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th　>時間</th></tr>
+        <tr><td>12/1</td><td>2時間</td></tr>
+        <tr><td>12/8</td><td>3時間</td></tr>
+        <tr><td>12/15</td><td>2時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しと3日分で4行です。th は見出しのマス、td は中身のマスでした。
+    hits: [has-th]
+    explain: '`<th　>` の `th` のあとに、全角の空白が入っています。タグの中の空白は半角で打つので、ブラウザはタグとして読めず、このマスは見出しになりません。`<th>` に直しましょう。'
+
   # ---------- misconception ----------
   - id: misconception-td-without-tr
     type: misconception
