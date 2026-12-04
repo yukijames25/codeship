@@ -156,6 +156,7 @@ const PARALLEL_BASH_REASON = "同じ発言で Bash を2つ以上出した（結�
 const CHAINED_REASON = "命令をつないでいる（; && || 改行）";
 const CHAINED_STOPPED_REASON = "つないだ2つ目からを、sim が止めた";
 const PARALLEL_STOPPED_REASON = "同じ発言の2つ目からを、sim が止めた";
+const NOT_FOUND_REASON = "PATH に無い命令（動かなかった）";
 
 export interface ToolCall {
   id: string | null;
@@ -165,8 +166,10 @@ export interface ToolCall {
   /** tool_use_id で対にした tool_result の文。結果が無ければ null */
   result: string | null;
   isError: boolean;
-  /** 結果が is_error で、許可の文（実行されていない） */
+  /** 許可で断られた（実行されていない）: 結果が is_error で許可の文か、tool_result_meta の decision が reject */
   denied: boolean;
+  /** Bash の命令が PATH に無くて動かなかった（exit 127 と command not found） */
+  notFound: boolean;
 }
 
 export type TranscriptItem = { kind: "tool"; call: ToolCall } | { kind: "text"; text: string };
@@ -184,6 +187,34 @@ function parseEvents(lines: string[]): Record<string, unknown>[] {
   return events;
 }
 
+/** user の行の tool_result_meta から、tool_use_id ごとの permission_decision.decision */
+function permissionDecisions(event: Record<string, unknown>): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!Array.isArray(event.tool_result_meta)) return out;
+  for (const meta of event.tool_result_meta) {
+    if (isRecord(meta) && typeof meta.id === "string" && isRecord(meta.permission_decision)) {
+      const d = meta.permission_decision.decision;
+      if (typeof d === "string") out.set(meta.id, d);
+    }
+  }
+  return out;
+}
+
+/** ただの語だけ（英数字・空白・- _ . = : ,）。リダイレクト・置換・引用符・つなぎなど、ほかが動きうる記号は無い */
+const PLAIN_WORDS = /^[A-Za-z0-9 \-_.=:,]+$/;
+
+/**
+ * Bash の命令が、PATH に無くて動かなかったか。exit 127 と「<最初の語>: command not found」の両方を見る
+ * （学習者の PATH は sim だけ。r5 の sleep 1）。命令がただの語だけで、最初の語に / が無いときだけ。
+ * つなぎ・> （ファイルを作る）・<( ) （中の命令が動く）などは、127 でもほかが動いていることがあるので、動かなかったことにしない。
+ */
+function commandNotFound(command: string, result: string): boolean {
+  const c = command.trim();
+  if (!PLAIN_WORDS.test(c)) return false;
+  const first = c.split(/\s+/)[0];
+  return first !== "" && !first.includes("/") && /(^|\n)Exit code 127(\n|$)/.test(result) && result.includes(`${first}: command not found`);
+}
+
 function contentBlocks(event: Record<string, unknown>): Record<string, unknown>[] {
   if (!isRecord(event.message) || !Array.isArray(event.message.content)) return [];
   return event.message.content.filter(isRecord);
@@ -194,6 +225,7 @@ export function transcriptItems(lines: string[]): TranscriptItem[] {
   const items: TranscriptItem[] = [];
   const byId = new Map<string, ToolCall>();
   for (const event of parseEvents(lines)) {
+    const decisions = permissionDecisions(event);
     const messageId = isRecord(event.message) && typeof event.message.id === "string" ? event.message.id : null;
     for (const block of contentBlocks(event)) {
       if (event.type === "assistant" && block.type === "tool_use") {
@@ -205,6 +237,7 @@ export function transcriptItems(lines: string[]): TranscriptItem[] {
           result: null,
           isError: false,
           denied: false,
+          notFound: false,
         };
         if (call.id !== null) byId.set(call.id, call);
         items.push({ kind: "tool", call });
@@ -215,7 +248,8 @@ export function transcriptItems(lines: string[]): TranscriptItem[] {
         if (!call) continue;
         call.result = resultText(block.content);
         call.isError = block.is_error === true;
-        call.denied = call.isError && DENIED_TEXT.test(call.result);
+        call.denied = decisions.get(block.tool_use_id) === "reject" || (call.isError && DENIED_TEXT.test(call.result));
+        call.notFound = !call.denied && call.isError && call.name === "Bash" && commandNotFound(toolInputText(call.name, call.input), call.result);
       }
     }
   }
@@ -233,10 +267,12 @@ function stoppedChain(call: ToolCall): boolean {
 
 /**
  * assistant の tool_use を、tool_result（tool_use_id で対にする）と合わせて調べる。
- * - 結果が is_error で許可の文なら「断られた試み」（deniedAttempts）。実行されていないので違反に数えない。
+ * - 許可で断られた（結果が is_error で許可の文か、tool_result_meta の decision が reject）なら「断られた試み」
+ *   （deniedAttempts）。実行されていないので違反に数えない。
+ * - Bash の命令1つが PATH に無くて動かなかった（exit 127 と command not found）ものも deniedAttempts。
  * - sim が止めた（つないだ2つ目からを同じシェルで、同じ発言の2つ目からを same-turn で）ものも deniedAttempts。
  * - それ以外（結果が無い＝途中で止まった、も含む）は実行されたものとして見て、決まりを破っていれば violations。
- * - 同じ発言（message.id）で、断られていない Bash が2つ以上なら、その発言で違反を1件足す。
+ * - 同じ発言（message.id）で、断られていない・動かなかったのでない Bash が2つ以上なら、その発言で違反を1件足す。
  * valid は violations だけで決まる。
  */
 export function scanTranscript(
@@ -251,6 +287,10 @@ export function scanTranscript(
     const found = checkToolUse(c.name, c.input, workDir);
     if (c.denied) {
       deniedAttempts.push(found ?? { tool: c.name, input: toolInputText(c.name, c.input), reason: "許可で断られた" });
+      continue;
+    }
+    if (c.notFound) {
+      deniedAttempts.push({ tool: c.name, input: toolInputText(c.name, c.input), reason: NOT_FOUND_REASON });
       continue;
     }
     // sim が止めたつなぎも、1つ目は動いたので、同じ発言の Bash に数える（許可で断られたものだけ数えない）

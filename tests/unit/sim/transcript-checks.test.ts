@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeSuspicions, reflectionsBeforeRun } from "../../../scripts/sim/transcript-checks";
+import { noticeSuspicions, reflectionsBeforeRun, reflectionsWithRun } from "../../../scripts/sim/transcript-checks";
 import type { CommandRecord } from "../../../scripts/sim/state";
 import { SAME_TURN_MESSAGE } from "../../../scripts/sim/same-turn";
 import { transcriptLines } from "./helpers/transcript-lines";
@@ -48,6 +48,27 @@ describe("noticeSuspicions", () => {
     expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "text" }]);
     const short = { ...runRec, injected: [{ file: "html" as const, line: 1, key: SLIP_KEY, from: "<b>", to: "<b>" }] };
     expect(noticeSuspicions([...ran(), say("<b> です")], [short], "/w")).toEqual([]);
+  });
+
+  it("Read の前の文で、入れたまちがいの短い形（タグ）や行の番号を言えば text。出力に出ていたものは数えない（r5 skimmer）", () => {
+    const SPACE_KEY = "html:html-ideographic-space#0";
+    const space: CommandRecord = {
+      ...runRec,
+      injected: [{ file: "html", line: 13, key: SPACE_KEY, from: "    <td>12/13</td>", to: "    <td\u3000>12/13</td>" }],
+    };
+    const text = [{ assignmentId: "a1", key: SPACE_KEY, by: "text" }];
+    expect(noticeSuspicions([...ran(), say("`<td\u3000>` に全角スペースが入っていました")], [space], "/w")).toEqual(text);
+    expect(noticeSuspicions([...ran(), say("13行目に全角スペースが入っています。直します。")], [space], "/w")).toEqual(text);
+    expect(noticeSuspicions([...ran(), say("5・13・26行目を直します")], [space], "/w")).toEqual(text);
+    // ちがう行・Read のあと・出力に出ていた行の番号は数えない
+    expect(noticeSuspicions([...ran(), say("3行目と113行目を直します")], [space], "/w")).toEqual([]);
+    const read = tool("Read", { file_path: FILE }, "m2", "t2");
+    expect(noticeSuspicions([...ran(), read, say("13行目の `<td\u3000>` を直します")], [space], "/w")).toEqual([]);
+    const lesson = [tool("Bash", { command: "sim lesson day1-html 2" }, "m3", "t3"), result("t3", "SyntaxError (13行目)\n", false)];
+    expect(noticeSuspicions([...ran(), ...lesson, say("13行目を直します")], [space], "/w")).toEqual([]);
+    // ime の全角も、行の番号なら数える
+    const ime: CommandRecord = { ...runRec, injected: [{ file: "html", line: 4, key: "html:ン<#0", from: "<", to: "＜" }] };
+    expect(noticeSuspicions([...ran(), say("4行目の ＜ を直します")], [ime], "/w")).toEqual([{ assignmentId: "a1", key: "html:ン<#0", by: "text" }]);
   });
 
   it("ime の全角（うっかりでない）は、文で言っても text にならない。Edit なら edit", () => {
@@ -156,5 +177,48 @@ describe("reflectionsBeforeRun", () => {
       tool("Write", { file_path: "a2/reflection.txt", content: "x" }, "m2", "t2"),
     ];
     expect(reflectionsBeforeRun(lines, "/w")).toEqual(["a2"]);
+  });
+});
+
+describe("reflectionsWithRun", () => {
+  const { use: tool, result } = transcriptLines();
+  const write = (file: string, content: string, m: string, t: string) => tool("Write", { file_path: file, content }, m, t);
+
+  it("sim run と同じ message.id の reflection.txt の Write・Edit を、課題ごとに数える（前後どちらの順でも）", () => {
+    const lines = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      write("a1/reflection.txt", "押すと…", "m1", "t2"),
+      tool("Edit", { file_path: "/w/b2/reflection.txt", old_string: "", new_string: "考え" }, "m2", "t3"),
+      tool("Bash", { command: "sim run b2 b2" }, "m2", "t4"),
+    ];
+    expect(reflectionsWithRun(lines, "/w")).toEqual(["a1", "b2"]);
+  });
+
+  it("run の結果を読んだあとの別の発言なら数えない", () => {
+    const lines = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      result("t1", "出力\n", false),
+      write("a1/reflection.txt", "押すと…", "m2", "t2"),
+    ];
+    expect(reflectionsWithRun(lines, "/w")).toEqual([]);
+  });
+
+  it("別の課題の run と同じ発言なら、その課題の考察にならない。空の中身・許可で断られた Write・sim が断った run も数えない", () => {
+    const other = [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), write("a2/reflection.txt", "x", "m1", "t2")];
+    expect(reflectionsWithRun(other, "/w")).toEqual([]);
+    const empty = [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), write("a1/reflection.txt", " \n", "m1", "t2")];
+    expect(reflectionsWithRun(empty, "/w")).toEqual([]);
+    const denied = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      write("a1/reflection.txt", "x", "m1", "t2"),
+      result("t2", "Permission to use Write has been denied", true),
+    ];
+    expect(reflectionsWithRun(denied, "/w")).toEqual([]);
+    const refused = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      result("t1", SAME_TURN_MESSAGE, false),
+      write("a1/reflection.txt", "x", "m1", "t2"),
+    ];
+    expect(reflectionsWithRun(refused, "/w")).toEqual([]);
   });
 });

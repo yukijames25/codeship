@@ -68,6 +68,25 @@ entries:
     reflection: |
       2. で金額の文字を押すと、欄にカーソルが入りました。3. で あ を打つと、何も入りませんでした。label は小さな欄でも押しやすくなり、number はお金の欄に文字が入らないので便利です。
     explain: 正解です。`<input type="button" value="追加">` もボタンになります。解説では `<button type="button">` を使っています。
+  # 出どころ: sim r5（literal、道具が入れたまちがい）。空の p が前後の p の間に入り、見え方は変わらない
+  - id: correct-p-open-fullwidth-space
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p　>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. では、「金額」の文字を押すと、金額の欄にカーソルが入りました。3. では、金額の欄に あ を打っても、何も入らず空のままでした。label があると、文字を押すだけで欄にカーソルが入るので、小さな欄をねらって押さなくてすみます。type="number" だと、数しか入らないので、まちがえて文字を打つことがありません。
+    explain: >-
+      正解です。点はへらず、見え方も正しいままです（品名・金額の欄が2行に分かれ、その下に追加ボタン）。2つ目の `<p　>` は全角スペースのため段落のタグとして読まれませんが、前の段落と後ろの空の段落が行を分けるので、ずれて見えません。タグの名前のあとは半角スペースにして `<p>` と書くのが正しい形です。
 
   # ---------- blind（採点では当たらない） ----------
   - id: blind-one-label-wraps-both

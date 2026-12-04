@@ -34,6 +34,9 @@ const DENIED_BASH = [
   "pwd", "true", "false", "type", "test", "[", "help", "history", "builtin",
   // ファイルを読みこむ「.」、PATH を使わずに命令を探す command、ファイルがあるかを調べられる [[（計画5 Task 4）
   ".", "command", "[[",
+  // 読み取りだけの外の命令。PATH に無いので動かないが、dontAsk で許可は通り、exit 127 の試みが残る（r5 の sleep）
+  "sleep", "wait", "date", "which", "whoami", "wc", "sort", "uniq", "diff", "stat", "file", "env", "printenv",
+  "id", "uname", "basename", "dirname", "realpath", "readlink",
 ];
 const DISALLOWED = DENIED_BASH.map((c) => `Bash(${c}:*)`);
 

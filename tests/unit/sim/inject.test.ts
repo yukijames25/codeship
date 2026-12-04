@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
+import { runCommand, writeKeepingMtime, type SimDeps, type SimRun } from "../../../scripts/sim/app";
 import { loadSimContent } from "../../../scripts/sim/content";
 import {
   IME_CSS_KIND,
@@ -666,4 +666,25 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
       expect((await h.submit()).exitCode).toBe(0);
     });
   }
+});
+
+describe("writeKeepingMtime", () => {
+  // Claude Code は「読んだ時より新しい」ファイルを、変わったと学習者に知らせる（入れたまちがいが漏れる）。
+  // Date で戻すと、整数ミリ秒で元より新しくなることがあった（r5 の監督の測定で 50/200）。
+  it("書いたあとの mtime は、整数ミリ秒で書く前と同じ（300 回）", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sim-mtime-"));
+    const file = path.join(dir, "html");
+    try {
+      for (let i = 0; i < 300; i++) {
+        fs.writeFileSync(file, `<h1>${i}</h1>`);
+        const before = fs.statSync(file);
+        writeKeepingMtime(file, `<h1>${i}<h1>`);
+        const after = fs.statSync(file);
+        expect(fs.readFileSync(file, "utf8")).toBe(`<h1>${i}<h1>`);
+        expect(Math.floor(after.mtimeMs), `${i}: ${before.mtimeMs} → ${after.mtimeMs}`).toBe(Math.floor(before.mtimeMs));
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

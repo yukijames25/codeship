@@ -96,6 +96,9 @@ describe("buildClaudeArgs", () => {
     for (const c of ["cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed", "pwd", "true", "type", "test", "help", "history", "builtin", ".", "command", "[["]) {
       expect(denied).toContain(`Bash(${c}:*)`);
     }
+    // 読み取りだけの命令（r5 で sleep が dontAsk で通り、PATH に無くて exit 127 になった）
+    const readOnly = ["sleep", "wait", "date", "which", "whoami", "wc", "sort", "uniq", "diff", "stat", "file", "env", "printenv", "id", "uname", "basename", "dirname", "realpath", "readlink"];
+    for (const c of readOnly) expect(denied).toContain(`Bash(${c}:*)`);
     expect(denied.some((d) => d.startsWith("Bash(sim"))).toBe(false);
     expect(resume).toContain("--disallowedTools");
   });
@@ -527,6 +530,83 @@ describe("scanTranscript", () => {
     expect(r.deniedAttempts).toEqual([]);
     expect(r.violations).toHaveLength(1);
   });
+  describe("PATH に無くて動かなかった命令・許可の reject（r5）", () => {
+    // sim-runs/r5/literal/transcript.jsonl の 153・159・163・164 行の形（usage・本文を短くした写し）
+    const MSG = "msg_011ChgZetuskDbAewYuViM1C";
+    const lessonUse = JSON.stringify({
+      type: "assistant",
+      message: {
+        model: "claude-sonnet-5-5",
+        id: MSG,
+        type: "message",
+        role: "assistant",
+        content: [{ type: "tool_use", id: "toolu_01YUxgrRuBEYYHBp1VkGc2Y8", name: "Bash", input: { command: "sim lesson day0-how-to-use 2" }, caller: { type: "direct" } }],
+      },
+      parent_tool_use_id: null,
+    });
+    const sleepUse = JSON.stringify({
+      type: "assistant",
+      message: {
+        model: "claude-sonnet-5-5",
+        id: MSG,
+        type: "message",
+        role: "assistant",
+        content: [{ type: "tool_use", id: "toolu_01Exug6x9uhhK3ce5tgDXhXE", name: "Bash", input: { command: "sleep 1" }, caller: { type: "direct" } }],
+      },
+      parent_tool_use_id: null,
+    });
+    const accept = (id: string) => [{ id, permission_decision: { decision: "accept", source: "config", reason_type: "subcommandResults" } }];
+    const lessonResult = JSON.stringify({
+      type: "user",
+      message: {
+        role: "user",
+        content: [{ tool_use_id: "toolu_01YUxgrRuBEYYHBp1VkGc2Y8", type: "tool_result", content: "はじめに\ncodeship の使い方と、つまずきやすい点（節 2 / 5）\n", is_error: false }],
+      },
+      tool_result_meta: accept("toolu_01YUxgrRuBEYYHBp1VkGc2Y8"),
+    });
+    const sleepResult = (text: string, decision = "accept") =>
+      JSON.stringify({
+        type: "user",
+        message: { role: "user", content: [{ type: "tool_result", content: text, is_error: true, tool_use_id: "toolu_01Exug6x9uhhK3ce5tgDXhXE" }] },
+        tool_use_result: `Error: ${text}`,
+        tool_result_meta: [{ id: "toolu_01Exug6x9uhhK3ce5tgDXhXE", permission_decision: { decision, source: "config", reason_type: "subcommandResults" } }],
+      });
+    const NOT_FOUND = "Exit code 127\n/bin/bash: line 1: sleep: command not found";
+
+    it("同じ発言の sim と、exit 127・command not found の sleep: 違反なし、sleep は「PATH に無い命令（動かなかった）」", () => {
+      const r = scan(lessonUse, sleepUse, lessonResult, sleepResult(NOT_FOUND));
+      expect(r.toolCalls).toBe(2);
+      expect(r.violations).toEqual([]);
+      expect(r.deniedAttempts).toEqual([{ tool: "Bash", input: "sleep 1", reason: "PATH に無い命令（動かなかった）" }]);
+      expect(r.valid).toBe(true);
+    });
+    it("exit 127 と command not found の片方だけなら、実行されたものとして見る（違反のまま）", () => {
+      for (const text of ["Exit code 127\nsomething else", "Exit code 1\n/bin/bash: line 1: sleep: command not found"]) {
+        const r = scan(lessonUse, sleepUse, lessonResult, sleepResult(text));
+        expect(r.deniedAttempts, text).toEqual([]);
+        expect(r.violations.map((v) => v.reason), text).toEqual(["sim 以外の命令", "同じ発言で Bash を2つ以上出した（結果を読む前に次を打った）"]);
+      }
+    });
+    it("つないだ命令の最後が見つからなくても（sim は動いた）、動かなかったことにしない", () => {
+      const r = scan(use("Bash", { command: "sim course; sleep 1" }, "m1"), result("t-last", NOT_FOUND, true));
+      expect(r.deniedAttempts).toEqual([]);
+      expect(r.violations).toHaveLength(1);
+      expect(r.violations[0].reason).toContain("つない");
+    });
+    it("リダイレクト・プロセス置換・パス付きの命令は、127 でも動かなかったことにしない（副作用が動きうる）", () => {
+      for (const command of ["sleep 1 > out", "sleep <(sim course)", "sleep $HOME", "sleep 'a b'", "./sleep 1", "/x/sleep 1"]) {
+        const first = command.split(" ")[0].replace(/^.*\//, "");
+        const r = scan(use("Bash", { command }, "m1"), result("t-last", `Exit code 127\n/bin/bash: line 1: ${first}: command not found`, true));
+        expect(r.deniedAttempts, command).toEqual([]);
+        expect(r.violations, command).toHaveLength(1);
+      }
+    });
+    it("tool_result_meta の permission_decision が reject なら、本文が許可の文でなくても断られた試み", () => {
+      const r = scan(lessonUse, sleepUse, lessonResult, sleepResult("Error: something went wrong", "reject"));
+      expect(r.violations).toEqual([]);
+      expect(r.deniedAttempts).toEqual([{ tool: "Bash", input: "sleep 1", reason: "sim 以外の命令" }]);
+    });
+  });
   it("同じ message.id に Bash が2つ以上なら、違反1件（sim どうしでも）", () => {
     const r = scan(use("Bash", { command: "sim try day1-html 1" }, "m1"), use("Bash", { command: "sim assignment html-01-heading" }, "m1"));
     expect(r.violations).toHaveLength(1);
@@ -655,7 +735,7 @@ describe("scanTranscript", () => {
       "tool:Bash",
     ]);
     const calls = items.flatMap((i) => (i.kind === "tool" ? [i.call] : []));
-    expect(calls[0]).toEqual({ id: "t1", messageId: "m1", name: "Bash", input: { command: "sim course" }, result: "結果", isError: false, denied: false });
+    expect(calls[0]).toEqual({ id: "t1", messageId: "m1", name: "Bash", input: { command: "sim course" }, result: "結果", isError: false, denied: false, notFound: false });
     expect(calls[1]).toMatchObject({ id: "t2", messageId: "m2", result: null, isError: false, denied: false });
     expect(calls[2]).toMatchObject({ id: "t3", isError: true, denied: true });
   });

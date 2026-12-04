@@ -6,7 +6,7 @@ import { loadSimContent, type SimContent } from "./content";
 import { isSlipKey } from "./inject";
 import { REPO_ROOT } from "./paths";
 import { SAME_TURN_MS, gapStats } from "./same-turn";
-import { noticeSuspicions, reflectionsBeforeRun, type NoticeSuspicion } from "./transcript-checks";
+import { noticeSuspicions, reflectionsBeforeRun, reflectionsWithRun, type NoticeSuspicion } from "./transcript-checks";
 import { provenanceMarks, type ProvenanceMark } from "./provenance";
 import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
@@ -51,6 +51,8 @@ export interface PersonaStats {
   noticeSuspicions: NoticeSuspicion[];
   /** 最初の sim run より前に reflection.txt を書いた課題 id */
   reflectionsBeforeRun: string[];
+  /** sim run と同じ発言で reflection.txt を書いた課題（フォルダ名の課題 id） */
+  reflectionsWithRun: string[];
   /** notes.md の ## 見出しで、一覧の名前（id・タイトル）でないもの */
   notesHeadingMarks: string[];
 }
@@ -175,6 +177,7 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       ),
       noticeSuspicions: transcriptLines && workDir ? noticeSuspicions(transcriptLines, commands, workDir) : [],
       reflectionsBeforeRun: transcriptLines && workDir ? reflectionsBeforeRun(transcriptLines, workDir) : [],
+      reflectionsWithRun: transcriptLines && workDir ? reflectionsWithRun(transcriptLines, workDir) : [],
       notesHeadingMarks: notes === null ? [] : notesHeadingMarks(notes, content),
     };
   });
@@ -241,7 +244,7 @@ function table(stats: PersonaStats[]): string {
         "",
         `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
-        `- 断られた試み（許可で止まった。違反には数えない）: ${s.deniedAttempts} 件`,
+        `- 断られた試み（許可で止まった・PATH に無くて動かなかった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
         `- 前の sim との間: ${SAME_TURN_MS}ms 未満 ${s.gaps.below} 回、${SAME_TURN_MS}ms 以上の最小 ${s.gaps.minAbove === null ? "-" : `${s.gaps.minAbove} ms`}（${SAME_TURN_MS}ms 未満は、同じ発言の2つ目の疑い）`,
         `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
@@ -249,6 +252,7 @@ function table(stats: PersonaStats[]): string {
         `- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: ${s.noticeSuspicions.length} 件`,
         ...s.noticeSuspicions.map((n) => `  - ${n.assignmentId} ${n.key}（${n.by}）`),
         `- run の前に書いた考察: ${s.reflectionsBeforeRun.length} 課題${s.reflectionsBeforeRun.length ? `（${s.reflectionsBeforeRun.join("、")}）` : ""}`,
+        `- run と同じ発言の考察: ${s.reflectionsWithRun.length} 課題${s.reflectionsWithRun.length ? `（${s.reflectionsWithRun.join("、")}）` : ""}`,
         `- notes の見出しで、一覧の名前でないもの: ${s.notesHeadingMarks.length}${s.notesHeadingMarks.length ? `（${s.notesHeadingMarks.map((h) => `「${h}」`).join("、")}）` : ""}`,
         `- 出どころの印（それまでの sim の出力に無かった語）: ${s.provenance.length} 提出`,
         ...s.provenance.map(provenanceLine),

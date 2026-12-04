@@ -4561,6 +4561,31 @@
     },
     "run": "b51da7f8043e0e4a"
   },
+  "html-03-form/correct-p-open-fullwidth-space": {
+    "score": 10,
+    "status": "partial",
+    "judgments": {
+      "has-item": {
+        "status": "ok"
+      },
+      "has-price-number": {
+        "status": "ok"
+      },
+      "has-button": {
+        "status": "ok"
+      },
+      "label-item": {
+        "status": "ok"
+      },
+      "label-price": {
+        "status": "ok"
+      },
+      "reflection": {
+        "status": "pending"
+      }
+    },
+    "run": "b51da7f8043e0e4a"
+  },
   "html-03-form/correct-wrapped-in-form": {
     "score": 10,
     "status": "partial",
@@ -11434,6 +11459,31 @@
       }
     },
     "run": "2b14e8aa2f0abed7"
+  },
+  "mini-01-profile/blind-third-li-fullwidth-space": {
+    "score": 20,
+    "status": "partial",
+    "judgments": {
+      "has-h1": {
+        "status": "ok"
+      },
+      "has-p": {
+        "status": "ok"
+      },
+      "has-list": {
+        "status": "ok"
+      },
+      "has-color": {
+        "status": "ok"
+      },
+      "has-space": {
+        "status": "ok"
+      },
+      "reflection": {
+        "status": "pending"
+      }
+    },
+    "run": "b7c485eb9645f26f"
   },
   "mini-01-profile/copied-bootstrap-classes": {
     "score": 14,
