@@ -44,6 +44,19 @@ entries:
       <li> は <ul> の中の1行1行の項目で、<ul> がそれをまとめています。href には https:// から始まるページの住所を書きます。
     explain: 正解です。全角スペースは、タグの外の文章の中なら使っても大丈夫です。
 
+  - id: correct-uppercase-a-href
+    type: correct
+    html: |
+      <UL>
+        <LI>ぎょうざ</LI>
+        <LI>動物園</LI>
+        <LI>パズル</LI>
+      </UL>
+      <A HREF="https://www.tokyo-zoo.net/">動物園のページ</A>
+    reflection: |
+      <ul> はリスト全体を囲むタグで、<li> はその中の項目1つ1つです。<a> の href には、リンクの行き先の URL を書きます。
+    explain: 正解です。タグや `href` は大文字でも動きますが、ふつうは小文字で書くので、小文字にそろえると読みやすくなります。
+
   # ---------- typo ----------
   - id: typo-herf
     type: typo
@@ -199,6 +212,48 @@ entries:
       <ul> はリスト全体を囲みます。<li> は項目1つ1つです。href は行き先の URL を書く場所です。
     hits: [no-fullwidth-space-in-tag]
     explain: 1つ目の終了タグ `</li　>` の中に全角スペースがあります。タグの中には全角スペースを入れないようにしましょう。
+
+  - id: fullwidth-space-before-href
+    type: fullwidth
+    html: |
+      <ul>
+        <li>パン</li>
+        <li>コーヒー</li>
+        <li>ケーキ</li>
+      </ul>
+      <a　href="https://www.ucc.co.jp/">コーヒーのページ</a>
+    reflection: |
+      ul が袋で li が中身です。href にはリンクの行き先を書きます。
+    hits: [has-link, no-fullwidth-space-in-tag]
+    explain: '`<a` と `href` の間のスペースが全角なので、リンクのタグとして読まれません。ここは半角スペースで打ちましょう。'
+
+  - id: fullwidth-colon-in-url
+    type: fullwidth
+    html: |
+      <ul>
+        <li>富士山</li>
+        <li>温泉</li>
+        <li>そば</li>
+      </ul>
+      <a href="https：//www.fujisan-climb.jp/">富士山のページ</a>
+    reflection: |
+      <ul> はリスト全体を囲み、<li> は項目1つ1つです。href は行き先の URL を書く場所です。
+    hits: [has-link]
+    explain: URL の `https：//` の `：` が全角になっていて、正しい行き先になりません。URL は全部半角で `https://` と打ちます。
+
+  - id: fullwidth-space-in-li-open
+    type: fullwidth
+    html: |
+      <ul>
+        <li>サッカー</li>
+        <li>野球</li>
+        <li　>テニス</li>
+      </ul>
+      <a href="https://www.jfa.jp/">サッカーのページ</a>
+    reflection: |
+      <ul> が全体で、<li> がその中の項目です。href にはリンク先の URL を書きます。
+    hits: [has-list-items, no-fullwidth-space-in-tag]
+    explain: 3つ目の `<li　>` の中に全角スペースがあり、項目のタグとして読まれません。項目が2つになるので、全角スペースを消して `<li>` と書きます。
 
   # ---------- misconception ----------
   - id: misconception-li-without-ul

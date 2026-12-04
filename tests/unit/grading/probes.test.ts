@@ -16,7 +16,7 @@ const byId = (id: string) => {
 
 describe("probesFor", () => {
   test("html-01: html_has のセレクタだけ", () => {
-    expect(probesFor(byId("html-01-heading"))).toEqual({ selectors: ["h1", "p"], css: [] });
+    expect(probesFor(byId("html-01-heading"))).toEqual({ selectors: ["h1", "p", "h1 p"], css: [] });
   });
 
   test("css-01: css_has はセレクタ付きと null の2つ", () => {

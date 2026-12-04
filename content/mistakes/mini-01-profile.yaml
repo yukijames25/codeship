@@ -68,6 +68,28 @@ entries:
     explain: >-
       正しく動きます。タグやプロパティは大文字でも動きますが、ふつうは小文字で書くので、小文字にそろえると読みやすくなります。
 
+  - id: correct-p-without-close
+    type: correct
+    html: |
+      <!-- ここに書きます -->
+      <h1>けんじ</h1>
+      <p>週末はキャンプに行きます。よろしくお願いします。
+      <ul>
+        <li>キャンプ</li>
+        <li>コーヒー</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: darkgreen;
+      }
+      ul {
+        margin: 10px;
+      }
+    reflection: |
+      HTML は、名前の見出し、自己紹介の文、好きなもののリストという中身を受け持ちました。CSS は、見出しを深い緑にして、リストのまわりに余白を付ける見た目を受け持ちました。
+    explain: >-
+      正しく動きます。`<ul>` が始まるところで段落は自動で終わりますが、`</p>` まで書くと、どこまでが段落か分かりやすくなります。
   # ---------- typo ----------
   - id: typo-hl-instead-of-h1
     type: typo
@@ -324,6 +346,51 @@ entries:
     hits: [has-color]
     explain: >-
       `color` の前の字下げが全角の空白になっているので、その行が読まれません。字下げは半角の空白で入れます。
+
+  - id: fullwidth-space-in-h1-open
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1　>さとみ</h1>
+      <p>カメラで空の写真をとるのが好きです。</p>
+      <ul>
+        <li>空</li>
+        <li>カメラ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      p {
+        color: teal;
+        padding: 8px;
+      }
+    reflection: |
+      HTML は名前や自己紹介、好きなもののリストという中身を受け持ちました。CSS は文章の色と余白という見た目を受け持ちました。
+    hits: [has-h1]
+    explain: >-
+      `<h1` と `>` の間に全角スペースがあるので、見出しのタグとして読まれません。タグの中のスペースは消すか、半角にします。
+  - id: fullwidth-space-in-li-open
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>しんや</h1>
+      <p>ラーメン屋めぐりが好きな会社員です。</p>
+      <ul>
+        <li>ラーメン</li>
+        <li　>ぎょうざ</li>
+      </ul>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: crimson;
+      }
+      li {
+        margin: 4px;
+      }
+    reflection: |
+      HTML は名前と自己紹介と好きなものの中身を書く役で、CSS は見出しの色やリストの余白など見た目を決める役でした。
+    hits: [has-list]
+    explain: >-
+      2つ目の `<li　>` に全角スペースがあり、項目のタグとして読まれないので、項目が1つになります。全角スペースを消して `<li>` と書きます。
 
   # ---------- misconception ----------
   - id: misconception-li-without-ul

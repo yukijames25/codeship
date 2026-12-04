@@ -4,6 +4,7 @@ import { parse as parseHtml } from "node-html-parser";
 import postcss from "postcss";
 import type { Check } from "@/lib/content/schema";
 import { LOOP_LIMIT_ERROR, type RunResult } from "@/lib/runner/srcdoc";
+import { stripComments } from "./strip-comments";
 
 export interface CheckInput {
   html: string;
@@ -77,6 +78,18 @@ function cssHas(check: Extract<Check, { type: "css_has" }>, css: string): CheckO
   return { status: found ? "ok" : "violated" };
 }
 
+/**
+ * html_has の数え方。実行のときにブラウザが数えた数（run.dom）があればそれを使う。
+ * 無ければ（古い画面の提出や、調べるときに失敗したとき）node-html-parser で HTML を読んで数える。
+ */
+function htmlHas(check: Extract<Check, { type: "html_has" }>, input: CheckInput): CheckOutcome {
+  const fact = input.run.dom?.selectorCounts.find((s) => s.selector === check.selector);
+  const count = fact ? fact.count : parseHtml(input.html).querySelectorAll(check.selector).length;
+  const min = check.min ?? (check.max === undefined ? 1 : 0);
+  const ok = count >= min && (check.max === undefined || count <= check.max);
+  return { status: ok ? "ok" : "violated" };
+}
+
 function evaluate(check: Check, input: CheckInput): CheckOutcome {
   switch (check.type) {
     case "ai":
@@ -97,14 +110,13 @@ function evaluate(check: Check, input: CheckInput): CheckOutcome {
     }
     case "text_includes":
       return { status: norm(input.run.bodyText).includes(norm(check.text)) ? "ok" : "violated" };
-    case "html_has": {
-      const n = parseHtml(input.html).querySelectorAll(check.selector).length;
-      return { status: n >= (check.min ?? 1) ? "ok" : "violated" };
-    }
+    case "html_has":
+      return htmlHas(check, input);
     case "css_has":
       return cssHas(check, input.css);
     case "regex": {
-      const text = check.target === "reflection" ? input.reflection : input[check.target];
+      const text =
+        check.target === "reflection" ? input.reflection : stripComments(input[check.target], check.target);
       const flags = (check.flags ?? "").replace(/[gy]/g, "");
       const matched = new RegExp(check.pattern, flags).test(text);
       return { status: matched === (check.violatedWhen === "match") ? "violated" : "ok" };

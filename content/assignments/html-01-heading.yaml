@@ -28,12 +28,17 @@ criteria:
     condition: "見出しの終了タグ `</h1>` がない"
     deduct: 1
     explain: "見出しの終わりには `</h1>` を書きます。`/` を忘れて `<h1>` と書くと、下の文章まで大きな字になります。"
-    check: { type: regex, target: html, pattern: "</h1\\s*>", flags: "i", violated_when: no_match }
+    check: { type: regex, target: html, pattern: "</h1[ \\t\\r\\n]*>", flags: "i", violated_when: no_match }
   - id: has-p
     condition: "段落（p）が書かれていない"
-    deduct: 3
+    deduct: 2
     explain: "一言あいさつは `<p>` タグで書く指示です。`<p>こんにちは</p>` のように書きます。"
     check: { type: html_has, selector: p }
+  - id: p-inside-h1
+    condition: "あいさつの段落（p）が、見出し（h1）の中に入っている"
+    deduct: 1
+    explain: "`</h1>` で見出しを閉じてから、`<p>` を書きます。`</h1>` が無かったり、`/` が抜けていたりすると、あいさつまで見出しの大きな字になります。"
+    check: { type: html_has, selector: "h1 p", max: 0 }
   - id: no-fullwidth-space-in-tag
     condition: "タグの中に全角スペースがある"
     deduct: 2

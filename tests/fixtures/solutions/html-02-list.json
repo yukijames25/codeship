@@ -15,7 +15,7 @@
           "count": 3
         },
         {
-          "selector": "a[href^=\"http\"]",
+          "selector": "a[href^=\"https://\"]",
           "count": 1
         }
       ],

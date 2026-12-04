@@ -17,6 +17,10 @@
         {
           "selector": "p",
           "count": 1
+        },
+        {
+          "selector": "h1 p",
+          "count": 0
         }
       ],
       "cssDecls": []

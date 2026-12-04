@@ -30,6 +30,15 @@ describe("模範解答", () => {
         expect(r.status).toBe(a.criteria.some((c) => c.check.type === "ai") ? "partial" : "graded");
       });
 
+      it("DOM の情報が無い（古い画面の）提出でも満点になる", () => {
+        const fx = readSolution(a.id);
+        if (!fx) return expect.fail(`tests/fixtures/solutions/${a.id}.json がありません`);
+        const r = gradeSubmission(a, { ...fx, run: { ...fx.run, dom: undefined } });
+        const violated = r.judgments.filter((j) => j.status === "violated");
+        expect(violated, JSON.stringify(violated)).toEqual([]);
+        expect(r.score).toBe(a.points);
+      });
+
       it("console_equals の期待行と fixture の run.logs が一致する", () => {
         const fx = readSolution(a.id);
         if (!fx) return expect.fail(`tests/fixtures/solutions/${a.id}.json がありません`);

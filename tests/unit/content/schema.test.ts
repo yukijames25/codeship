@@ -34,6 +34,24 @@ describe("html_has の selector", () => {
   );
 });
 
+describe("html_has の min と max", () => {
+  test("max: 0 は通る", () => {
+    const r = assignmentFileSchema.safeParse(fileWith({ type: "html_has", selector: "h1 p", max: 0 }));
+    expect(r.success).toBe(true);
+    expect(r.data?.criteria[0].check).toEqual({ type: "html_has", selector: "h1 p", max: 0 });
+  });
+  test("min > max は落とす", () => {
+    expect(valid({ type: "html_has", selector: "p", min: 2, max: 1 })).toBe(false);
+  });
+  test("max は 0 以上の整数", () => {
+    expect(valid({ type: "html_has", selector: "p", max: -1 })).toBe(false);
+    expect(valid({ type: "html_has", selector: "p", max: 1.5 })).toBe(false);
+  });
+  test("max があれば min: 0 も書ける", () => {
+    expect(valid({ type: "html_has", selector: "p", min: 0, max: 2 })).toBe(true);
+  });
+});
+
 describe("css_has の selector", () => {
   test.each(["h1", "ul > li", ".box:hover", "p::before", "h1, h2"])("正しいセレクタは通る: %s", (selector) => {
     expect(valid({ type: "css_has", property: "color", selector })).toBe(true);
