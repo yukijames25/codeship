@@ -393,7 +393,7 @@ entries:
       }
     reflection: |
       6時間も働いたら休憩があると思ったので >= にしました。6時間は「休憩45分」になりました。
-    hits: [output]
+    hits: [output, reflection]
     explain: "「超える」は、その数を入れません。`h >= 6` だと 6時間ちょうども「45分」になります。境目の 6 を入れない `h > 6` にしましょう。"
 
   - id: off-by-one-loop-stops-at-8
@@ -585,7 +585,7 @@ entries:
       }
     reflection: |
       5時間から9時間の休憩を順に配列に入れて、h - 5 番目を取り出しました。6時間は2つ目なので「なし」です。
-    hits: [uses-if]
+    hits: [uses-if, reflection]
     explain: "休憩を配列に書き並べていて、条件で分けていません。勤務時間を `>` で比べて、`if`・`else if`・`else` で休憩を決めましょう。"
 
   # ---------- reflection-mismatch ----------

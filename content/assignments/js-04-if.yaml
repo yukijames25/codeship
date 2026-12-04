@@ -41,26 +41,31 @@ starter:
 criteria:
   - id: output
     condition: "5行が、この形と順番で表示されない"
+    label: "5行が、この形と順番で表示される"
     deduct: 4
     explain: "`5時間は休憩なし` から `9時間は休憩1時間` までの5行を、課題文の形と順番のとおりに出してください。確かめ方の 2. で `>=` に変えたままだと、6時間と8時間の行が変わります。`>` に戻しましょう。条件は上から順に見られるので、条件の順番を見直しましょう（大きいほうの境目から先に）。"
     check: { type: console_equals, lines: ["5時間は休憩なし", "6時間は休憩なし", "7時間は休憩45分", "8時間は休憩45分", "9時間は休憩1時間"] }
   - id: uses-if
     condition: "条件分岐（if）を使っていない"
+    label: "条件分岐（if）を使っている"
     deduct: 2
     explain: "休憩は、`if (条件) { ... } else if (条件) { ... } else { ... }` の形で、勤務時間を比べて分けます。"
     check: { type: js_uses, node: [IfStatement, ConditionalExpression] }
   - id: uses-loop
     condition: "繰り返し（for）を使っていない"
+    label: "繰り返し（for）を使っている"
     deduct: 1
     explain: "勤務時間は、`for (let h = 5; 続ける条件; h++) { ... }` のように、for 文で 5 から 9 まで変えます。"
     check: { type: regex, target: js, pattern: "\\b(for|while)\\s*\\(|\\.forEach\\s*\\(", violated_when: no_match }
   - id: no-hardcode
     condition: "console.log を4回以上書いている（時間ごとに書き並べている）"
+    label: "`console.log` は3回までにしている"
     deduct: 1
     explain: "`console.log` は、`if`・`else if`・`else` の `{ }` の中に1回ずつ、合わせて3回までにします。時間ごとに1行ずつ書き並べず、for 文でくり返しましょう。"
     check: { type: regex, target: js, pattern: "console\\.log[\\s\\S]*console\\.log[\\s\\S]*console\\.log[\\s\\S]*console\\.log", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 2
     explain: "考察では、6時間ちょうどが「超える」に入らない理由と、確かめ方の 2.（`>` を `>=` に変えた）で、どの行がどう変わったかを書いてください。"
     check: { type: ai }

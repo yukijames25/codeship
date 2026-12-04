@@ -485,7 +485,7 @@ entries:
       console.log("合計" + total + "円");
     reflection: |
       最後の番号は length より1つ小さいと読んだので、-1 しました。900円が出ず、合計は2030円でした。
-    hits: [output]
+    hits: [output, reflection]
     explain: "`<`（より小さい）なので、`i < prices.length` だけで最後の番号の `3` で止まります。`- 1` を付けると 900 が抜けるので、消しましょう。"
 
   - id: off-by-one-next-index

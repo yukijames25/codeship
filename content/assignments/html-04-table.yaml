@@ -28,26 +28,31 @@ starter:
 criteria:
   - id: has-table
     condition: "表（table）が書かれていない"
+    label: "表（table）が書かれている"
     deduct: 2
     explain: "表全体を `<table>` と `</table>` で囲みます。タグの名前は `table`（ティー・エー・ビー・エル・イー）です。"
     check: { type: html_has, selector: "table" }
   - id: has-th
     condition: "表の中に、見出しのマス（th）が2つ以上ない"
+    label: "表の中に、見出しのマス（th）が2つ以上ある"
     deduct: 2
     explain: "1行目の `日付` と `時間` は、見出しのマスの `<th>` で書きます。`<tr><th>日付</th><th>時間</th></tr>` のようにします。`<td>` や `<h2>` では、見出しのマスになりません。"
     check: { type: html_has, selector: "table th", min: 2 }
   - id: rows
     condition: "表の行（tr）が、見出しの行を入れて4行以上ない"
+    label: "表の行（tr）が、見出しの行を入れて4行以上ある"
     deduct: 3
     explain: "見出しの行が1行、シフトが3日分以上なので、`<tr>` は4つ以上になります。シフト1日分ごとに `<tr>` と `</tr>` で囲み、1つの `<table>` の中に全部の行を入れましょう。"
     check: { type: html_has, selector: "table tr", min: 4 }
   - id: td-count
     condition: "表の中に、中身のマス（td）が6つ以上ない"
+    label: "表の中に、中身のマス（td）が6つ以上ある"
     deduct: 1
     explain: "シフト1日分の行には、日付と時間の2つのマスを `<td>` で書きます。3日分で6つ以上になります。"
     check: { type: html_has, selector: "table tr td", min: 6 }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 2
     explain: "考察では、`tr`・`th`・`td` が表のどこを受け持つかを、自分の表の行やマスを例にして説明してください。"
     check: { type: ai }

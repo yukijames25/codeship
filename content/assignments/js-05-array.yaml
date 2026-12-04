@@ -35,26 +35,31 @@ starter:
 criteria:
   - id: output
     condition: "5行が、この形と順番で表示されない"
+    label: "5行が、この形と順番で表示される"
     deduct: 4
     explain: "`480円` から `合計2930円` までの5行を、課題文の形と順番のとおりに出してください。確かめ方の 2. で配列に `100` を足したままだと、行と合計が変わります。`[480, 1200, 350]` に戻しましょう。続ける条件は `i < prices.length` です。`<=` にすると、最後に `undefined円` が出ます。合計の箱は、for 文の前で作ります。"
     check: { type: console_equals, lines: ["480円", "1200円", "350円", "900円", "合計2930円"] }
   - id: uses-push
     condition: "push で 900 を足していない"
+    label: "push で 900 を足している"
     deduct: 2
     explain: "900 は、初期コードの配列に書き足さずに、`prices.push(900);` で後ろに足します。"
     check: { type: regex, target: js, pattern: "\\.push\\(\\s*900\\s*\\)", violated_when: no_match }
   - id: uses-loop
     condition: "繰り返し（for）を使っていない"
+    label: "繰り返し（for）を使っている"
     deduct: 1
     explain: "出費は、`for (let i = 0; i < prices.length; i++) { ... }` のように、for 文で1つずつ取り出して表示します。"
     check: { type: regex, target: js, pattern: "\\b(for|while)\\s*\\(|\\.forEach\\s*\\(", violated_when: no_match }
   - id: no-hardcode
     condition: "合計の 2930 を自分で計算して書いている"
+    label: "合計の 2930 を、そのまま書いていない"
     deduct: 1
     explain: "合計は、for 文の中で `total = total + prices[i];` のように足して、コンピューターに計算させてください。2930 を自分で書くと、出費が増えたときに直すのが大変です。"
     check: { type: regex, target: js, pattern: "(?<![\\w.])2930(?![\\w.])", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 2
     explain: "考察では、確かめ方の 2.（配列に `100` を足した）で、合計がどう変わったかと、合計を計算させておくとどんなときに助かるかを書いてください。"
     check: { type: ai }
