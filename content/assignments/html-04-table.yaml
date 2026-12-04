@@ -1,0 +1,58 @@
+id: html-04-table
+title: シフトの表を作る
+day: 7
+order: 2
+points: 10
+statement: |
+  アルバイトのシフトを、表にまとめましょう。「日付」と「時間」の2列の表で、シフトは3日分以上書きます。
+
+  - **書く場所**: HTML タブに、HTML で書きます。最初から入っている `<h1>12月のシフト</h1>` と `<!-- ここに書きます -->` は消さずに、その下に書きましょう。
+  - **使う書き方**（解説の「表: table・tr・th・td」）:
+    - 表全体を `<table>` と `</table>` で囲みます。
+    - 1行目は見出しの行です。`<tr>` の中に、`<th>` で `日付` と `時間` の2つのマスを書きます。
+    - 2行目からは、シフト1日分を1行にします。`<tr>` の中に、`<td>` で日付と時間の2つのマスを書きます。これを3日分以上書きます。
+    - マスの中は、`12/20` と `5時間` のような形で書きます。この例の日付をそのまま使わず、自分で決めた日を書きます。
+  - **確かめ方**: 「実行」を押すと、「実行結果」にページが出ます。次の順に見ます。
+    1. 表が出ることを見ます。
+    2. 表の横の行を数えます。`<tr>` 1つが横1行です。見出しの行を入れて、4行以上あるか見ます。
+    3. `th` で書いた `日付`・`時間` と、`td` で書いたマスの文字の見た目のちがいを見ます。
+write_in: html
+lesson: day7-form-table
+reflection_prompt: "`tr`・`th`・`td` は、表のどこを受け持っていましたか。自分の表を例に説明してください。"
+starter:
+  html: |
+    <h1>12月のシフト</h1>
+    <!-- ここに書きます -->
+  css: ""
+  js: ""
+criteria:
+  - id: has-table
+    condition: "表（table）が書かれていない"
+    label: "表（table）が書かれている"
+    deduct: 2
+    explain: "表全体を `<table>` と `</table>` で囲みます。タグの名前は `table`（ティー・エー・ビー・エル・イー）です。"
+    check: { type: html_has, selector: "table" }
+  - id: has-th
+    condition: "表の中に、見出しのマス（th）が2つ以上ない"
+    label: "表の中に、見出しのマス（th）が2つ以上ある"
+    deduct: 2
+    explain: "1行目の `日付` と `時間` は、見出しのマスの `<th>` で書きます。`<tr><th>日付</th><th>時間</th></tr>` のようにします。`<td>` や `<h2>` では、見出しのマスになりません。"
+    check: { type: html_has, selector: "table th", min: 2 }
+  - id: rows
+    condition: "表の行（tr）が、見出しの行を入れて4行以上ない"
+    label: "表の行（tr）が、見出しの行を入れて4行以上ある"
+    deduct: 3
+    explain: "見出しの行が1行、シフトが3日分以上なので、`<tr>` は4つ以上になります。シフト1日分ごとに `<tr>` と `</tr>` で囲み、1つの `<table>` の中に全部の行を入れましょう。"
+    check: { type: html_has, selector: "table tr", min: 4 }
+  - id: td-count
+    condition: "表の中に、中身のマス（td）が6つ以上ない"
+    label: "表の中に、中身のマス（td）が6つ以上ある"
+    deduct: 1
+    explain: "シフト1日分の行には、日付と時間の2つのマスを `<td>` で書きます。3日分で6つ以上になります。"
+    check: { type: html_has, selector: "table tr td", min: 6 }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、`tr`・`th`・`td` が表のどこを受け持つかを、自分の表の行やマスを例にして説明してください。"
+    check: { type: ai }

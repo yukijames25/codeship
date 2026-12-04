@@ -1,0 +1,87 @@
+{
+  "html": "<h1>出費メモ</h1>\n<div class=\"row\">\n  <div>\n    <label for=\"item\">品名</label>\n    <input type=\"text\" id=\"item\">\n  </div>\n  <div>\n    <label for=\"price\">金額</label>\n    <input type=\"number\" id=\"price\">\n  </div>\n  <button type=\"button\" id=\"add\">追加</button>\n</div>\n<table>\n  <tr>\n    <th>品名</th>\n    <th>金額</th>\n  </tr>\n  <tr>\n    <td>昼ごはん</td>\n    <td>600円</td>\n  </tr>\n  <tr>\n    <td>ノート</td>\n    <td>150円</td>\n  </tr>\n  <tr>\n    <td>電車</td>\n    <td>220円</td>\n  </tr>\n</table>\n",
+  "css": "/* ここに書きます */\n.row {\n  display: flex;\n  gap: 8px;\n}\n\ntable, th, td {\n  border: 1px solid #999;\n}\n",
+  "js": "",
+  "reflection": "1. の何も書かないときは、品名の欄、金額の欄、追加のボタンが縦に3段に並んでいました。2. で display: flex; だけ足すと、3つが横一列に並びましたが、すきまがなくてくっついていました。3. で gap: 8px; を足すと、横に並んだまま、欄とボタンの間にすきまができて見やすくなりました。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ 品名 金額 追加 品名 金額 昼ごはん 600円 ノート 150円 電車 220円",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [],
+      "cssDecls": [
+        {
+          "selector": ".row",
+          "property": "display",
+          "value": "flex"
+        },
+        {
+          "selector": null,
+          "property": "display",
+          "value": "flex"
+        },
+        {
+          "selector": null,
+          "property": "gap",
+          "value": "8px"
+        },
+        {
+          "selector": null,
+          "property": "column-gap",
+          "value": "8px"
+        },
+        {
+          "selector": null,
+          "property": "margin",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "margin-left",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "margin-right",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "border",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-width",
+          "value": "1px"
+        },
+        {
+          "selector": null,
+          "property": "border-style",
+          "value": "solid"
+        },
+        {
+          "selector": null,
+          "property": "border-top",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-bottom",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-left",
+          "value": "1px solid rgb(153, 153, 153)"
+        },
+        {
+          "selector": null,
+          "property": "border-right",
+          "value": "1px solid rgb(153, 153, 153)"
+        }
+      ]
+    }
+  }
+}

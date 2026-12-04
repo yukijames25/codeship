@@ -1,0 +1,33 @@
+{
+  "html": "<h1>12月のシフト</h1>\n<!-- ここに書きます -->\n<table>\n  <tr>\n    <th>日付</th>\n    <th>時間</th>\n  </tr>\n  <tr>\n    <td>12/6</td>\n    <td>4時間</td>\n  </tr>\n  <tr>\n    <td>12/13</td>\n    <td>6時間</td>\n  </tr>\n  <tr>\n    <td>12/27</td>\n    <td>5時間</td>\n  </tr>\n</table>\n",
+  "css": "",
+  "js": "",
+  "reflection": "tr は表の横1行を受け持っていて、私の表では見出しの行と、12/6・12/13・12/27 の3日分で4行ありました。th は一番上の「日付」「時間」の見出しのマスで、太い字で真ん中に出ました。td は「12/6」や「4時間」のような中身のマスで、ふつうの字で左に寄って出ました。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "12月のシフト 日付 時間 12/6 4時間 12/13 6時間 12/27 5時間",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "table",
+          "count": 1
+        },
+        {
+          "selector": "table th",
+          "count": 2
+        },
+        {
+          "selector": "table tr",
+          "count": 4
+        },
+        {
+          "selector": "table tr td",
+          "count": 6
+        }
+      ],
+      "cssDecls": []
+    }
+  }
+}

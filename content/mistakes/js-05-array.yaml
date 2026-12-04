@@ -1,0 +1,755 @@
+assignment: js-05-array
+entries:
+  # ---------- correct ----------
+  - id: correct-for-of-const
+    type: correct
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (const price of prices) {
+        console.log(price + "円");
+        total = total + price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で配列に 100 を足すと、900円の前に100円の行が増えて、合計が2930円から3030円になりました。計算させておくと、出費が増えても合計を書き直さなくてすみます。
+    explain: "正解です。`for (const price of prices)` は、配列の中身を1つずつ `price` に入れて回す書き方です。この講座では `i` の番号で回す for 文で書きます。"
+
+  - id: correct-foreach-template
+    type: correct
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      prices.forEach(function (price) {
+        console.log(`${price}円`);
+        total = total + price;
+      });
+      console.log(`合計${total}円`);
+    reflection: |
+      100 を足して動かすと、行が1つ増えて合計は3030円になりました。式は直していないのに合計が変わったので、出費が多い週でも計算のまちがいが起きないと思います。
+    explain: "正解です。`forEach` も配列を1つずつ回す書き方で、`` `${total}円` ``（テンプレート文字列）も文字をつなぐ書き方です。この講座では for 文と `+` で書きます。"
+
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      // 合計は2930円になるはず
+      console.log("合計" + total + "円");
+    reflection: |
+      配列に100を足したら合計が3030円に変わりました。手で足し算しなくても、配列を変えるだけで合計がそろうので、出費を書き足す日に助かります。
+    explain: "正解です。`//` のあとはコメントで、プログラムは読み飛ばすので、予想の 2930 を書いても減点されません。合計は `total` で計算できています。"
+
+  # ---------- blind（採点では当たらない） ----------
+  - id: blind-hardcoded-parts-sum
+    type: correct
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+      }
+      let total = 480 + 1200 + 350 + 900;
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で100を足すと、100円の行は増えましたが、合計は2930円のままでした。合計を計算させておけば、出費が増えたときに自動で変わると思います。
+    explain: "採点では減点されませんが、合計の式に金額を1つずつ書いています。2. で `100` を足しても合計が変わりません。for 文の中で `total = total + prices[i];` と足しましょう。"
+
+  # ---------- typo ----------
+  - id: typo-length-with-parens
+    type: typo
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length(); i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      動かすと赤いエラーが出て、何も表示されませんでした。2. もやってみましたが、同じエラーでした。
+    hits: [output]
+    explain: "`length` には `( )` を付けません。`prices.length()` だと「関数ではない」というエラーで止まります。`i < prices.length` にしましょう。"
+
+  - id: typo-puhs
+    type: typo
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.puhs(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      エラーが出て、出力の欄に何も出ませんでした。合計を計算させると、数が増えても楽だと思います。
+    hits: [output, uses-push]
+    explain: "`puhs` は `push` の打ちまちがいです。エラーの文の `puhs` を手がかりに、`prices.push(900);` に直しましょう。"
+
+  - id: typo-price-singular
+    type: typo
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(price[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      「price is not defined」というエラーが出ました。2. で100を足しても同じでした。
+    hits: [output]
+    explain: "`price` という箱は作っていません。配列の名前は `prices`（s が付く）なので、`prices[i]` にしましょう。"
+
+  - id: typo-consol
+    type: typo
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        consol.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      エラーで止まって、金額の行が出ませんでした。計算させると、まちがえないので助かると思います。
+    hits: [output]
+    explain: "`consol` は `console` の打ちまちがいです。for 文の中の `consol.log` を `console.log` に直しましょう。"
+
+  - id: typo-missing-plus
+    type: typo
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      エラーが出て何も表示されませんでした。2. も同じで、合計は見られませんでした。
+    hits: [output]
+    explain: "`prices[i]` と `\"円\"` の間に `+` がありません。つなぐときは `prices[i] + \"円\"` のように `+` を入れましょう。"
+
+  - id: typo-index-parentheses
+    type: typo
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices(i) + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      「prices is not a function」と出ました。合計は出ませんでした。
+    hits: [output]
+    explain: "配列から1つ取り出すときは、`( )` ではなく `[ ]` を使います。`prices[i]` にしましょう。"
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-brackets-index
+    type: fullwidth
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices［i］ + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      赤いエラーが出ました。100を足しても同じでした。
+    hits: [output]
+    explain: "`［ ］` が全角になっています。日本語入力を切って、半角の `[ ]` で `prices[i]` と打ち直しましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + ”円”);
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      エラーが出て、金額が表示されませんでした。
+    hits: [output]
+    explain: "`”円”` の `”` が全角です。文字列は半角の `\"` ではさみ、`\"円\"` と打ち直しましょう。"
+
+  - id: fullwidth-digits-in-push
+    type: fullwidth
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(９００);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      動かすとエラーになりました。どこがまちがいか分かりませんでした。
+    hits: [output, uses-push]
+    explain: "`push(９００)` の数が全角です。数も半角で打つので、`prices.push(900);` に直しましょう。"
+
+  - id: fullwidth-semicolon
+    type: fullwidth
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900)；
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      エラーが出て、出力の欄は空のままでした。
+    hits: [output]
+    explain: "`push(900)` のあとの `；` が全角です。半角の `;` に打ち直しましょう。"
+
+  - id: fullwidth-space-in-total-text
+    type: fullwidth
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計　" + total + "円");
+    reflection: |
+      合計は2930円と出ました。2. で100を足すと3030円に変わり、自分で計算しなくても合計がそろって便利でした。
+    hits: [output]
+    explain: "`\"合計　\"` の中に全角の空白が入っていて、`合計　2930円` になっています。空白を消して `\"合計\"` にしましょう。"
+
+  # ---------- misconception ----------
+  - id: misconception-total-inside-loop
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      for (let i = 0; i < prices.length; i++) {
+        let total = 0;
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      4行は出ましたが、合計のところで「total is not defined」と出ました。
+    hits: [output]
+    explain: "合計の箱を for 文の `{ }` の中で作ると、くり返すたびに `0` に戻り、for 文の外では使えません。`let total = 0;` は for 文の前に書きましょう。"
+
+  - id: misconception-assign-instead-of-add
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計が900円になりました。2. で100を足すと、合計は900円のままでした。
+    hits: [output]
+    explain: "`total = prices[i];` は、足さずに入れかえるので、最後の 900 だけが残ります。`total = total + prices[i];` と、今の合計に足しましょう。"
+
+  - id: misconception-push-after-loop
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      prices.push(900);
+      console.log("合計" + total + "円");
+    reflection: |
+      900円の行が出ず、合計は2030円でした。100を足すと2130円になりました。
+    hits: [output]
+    explain: "`push` を for 文の後に書くと、900 を足す前に表示と合計が終わってしまいます。`prices.push(900);` は for 文の前に書きましょう。"
+
+  - id: misconception-comma-in-total-log
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計", total, "円");
+    reflection: |
+      合計は2930円でした。2. で100を足すと3030円になり、合計を書きかえなくても自動で変わりました。
+    hits: [output]
+    explain: "`,` で区切ると、間に空白が入って `合計 2930 円` になります。`\"合計\" + total + \"円\"` のように `+` でつなぎましょう。"
+
+  - id: misconception-log-whole-array
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        total = total + prices[i];
+      }
+      console.log(prices);
+      console.log("合計" + total + "円");
+    reflection: |
+      配列がまとめて出て、合計は2930円でした。100を足すと合計が3030円になりました。
+    hits: [output]
+    explain: "`console.log(prices)` は配列を1行にまとめて出します。for 文の中で `console.log(prices[i] + \"円\");` と、1つずつ表示しましょう。"
+
+  - id: misconception-total-not-started
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計のところが「合計NaN円」になりました。2. でも同じでした。
+    hits: [output]
+    explain: "`let total;` だけだと、箱の中身が決まっていないので、足すと `NaN` になります。`let total = 0;` と、はじめに `0` を入れましょう。"
+
+  - id: misconception-total-log-inside-loop
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+        console.log("合計" + total + "円");
+      }
+    reflection: |
+      金額のあとに毎回「合計」が出て、最後の合計は2930円でした。
+    hits: [output]
+    explain: "合計を表示する行が for 文の `{ }` の中にあるので、4回出ています。`console.log(\"合計\" + total + \"円\");` は、`}` の後ろに移しましょう。"
+
+  - id: misconception-push-string
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push("900");
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      合計が「合計2030900円」という大きな数になりました。100を足しても変な数でした。
+    hits: [output, uses-push]
+    explain: "`\"900\"` は `\"` があるので文字列で、足すと数のうしろにつながります。数として足すので、`prices.push(900);` と `\"` を付けずに書きましょう。"
+
+  - id: misconception-900-twice
+    type: misconception
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350, 900];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      900円が2回出て、合計は3830円になりました。
+    hits: [output]
+    explain: "初期コードの配列に `900` を書き足したうえに `push` でも足したので、900 が2つ入っています。配列は `[480, 1200, 350]` に戻して、`push` だけで足しましょう。"
+
+  # ---------- off-by-one ----------
+  - id: off-by-one-lte-length
+    type: off-by-one
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i <= prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      最後に「undefined円」が出て、合計が NaN になりました。
+    hits: [output]
+    explain: "`<=` だと `i` が `4` のときも動き、`prices[4]` は何も入っていないので `undefined円` が出ます。続ける条件は `i < prices.length` にしましょう。"
+
+  - id: off-by-one-start-at-one
+    type: off-by-one
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 1; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      480円の行が出ず、合計は2450円でした。100を足すと2550円になりました。
+    hits: [output]
+    explain: "配列の番号は `0` から始まるので、`i = 1` からだと一番左の 480 が飛ばされます。`let i = 0` から始めましょう。"
+
+  - id: off-by-one-length-minus-one
+    type: off-by-one
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length - 1; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      最後の番号は length より1つ小さいと読んだので、-1 しました。900円が出ず、合計は2030円でした。
+    hits: [output, reflection]
+    explain: "`<`（より小さい）なので、`i < prices.length` だけで最後の番号の `3` で止まります。`- 1` を付けると 900 が抜けるので、消しましょう。"
+
+  - id: off-by-one-next-index
+    type: off-by-one
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i + 1] + "円");
+        total = total + prices[i + 1];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      1つ目の480円が出ずに、最後に undefined円 が出ました。
+    hits: [output]
+    explain: "`prices[i + 1]` だと、いつも1つ右を取り出してしまいます。`i` が番号そのものなので、`prices[i]` にしましょう。"
+
+  # ---------- misread ----------
+  - id: misread-forgot-to-revert-100
+    type: misread
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350, 100];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で配列に100を足すと、100円の行が増えて、合計が3030円になりました。式を直さなくても合計が変わるので、出費が増えた週に助かります。
+    hits: [output]
+    explain: "確かめ方の 2. で足した `100` が、配列に残っています。見終わったら `[480, 1200, 350]` に戻して、もう一度実行しましょう。"
+
+  - id: misread-900-in-starter
+    type: misread
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350, 900];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で配列に100を足すと、合計が3030円に変わりました。計算させておくと、出費が増えても合計を直さなくてすみます。
+    hits: [uses-push]
+    explain: "900 を、初期コードの配列に書き足しています。配列は `[480, 1200, 350]` のまま残し、`prices.push(900);` で後ろに足しましょう。"
+
+  - id: misread-colon-after-total
+    type: misread
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計:" + total + "円");
+    reflection: |
+      合計は2930円でした。100を足すと3030円になり、計算をまちがえる心配がなくなりました。
+    hits: [output]
+    explain: "`合計:2930円` と `:` が入っています。課題文の形は `合計2930円` なので、`\"合計\"` だけにしましょう。"
+
+  - id: misread-title-line
+    type: misread
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      console.log("今週の出費");
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      見出しを付けて見やすくしました。100を足すと合計が3030円になりました。
+    hits: [output]
+    explain: "出力は、課題文の5行だけです。`console.log(\"今週の出費\");` の行を消して、6行を5行にしましょう。"
+
+  - id: misread-yen-before-number
+    type: misread
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log("¥" + prices[i]);
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      お金なので ¥ を前に付けました。2. で100を足すと、合計が3030円に変わりました。
+    hits: [output]
+    explain: "課題文の形は `480円` のように、数のあとに `円` です。`prices[i] + \"円\"` にしましょう。"
+
+  # ---------- incomplete ----------
+  - id: incomplete-no-total
+    type: incomplete
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+      }
+    reflection: |
+      4行が出ました。合計はまだ書けていません。
+    hits: [output]
+    explain: "合計の行がまだありません。for 文の前に `let total = 0;` を作り、中で足して、最後に `\"合計\" + total + \"円\"` を表示しましょう。"
+
+  - id: incomplete-no-push-yet
+    type: incomplete
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      3行と合計2030円が出ました。100を足すと合計が2130円に変わりました。
+    hits: [output, uses-push]
+    explain: "900 をまだ足していません。for 文の前に `prices.push(900);` を書きましょう。"
+
+  # ---------- copied ----------
+  - id: copied-hardcoded-total-line
+    type: copied
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+      }
+      console.log("合計2930円");
+    reflection: |
+      2. で100を足すと100円の行は増えましたが、合計は2930円のままでした。
+    hits: [no-hardcode]
+    explain: "合計の行を、課題文から写して書いています。`let total = 0;` を作り、for 文の中で `total = total + prices[i];` と足して、計算させましょう。"
+
+  - id: copied-five-logs
+    type: copied
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      console.log("480円");
+      console.log("1200円");
+      console.log("350円");
+      console.log("900円");
+      console.log("合計2930円");
+    reflection: |
+      課題文の5行をそのまま表示しました。100を足しても表示は変わりませんでした。
+    hits: [uses-push, uses-loop, no-hardcode]
+    explain: "5行を `console.log` で書き並べています。`prices.push(900);` で足し、for 文で `prices[i]` を1つずつ表示して、合計も計算させましょう。"
+
+  - id: copied-lesson-pages
+    type: copied
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      let pages = [160, 40, 220, 300];
+      let sum = 0;
+      for (let i = 0; i < pages.length; i++) {
+        sum = sum + pages[i];
+      }
+      console.log("全部で" + sum + "ページ");
+    reflection: |
+      解説の例を動かすと「全部で720ページ」と出ました。
+    hits: [output, uses-push, reflection]
+    explain: "解説の本の例のままです。`pages` を `prices` に、`\"ページ\"` を `\"円\"` に変え、`prices.push(900);` で足してから、1つずつ表示しましょう。"
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-map-no-for
+    type: off-syllabus
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      prices.map(function (price) {
+        console.log(price + "円");
+        total = total + price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で100を足すと、合計が3030円になりました。計算させると、出費が増えても書き直さなくてよいです。
+    hits: [uses-loop]
+    explain: "`map` は、配列から新しい配列を作るための書き方です。表示と合計は、`for (let i = 0; i < prices.length; i++) { ... }` の for 文で回しましょう。"
+
+  - id: off-syllabus-locale-string
+    type: off-syllabus
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i].toLocaleString() + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total.toLocaleString() + "円");
+    reflection: |
+      金額が読みやすいように区切りを付けました。100を足すと合計が3,030円になりました。
+    hits: [output]
+    explain: "`toLocaleString()` を使うと `1,200円` のように `,` が付きます。課題文の形には `,` が無いので、`prices[i] + \"円\"` のままつなぎましょう。"
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-skips-step-two
+    type: reflection-mismatch
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let sum = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        sum = sum + prices[i];
+      }
+      console.log("合計" + sum + "円");
+    reflection: |
+      push で900を足して、for 文で1つずつ表示しました。sum に足していくと、合計2930円が出ました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。確かめ方の 2. で `100` を足したとき合計がどう変わったかと、合計を計算させるとどんなときに助かるかを書きましょう。"
+
+  - id: reflection-says-total-unchanged
+    type: reflection-mismatch
+    js: |
+      // 今週の出費（円）
+      let prices = [480, 1200, 350];
+      // ここに書きます
+      prices.push(900);
+      let total = 0;
+      for (let i = 0; i < prices.length; i++) {
+        console.log(prices[i] + "円");
+        total = total + prices[i];
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で100を足しても、合計は2930円のまま変わりませんでした。合計は自分で計算しても同じだと思います。
+    hits: [reflection]
+    explain: "このコードなら、`100` を足すと合計は3030円に変わります。2. を実際に動かして、見たとおりに書きましょう。計算させると、出費が増えても直さなくてすむことにふれます。"

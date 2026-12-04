@@ -1,0 +1,37 @@
+{
+  "html": "<h1>出費メモ</h1>\n<!-- ここに書きます -->\n<p>\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n</p>\n<p>\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n</p>\n<button type=\"button\" id=\"add\">追加</button>\n",
+  "css": "",
+  "js": "",
+  "reflection": "2. で「金額」の文字をクリックすると、金額の欄にカーソルが入りました。3. で金額の欄に「あ」を打っても、文字は入りませんでした。label があると、小さな欄をねらわなくても文字を押せば入力できるので便利です。type=\"number\" にすると数しか入らないので、金額をまちがえて文字で入れることを防げます。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ 品名 金額 追加",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "input#item",
+          "count": 1
+        },
+        {
+          "selector": "input#price[type=\"number\"]",
+          "count": 1
+        },
+        {
+          "selector": "button#add, input#add[type=\"button\"]",
+          "count": 1
+        },
+        {
+          "selector": "label[for=\"item\"], label #item",
+          "count": 1
+        },
+        {
+          "selector": "label[for=\"price\"], label #price",
+          "count": 1
+        }
+      ],
+      "cssDecls": []
+    }
+  }
+}

@@ -1,0 +1,580 @@
+assignment: html-04-table
+entries:
+  # ---------- correct ----------
+  - id: correct-missing-closing-tr
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th>
+        <tr><td>12/4</td><td>3時間</td>
+        <tr><td>12/11</td><td>5時間</td>
+        <tr><td>12/18</td><td>4時間</td>
+      </table>
+    reflection: |
+      tr は横1行で、見出しの行と 12/4・12/11・12/18 の3行で4行です。th は「日付」「時間」の見出しのマスで太い字になり、td は「12/4」や「3時間」の中身のマスでふつうの字でした。
+    explain: 正解です。`</tr>` が無くても、次の `<tr>` の前でブラウザが行を閉じてくれます。ただ、閉じ忘れに気づきやすいように、`</tr>` は書いておくのがおすすめです。
+
+  - id: correct-uneven-columns
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr>
+          <th>日付</th>
+          <th>時間</th>
+        </tr>
+        <tr>
+          <td>12/2</td>
+          <td>4時間</td>
+        </tr>
+        <tr>
+          <td>12/9</td>
+          <td>6時間</td>
+          <td>夜</td>
+        </tr>
+        <tr>
+          <td>12/23</td>
+          <td>5時間</td>
+        </tr>
+      </table>
+    reflection: |
+      tr は横の1行で、私の表は見出しを入れて4行です。th は一番上の「日付」と「時間」で太い字でした。td は日付や時間の中身のマスで、12/9 の行だけ「夜」のマスが1つ多くなりました。
+    explain: 減点されません。行ごとにマスの数がちがっても表は出ますが、表の形がでこぼこになります。マスの数はどの行もそろえると見やすくなります。
+
+  - id: correct-thead-tbody
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <thead>
+          <tr><th>日付</th><th>時間</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>12/1</td><td>4時間</td></tr>
+          <tr><td>12/8</td><td>4時間</td></tr>
+          <tr><td>12/15</td><td>7時間</td></tr>
+          <tr><td>12/22</td><td>6時間</td></tr>
+        </tbody>
+      </table>
+    reflection: |
+      tr は横1行を受け持ち、見出しと4日分で5行ありました。th は「日付」「時間」の見出しのマスで太字になり、td は「12/1」「4時間」のような中身のマスでした。
+    explain: 正解です。`<thead>` と `<tbody>` は今日の解説には出てきませんが、見出しの行と中身の行を分けるタグで、使っても大丈夫です。
+
+  - id: correct-header-without-tr
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <th>日付</th>
+        <th>時間</th>
+        <tr><td>12/5</td><td>5時間</td></tr>
+        <tr><td>12/12</td><td>5時間</td></tr>
+        <tr><td>12/19</td><td>3時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しの行と3日分で4行あります。th は「日付」「時間」の見出しのマスで太い字、td は「12/5」「5時間」の中身のマスでした。
+    explain: 正解として数えます。見出しの `<th>` を `<tr>` で囲み忘れていますが、ブラウザが1行目の `<tr>` を補います。ほかの行と同じように `<tr>` と `</tr>` で囲むと、読みやすくなります。
+
+  # ---------- blind（採点では当たらない） ----------
+  - id: blind-copied-example-date
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/20</td><td>5時間</td></tr>
+        <tr><td>12/21</td><td>5時間</td></tr>
+        <tr><td>12/22</td><td>5時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しを入れて4行あります。th は「日付」「時間」の見出しのマスで太い字、td は「12/20」「5時間」のような中身のマスでふつうの字でした。
+    explain: 採点では減点されませんが、課題文の例の `12/20` と `5時間` をそのまま使っています。課題文のとおり、日付は自分で決めた日を書きましょう。
+
+  - id: blind-table-per-row
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+      </table>
+      <table>
+        <tr><td>12/3</td><td>4時間</td></tr>
+      </table>
+      <table>
+        <tr><td>12/10</td><td>6時間</td></tr>
+      </table>
+      <table>
+        <tr><td>12/17</td><td>5時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しの行と3日分で4行です。th は見出しのマスで太い字、td は中身のマスでふつうの字でした。
+    explain: 採点では減点されませんが、1行ごとに別の `<table>` になっていて、列のはばがそろわず、4つの小さな表に分かれます。`<table>` は1つだけにして、その中に全部の `<tr>` を入れましょう。
+
+  - id: blind-one-cell-per-row
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/5</td></tr>
+        <tr><td>4時間</td></tr>
+        <tr><td>12/12</td></tr>
+        <tr><td>6時間</td></tr>
+        <tr><td>12/19</td></tr>
+        <tr><td>5時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、マスを1つずつ入れました。th は見出し、td は中身のマスです。
+    explain: 採点では減点されませんが、日付と時間が別々の行に入っていて、「時間」の列が空のままです。1日分の日付と時間は、同じ `<tr>` の中に2つの `<td>` で書きましょう。
+
+  - id: blind-copied-lesson-table-plus-row
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>読んだ日</th><th>本の名前</th><th>ページ数</th></tr>
+        <tr><td>11月3日</td><td>星の王子さま</td><td>160</td></tr>
+        <tr><td>11月10日</td><td>走れメロス</td><td>40</td></tr>
+        <tr><td>11月17日</td><td>坊っちゃん</td><td>200</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、4行あります。th は見出しのマスで太い字、td は中身のマスでふつうの字でした。
+    explain: 採点では減点されませんが、解説の読書の表に1行足しただけで、シフトの表になっていません。「日付」と「時間」の2列で、自分のシフトを書きましょう。
+
+  - id: blind-fullwidth-brackets-tr
+    type: correct
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/1</td><td>2時間</td></tr>
+        ＜tr＞<td>12/8</td><td>3時間</td>＜/tr＞
+        <tr><td>12/15</td><td>2時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しと3日分で4行です。th は見出しのマス、td は中身のマスでした。
+    explain: 採点では減点されませんが、`＜tr＞` の `＜` と `＞` が全角なので、タグにならず、表の上に `＜tr＞＜/tr＞` の文字が出ています。行はブラウザが補いましたが、`<tr>` は半角で打ちましょう。
+
+  # ---------- typo ----------
+  - id: typo-tabel
+    type: typo
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <tabel>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/6</td><td>3時間</td></tr>
+        <tr><td>12/13</td><td>3時間</td></tr>
+        <tr><td>12/20</td><td>4時間</td></tr>
+      </tabel>
+    reflection: |
+      表が出ずに、文字が1行に並びました。tr は行、th は見出し、td は中身のマスです。
+    hits: [has-table, has-th, rows, td-count]
+    explain: '`<tabel>` は `table` のつづりちがいです。表にならないので、`<tr>` や `<td>` も読まれず、文字だけが並びます。`t-a-b-l-e` と打ち直しましょう。'
+
+  - id: typo-tb-instead-of-td
+    type: typo
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><tb>12/7</tb><tb>5時間</tb></tr>
+        <tr><tb>12/14</tb><tb>5時間</tb></tr>
+        <tr><tb>12/21</tb><tb>6時間</tb></tr>
+      </table>
+    reflection: |
+      tr は横1行で、th は「日付」「時間」の見出し、td は日付と時間の中身のマスです。
+    hits: [td-count]
+    explain: '`<tb>` は `td` のつづりちがいで、マスになりません。日付と時間が表の外の上に出ていないか見て、`<td>` と打ち直しましょう。'
+
+  - id: typo-tl-instead-of-tr
+    type: typo
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tl><td>12/7</td><td>5時間</td></tl>
+        <tl><td>12/14</td><td>5時間</td></tl>
+        <tl><td>12/21</td><td>6時間</td></tl>
+      </table>
+    reflection: |
+      tr は横1行で、見出しと3日分で4行です。th は見出しのマス、td は中身のマスです。
+    hits: [rows]
+    explain: '`<tl>` は `tr` のつづりちがいで、行になりません。ブラウザは中身のマスを全部1行にまとめるので、表が横に長くなります。`<tr>` と打ち直しましょう。'
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-brackets-td
+    type: fullwidth
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/1</td><td>2時間</td></tr>
+        <tr>＜td＞12/8＜/td＞＜td＞3時間＜/td＞</tr>
+        <tr><td>12/15</td><td>2時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しと3日分で4行です。th は見出しのマス、td は中身のマスでした。
+    hits: [td-count]
+    explain: '`＜td＞` の `＜` と `＞` が全角なので、タグにならず文字のまま表の上に出ています。`<` と `>` は半角で打ちましょう。'
+
+  # ---------- misconception ----------
+  - id: misconception-td-without-tr
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <td>12/5</td><td>4時間</td>
+        <td>12/12</td><td>6時間</td>
+        <td>12/26</td><td>3時間</td>
+      </table>
+    reflection: |
+      tr は見出しの行で、th は見出しのマス、td は中身のマスです。改行したので、td は日付ごとに行が分かれると思います。
+    hits: [rows, reflection]
+    explain: '`<tr>` を書かずに `<td>` を並べると、ブラウザは中身のマスを全部1つの行にまとめます。シフト1日分ごとに `<tr>` と `</tr>` で囲みましょう。'
+
+  - id: misconception-no-tr-at-all
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <th>日付</th><th>時間</th>
+        <td>12/5</td><td>4時間</td>
+        <td>12/12</td><td>6時間</td>
+        <td>12/26</td><td>3時間</td>
+      </table>
+    reflection: |
+      table の中に th と td を書きました。th は見出し、td は中身です。tr は使いませんでした。
+    hits: [rows, reflection]
+    explain: '`<tr>` が1つも無いので、ブラウザが見出しも中身も全部1つの行にまとめます。確かめ方の 2. で行を数え、1行ずつ `<tr>` で囲みましょう。'
+
+  - id: misconception-header-as-td
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><td>日付</td><td>時間</td></tr>
+        <tr><td>12/2</td><td>5時間</td></tr>
+        <tr><td>12/9</td><td>5時間</td></tr>
+        <tr><td>12/16</td><td>4時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行です。td はマスで、一番上の「日付」「時間」も td で書きました。
+    hits: [has-th]
+    explain: 1行目の `日付` と `時間` は、見出しのマスの `<th>` で書きます。確かめ方の 3. で、見出しの字が太くなっているか見ましょう。
+
+  - id: misconception-header-as-h2
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <h2>日付　時間</h2>
+      <table>
+        <tr><td>12/2</td><td>5時間</td></tr>
+        <tr><td>12/9</td><td>5時間</td></tr>
+        <tr><td>12/16</td><td>4時間</td></tr>
+      </table>
+    reflection: |
+      見出しは h2 で書いて、その下に表を作りました。tr は行、td はマスです。
+    hits: [has-th, rows]
+    explain: '`<h2>` は表の外の見出しで、表のマスになりません。`<tr><th>日付</th><th>時間</th></tr>` を表の1行目に書くと、見出しの行も入れて4行になります。'
+
+  - id: misconception-one-th-for-header
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付・時間</th></tr>
+        <tr><td>12/3</td><td>2時間</td></tr>
+        <tr><td>12/10</td><td>3時間</td></tr>
+        <tr><td>12/17</td><td>2時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、th は一番上の見出し、td は中身のマスです。見出しは1つにまとめました。
+    hits: [has-th]
+    explain: 見出しのマスが1つしかありません。下の行のマスと同じ数になるように、`<th>日付</th><th>時間</th>` と2つに分けましょう。
+
+  - id: misconception-one-td-per-day
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/3 2時間</td></tr>
+        <tr><td>12/10 3時間</td></tr>
+        <tr><td>12/17 2時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、th は見出しのマス、td は中身のマスです。1日分を1つの td に書きました。
+    hits: [td-count]
+    explain: 日付と時間が1つのマスに入っていて、「時間」の列が空いています。`<td>12/3</td><td>2時間</td>` のように、2つのマスに分けましょう。
+
+  - id: misconception-table-closed-early
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+      </table>
+      <tr><td>12/6</td><td>4時間</td></tr>
+      <tr><td>12/13</td><td>6時間</td></tr>
+      <tr><td>12/27</td><td>5時間</td></tr>
+    reflection: |
+      table で見出しの行を作り、その下に tr で3日分の行を足しました。th は見出し、td は中身です。
+    hits: [rows, td-count]
+    explain: '`</table>` が見出しの行のすぐ後ろにあるので、その下の `<tr>` と `<td>` は表の外になり、文字だけが並びます。`</table>` は最後の行の後ろに書きましょう。'
+
+  - id: misconception-row-headers
+    type: misconception
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><th>12/4</th><td>6時間</td></tr>
+        <tr><th>12/11</th><td>6時間</td></tr>
+        <tr><th>12/25</th><td>4時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行です。日付も見出しだと思ったので th にしました。td は時間のマスです。
+    hits: [td-count]
+    explain: '`th` は一番上の見出しの行だけに使います。2行目からの日付は中身のマスなので、`<td>12/4</td>` のように `<td>` で書きましょう。'
+
+  # ---------- misread ----------
+  - id: misread-sideways-table
+    type: misread
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><td>12/5</td><td>12/12</td><td>12/19</td></tr>
+        <tr><th>時間</th><td>4時間</td><td>6時間</td><td>5時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、日付の行と時間の行の2行です。th は左の見出し、td は中身のマスです。
+    hits: [rows]
+    explain: 表が横向きになっています。この課題では、1行目を見出し、2行目から1日分を1行にします。`<tr>` は見出しを入れて4つ以上です。
+
+  - id: misread-three-columns-no-header-row
+    type: misread
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><td>12/2</td><td>4時間</td></tr>
+        <tr><td>12/9</td><td>4時間</td></tr>
+        <tr><td>12/16</td><td>6時間</td></tr>
+        <tr><td>12/23</td><td>6時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、4日分で4行です。td は中身のマスです。見出しは書きませんでした。
+    hits: [has-th]
+    explain: 見出しの行がありません。1行目に `<tr><th>日付</th><th>時間</th></tr>` を書きましょう。
+
+  - id: misread-th-td-swapped
+    type: misread
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><td>日付</td><td>時間</td></tr>
+        <tr><th>12/4</th><th>2時間</th></tr>
+        <tr><th>12/11</th><th>4時間</th></tr>
+        <tr><th>12/18</th><th>2時間</th></tr>
+      </table>
+    reflection: |
+      tr は横1行です。td は見出しのマス、th は中身のマスだと思って書きました。
+    hits: [td-count, reflection]
+    explain: '`th` と `td` が逆になっています。1行目の `日付`・`時間` を `<th>` に、2行目からの日付と時間を `<td>` にしましょう。確かめ方の 3. で、太い字が一番上の行だけか見ます。'
+
+  # ---------- off-by-one ----------
+  - id: off-by-one-two-days
+    type: off-by-one
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/7</td><td>5時間</td></tr>
+        <tr><td>12/14</td><td>5時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しの行も入れて3行で、3日分です。th は見出し、td は中身のマスです。
+    hits: [rows, td-count, reflection]
+    explain: シフトが2日分しかありません。見出しの行は日数に入らないので、シフトの行を3つ以上にして、`<tr>` を合わせて4つ以上にしましょう。
+
+  # ---------- incomplete ----------
+  - id: incomplete-no-table-tag
+    type: incomplete
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <tr><th>日付</th><th>時間</th></tr>
+      <tr><td>12/6</td><td>4時間</td></tr>
+      <tr><td>12/13</td><td>6時間</td></tr>
+      <tr><td>12/27</td><td>5時間</td></tr>
+    reflection: |
+      tr は横1行で、th は見出し、td は中身のマスです。表にならず、文字が並びました。
+    hits: [has-table, has-th, rows, td-count]
+    explain: '`<table>` が無いので、`<tr>` や `<td>` が読まれず、文字だけが並びます。全部の行を `<table>` と `</table>` で囲みましょう。'
+
+  - id: incomplete-header-only
+    type: incomplete
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+      </table>
+    reflection: |
+      tr は横1行で、th は「日付」「時間」の見出しのマスです。
+    hits: [rows, td-count]
+    explain: 見出しの行しかありません。その下に、`<tr>` と `<td>` でシフトを3日分書きましょう。
+
+  - id: incomplete-written-in-comment
+    type: incomplete
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/6</td><td>4時間</td></tr>
+        <tr><td>12/13</td><td>6時間</td></tr>
+        <tr><td>12/27</td><td>5時間</td></tr>
+      </table>
+      -->
+    reflection: |
+      tr は横1行で、th は見出しのマス、td は中身のマスです。
+    hits: [has-table, has-th, rows, td-count]
+    explain: 表が `<!--` と `-->` の間に入っていて、メモになっているので出ません。確かめ方の 1. で表が出るか見て、`-->` の下に書きましょう。
+
+  - id: incomplete-one-time-missing
+    type: incomplete
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/6</td><td>4時間</td></tr>
+        <tr><td>12/13</td></tr>
+        <tr><td>12/27</td><td>5時間</td></tr>
+      </table>
+    reflection: |
+      tr は横1行で、見出しを入れて4行です。th は見出しのマス、td は中身のマスです。12/13 の時間はまだ決まっていません。
+    hits: [td-count]
+    explain: 12/13 の行に時間のマスがありません。どの行にも、日付と時間の2つの `<td>` を書きましょう。
+
+  # ---------- copied ----------
+  - id: copied-lesson-book-table
+    type: copied
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <h2>読書の記録</h2>
+      <table>
+        <tr>
+          <th>読んだ日</th>
+          <th>本の名前</th>
+          <th>ページ数</th>
+        </tr>
+        <tr>
+          <td>11月3日</td>
+          <td>星の王子さま</td>
+          <td>160</td>
+        </tr>
+        <tr>
+          <td>11月10日</td>
+          <td>走れメロス</td>
+          <td>40</td>
+        </tr>
+      </table>
+    reflection: |
+      tr は横1行、th は見出しのマス、td は中身のマスです。
+    hits: [rows, reflection]
+    explain: 解説の読書の表をそのまま写しています。この課題では「日付」と「時間」の2列で、自分のシフトを3日分以上書きましょう。
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-list-instead-of-table
+    type: off-syllabus
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <ul>
+        <li>12/6 4時間</li>
+        <li>12/13 6時間</li>
+        <li>12/27 5時間</li>
+      </ul>
+    reflection: |
+      表のかわりにリストにしました。tr や td は使っていません。
+    hits: [has-table, has-th, rows, td-count, reflection]
+    explain: リストでは表になりません。この課題では `<table>` と `<tr>`・`<th>`・`<td>` で、日付と時間の2列の表を書きます。
+
+  - id: off-syllabus-div-grid
+    type: off-syllabus
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <div>
+        <div><b>日付</b> <b>時間</b></div>
+        <div>12/6 4時間</div>
+        <div>12/13 6時間</div>
+        <div>12/27 5時間</div>
+      </div>
+    reflection: |
+      div で行を作り、b で見出しを太くしました。表のタグは使いませんでした。
+    hits: [has-table, has-th, rows, td-count, reflection]
+    explain: '`<div>` を並べても表にはならず、列がそろいません。表は `<table>` の中に `<tr>` を書き、その中に `<th>` や `<td>` を書きます。'
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-mismatch-tr-is-column
+    type: reflection-mismatch
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/1</td><td>3時間</td></tr>
+        <tr><td>12/15</td><td>3時間</td></tr>
+        <tr><td>12/29</td><td>4時間</td></tr>
+      </table>
+    reflection: |
+      tr はたての1列で、日付の列と時間の列の2つです。th は中身のマスで、td は見出しのマスです。
+    hits: [reflection]
+    explain: コードは正しいですが、考察が逆になっています。`<tr>` は横1行、`<th>` は見出しのマス、`<td>` は中身のマスです。自分の表で行とマスを数えて書き直しましょう。
+
+  - id: reflection-mismatch-feelings-only
+    type: reflection-mismatch
+    html: |
+      <h1>12月のシフト</h1>
+      <!-- ここに書きます -->
+      <table>
+        <tr><th>日付</th><th>時間</th></tr>
+        <tr><td>12/1</td><td>3時間</td></tr>
+        <tr><td>12/8</td><td>3時間</td></tr>
+        <tr><td>12/29</td><td>4時間</td></tr>
+        <tr><td>12/30</td><td>4時間</td></tr>
+      </table>
+    reflection: |
+      表が作れて楽しかったです。シフトが見やすくなりました。
+    hits: [reflection]
+    explain: 考察が感想だけになっています。`tr`・`th`・`td` が表のどこを受け持っているか、自分の表の行やマスを例に書きましょう。

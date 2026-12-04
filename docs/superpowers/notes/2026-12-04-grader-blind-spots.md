@@ -110,6 +110,34 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 **C3 ⚠FP. `has-color` compares the selector as an exact string.** `H1 { color: red; }` loses 5 points. mini's `correct-uppercase-tags` shows that the same idea is accepted there for HTML and properties, so the behavior is inconsistent between checks. Source: Task 4 #3.
 - 計画3の結果: 直した（計画3 Task 4）。セレクタをブラウザに渡して判定するので、`H1 { color: red; }` も満点になる。
 
+**C4 ⚠FN. 2週目の html-03・html-04 で、採点が見ない形（計画6a Task 5）。** 保存庫には `blind-` の `correct` として入れた。
+- html-03 `label-item`・`label-price` は、`label[for="…"]` があれば、その `for` がどの欄とも結ばれていなくても通る。今は `has-item`・`has-price-number` が壊れた `id` を拾うので減点の数は合うが、名札が結ばれているかは見ていない。
+- html-03: 1つの `<label>` で品名と金額の両方の欄をはさむと、`label #price` が合うので満点になる。ブラウザでは名札は最初の欄（品名）としか結ばれず、「金額」を押すと品名の欄にカーソルが入る（`blind-one-label-wraps-both`）。
+- html-04: 1行ごとに別の `<table>` を作っても、`table tr`・`table th` はページ全体で数えるので満点になる。表が4つに分かれ、列のはばがそろわない（`blind-table-per-row`）。
+- html-04: 日付と時間を別々の `<tr>` に1マスずつ入れても、`tr` が4つ以上・`td` が6つ以上で満点になる。「時間」の列が空になる（`blind-one-cell-per-row`）。
+- html-04: 解説の3列の読書の表に1行足しただけでも満点になる。列の数と中身を見ていない（`blind-copied-lesson-table-plus-row`）。
+- html-03 `misconception-submit-button`: `<input type="submit" id="add">` は `has-button` で2点減るが、`<form>` の外では型なしの `<button>` も同じ動きをするので、`correct-button-without-type` は満点になる。仕様の selector（`button`）で決めた課題の約束で、見落としではない。14日目（6c）でこの差を「正しくない」と読まないこと。
+- html-03 `blind-starter-h1-deleted`: 最初から入っている `<h1>出費メモ</h1>` を消しても満点になる。採点に関係なく、残すのは見出しのためだけ（M5）。
+- html-04: `＜tr＞`（全角）は、ブラウザが `tr` を補うので満点になるが、表の上に `＜tr＞＜/tr＞` の文字が出る（`blind-fullwidth-brackets-tr`）。
+
+**C5 ⚠FN. 2週目の css-03・js-04 で、採点が見ない形（計画6a Task 6）。** 保存庫には `blind-` の `correct` として入れた。
+- css-03 `border`: `table, th, td { border: 1px; }` は、ブラウザが `border: 1px` を受け入れる（線の種類は `none`）ので、`border` の値が空にならず満点になる。線は出ない。解説の「表の枠線と border-collapse」がこの形を最初に見せているので、写した学習者がそのまま提出しやすい（`blind-border-no-style`）。直す案: 線の種類（`border-top-style` など）が `none` 以外かを見る。
+- css-03 `border`: `table { border: … }` だけで `th`・`td` に書かなくても満点になる。線は表の外側だけに出て、マスのまわりには出ない（`blind-border-table-only`）。`css_has` にセレクタが無く、どの規則の `border` でも通るため。
+- css-03 `row-gap`: セレクタを見ないので、`input { gap: 8px; }` や `.row { margin: 8px; }`（行の外側の余白）でも通る。欄とボタンの間はあかない（`blind-gap-on-input`、`blind-margin-on-row-box`）。`row { gap: 8px; }` や `．row { gap: 8px; }`（全角の `．`。ブラウザは `．row` というタグ名のセレクタとして受け入れる）の `gap` も、どこにも届かないのに通る（この2つは `row-display` で減点されるので、保存庫では `blind-` にしていない）。
+- css-03 `row-display`: 結果を集めるスクリプトの `normSelector`（`src/lib/runner/srcdoc.ts`）がセレクタを小文字にするので、`.Row { display: flex; }` が `.row` と同じに扱われて満点になる。ブラウザ（標準モード）は class の大文字・小文字を区別するので、`.Row` は `class="row"` に届かず、縦のまま（`blind-capital-row-class`）。小文字にするのはタグ名（C3 の `H1`）のためで、class と id の名前は小文字にしてはいけない。mini-02-shift の `row-display` も同じ形になる（Task 7 で確かめた。C6）。
+- css-03 `row-flex`: 正規表現が大文字・小文字を区別するので、`display: Flex;` は Chromium では flex として動くが、`row-flex` で減点される（めったに起きない。M2）。直すなら `flags: i` の1行だが、6a では基準を変えない。mini-02 の `row-flex` も同じ。
+- css-03 `blind-starter-comment-deleted`: 最初の `/* ここに書きます */` を消しても満点になる（5日目の解説も「消してもよい」と言っている）。
+- css-03 `misconception-flex-on-label-input`: `label, input { display: flex; }` のように、`.row` 以外の規則に `display: flex;` を書いても、`row-flex` は規則のセレクタを見ないので通る。減点は `row-display` だけ。
+- js-04 `output`: `if (h === 9) … else if (h === 7 || h === 8)` のように時間ごとに `===` で書いても、5〜9 では出力が同じなので満点になる。課題文の「超える」を `>` で書く決まりは見ていない（`blind-equals-each-hour`）。
+- js-04 `output`: 行の終わりの半角の空白（`"時間は休憩なし "`）は、`console_equals` が半角の空白を削るので満点になる（B3 の直しのとおりで、決めたふるまい。`blind-trailing-half-space`）。全角の空白は減点される。
+
+**C6 ⚠FN. 2週目の js-05・mini-02 で、採点が見ない形（計画6a Task 7）。** 保存庫には `blind-` の `correct` として入れた。
+- mini-02 `row-display`: C5 の `.Row` の形は、mini-02 でも同じだった。CSS が `.Row { display: flex; }`、HTML が `class="row"` だと、`row-display` は通るが、行は縦のまま（`blind-capital-row-selector`。Chromium の `getComputedStyle` で `block` を確かめた）。逆に HTML が `class="Row"`、CSS が `.row` のときも、`css_has` は CSS の規則だけを見るので `row-display` は通る（行は縦のまま）。こちらは `row-input`・`row-button` で減点されるので `blind-` にしていない（`misconception-capital-row-class`。全角の `class=”row”` も同じ）。
+- mini-02 `row-flex`: `misconception-display-on-children`（`label, input, button { display: flex; }`）も、C5 の css-03 と同じ仕組みで `row-flex` を通り、減点は `row-display` だけになる。
+- mini-02 `border`: css-03 と同じく、`border: 1px;` は線が出ないのに満点（`blind-border-no-style`）。
+- mini-02 `output`: 条件を `>=` で書いても、配列 `[5, 7, 4, 9]` に境目の 6 と 8 が無いので、出力は同じで満点になる（`blind-gte-instead-of-gt`）。js-04 と違い、確かめ方に `>=` を試す手順が無いので、学習者は気づけない。直す案: 境目の数を入れた配列でも動かす（計画6b 以降の `run_steps` など）。
+- js-05・mini-02 `no-hardcode`: 合計を `let total = 480 + 1200 + 350 + 900;`（mini-02 は `5 + 7 + 4 + 9`）のように、配列の数を1つずつ書いて足すと、答えの数（2930・25）が出てこないので満点になる（`blind-hardcoded-parts-sum`）。D2 で js-02 だけ直した形と同じ。js-05 では確かめ方の 2.（`100` を足す）で合計が変わらないので、正直な考察なら `reflection` で気づける。直す案: 配列の数をそのまま足した式も見る。
+
 ### P4: wording and edge cases
 
 **D1 ⚠FP. css-01 `color-value-english` scans the whole CSS.** It flags a `background-color: 黄色` in another rule, and `color: red /* 赤 */;`. Source: Task 4 #2.

@@ -1,0 +1,2017 @@
+assignment: css-03-layout
+entries:
+  # ---------- correct ----------
+  - id: correct-margin-instead-of-gap
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+      }
+      .row div {
+        margin-right: 12px;
+      }
+      table, th, td {
+        border: 1px solid black;
+      }
+    reflection: |
+      1. では品名、金額、追加のボタンが縦に3段でした。2. で display: flex; を書くと横一列になりましたが、くっついていました。3. の gap の代わりに margin-right を付けたら、欄と欄の間があきました。
+    explain: "正解です。`margin` でもすきまはできます。`gap` は外側の `.row` に1行書くだけで、間のすきまがそろうので楽です。"
+
+  - id: correct-separate-rules-with-collapse
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row { gap: 10px; display: flex }
+
+      table {
+        border: 2px solid navy;
+        border-collapse: collapse;
+      }
+      th, td {
+        border: 1px dashed gray;
+      }
+    reflection: |
+      何も書かないときは、3つが縦に並んでいました。display: flex; だけだと横に並び、となりとのすきまはありませんでした。gap: 10px; を足すと、横のままですきまができました。
+    explain: "正解です。`table` と `th, td` を分けて、線の太さや種類を変えても大丈夫です。`border-collapse` で二重の線も1本になっています。"
+
+  - id: correct-border-without-color
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        column-gap: 20px;
+      }
+      table, th, td {
+        border: 1px solid;
+      }
+    reflection: |
+      1. は縦に積み重なっていました。2. は横一列になりましたが、欄とボタンがぴったりくっついていました。3. ですきまを付けると、20px ずつ間があきました。
+    explain: "正解です。色を書かないと、線は文字と同じ色（黒）になります。`column-gap` は横のすきまだけを作る書き方で、`gap` と同じように使えます。"
+
+  # ---------- blind（採点では当たらない） ----------
+  - id: blind-border-no-style
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px;
+      }
+    reflection: |
+      1. では欄とボタンが縦に並びました。2. の display: flex; で横に並び、すきまはありませんでした。3. で gap: 8px; を足すと、すきまができました。
+    explain: "採点では減点されませんが、表に線が出ていません。`border` には線の種類が要ります。`border: 1px solid gray;` のように、太さ・線の種類・色の3つを書きましょう。"
+
+  - id: blind-gap-on-input
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+      }
+      input {
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦に3つでした。2. で横に並びました。3. で gap を足しましたが、すきまは変わらず、くっついたままでした。
+    explain: "採点では減点されませんが、すきまができていません。`gap` は、並べたいものを囲んでいる外側の箱に書きます。`input` ではなく、`.row` の `{ }` の中に書きましょう。"
+
+  - id: blind-margin-on-row-box
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        margin: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で横一列になりました。3. で margin: 8px; を足すと、行全体が少し右にずれましたが、欄とボタンの間はくっついたままでした。
+    explain: "採点では減点されませんが、欄とボタンの間はあいていません。`.row` の `margin` は、行全体の外側のすきまです。間をあけるには、同じ `{ }` に `gap: 8px;` を書きます。"
+
+  - id: blind-border-table-only
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table {
+        border: 1px solid gray;
+      }
+    reflection: |
+      何も書かないと縦に3段でした。display: flex; だけだと横に並んでくっつきました。gap: 8px; で間があきました。
+    explain: "採点では減点されませんが、線は表の外側にしか出ず、マスのまわりにはありません。セレクタを `table, th, td` にして、3つに `border` を書きましょう。"
+
+  - id: blind-starter-comment-deleted
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では品名と金額の欄とボタンが縦に並んでいました。2. で横に並び、すきまはありませんでした。3. で gap を足すと、8px のすきまができました。
+    explain: "採点では減点されませんが、最初からあった `/* ここに書きます */` が消えています。このコメントは目印なので、消しても採点には関係ありません。残しておくと、どこに書き足すかが分かります。"
+
+  - id: blind-capital-row-class
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .Row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦でした。2. で .Row { display: flex; } を書いても縦のままでした。3. も変わりませんでした。
+    explain: "採点では減点されませんが、横に並んでいません。class の名前は大文字と小文字を区別するので、`.Row` は `class=\"row\"` に届きません。セレクタを小文字の `.row` にしましょう。"
+
+  # ---------- typo ----------
+  - id: typo-flexbox
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flexbox;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で display: flexbox; を書きましたが、縦のままでした。3. で gap を足しても変わりませんでした。
+    hits: [row-display, row-flex]
+    explain: "`flexbox` はブラウザが知らない値なので捨てられ、縦のままです。確かめ方の 2. で並び方が変わらなかったら、値を `flex` と書いたか見ましょう。"
+
+  - id: typo-gap-no-unit
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦でした。2. で横に並びました。3. で gap: 8; を足しましたが、すきまはできず、くっついたままでした。
+    hits: [row-gap]
+    explain: "`gap: 8` は `px` が無いので、ブラウザに捨てられます。確かめ方の 3. ですきまが変わらなかったら、`gap: 8px;` のように数と `px` を書いたか見ましょう。"
+
+  - id: typo-gap-space-before-px
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8 px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      何も書かないと縦に3つでした。display: flex; で横に並びました。gap を足しても、すきまはできませんでした。
+    hits: [row-gap]
+    explain: "`8 px` のように数と `px` の間をあけると、ブラウザに読まれません。`8px` とくっつけて書きましょう。"
+
+  - id: typo-dispaly
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        dispaly: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦に並んでいました。2. でも縦のままで、変わりませんでした。3. も縦のままでした。
+    hits: [row-display, row-flex]
+    explain: "`dispaly` は `display` のつづりちがいで、ブラウザが知らないプロパティなので捨てられます。`d-i-s-p-l-a-y` と打ち直しましょう。"
+
+  - id: typo-boder
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        boder: 1px solid gray;
+      }
+    reflection: |
+      1. で縦、2. で横一列になりすきまはなし、3. で gap: 8px; を足すとすきまができました。
+    hits: [border]
+    explain: "`boder` は `border` のつづりちがいで、線が出ません。表に線が出なかったら、`b-o-r-d-e-r` のつづりを見ましょう。"
+
+  - id: typo-solod
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solod gray;
+      }
+    reflection: |
+      1. では縦に3段でした。2. で横並びになり、くっついていました。3. で、間にすきまができました。
+    hits: [border]
+    explain: "`solod` は線の種類 `solid` のつづりちがいです。値の1つでもまちがえると、`border` の注文ごと捨てられて線が出ません。"
+
+  - id: typo-missing-semicolon-after-flex
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で display: flex; を書くと横に並びました。3. で gap を足したら、なぜか縦に戻ってしまいました。
+    hits: [row-display, row-gap]
+    explain: "`display: flex` の後ろに `;` が無いので、次の行の `gap` とつながって、2つとも捨てられます。注文の終わりには、かならず半角の `;` を付けましょう。"
+
+  - id: typo-missing-brace-nests-border
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で横に並び、3. で gap: 8px; を足すとすきまができました。
+    hits: [border]
+    explain: "`.row` の `{ }` を `}` で閉じていないので、表の注文が `.row` の中に入ってしまい、表に線が出ません。`gap: 8px;` の次の行に `}` を書きましょう。"
+
+  - id: typo-display-no-colon
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦でした。2. で display flex; を書いても縦のままで、3. で gap: 8px; を足しても、すきまも並び方も変わりませんでした。
+    hits: [row-display, row-flex]
+    explain: "`display` と `flex` の間に `:` がありません。プロパティと値の間には、半角の `:` を書きます。"
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-colon-display
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display： flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に3段でした。2. で display： flex; を書いても縦のままでした。3. で gap を足しても縦でした。
+    hits: [row-display, row-flex]
+    explain: "`display：` の `：` が全角なので、ブラウザに捨てられます。確かめ方の 2. で横に並ばなかったら、`:` を半角で打ち直しましょう。"
+
+  - id: fullwidth-colon-gap
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap：8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. で縦、2. で横に並びました。3. で gap を足しましたが、すきまはできませんでした。
+    hits: [row-gap]
+    explain: "`gap：` の `：` が全角なので、`gap` が捨てられて、すきまができません。`:` は半角で打ちましょう。"
+
+  - id: fullwidth-semicolon-after-border
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray；
+      }
+    reflection: |
+      1. は縦に並び、2. は横一列でくっつき、3. はすきまができました。
+    hits: [border]
+    explain: "`gray；` の `；` が全角なので、値ごと読まれず、表に線が出ません。最後の `;` を半角で打ち直しましょう。"
+
+  - id: fullwidth-space-in-border
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px　solid　gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で横に並び、すきまはありませんでした。3. ですきまができました。
+    hits: [border]
+    explain: "`1px` と `solid` の間の空白が全角なので、ブラウザは値を読めず、線が出ません。値を区切る空白は、半角で打ちましょう。"
+
+  - id: fullwidth-dot-row
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      ．row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦に3段でした。2. と 3. でも縦のままで、何も変わりませんでした。
+    hits: [row-display]
+    explain: "`．row` の `．` が全角なので、class の印にならず、`．row` という名前のタグをさがしてしまいます。どこにも届かないので、`.` を半角で打ち直しましょう。"
+
+  - id: fullwidth-digit-gap
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: ８px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦、2. は横に並んでくっつきました。3. で gap を書いても、すきまはできませんでした。
+    hits: [row-gap]
+    explain: "`８` が全角の数字なので、`gap` の値が読まれません。数も半角で打ちましょう。"
+
+  # ---------- misconception ----------
+  - id: misconception-row-without-dot
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で row { display: flex; } を書いても縦のままでした。3. で gap を足しても変わりませんでした。
+    hits: [row-display]
+    explain: "`row` と書くと、`<row>` というタグをさがしてしまい、どこにも届きません。class で選ぶので、前に `.` を付けて `.row` にします。"
+
+  - id: misconception-hash-row
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      #row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦でした。2. で #row に display: flex; を書きましたが、縦のままでした。3. も縦のままでした。
+    hits: [row-display]
+    explain: "`#` は id で選ぶ印です。HTML は `class=\"row\"` なので、class で選ぶ `.` を使って `.row` と書きます。"
+
+  - id: misconception-flex-on-label-input
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      label, input {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で label と input に display: flex; を書くと、名札と欄が別々の段に分かれて、もっと縦長になりました。3. で gap を足しても、横には並びませんでした。
+    hits: [row-display]
+    explain: "並べる注文は、並べたいものを囲んでいる外側の箱に書きます。`label` や `input` ではなく、それを囲む `.row` に `display: flex;` を書きましょう。"
+
+  - id: misconception-flex-on-inner-div
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row div {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦に3段でした。2. で、品名の名札と欄は横に並びましたが、品名・金額・ボタンは縦のままでした。3. で gap を足すと、名札と欄の間だけがあきました。
+    hits: [row-display]
+    explain: "`.row div` は、中の小さな箱を選ぶセレクタです。品名・金額・ボタンを横に並べるには、それを囲む `.row` そのものに `display: flex;` を書きます。"
+
+  - id: misconception-flex-on-body
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      body {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦でした。2. で body に display: flex; を書くと、見出しと入力欄と表が、ぜんぶ横に並んでしまいました。3. の gap で、その間にすきまができました。
+    hits: [row-display]
+    explain: "`body` に書くと、ページの中の見出し・入力欄の行・表が横に並びます。入力欄の行だけを並べるので、セレクタは `.row` にします。"
+
+  - id: misconception-flex-direction-only
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        flex-direction: row;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦でした。横に並べたいので flex-direction: row; を書きましたが、縦のままでした。gap を足しても変わりませんでした。
+    hits: [row-display, row-flex]
+    explain: "`flex-direction` は、`display: flex;` を書いた箱の中で向きを決めるだけです。まず `.row` に `display: flex;` を書きましょう。"
+
+  - id: misconception-border-collapse-only
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table {
+        border-collapse: collapse;
+      }
+    reflection: |
+      1. では縦に並び、2. で横に並びました。3. で gap: 8px; を足すと、欄とボタンの間にすきまができました。
+    hits: [border]
+    explain: "`border-collapse` は二重の線を1本にまとめるだけで、線を引きません。`table, th, td { border: 1px solid gray; }` のように、`border` も書きましょう。"
+
+  - id: misconception-border-color-only
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border-color: gray;
+      }
+    reflection: |
+      1. は縦に並んでいました。2. で横一列になり、3. ですきまができました。
+    hits: [border]
+    explain: "`border-color` は線の色だけで、線の種類が無いので線は出ません。`border` に、太さ・線の種類・色の3つを書きましょう。"
+
+  # ---------- misread ----------
+  - id: misread-flex-on-table
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      table {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で、表に display: flex; を書きましたが、入力欄は縦のままでした。3. で gap を足しても、入力欄は変わりませんでした。
+    hits: [row-display]
+    explain: "横一列に並べるのは、表ではなく入力欄の行です。`display: flex;` は、`<div class=\"row\">` を選ぶ `.row` に書きます。"
+
+  - id: misread-style-in-html-tab
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row" style="display: flex; gap: 8px;">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並びました。2. で display: flex; を書くと横一列になり、3. で gap を足すとすきまができました。
+    hits: [row-display, row-flex, row-gap]
+    explain: "並べる注文を、HTML タブの `style=\"…\"` に書いています。この課題は CSS タブに書きます。HTML は元に戻し、CSS タブに `.row { display: flex; gap: 8px; }` と書きましょう。"
+
+  # ---------- incomplete ----------
+  - id: incomplete-no-gap
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に3段でした。2. で display: flex; を書くと横一列になりましたが、くっついていました。
+    hits: [row-gap]
+    explain: "確かめ方の 3. の `gap` がまだありません。`.row` の `{ }` の中に `gap: 8px;` を足して、すきまを作りましょう。"
+
+  - id: incomplete-no-border
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. で横に並び、すきまはありませんでした。3. で gap: 8px; を足すと、すきまができました。
+    hits: [border]
+    explain: "表の枠線がまだありません。確かめ方の最後のとおり、`table, th, td` に `border` を書いて、マスのまわりに線を出しましょう。"
+
+  - id: incomplete-only-comment
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      1. で実行すると、品名、金額、追加のボタンが縦に並んでいました。2. と 3. は、まだやっていません。
+    hits: [row-display, row-flex, row-gap, border]
+    explain: "CSS タブに、まだ何も書いていません。`/* ここに書きます */` の下に、`.row { }` と `table, th, td { }` の2つの注文を書きましょう。"
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-grid
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: grid;
+        grid-template-columns: auto auto auto;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. は縦でした。2. の display: flex; で横に並び、くっついていました。3. の gap ですきまができました。最後に、ネットで見た grid に書きかえても、同じように横に並びました。
+    hits: [row-flex]
+    explain: "`grid` でも横に並びますが、この課題は解説の「display: flex で横に並べる」を使います。`display: flex;` に書きかえましょう。"
+
+  - id: off-syllabus-float
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row div, .row button {
+        float: left;
+        margin-right: 8px;
+      }
+      table {
+        clear: both;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に並びました。2. の display: flex; で横一列になり、3. の gap ですきまができました。そのあと float: left; に書きかえても、左から順に横に並びました。
+    hits: [row-display, row-flex]
+    explain: "`float` でも横に並びますが、この課題は `.row` に `display: flex;` を書いて並べます。外側の箱に1行書くだけで、中の3つがそろって並びます。"
+
+  - id: off-syllabus-outline
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        outline: 1px solid gray;
+      }
+    reflection: |
+      1. では縦に3つ、2. で横一列、3. で間にすきまができました。
+    hits: [border]
+    explain: "`outline` でも線は見えますが、この課題は `border` で枠線を付けます。`outline` を `border` に書きかえましょう。"
+
+  # ---------- copied ----------
+  - id: copied-lesson-shelf
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .shelf {
+        display: flex;
+        gap: 16px;
+      }
+      table, th, td {
+        border: 1px solid green;
+      }
+    reflection: |
+      1. では縦に並んでいました。2. と 3. で解説の .shelf をまねして書きましたが、縦のままでした。
+    hits: [row-display]
+    explain: "`.shelf` は解説の本棚の class です。この課題の HTML は `class=\"row\"` なので、セレクタを `.row` に変えましょう。"
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-about-border-only
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      table, th, td {
+        border: 1px solid gray;
+      }
+    reflection: |
+      border に solid を付けると、表のマスのまわりに灰色の線が出ました。線が二重になっていました。
+    hits: [reflection]
+    explain: "考察が、表の線のことだけになっています。確かめ方の 1.・2.・3. で、入力欄とボタンの並び方とすきまがどう変わったかを書きましょう。"
+
+  - id: reflection-no-observation
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 12px;
+      }
+      table, th, td {
+        border: 1px solid black;
+      }
+    reflection: |
+      flex は便利だと思いました。次の課題もがんばります。
+    hits: [reflection]
+    explain: "考察に、見たことが書かれていません。1. は縦か横か、2. で並び方とすきまはどうなったか、3. で `gap` を足してどう変わったかを書きましょう。"

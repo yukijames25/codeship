@@ -1,0 +1,605 @@
+assignment: html-03-form
+entries:
+  # ---------- correct ----------
+  - id: correct-label-wraps-input
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label>品名 <input type="text" id="item"></label>
+      <label>金額 <input type="number" id="price"></label>
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」の文字を押すと、金額の欄にカーソルが入りました。3. で「あ」を打っても入りませんでした。label があると文字を押すだけで欄を選べて、number の欄は数しか入らないので打ちまちがいが減ります。
+    explain: 正解です。`<label>` で文字と欄をはさむ書き方でも、名札と欄が結ばれます。
+
+  - id: correct-closing-input-tag
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <p><label for="item">品名</label> <input type="text" id="item"></input></p>
+      <p><label for="price">金額</label> <input type="number" id="price"></input></p>
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」を押すとカーソルが金額の欄に入りました。あ を打っても何も出ませんでした。label で押せる場所が広がり、number で数だけになるので、金額の入れまちがいを防げます。
+    explain: 正解です。`</input>` はブラウザが読み飛ばすので害はありませんが、`<input>` には終了タグが要らないので、書かなくて大丈夫です。
+
+  - id: correct-wrapped-in-form
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <form>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+        <label for="price">金額</label>
+        <input type="number" id="price">
+        <button type="button" id="add">追加</button>
+      </form>
+    reflection: |
+      2. では「金額」の文字を押したら、金額の欄でカーソルが点滅しました。3. では あ が入りませんでした。label のおかげで欄をねらわずにすみ、number のおかげで数以外を入れずにすみます。
+    explain: 正解です。`<form>` で囲んでも採点は変わりません。この講座では `<form>` を使わないので、無くても大丈夫です。
+
+  - id: correct-button-without-type
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <br>
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <br>
+      <button id="add">追加</button>
+    reflection: |
+      金額という文字を押すと、金額の欄にカーソルが入りました。あ は打てませんでした。label は欄を選びやすくし、type="number" は数だけを入れられるようにしてくれます。
+    explain: 正解です。`<form>` が無いので、`type` を書かなくてもボタンは何も起きません。ただ、この講座ではいつも `type="button"` を付けるので、付けておくと安心です。
+
+  - id: correct-input-type-button
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <p><label for="item">品名</label><input type="text" id="item"></p>
+      <p><label for="price">金額</label><input type="number" id="price"></p>
+      <input type="button" id="add" value="追加">
+    reflection: |
+      2. で金額の文字を押すと、欄にカーソルが入りました。3. で あ を打つと、何も入りませんでした。label は小さな欄でも押しやすくなり、number はお金の欄に文字が入らないので便利です。
+    explain: 正解です。`<input type="button" value="追加">` もボタンになります。解説では `<button type="button">` を使っています。
+
+  # ---------- blind（採点では当たらない） ----------
+  - id: blind-one-label-wraps-both
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label>
+        品名 <input type="text" id="item">
+        金額 <input type="number" id="price">
+      </label>
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」の文字を押すと、カーソルが入りました。3. で あ は入りませんでした。label で押しやすくなり、number で数だけになります。
+    explain: 採点では減点されませんが、1つの `<label>` に欄を2つ入れると、名札は最初の品名の欄としか結ばれず、「金額」を押しても品名の欄にカーソルが入ります。`<label>` は欄1つにつき1つ書きましょう。
+
+  - id: blind-starter-h1-deleted
+    type: correct
+    html: |
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」を押すと、金額の欄にカーソルが入りました。あ は打てませんでした。label は文字を押すだけで欄が選べ、number は数しか入らないので金額に向いています。
+    explain: 採点では減点されませんが、最初から入っていた `<h1>出費メモ</h1>` が消えています。見出しを消しても採点には関係ありません。ただ、ページの題名になるので、残して `<!-- ここに書きます -->` の下に書き足すのがおすすめです。
+
+  # ---------- typo ----------
+  - id: typo-lable
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <lable for="item">品名</lable>
+      <input type="text" id="item">
+      <lable for="price">金額</lable>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」の文字を押しても、カーソルは入りませんでした。あ は打てませんでした。label は文字で欄を選べるはずですが、うまくいきませんでした。number は数だけ入ります。
+    hits: [label-item, label-price]
+    explain: '`<lable>` は `label` のつづりちがいで、名札として読まれません。確かめ方の 2. でカーソルが入らなかったら、`l-a-b-e-l` のつづりを見ましょう。'
+
+  - id: typo-type-numbers
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="numbers" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      金額の文字を押すと、カーソルが入りました。でも あ が入ってしまいました。label は便利ですが、数の欄にはなりませんでした。
+    hits: [has-price-number]
+    explain: '`type="numbers"` は知らない種類なので、ふつうの文字の欄になります。確かめ方の 3. で `あ` が入ったら、`type="number"`（s なし）を確かめましょう。'
+
+  - id: typo-imput
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <imput type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」を押すと、金額の欄にカーソルが入りました。3. で あ は入りませんでした。label で欄を選びやすくなり、number で数だけになります。
+    hits: [has-item]
+    explain: '`<imput>` は `input` のつづりちがいで、品名の欄が出ません。確かめ方の 1. で欄が2つ出ているか見て、`i-n-p-u-t` と打ち直しましょう。'
+
+  - id: typo-botton
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <botton type="button" id="add">追加</botton>
+    reflection: |
+      2. で「金額」を押すと、カーソルが金額の欄に入りました。3. で あ は打てませんでした。label は押す場所を広げ、number は数だけにします。
+    hits: [has-button]
+    explain: '`<botton>` は `button` のつづりちがいです。「追加」の文字は出ますが、ボタンの形になりません。`b-u-t-t-o-n` と打ち直しましょう。'
+
+  - id: typo-for-prise
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="prise">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」を押しても、カーソルは入りませんでした。あ は入りませんでした。number は数だけ入るので便利です。
+    hits: [label-price]
+    explain: '`for="prise"` と `id="price"` が1文字ちがうので、名札と欄が結ばれません。`for` と `id` を1文字ずつ見比べましょう。'
+
+  - id: typo-id-trailing-space
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item ">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」を押すと、金額の欄にカーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-item]
+    explain: '`id="item "` のように `"` の前に空白があると、`item` とは別の名前になります。`id="item"` の `"` の内側に空白を入れないようにしましょう。'
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-equals-in-type
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type＝"number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」を押すと、カーソルが入りました。あ も入りました。label は便利でしたが、number はうまく働きませんでした。
+    hits: [has-price-number]
+    explain: '`type＝"number"` の `＝` が全角なので、`type` として読まれず、ふつうの文字の欄になります。`=` は半角で打ちましょう。'
+
+  - id: fullwidth-quotes-in-id
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id=”item”>
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」を押すと、金額の欄にカーソルが入りました。3. で あ は入りませんでした。label は押しやすく、number は数だけになります。
+    hits: [has-item]
+    explain: '`id=”item”` の `”` が全角なので、名前が `”item”` になってしまいます。`"` は半角（Shift と 2）で打ちましょう。'
+
+  - id: fullwidth-quotes-in-for
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for=”price”>金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」の文字を押しても、カーソルが入りませんでした。あ は入りませんでした。number は数しか入らないので便利です。
+    hits: [label-price]
+    explain: '`for=”price”` の `”` が全角なので、名札が `price` の欄と結ばれません。`"` は半角で打ちましょう。'
+
+  - id: fullwidth-space-after-input
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input　type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」を押しても、何も起きませんでした。金額の欄が見つかりません。label と number は、欄を使いやすくするものだと思います。
+    hits: [has-price-number]
+    explain: '`<input　type` の間の空白が全角なので、タグの名前が `input　type="number"` になり、欄が出ません。タグの中の空白は半角で打ちましょう。'
+
+  - id: fullwidth-brackets
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      ＜button type="button" id="add"＞追加＜/button＞
+    reflection: |
+      2. で「金額」を押すと、カーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-button]
+    explain: '`＜` と `＞` が全角なので、タグにならず文字のまま出ています。ボタンのタグの `<` と `>` は半角で打ちましょう。'
+
+  # ---------- misconception ----------
+  - id: misconception-id-uppercase-price
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="Item">品名</label>
+      <input type="text" id="Item">
+      <label for="Price">金額</label>
+      <input type="number" id="Price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」を押すと、金額の欄にカーソルが入りました。あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-item, has-price-number, label-item, label-price]
+    explain: '`id` は大文字と小文字を区別するので、`Price` と `price` は別の名前です。課題の名前どおり、半角の小文字で `item`・`price` と書きましょう。'
+
+  - id: misconception-for-id-case-mismatch
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="Price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」を押しても、カーソルは入りませんでした。3. で あ は入りませんでした。number は数だけになるので便利です。
+    hits: [has-price-number]
+    explain: '`for="price"` と `id="Price"` は大文字の分だけちがうので、結ばれません。`id` を小文字の `price` にそろえましょう。'
+
+  - id: misconception-text-without-label
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <p>品名 <input type="text" id="item"></p>
+      <p>金額 <input type="number" id="price"></p>
+      <button type="button" id="add">追加</button>
+    reflection: |
+      欄の横に「品名」「金額」の文字を書いたので、名札になっています。あ は入りませんでした。
+    hits: [label-item, label-price, reflection]
+    explain: 文字を横に並べただけでは名札になりません。確かめ方の 2. で「金額」を押してもカーソルが入らないはずです。`<label for="price">金額</label>` のように書きましょう。
+
+  - id: misconception-label-id-instead-of-for
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label id="item">品名</label>
+      <input type="text" id="item">
+      <label id="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      名札と欄に同じ id を付けたので、つながっていると思います。あ は入りませんでした。
+    hits: [label-item, label-price, reflection]
+    explain: '名札には `id` ではなく `for` を書きます。`<label for="item">` のように、`for` に欄の `id` と同じ名前を書きましょう。同じ `id` を2回使うのもまちがいです。'
+
+  - id: misconception-label-closed-before-input
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label>品名</label> <input type="text" id="item">
+      <label>金額</label> <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      label で文字を囲んだので名札になりました。2. で金額を押すとカーソルが入ると思います。あ は入りませんでした。
+    hits: [label-item, label-price, reflection]
+    explain: '`<label>` を欄の前で閉じていて、`for` も無いので、どの欄の名札か分かりません。`<label>` と `</label>` の間に欄も入れるか、`for` を付けましょう。'
+
+  - id: misconception-placeholder-as-label
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <input type="text" id="item" placeholder="品名">
+      <input type="number" id="price" placeholder="金額">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      欄の中に「品名」「金額」と出るようにしたので、名札の代わりになります。あ は入りませんでした。
+    hits: [label-item, label-price, reflection]
+    explain: '`placeholder` の文字は、打ちはじめると消えてしまい、名札になりません。課題では `<label>` で「品名」「金額」の名札を付けます。'
+
+  - id: misconception-class-instead-of-id
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" class="item">
+      <label for="price">金額</label>
+      <input type="number" class="price">
+      <button type="button" class="add">追加</button>
+    reflection: |
+      2. で「金額」を押しても、カーソルは入りませんでした。3. で あ は入りませんでした。number は数だけ入ります。
+    hits: [has-item, has-price-number, has-button]
+    explain: '`class` と `id` は別のものです。この課題では `id="item"`・`id="price"`・`id="add"` のように `id` を付けます。'
+
+  - id: misconception-name-instead-of-id
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" name="item">
+      <label for="price">金額</label>
+      <input type="number" name="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      欄に名前を付けたので、「金額」を押すとカーソルが入ると思います。あ は入りませんでした。
+    hits: [has-item, has-price-number, reflection]
+    explain: '`name` は `id` の代わりになりません。`for` と結ぶのは `id` です。`<input type="text" id="item">` のように `id` を付けましょう。'
+
+  - id: misconception-link-as-button
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <a id="add">追加</a>
+    reflection: |
+      2. で「金額」を押すと、カーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-button]
+    explain: '`<a>` はリンクのタグで、ボタンにはなりません。ボタンは `<button type="button" id="add">追加</button>` と書きます。'
+
+  - id: misconception-submit-button
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <input type="submit" id="add" value="追加">
+    reflection: |
+      2. で「金額」を押すと、カーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-button]
+    explain: '`type="submit"` は `<form>` を送るためのボタンで、この講座では使いません。`<button type="button" id="add">追加</button>` と書きましょう。'
+
+  # ---------- misread ----------
+  - id: misread-type-int
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="int" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      金額を押すと、カーソルが入りました。あ も入りました。int は数の意味なので数だけ入ると思ったけれど、文字も入りました。
+    hits: [has-price-number]
+    explain: '数の欄の `type` は `number` です。`int` は知らない種類なので、ふつうの文字の欄になります。確かめ方の 3. で `あ` が入らないか見ましょう。'
+
+  - id: misread-price-type-text
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="text" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」を押すと、カーソルが入りました。3. で あ を打つと、あ が入りました。label は便利です。
+    hits: [has-price-number]
+    explain: '金額の欄は数の欄なので `type="number"` にします。`type="text"` だと、確かめ方の 3. で `あ` が入ってしまいます。'
+
+  - id: misread-types-swapped
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="number" id="item">
+      <label for="price">金額</label>
+      <input type="text" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      「金額」を押すとカーソルが入りました。品名の欄に あ を打つと入りませんでした。number は数だけ入る欄です。
+    hits: [has-price-number]
+    explain: '`type="number"` を品名の欄に付けています。数だけを入れたいのは金額の欄です。`id="price"` の欄に `type="number"` を付けましょう。'
+
+  - id: misread-romaji-ids
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="hinmei">品名</label>
+      <input type="text" id="hinmei">
+      <label for="kingaku">金額</label>
+      <input type="number" id="kingaku">
+      <button type="button" id="tsuika">追加</button>
+    reflection: |
+      2. で「金額」を押すと、金額の欄にカーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-item, has-price-number, has-button, label-item, label-price]
+    explain: '`id` の名前は課題で決まっています。品名は `item`、金額は `price`、ボタンは `add` と書きましょう。'
+
+  - id: misread-button-type-add
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="add">追加</button>
+    reflection: |
+      2. で「金額」を押すと、カーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-button]
+    explain: '`add` は `type` ではなく `id` に書きます。`<button type="button" id="add">追加</button>` のように、`type` と `id` を両方書きましょう。'
+
+  # ---------- incomplete ----------
+  - id: incomplete-only-item
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+    reflection: |
+      「品名」を押すと、品名の欄にカーソルが入りました。label は押しやすくなります。
+    hits: [has-price-number, has-button, label-price]
+    explain: 品名の欄しかありません。金額の欄（`type="number"`、`id="price"`）と、その名札、「追加」ボタンも書きましょう。
+
+  - id: incomplete-no-button
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+    reflection: |
+      2. で「金額」を押すと、カーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-button]
+    explain: 「追加」ボタンがありません。欄の下に `<button type="button" id="add">追加</button>` を書きましょう。
+
+  - id: incomplete-written-in-comment
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+      -->
+    reflection: |
+      2. で「金額」を押すと、カーソルが入るはずです。あ は入らないと思います。
+    hits: [has-item, has-price-number, has-button, label-item, label-price, reflection]
+    explain: タグが `<!--` と `-->` の間に入っていて、メモになっているので何も出ません。確かめ方の 1. で欄が出ているか見て、タグは `-->` の下に書きましょう。
+
+  # ---------- copied ----------
+  - id: copied-lesson-example
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <p>
+        <label for="title">本の名前</label>
+        <input type="text" id="title">
+      </p>
+      <p>
+        <label>ページ数 <input type="number" id="pages"></label>
+      </p>
+      <button type="button" id="save">記録する</button>
+    reflection: |
+      名札の文字を押すと、欄にカーソルが入りました。あ は入りませんでした。label と number は便利です。
+    hits: [has-item, has-price-number, has-button, label-item, label-price]
+    explain: 解説の読書の例をそのまま写しています。この課題では「品名」「金額」の欄と「追加」ボタンを、`id` を `item`・`price`・`add` にして書きましょう。
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-textarea-item
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <textarea id="item"></textarea>
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      2. で「金額」を押すと、カーソルが入りました。3. で あ は入りませんでした。label で押しやすく、number で数だけになります。
+    hits: [has-item]
+    explain: '`<textarea>` は何行も書ける欄で、この課題では使いません。品名の欄は `<input type="text" id="item">` と書きましょう。'
+
+  - id: off-syllabus-aria-label
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      品名 <input type="text" id="item" aria-label="品名">
+      金額 <input type="number" id="price" aria-label="金額">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      aria-label で欄に名前を付けました。「金額」の文字を押しても、カーソルは入りませんでした。あ は入りませんでした。
+    hits: [label-item, label-price]
+    explain: '`aria-label` では、文字を押してもカーソルが入りません。解説の「名札: label」のとおり、`<label for="item">品名</label>` で名札を付けましょう。'
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-mismatch-letters-entered
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <label for="item">品名</label>
+      <input type="text" id="item">
+      <label for="price">金額</label>
+      <input type="number" id="price">
+      <button type="button" id="add">追加</button>
+    reflection: |
+      3. で金額の欄に あ を打つと、あ が入りました。label を付けると、名札の文字が太くなって見やすくなります。
+    hits: [reflection]
+    explain: コードは正しいですが、考察が実行結果と合っていません。確かめ方の 2. と 3. をもう一度試して、起きたことをそのまま書きましょう。
+
+  - id: reflection-mismatch-no-steps
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <!-- ここに書きます -->
+      <p><label for="item">品名</label> <input id="item"></p>
+      <p><label for="price">金額</label> <input type="number" id="price"></p>
+      <p><button type="button" id="add">追加</button></p>
+    reflection: |
+      入力欄とボタンが作れてうれしかったです。早くボタンを動かしてみたいです。
+    hits: [reflection]
+    explain: 考察が感想だけになっています。確かめ方の 2.（「金額」を押した）と 3.（`あ` を打った）で起きたことと、`label` と `type="number"` の便利なところを書きましょう。
