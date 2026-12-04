@@ -1,11 +1,12 @@
 import { parse as parseJs, type Node } from "acorn";
+import { parse as parseJsLoose } from "acorn-loose";
 import { full } from "acorn-walk";
 import { parse as parseHtml } from "node-html-parser";
 import postcss from "postcss";
 import type { Check } from "@/lib/content/schema";
 import type { DomFacts } from "@/lib/runner/dom";
 import { LOOP_LIMIT_ERROR, type RunResult } from "@/lib/runner/srcdoc";
-import { cssProperties } from "./probes";
+import { cssProperties, jsNodes } from "./probes";
 import { stripComments } from "./strip-comments";
 
 export interface CheckInput {
@@ -39,19 +40,23 @@ function parseScript(js: string): ParseResult {
   }
 }
 
-function jsNodeCheck(node: string, js: string, wantPresent: boolean): CheckOutcome {
+/**
+ * js_uses / js_not_uses の判定。nodes は「どれか」。
+ * まず acorn で正しく読み、読めなければ（構文エラー）acorn-loose で読み取れたところだけで判定する。
+ * そのときは ok でも違反でも、構文エラーの行を note に付ける。
+ */
+export function jsNodeCheck(nodes: string[], js: string, wantPresent: boolean): CheckOutcome {
   const parsed = parseScript(js);
-  if (!parsed.ok) {
-    return {
-      status: "violated",
-      note: `構文エラーのため判定できませんでした（${parsed.line}行目）`,
-    };
-  }
+  const ast: Node = parsed.ok
+    ? parsed.ast
+    : parseJsLoose(js, { ecmaVersion: "latest", locations: true });
   let found = false;
-  full(parsed.ast, (n) => {
-    if (n.type === node) found = true;
+  full(ast, (n) => {
+    if (nodes.includes(n.type)) found = true;
   });
-  return { status: found === wantPresent ? "ok" : "violated" };
+  const status: CheckStatus = found === wantPresent ? "ok" : "violated";
+  if (parsed.ok) return { status };
+  return { status, note: `構文エラーがあるので、読み取れたところで判定しました（${parsed.line}行目）` };
 }
 
 /** これまでの判定（ブラウザの事実が無いとき）。postcss で読み、どれかのプロパティの宣言があれば ok */
@@ -136,9 +141,9 @@ function evaluate(check: Check, input: CheckInput): CheckOutcome {
     case "ai":
       return { status: "pending" };
     case "js_uses":
-      return jsNodeCheck(check.node, input.js, true);
+      return jsNodeCheck(jsNodes(check), input.js, true);
     case "js_not_uses":
-      return jsNodeCheck(check.node, input.js, false);
+      return jsNodeCheck(jsNodes(check), input.js, false);
     case "console_equals": {
       const { run } = input;
       if (run.timedOut || run.errors.includes(LOOP_LIMIT_ERROR)) {

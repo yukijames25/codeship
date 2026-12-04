@@ -50,7 +50,6 @@ entries:
     hits: [output]
     explain: '`console.log` の中の変数の名前が、`let` で作った名前とちがいます。1文字ずつ見比べてみましょう。'
 
-  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: typo-unclosed-string
     type: typo
     js: |
@@ -60,10 +59,9 @@ entries:
       console.log(name + "は" + age + "歳です);
     reflection: |
       " があると文字列になって、ないと数になります。数は計算に使えます。
-    hits: [output, uses-plus]
-    explain: '最後の `"歳です` の `"` が閉じていません。文字列は `"` で始めたら `"` で終わります。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+    hits: [output]
+    explain: '最後の `"歳です` の `"` が閉じていません。文字列は `"` で始めたら `"` で終わります。構文エラーで JS が動かないので、何も出力されません。'
 
-  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: typo-capital-let
     type: typo
     js: |
@@ -73,8 +71,8 @@ entries:
       console.log(name + "は" + age + "歳です");
     reflection: |
       "ミケ" は文字なので " を付けます。4 は数なので付けません。
-    hits: [output, uses-let, uses-plus]
-    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+    hits: [output, uses-let]
+    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。構文エラーで JS が動かないので、何も出力されません。'
 
   - id: typo-missing-plus
     type: typo
@@ -85,11 +83,34 @@ entries:
       console.log(name + "は" age + "歳です");
     reflection: |
       "ミケ" は文字列、4 は数です。文字列と数を + でつなぐと、数も文字としてつながります。
-    hits: [output, uses-plus]
-    explain: '`"は"` と `age` のあいだに `+` がありません。つなぐもの同士のあいだには、必ず `+` を書きます。'
+    hits: [output]
+    explain: '`"は"` と `age` のあいだに `+` がないので、構文エラーになり何も出力されません。つなぐもの同士のあいだには、必ず `+` を書きます。'
+
+  - id: typo-missing-quote-after-name
+    type: typo
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は + age + "歳です");
+    reflection: |
+      " で囲んだ "ミケ" は文字列で、4 は数です。文字列と数を + でつなぎました。
+    hits: [output]
+    explain: '`"は` のあとの `"` がありません。そのため文字列の区切りがずれて構文エラーになり、何も出力されません。`"は" + age` のように、`"は"` を閉じましょう。'
+
+  - id: typo-comma-instead-of-plus
+    type: typo
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name, "は" + age + "歳です");
+    reflection: |
+      "ミケ" は文字列で、4 は数です。+ でつなぐと、数も文字としてつながります。
+    hits: [output]
+    explain: '`name` のあとが `+` ではなく `,` になっているので、出力の「ミケ」と「は」のあいだに空白が入ります。`name + "は"` と `+` でつなぎましょう。'
 
   # ---------- fullwidth ----------
-  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-curly-quotes
     type: fullwidth
     js: |
@@ -99,11 +120,22 @@ entries:
       console.log(name + "は" + age + "歳です");
     reflection: |
       "ミケ" は文字列なので " で囲みました。4 は数なので囲みません。
-    hits: [output, uses-let, uses-plus]
-    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+    hits: [output, uses-let]
+    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。構文エラーで JS が動かないので、何も出力されません。'
 
-  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-plus
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name ＋ "は" ＋ age ＋ "歳です");
+    reflection: |
+      " を付けると文字列、付けないと数です。数は計算に使えます。
+    hits: [output, uses-plus]
+    explain: '`+` がすべて全角の `＋` になっています。全角の `＋` は `+` として読まれないので、構文エラーになり何も出力されません。`+` は半角で打ちましょう。'
+
+  - id: fullwidth-plus-one
     type: fullwidth
     js: |
       // ここに書きます
@@ -111,11 +143,10 @@ entries:
       let age = 4;
       console.log(name ＋ "は" + age + "歳です");
     reflection: |
-      " を付けると文字列、付けないと数です。数は計算に使えます。
-    hits: [output, uses-plus]
-    explain: '`name` のすぐあとの `+` が全角になっています。`+` は半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+      " を付けると文字列、付けないと数です。文字列と数を + でつなぎました。
+    hits: [output]
+    explain: '`name` のすぐあとの `+` だけが全角の `＋` になっています。構文エラーで JS が動かないので、何も出力されません。`+` は半角で打ちましょう。'
 
-  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-digit-four
     type: fullwidth
     js: |
@@ -125,8 +156,8 @@ entries:
       console.log(name + "は" + age + "歳です");
     reflection: |
       "ミケ" は文字列で、４ は数です。数には " を付けません。
-    hits: [output, uses-let, uses-plus]
-    explain: '年齢の 4 が全角の数字になっています。全角の数字は数として読まれないので、半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+    hits: [output, uses-let]
+    explain: '年齢の 4 が全角の数字になっています。全角の数字は数として読まれないので、構文エラーになり何も出力されません。半角で打ちましょう。'
 
   - id: fullwidth-space-in-string
     type: fullwidth
@@ -140,7 +171,6 @@ entries:
     hits: [output]
     explain: '`"は"` の中に全角の空白が入っているので、出力の「は」と「4」のあいだがあいています。空白を消しましょう。'
 
-  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-semicolon
     type: fullwidth
     js: |
@@ -150,8 +180,20 @@ entries:
       console.log(name + "は" + age + "歳です");
     reflection: |
       "ミケ" には " を付けて文字列にしました。4 は数なので、" を付けないで書きました。
-    hits: [output, uses-plus]
-    explain: '`let name` の行の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+    hits: [output]
+    explain: '`let name` の行の最後の `;` が全角になっています。構文エラーで JS が動かないので、何も出力されません。セミコロンも半角で打ちましょう。'
+
+  - id: fullwidth-semicolon-last-line
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です")；
+    reflection: |
+      "ミケ" は " で囲んだので文字列です。4 は数なので、" を付けずに書きました。
+    hits: [output]
+    explain: '`console.log` の行の最後の `;` が全角になっています。構文エラーで JS が動かないので、何も出力されません。セミコロンも半角で打ちましょう。'
 
   # ---------- misconception ----------
   - id: misconception-comma-args
@@ -166,7 +208,6 @@ entries:
     hits: [output, uses-plus]
     explain: '`,` で区切ると、出力のあいだに空白が入ります。変数と文字列は `+` でつなぎましょう。'
 
-  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: misconception-kagikakko
     type: misconception
     js: |
@@ -176,8 +217,8 @@ entries:
       console.log(name + "は" + age + "歳です");
     reflection: |
       名前は文字なので、かぎかっこで囲みました。4 は数なので囲みません。
-    hits: [output, uses-let, uses-plus]
-    explain: '文字列を日本語のかぎかっこ「」で囲んでいます。JavaScript の文字列は、半角の `"` で囲みます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
+    hits: [output, uses-let]
+    explain: '文字列を日本語のかぎかっこ「」で囲んでいます。JavaScript の文字列は、半角の `"` で囲みます。構文エラーで JS が動かないので、何も出力されません。'
 
   - id: misconception-quoted-variable-names
     type: misconception

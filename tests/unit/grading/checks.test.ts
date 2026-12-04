@@ -19,13 +19,33 @@ describe("js_uses / js_not_uses", () => {
     expect(runCheck(c, input({ js: "let a=1" })).status).toBe("ok");
     expect(runCheck(c, input({ js: "while(false){}" })).status).toBe("violated");
   });
-  test("JS 構文エラーは js_uses を違反にし、行番号つきの理由を付ける", () => {
-    const o = runCheck({ type: "js_uses", node: "ForStatement" }, input({ js: "for(" }));
-    expect(o).toEqual({ status: "violated", note: expect.stringMatching(/構文エラー.*1行目/) });
+  const LOOSE_NOTE = "構文エラーがあるので、読み取れたところで判定しました（1行目）";
+  const fullwidthFor = "for (let i = 1; i <= 10; i++) { console.log(i)；}";
+  test("構文エラーがあっても、読み取れたところで js_not_uses を判定し note を付ける", () => {
+    const o = runCheck({ type: "js_not_uses", node: "WhileStatement" }, input({ js: fullwidthFor }));
+    expect(o).toEqual({ status: "ok", note: LOOSE_NOTE });
   });
-  test("構文エラーは js_not_uses も違反にする", () => {
+  test("構文エラーがあっても、読み取れた for 文は js_uses で ok（note つき）", () => {
+    const o = runCheck({ type: "js_uses", node: "ForStatement" }, input({ js: fullwidthFor }));
+    expect(o).toEqual({ status: "ok", note: LOOSE_NOTE });
+  });
+  test("構文エラーがあっても、読み取れた + は js_uses BinaryExpression で ok（note つき）", () => {
+    const o = runCheck({ type: "js_uses", node: "BinaryExpression" }, input({ js: 'let a = "x" + 1；' }));
+    expect(o).toEqual({ status: "ok", note: LOOSE_NOTE });
+  });
+  test("for が読み取れないときは js_uses を違反にし、note を付ける", () => {
+    const o = runCheck({ type: "js_uses", node: "ForStatement" }, input({ js: "fro (let i=1;i<=10;i++){}" }));
+    expect(o).toEqual({ status: "violated", note: LOOSE_NOTE });
+  });
+  test("note の行番号は script として読んだときのエラーの行", () => {
     const o = runCheck({ type: "js_not_uses", node: "WhileStatement" }, input({ js: "a\nb\nfor(" }));
-    expect(o).toEqual({ status: "violated", note: expect.stringMatching(/構文エラー.*3行目/) });
+    expect(o.note).toBe("構文エラーがあるので、読み取れたところで判定しました（3行目）");
+  });
+  test("node が配列なら「どれか」: do-while は [WhileStatement, DoWhileStatement] の違反", () => {
+    const c: Check = { type: "js_not_uses", node: ["WhileStatement", "DoWhileStatement"] };
+    expect(runCheck(c, input({ js: "do { } while (false)" }))).toEqual({ status: "violated" });
+    expect(runCheck(c, input({ js: "while (false) {}" }))).toEqual({ status: "violated" });
+    expect(runCheck(c, input({ js: "for (;false;) {}" }))).toEqual({ status: "ok" });
   });
   test("module としてなら解析できるコードは通る", () => {
     const c = { type: "js_uses", node: "ImportDeclaration" } as const;

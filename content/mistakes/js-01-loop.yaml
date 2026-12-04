@@ -83,7 +83,6 @@ entries:
     hits: [output]
     explain: >-
       `console.log` の中が大文字の `I` になっています。数える変数と同じ、小文字の `i` を書きます。
-  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: typo-missing-close-brace
     type: typo
     js: |
@@ -92,10 +91,9 @@ entries:
         console.log(i);
     reflection: |
       初期化の let i = 1 で 1 から始め、条件の i <= 10 で 10 までくり返し、更新の i++ で 1 ずつ増やします。
-    hits: [uses-for, no-while, output]
+    hits: [output]
     explain: >-
-      for 文の最後の `}` がありません。`{` と `}` はいつもペアなので、中身のあとに `}` を書きます。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
-  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
+      for 文の最後の `}` がありません。`{` と `}` はいつもペアなので、中身のあとに `}` を書きます。構文エラーで JS が動かないので、何も出力されません。
   - id: typo-commas-in-for
     type: typo
     js: |
@@ -105,10 +103,9 @@ entries:
       }
     reflection: |
       初期化で i を 1 にし、条件で i が 10 以下かを確かめ、更新で i を 1 増やします。
-    hits: [uses-for, no-while, output]
+    hits: [output]
     explain: >-
-      for のかっこの中は `,` ではなく `;` で区切ります。そのため構文エラーになっています。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
-  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
+      for のかっこの中は `,` ではなく `;` で区切ります。そのため構文エラーになっていて、JS が動かず何も出力されません。
   - id: typo-fro
     type: typo
     js: |
@@ -118,9 +115,9 @@ entries:
       }
     reflection: |
       let i = 1 が初期化、i <= 10 が続ける条件、i++ が更新です。
-    hits: [uses-for, no-while, output]
+    hits: [uses-for, output]
     explain: >-
-      `fro` のつづりがちがうので、for 文として読まれず構文エラーになっています。`for` と書きます。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
+      `fro` のつづりがちがうので、for 文として読まれず構文エラーになっています。JS が動かず何も出力されないうえに、for 文も使っていないことになります。`for` と書きます。
   - id: typo-decrement-never-ends
     type: typo
     js: |
@@ -133,9 +130,20 @@ entries:
     hits: [output]
     explain: >-
       更新が `i--` なので、i が 1 ずつ減り、いつまでも 10 以下のままで止まりません。1 ずつ増やす `i++` にします。
+  - id: typo-log-missing-close-paren
+    type: typo
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i;
+      }
+    reflection: |
+      初期化の let i = 1 で 1 から数え始め、条件の i <= 10 で 10 までくり返し、更新の i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      `console.log(i` のあとの `)` がありません。構文エラーで JS が動かないので、何も出力されません。`console.log(i);` と、かっこを閉じます。
 
   # ---------- fullwidth ----------
-  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: fullwidth-brace
     type: fullwidth
     js: |
@@ -145,10 +153,9 @@ entries:
       ｝
     reflection: |
       初期化で i を 1 にして、条件で 10 以下のあいだ続け、更新で i を 1 増やします。
-    hits: [uses-for, no-while, output]
+    hits: [output]
     explain: >-
-      `｛` と `｝` が全角になっています。日本語入力をオフにして、半角の `{` と `}` で書きます。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
-  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
+      `｛` と `｝` が全角になっています。構文エラーで JS が動かないので、何も出力されません。日本語入力をオフにして、半角の `{` と `}` で書きます。
   - id: fullwidth-parens-in-log
     type: fullwidth
     js: |
@@ -158,10 +165,9 @@ entries:
       }
     reflection: |
       i = 1 から始めて、i <= 10 のあいだくり返し、i++ で 1 つずつ進めます。
-    hits: [uses-for, no-while, output]
+    hits: [output]
     explain: >-
-      `console.log` のかっこが全角の `（ ）` になっています。半角の `( )` に直します。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
-  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
+      `console.log` のかっこが全角の `（ ）` になっています。構文エラーで JS が動かないので、何も出力されません。半角の `( )` に直します。
   - id: fullwidth-semicolons
     type: fullwidth
     js: |
@@ -171,10 +177,9 @@ entries:
       }
     reflection: |
       初期化は let i = 1、条件は i <= 10、更新は i++ です。それぞれ始まり、続けるかどうか、1回ごとの変化を決めています。
-    hits: [uses-for, no-while, output]
+    hits: [output]
     explain: >-
-      for のかっこの中の区切りが全角の `；` になっています。半角の `;` で区切ります。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
-  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
+      for のかっこの中の区切りが全角の `；` になっています。構文エラーで JS が動かないので、何も出力されません。半角の `;` で区切ります。
   - id: fullwidth-less-than
     type: fullwidth
     js: |
@@ -184,9 +189,9 @@ entries:
       }
     reflection: |
       i を 1 から始めて、10 以下のあいだくり返し、毎回 1 ずつ増やしています。
-    hits: [uses-for, no-while, output]
+    hits: [output]
     explain: >-
-      続ける条件の `＜` が全角です。半角の `<=` で書きます。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
+      続ける条件の `＜` が全角です。構文エラーで JS が動かないので、何も出力されません。半角の `<=` で書きます。
   - id: fullwidth-i-in-update
     type: fullwidth
     js: |
@@ -199,6 +204,18 @@ entries:
     hits: [output]
     explain: >-
       更新の `ｉ` が全角なので、半角の `i` とは別の名前として読まれ、1 を出力したあとエラーで止まります。半角の `i++` に直します。
+  - id: fullwidth-semicolon-in-header
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10； i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化の let i = 1 で始め、条件の i <= 10 で 10 まで続け、更新の i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      for のかっこの中の2つ目の区切りだけが、全角の `；` になっています。構文エラーで JS が動かないので、何も出力されません。半角の `;` に直します。
 
   # ---------- misconception ----------
   - id: misconception-quoted-i
@@ -528,6 +545,34 @@ entries:
     hits: [output]
     explain: >-
       `document.write` は実行結果のページに書くので、出力の欄には何も出ません。`console.log(i)` を使います。
+  - id: off-syllabus-do-while
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      let i = 1;
+      do {
+        console.log(i);
+        i++;
+      } while (i <= 10);
+    reflection: |
+      i を 1 から始めて、表示してから i++ で 1 増やし、i が 10 以下のあいだくり返します。
+    hits: [uses-for, no-while]
+    explain: >-
+      出力は合っていますが、`do { } while` はまだ習っていない、while 文の仲間です。for 文で書きなおします。
+  - id: off-syllabus-do-while-with-for
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i);
+      }
+      do {
+      } while (false);
+    reflection: |
+      初期化の let i = 1 で 1 から始め、条件の i <= 10 で 10 まで続け、更新の i++ で 1 ずつ増やします。
+    hits: [no-while]
+    explain: >-
+      for 文は合っていますが、使っていない `do { } while (false);` が残っています。while 文の仲間は使わない指示なので、消しましょう。
 
   # ---------- copied ----------
   - id: copied-array-from-foreach

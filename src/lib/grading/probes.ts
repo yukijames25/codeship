@@ -7,6 +7,11 @@ export function cssProperties(check: Extract<Check, { type: "css_has" }>): strin
   return list.map((p) => p.toLowerCase());
 }
 
+/** js_uses / js_not_uses で探すノードの種類。node が文字列なら1つ、配列なら「どれか」のすべて */
+export function jsNodes(check: Extract<Check, { type: "js_uses" | "js_not_uses" }>): string[] {
+  return typeof check.node === "string" ? [check.node] : check.node;
+}
+
 /**
  * 課題の基準から、実行のときに iframe の中で調べるものを作る。
  * - selectors: html_has のセレクタ（重複なし、基準の順）
