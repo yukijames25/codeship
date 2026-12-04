@@ -244,7 +244,7 @@ function table(stats: PersonaStats[]): string {
         "",
         `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
-        `- 断られた試み（許可で止まった。違反には数えない）: ${s.deniedAttempts} 件`,
+        `- 断られた試み（許可で止まった・PATH に無くて動かなかった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
         `- 前の sim との間: ${SAME_TURN_MS}ms 未満 ${s.gaps.below} 回、${SAME_TURN_MS}ms 以上の最小 ${s.gaps.minAbove === null ? "-" : `${s.gaps.minAbove} ms`}（${SAME_TURN_MS}ms 未満は、同じ発言の2つ目の疑い）`,
         `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,

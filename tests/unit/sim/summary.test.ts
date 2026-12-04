@@ -359,7 +359,7 @@ describe("renderSummary", () => {
     const attempt = { tool: "Bash", input: "cat x", reason: "sim 以外の命令" };
     persona(runDir, "a", { subs: [], status: { deniedAttempts: [attempt, attempt] } });
     expect(renderSummary(collectStats(runDir, content), "r", "")).toContain(
-      "- 断られた試み（許可で止まった。違反には数えない）: 2 件",
+      "- 断られた試み（許可で止まった・PATH に無くて動かなかった。違反には数えない）: 2 件",
     );
   });
   it("出どころの印のある提出を、表に件数と1行ずつで出す。印が無ければ 0 提出だけ", () => {
