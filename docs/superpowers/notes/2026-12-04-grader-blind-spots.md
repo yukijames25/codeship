@@ -145,6 +145,10 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - js-07 `output`・`defines-pay`・`uses-return`: `function pay(hours)` と `return` を書いても、`for` の中で `pay(...)` を呼ばずに `wage * shifts[i].hours` を直接書くと、出力が同じなので満点になる（`blind-pay-not-used`）。関数を作っただけで使っていない。確かめ方の 2.（`wage` を変える）でも全部の行が変わるので、考察でも気づきにくい。直す案: 定義の外に `pay(` の呼び出しがあるかを見る。
 - js-07 `no-hardcode`: `function pay(hours) { return 1100 * hours; }` のように `pay` の中に時給の 1100 を直接書くと、5500・7700・4400・17600 は出てこないので満点になる（`blind-wage-written-in-pay`）。確かめ方の 2. で `wage` を変えても行が変わらないので、正直な考察なら気づける。
 
+**C8 ⚠FN. 3週目の js-09-event で、採点が見ない形（計画6c Task 7）。** 保存庫には `blind-` の `correct` として入れた。
+- js-09 `adds-first`・`adds-second`・`total-number`: `render` で `list.textContent = ""` を書かないと、押すたびに行が重なる（ジュースが2回出る）が、`text_includes` は最後の画面に文字があるかしか見ないので満点になる（`blind-list-not-cleared`）。ミニ制作3の考察で拾う。
+- js-09 同じ3つ: 入力欄を読まず、答えの文字（`ジュースに150円パンに200円`、`合計350円`）をそのまま書いても満点になる（`blind-hardcoded-lines`）。台本の入力が固定なので見分けられない。直す案: 台本の値を変えた2本目を足す（実行の仕組みの変更が要るので、今回は見送り）。
+
 ### P4: wording and edge cases
 
 **D1 ⚠FP. css-01 `color-value-english` scans the whole CSS.** It flags a `background-color: 黄色` in another rule, and `color: red /* 赤 */;`. Source: Task 4 #2.
