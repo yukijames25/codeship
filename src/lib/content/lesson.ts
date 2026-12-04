@@ -137,6 +137,7 @@ const SVG_RULES: { bad: RegExp; message: string }[] = [
   { bad: /<script/i, message: "script が入っています" },
   { bad: /\son[a-z]+\s*=/i, message: "on〜= のイベント属性が入っています" },
   { bad: /(?:^|\s)(?:xlink:)?href\s*=\s*["']\s*(?:https?:|\/\/)/i, message: "外への参照（href=\"http…\"）が入っています" },
+  { bad: /url\(\s*['"]?\s*(?:https?:|\/\/)/i, message: "外への参照（url(http…)）が入っています" },
 ];
 
 /**
@@ -168,7 +169,8 @@ export function checkLessonFigures(
         continue;
       }
       const problems = SVG_RULES.filter((r) => r.bad.test(svg)).map((r) => r.message);
-      if (!/\sviewBox\s*=/.test(svg)) problems.push("viewBox がありません");
+      // viewBox は一番外の <svg> 自身に要る（中の marker などの viewBox では足りない）
+      if (!/<svg\b[^>]*\sviewBox\s*=/.test(svg)) problems.push("一番外の <svg> に viewBox がありません");
       if (problems.length > 0) errors.push(`${where}: ${problems.join(" / ")}`);
     }
   }

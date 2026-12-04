@@ -61,7 +61,7 @@ CSS では、`.done` のように、class の名前の前に `.`（ドット）�
 
 下の図は、`display: flex;` が無いときと、外側の `.shelf` に書いたときを見くらべたものです。
 
-![display: flex; の有る無しを見くらべた図。上の「なし」では、外側の .shelf の中で、3冊の .book が縦に積み重なります。下の「あり」では、同じ3冊が横一列に並びます。](/lessons/day8-layout.svg)
+![display: flex; の有る無しを見くらべた図。なしでは外側の .shelf の中で3冊の .book が縦に積み重なり、ありでは文字の幅のまま左から横一列に並びます。](/lessons/day8-layout.svg)
 
 ## gap ですきまを作る
 

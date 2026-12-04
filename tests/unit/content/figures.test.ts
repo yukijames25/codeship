@@ -50,8 +50,8 @@ describe("checkLessonFigures", () => {
     }
   });
 
-  test("script・イベント属性・外への参照・viewBox なしの SVG を報告する", () => {
-    for (const name of ["script", "onload", "href", "xlink", "no-viewbox"]) {
+  test("script・イベント属性・外への参照（href・url()）・一番外の viewBox なしの SVG を報告する", () => {
+    for (const name of ["script", "onload", "href", "xlink", "css-url", "no-viewbox", "inner-viewbox-only"]) {
       const errors = checkLessonFigures([lesson(`![よくない絵の説明](/lessons/${name}.svg)`)], fxPublic);
       expect(errors, name).toHaveLength(1);
       expect(errors[0]).toContain(`${name}.svg`);

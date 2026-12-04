@@ -19,7 +19,7 @@
   <rect class="bg" x="1" y="1" width="638" height="358" rx="12"/>
   <!-- 条件 -->
   <path d="M150,60 L176,24 L464,24 L490,60 L464,96 L176,96 Z" fill="#343746" stroke="#f1fa8c" stroke-width="2.5"/>
-  <text class="code mid" x="320" y="69" style="font-size:26px">pages &gt; 300 ？</text>
+  <text class="mid" x="320" y="69" style="font-size:26px"><tspan class="code">pages &gt; 300</tspan> ？</text>
   <!-- 分かれ道 -->
   <path class="line" d="M320,96 L320,132"/>
   <path class="line" d="M320,132 L164,132 L164,182" marker-end="url(#arrow)"/>

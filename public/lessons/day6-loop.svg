@@ -26,7 +26,7 @@
   <!-- 続ける条件（六角形） -->
   <path d="M100,156 L126,120 L434,120 L460,156 L434,192 L126,192 Z" fill="#343746" stroke="#f1fa8c" stroke-width="2.5"/>
   <text class="b" x="140" y="152">続ける条件</text>
-  <text class="code" x="276" y="152" style="font-size:26px">i &lt;= 5 ？</text>
+  <text x="276" y="152" style="font-size:26px"><tspan class="code">i &lt;= 5</tspan> ？</text>
   <text class="s mute" x="140" y="180">中身をやる前に、毎回見る</text>
   <!-- はい -->
   <path class="line" d="M280,192 L280,230" marker-end="url(#arrow)"/>

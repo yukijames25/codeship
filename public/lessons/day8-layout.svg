@@ -11,11 +11,6 @@
     .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
     .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
   </style>
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
-    </marker>
-  </defs>
   <rect class="bg" x="1" y="1" width="638" height="418" rx="12"/>
   <!-- なし -->
   <text class="b" x="24" y="44"><tspan class="code">display: flex;</tspan> なし</text>
@@ -33,12 +28,12 @@
   <text class="b" x="24" y="260"><tspan class="code">display: flex;</tspan> あり</text>
   <text class="s mute end" x="616" y="260">横一列に並ぶ</text>
   <rect x="24" y="276" width="592" height="72" rx="8" fill="none" stroke="#bd93f9" stroke-width="2.5"/>
-  <rect x="40" y="292" width="186.7" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+  <rect x="40" y="292" width="164" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
   <text class="s" x="56" y="319">星の王子さま</text>
-  <rect x="226.7" y="292" width="186.7" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
-  <text class="s" x="242.7" y="319">走れメロス</text>
-  <rect x="413.4" y="292" width="186.6" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
-  <text class="s" x="429.4" y="319">坊っちゃん</text>
+  <rect x="204" y="292" width="142" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+  <text class="s" x="220" y="319">走れメロス</text>
+  <rect x="346" y="292" width="142" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+  <text class="s" x="362" y="319">坊っちゃん</text>
   <!-- 見分け方 -->
   <rect x="24" y="372" width="28" height="22" rx="4" fill="none" stroke="#bd93f9" stroke-width="2.5"/>
   <text class="s" x="62" y="390">外側の <tspan class="code">.shelf</tspan></text>

@@ -18,8 +18,8 @@
   </defs>
   <rect class="bg" x="1" y="1" width="638" height="258" rx="12"/>
   <!-- / を指す吹き出し -->
-  <text class="s mid" x="478" y="40">名前の前に <tspan class="code" style="fill:#f1fa8c">/</tspan> が付く</text>
-  <path class="line" d="M462,50 L462,70" marker-end="url(#arrow)"/>
+  <text class="s mid" x="476" y="40">名前の前に <tspan class="code" style="fill:#f1fa8c">/</tspan> が付く</text>
+  <path class="line" d="M476,50 L476,70" marker-end="url(#arrow)"/>
   <!-- 開始タグ -->
   <rect x="96" y="76" width="100" height="64" rx="8" fill="#343746" stroke="#bd93f9" stroke-width="2.5"/>
   <text class="code mid" x="146" y="118" style="font-size:30px">&lt;h1&gt;</text>
