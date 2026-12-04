@@ -198,12 +198,15 @@ function learnerDir(arg: string, deps: SimDeps): string {
 
 /**
  * 中身だけを書きかえ、更新時刻は元のままにする。学習者の道具（Claude Code）は更新時刻が変わると
- * 「ファイルが外で書きかえられた」と差分つきで知らせるので、入れたまちがいが見えてしまう（r3 で起きた）。
+ * 「ファイルが外で書きかえられた」と差分つきで知らせるので、入れたまちがいが見えてしまう（r3・r5 で起きた）。
+ * 整数ミリ秒で元と同じに戻す。Date で戻すと四捨五入で 1ms 新しくなることがあり（r5）、
+ * 秒の数（mtimeMs / 1000）でも、小数の誤差（約 0.24µs）で切り捨てられ 1ms 古くなることがある（5万回に5回）。
+ * そこで、元の整数ミリ秒 + 1µs を秒の数で渡す（誤差より大きく、1ms より十分小さい）。
  */
-function writeKeepingMtime(file: string, text: string): void {
+export function writeKeepingMtime(file: string, text: string): void {
   const before = fs.statSync(file);
   fs.writeFileSync(file, text);
-  fs.utimesSync(file, before.atime, before.mtime);
+  fs.utimesSync(file, before.atimeMs / 1000, (Math.floor(before.mtimeMs) + 0.001) / 1000);
 }
 
 /**

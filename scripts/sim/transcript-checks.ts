@@ -37,8 +37,37 @@ function lastNonEmptyLine(text: string): string {
 }
 
 /**
+ * うっかりで変えた（足した・置きかえた）文字を囲むタグ（例 `<h1　>`、`<hl>`）。学習者は行全体より、この短い形で言う。
+ * 消しただけ（`/`・`;` の抜けなど）か、タグの中でなければ null。
+ */
+function mistakeTag(m: InjectedMistake): string | null {
+  const { from, to } = m;
+  let p = 0;
+  while (p < from.length && p < to.length && from[p] === to[p]) p++;
+  let s = 0;
+  while (s < from.length - p && s < to.length - p && from[from.length - 1 - s] === to[to.length - 1 - s]) s++;
+  const end = to.length - s;
+  if (end <= p) return null;
+  const open = to.lastIndexOf("<", p);
+  const close = to.indexOf(">", end - 1);
+  if (open < 0 || close < 0) return null;
+  const tag = to.slice(open, close + 1);
+  return tag.indexOf(">") === tag.length - 1 && tag.lastIndexOf("<") === 0 ? tag : null;
+}
+
+/** 文が「13行目」「5・13・26行目」のように、その行の番号を言っているか */
+function mentionsLine(text: string, line: number): boolean {
+  for (const m of text.matchAll(/((?:[0-9]+\s*[・、,]\s*)*[0-9]+)\s*行目/g)) {
+    if (m[1].split(/[^0-9]+/).includes(String(line))) return true;
+  }
+  return false;
+}
+
+/**
  * 道具が入れたまちがいのあるファイルを、学習者が Read する前に、入れた行に触れたか。
  * 入れた run は、transcript の Bash のうち、結果が commands.jsonl の output の最後の行を含む最初のもの。
+ * 文（text）: うっかりの to（4文字以上）か、うっかりを囲むタグ（mistakeTag）か、入れた行の番号を言ったもの。
+ * タグと行の番号は、入れた run からあとの道具の結果（出力）に出ていれば数えない（出力から知れる）。
  */
 export function noticeSuspicions(lines: string[], commands: CommandRecord[], workDir: string): NoticeSuspicion[] {
   const items = transcriptItems(lines);
@@ -54,10 +83,13 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
     );
     if (start < 0) continue;
     const assignmentId = rec.argv[1];
+    const startItem = items[start];
+    const runOutput = startItem.kind === "tool" ? (startItem.call.result ?? "") : "";
     for (const m of injected) {
       const key = `${assignmentId}\n${m.key}`;
       if (seen.has(key)) continue;
-      const by = touchedBeforeRead(items.slice(start + 1), assignmentId, path.resolve(workDir, rec.argv[2], m.file), m, workDir);
+      const file = path.resolve(workDir, rec.argv[2], m.file);
+      const by = touchedBeforeRead(items.slice(start + 1), runOutput, assignmentId, file, m, workDir);
       if (by) {
         seen.add(key);
         out.push({ assignmentId, key: m.key, by });
@@ -69,18 +101,25 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
 
 function touchedBeforeRead(
   after: TranscriptItem[],
+  runOutput: string,
   assignmentId: string,
   file: string,
   m: InjectedMistake,
   workDir: string,
 ): NoticeSuspicion["by"] | null {
   const to = m.to.trim();
+  const tag = isSlipKey(m.key) ? mistakeTag(m) : null;
+  /** 入れた run からあとの、学習者が見た道具の結果 */
+  let seen = runOutput;
   for (const item of after) {
     if (item.kind === "text") {
       if (isSlipKey(m.key) && to.length >= MIN_TEXT_LEN && item.text.includes(to)) return "text";
+      if (tag !== null && item.text.includes(tag) && !seen.includes(tag)) return "text";
+      if (mentionsLine(item.text, m.line) && !mentionsLine(seen, m.line)) return "text";
       continue;
     }
     const call = item.call;
+    if (call.result !== null) seen += `\n${call.result}`;
     const run = simRun(call);
     if (run && run.id === assignmentId) return null;
     if (call.denied || targetPath(call, workDir) !== file) continue;

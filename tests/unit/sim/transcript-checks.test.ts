@@ -50,6 +50,27 @@ describe("noticeSuspicions", () => {
     expect(noticeSuspicions([...ran(), say("<b> です")], [short], "/w")).toEqual([]);
   });
 
+  it("Read の前の文で、入れたまちがいの短い形（タグ）や行の番号を言えば text。出力に出ていたものは数えない（r5 skimmer）", () => {
+    const SPACE_KEY = "html:html-ideographic-space#0";
+    const space: CommandRecord = {
+      ...runRec,
+      injected: [{ file: "html", line: 13, key: SPACE_KEY, from: "    <td>12/13</td>", to: "    <td\u3000>12/13</td>" }],
+    };
+    const text = [{ assignmentId: "a1", key: SPACE_KEY, by: "text" }];
+    expect(noticeSuspicions([...ran(), say("`<td\u3000>` に全角スペースが入っていました")], [space], "/w")).toEqual(text);
+    expect(noticeSuspicions([...ran(), say("13行目に全角スペースが入っています。直します。")], [space], "/w")).toEqual(text);
+    expect(noticeSuspicions([...ran(), say("5・13・26行目を直します")], [space], "/w")).toEqual(text);
+    // ちがう行・Read のあと・出力に出ていた行の番号は数えない
+    expect(noticeSuspicions([...ran(), say("3行目と113行目を直します")], [space], "/w")).toEqual([]);
+    const read = tool("Read", { file_path: FILE }, "m2", "t2");
+    expect(noticeSuspicions([...ran(), read, say("13行目の `<td\u3000>` を直します")], [space], "/w")).toEqual([]);
+    const lesson = [tool("Bash", { command: "sim lesson day1-html 2" }, "m3", "t3"), result("t3", "SyntaxError (13行目)\n", false)];
+    expect(noticeSuspicions([...ran(), ...lesson, say("13行目を直します")], [space], "/w")).toEqual([]);
+    // ime の全角も、行の番号なら数える
+    const ime: CommandRecord = { ...runRec, injected: [{ file: "html", line: 4, key: "html:ン<#0", from: "<", to: "＜" }] };
+    expect(noticeSuspicions([...ran(), say("4行目の ＜ を直します")], [ime], "/w")).toEqual([{ assignmentId: "a1", key: "html:ン<#0", by: "text" }]);
+  });
+
   it("ime の全角（うっかりでない）は、文で言っても text にならない。Edit なら edit", () => {
     const ime: CommandRecord = {
       ...runRec,
