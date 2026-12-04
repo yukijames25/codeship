@@ -13,7 +13,7 @@ import { SimUserError, type SimRun } from "./app";
  * （課題画面と同じ採点になるように）。解説の例（try）は課題なし。
  */
 export function runForSim(page: Page, files: TryFiles, assignment: Assignment | null): Promise<RunResult> {
-  return runFiles(page, files, assignment ? probesFor(assignment) : null);
+  return runFiles(page, files, assignment ? probesFor(assignment) : null, assignment?.runSteps ?? null);
 }
 
 /**
