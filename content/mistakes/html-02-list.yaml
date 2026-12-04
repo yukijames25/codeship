@@ -379,7 +379,7 @@ entries:
     reflection: |
       ul の中に li を入れるとリストになります。href は行き先の URL です。
     hits: [has-list-items, has-link]
-    explain: JS タブでリストとリンクを作っています。この課題では、HTML タブに `<ul>` と `<li>`、`<a>` を直接書きます。
+    explain: JS タブでリストとリンクを作っています。実行結果の見た目は合っていますが、この課題では、HTML タブに `<ul>` と `<li>`、`<a>` を直接書きます。
 
   - id: off-syllabus-dl
     type: off-syllabus
@@ -450,7 +450,7 @@ entries:
       &lt;a href="https://www.env.go.jp/park/"&gt;国立公園&lt;/a&gt;
     reflection: |
       <ul> と <li> でリストを作り、<a> でリンクを作りました。
-    hits: [has-list-items, has-link]
+    hits: [has-list-items, has-link, reflection]
     explain: '`&lt;` は `<` を文字として見せるための書き方なので、タグになりません。`<` と `>` を直接打ちましょう。'
 
   - id: copied-markdown-link

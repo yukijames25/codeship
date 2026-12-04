@@ -50,6 +50,7 @@ entries:
     hits: [output]
     explain: '`console.log` の中の変数の名前が、`let` で作った名前とちがいます。1文字ずつ見比べてみましょう。'
 
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: typo-unclosed-string
     type: typo
     js: |
@@ -60,8 +61,9 @@ entries:
     reflection: |
       " があると文字列になって、ないと数になります。数は計算に使えます。
     hits: [output, uses-plus]
-    explain: '最後の `"歳です` の `"` が閉じていません。文字列は `"` で始めたら `"` で終わります。'
+    explain: '最後の `"歳です` の `"` が閉じていません。文字列は `"` で始めたら `"` で終わります。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
 
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: typo-capital-let
     type: typo
     js: |
@@ -72,7 +74,7 @@ entries:
     reflection: |
       "ミケ" は文字なので " を付けます。4 は数なので付けません。
     hits: [output, uses-let, uses-plus]
-    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。'
+    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
 
   - id: typo-missing-plus
     type: typo
@@ -87,6 +89,7 @@ entries:
     explain: '`"は"` と `age` のあいだに `+` がありません。つなぐもの同士のあいだには、必ず `+` を書きます。'
 
   # ---------- fullwidth ----------
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-curly-quotes
     type: fullwidth
     js: |
@@ -97,8 +100,9 @@ entries:
     reflection: |
       "ミケ" は文字列なので " で囲みました。4 は数なので囲みません。
     hits: [output, uses-let, uses-plus]
-    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。'
+    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
 
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-plus
     type: fullwidth
     js: |
@@ -109,8 +113,9 @@ entries:
     reflection: |
       " を付けると文字列、付けないと数です。数は計算に使えます。
     hits: [output, uses-plus]
-    explain: '`name` のすぐあとの `+` が全角になっています。`+` は半角で打ちましょう。'
+    explain: '`name` のすぐあとの `+` が全角になっています。`+` は半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
 
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-digit-four
     type: fullwidth
     js: |
@@ -121,7 +126,7 @@ entries:
     reflection: |
       "ミケ" は文字列で、４ は数です。数には " を付けません。
     hits: [output, uses-let, uses-plus]
-    explain: '年齢の 4 が全角の数字になっています。全角の数字は数として読まれないので、半角で打ちましょう。'
+    explain: '年齢の 4 が全角の数字になっています。全角の数字は数として読まれないので、半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
 
   - id: fullwidth-space-in-string
     type: fullwidth
@@ -135,6 +140,7 @@ entries:
     hits: [output]
     explain: '`"は"` の中に全角の空白が入っているので、出力の「は」と「4」のあいだがあいています。空白を消しましょう。'
 
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: fullwidth-semicolon
     type: fullwidth
     js: |
@@ -145,7 +151,7 @@ entries:
     reflection: |
       "ミケ" には " を付けて文字列にしました。4 は数なので、" を付けないで書きました。
     hits: [output, uses-plus]
-    explain: '`let name` の行の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。'
+    explain: '`let name` の行の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
 
   # ---------- misconception ----------
   - id: misconception-comma-args
@@ -160,6 +166,7 @@ entries:
     hits: [output, uses-plus]
     explain: '`,` で区切ると、出力のあいだに空白が入ります。変数と文字列は `+` でつなぎましょう。'
 
+  # 採点の都合: 構文エラーで JS を読めないため、`+` を使っていても uses-plus が違反になる
   - id: misconception-kagikakko
     type: misconception
     js: |
@@ -170,7 +177,7 @@ entries:
     reflection: |
       名前は文字なので、かぎかっこで囲みました。4 は数なので囲みません。
     hits: [output, uses-let, uses-plus]
-    explain: '文字列を日本語のかぎかっこ「」で囲んでいます。JavaScript の文字列は、半角の `"` で囲みます。'
+    explain: '文字列を日本語のかぎかっこ「」で囲んでいます。JavaScript の文字列は、半角の `"` で囲みます。構文エラーがあると JS 全体が読めないので、`+` を使っているかの確認もできず、点が引かれます。'
 
   - id: misconception-quoted-variable-names
     type: misconception
@@ -390,7 +397,7 @@ entries:
       console.log(name + "は" + "4歳です");
     reflection: |
       "ミケ" は文字列なので " で囲みました。
-    hits: [uses-let]
+    hits: [uses-let, reflection]
     explain: '名前の変数しか作っていません。年齢の 4 も `let` で変数に入れて、その変数を `+` でつなぎましょう。'
 
   - id: incomplete-no-log

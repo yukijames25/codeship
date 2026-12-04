@@ -866,9 +866,9 @@ entries:
       /* ここに書きます */
     reflection: |
       HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色と余白の見た目を受け持っていました。
-    hits: [has-color, has-space]
+    hits: [has-color, has-space, reflection]
     explain: >-
-      `class="text-primary"` などは、別の部品を読み込んだときだけ動く書き方で、ここでは見た目が変わりません。色と余白は CSS タブに書きます。
+      `class="text-primary"` などは、別の部品を読み込んだときだけ動く書き方で、ここでは見た目が変わりません。色と余白は CSS タブに書きます。考察にある見出しの色と余白も、今の CSS にはありません。
 
   # ---------- incomplete ----------
   - id: incomplete-starter-only

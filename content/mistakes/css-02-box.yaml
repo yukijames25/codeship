@@ -75,7 +75,7 @@ entries:
       }
     reflection: |
       padding を付ける前と後で、文字と黄色のはしの間がどうなるか見ました。padding は内側のすきまを作るものです。
-    hits: [has-padding]
+    hits: [has-padding, reflection]
     explain: "`paddng` のつづりに `i` がありません。`padding` と書きます。"
 
   - id: typo-unit-xp
@@ -126,6 +126,7 @@ entries:
     hits: [has-background-color, has-padding]
     explain: "`lightyellow` のあとに `;` がありません。注文を2つ並べるときは、1つ目の最後に `;` を付けます。"
 
+  # 採点の都合: Chromium では背景と余白が付くが、CSS を読み取れないため has-background-color と has-padding が違反になる
   - id: typo-missing-close-brace
     type: typo
     html: |

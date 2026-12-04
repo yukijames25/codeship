@@ -289,7 +289,7 @@ entries:
     reflection: |
       h1 は見出し、p は段落です。JS で書いてもページに出ました。
     hits: [has-h1, closes-h1, has-p]
-    explain: JS タブから HTML を書き込んでいます。この課題では、HTML タブにタグを直接書きます。
+    explain: JS タブから HTML を書き込んでいます。実行結果の見た目は合っていますが、この課題では、HTML タブにタグを直接書きます。
 
   - id: off-syllabus-br-instead-of-p
     type: off-syllabus

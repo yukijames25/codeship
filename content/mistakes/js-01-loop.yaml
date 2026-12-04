@@ -44,7 +44,7 @@ entries:
     reflection: |
       let i = 1 で数え始める数を決め、i <= 10 でいつまで続けるかを決めています。i++ は1回ごとに i を 1 増やします。
     explain: >-
-      正しく動きます。`;` のあとに全角の空白が入っていますが、JavaScript では空白として読まれます。半角の空白にそろえると、ほかの人にも読みやすくなります。
+      `;` のあとに全角の空白が入っています。今回はたまたま動きますが、全角の空白はコードには入れないようにしましょう。HTML や CSS では、全角の空白があると読まれなくなります。
 
   # ---------- typo ----------
   - id: typo-consle
@@ -83,6 +83,7 @@ entries:
     hits: [output]
     explain: >-
       `console.log` の中が大文字の `I` になっています。数える変数と同じ、小文字の `i` を書きます。
+  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: typo-missing-close-brace
     type: typo
     js: |
@@ -94,6 +95,7 @@ entries:
     hits: [uses-for, no-while, output]
     explain: >-
       for 文の最後の `}` がありません。`{` と `}` はいつもペアなので、中身のあとに `}` を書きます。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
+  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: typo-commas-in-for
     type: typo
     js: |
@@ -106,6 +108,7 @@ entries:
     hits: [uses-for, no-while, output]
     explain: >-
       for のかっこの中は `,` ではなく `;` で区切ります。そのため構文エラーになっています。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
+  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: typo-fro
     type: typo
     js: |
@@ -132,6 +135,7 @@ entries:
       更新が `i--` なので、i が 1 ずつ減り、いつまでも 10 以下のままで止まりません。1 ずつ増やす `i++` にします。
 
   # ---------- fullwidth ----------
+  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: fullwidth-brace
     type: fullwidth
     js: |
@@ -144,6 +148,7 @@ entries:
     hits: [uses-for, no-while, output]
     explain: >-
       `｛` と `｝` が全角になっています。日本語入力をオフにして、半角の `{` と `}` で書きます。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
+  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: fullwidth-parens-in-log
     type: fullwidth
     js: |
@@ -156,6 +161,7 @@ entries:
     hits: [uses-for, no-while, output]
     explain: >-
       `console.log` のかっこが全角の `（ ）` になっています。半角の `( )` に直します。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
+  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: fullwidth-semicolons
     type: fullwidth
     js: |
@@ -168,6 +174,7 @@ entries:
     hits: [uses-for, no-while, output]
     explain: >-
       for のかっこの中の区切りが全角の `；` になっています。半角の `;` で区切ります。構文エラーがあると JS 全体が読めないので、for 文や while 文の確認もできず、点が引かれます。
+  # 採点の都合: 構文エラーで JS を読めないため、while を使っていなくても no-while が違反になる
   - id: fullwidth-less-than
     type: fullwidth
     js: |
@@ -277,7 +284,7 @@ entries:
       }
     reflection: |
       初期化で i を 1 にして、条件の i < 10 で 10 までくり返します。更新の i++ で 1 ずつ増やします。
-    hits: [output]
+    hits: [output, reflection]
     explain: >-
       `i < 10` は「10 より小さい」なので、10 が出力されません。10 も入れるには `<=` を使います。
   - id: off-by-one-start-zero

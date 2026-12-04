@@ -87,6 +87,7 @@ entries:
     hits: [has-color]
     explain: "`color` のあとが `;` になっています。プロパティと値の区切りは `:`（コロン）で、`;` は注文の終わりの印です。"
 
+  # 採点の都合: Chromium では見出しに色が付くが、CSS を読み取れないため has-color が違反になる
   - id: typo-missing-close-brace
     type: typo
     html: |
@@ -131,6 +132,7 @@ entries:
     hits: [has-color]
     explain: "セレクタが `h` だけになっています。見出しのタグは `<h1>` なので、セレクタは `h1` と書きます。"
 
+  # 採点の都合: Chromium では見出しに色が付くが、CSS を読み取れないため has-color が違反になる
   - id: typo-extra-close-brace
     type: typo
     html: |
@@ -356,7 +358,7 @@ entries:
       }
     reflection: |
       セレクタは h1、プロパティは color です。値は好きな色なので、ブラウザが決めてくれると思いました。
-    hits: [color-value-english]
+    hits: [color-value-english, reflection]
     explain: "`:` と `;` の間に値がありません。`red` や `blue` など、色の名前を書きましょう。"
 
   - id: misconception-font-color-property
@@ -491,7 +493,7 @@ entries:
       /* ここに書きます */
     reflection: |
       h1 タグの中に style を書きました。color がプロパティで、red が値です。
-    hits: [has-color]
+    hits: [has-color, reflection]
     explain: "HTML タブのタグに `style=` で色を付けています。この課題では HTML は書きかえず、CSS タブに `h1` へのセレクタで書きます。"
 
   - id: off-syllabus-class-selector
@@ -571,7 +573,7 @@ entries:
       }
     reflection: |
       セレクタは h1 です。プロパティと値は、まだ書いていません。
-    hits: [has-color]
+    hits: [has-color, reflection]
     explain: "`{` と `}` の中が空です。中に `color: red;` のように、プロパティと値を書きます。"
 
   - id: incomplete-property-only
@@ -586,7 +588,7 @@ entries:
       }
     reflection: |
       セレクタは h1、プロパティは color です。値は何を書けばいいかわかりませんでした。
-    hits: [has-color]
+    hits: [has-color, reflection]
     explain: "`color` のあとに `:` と値がありません。`color:` のあとに色の名前を書き、最後に `;` を付けます。"
 
   - id: incomplete-starter-only
