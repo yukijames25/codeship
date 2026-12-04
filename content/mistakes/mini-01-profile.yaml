@@ -255,29 +255,6 @@ entries:
     hits: [has-h1]
     explain: >-
       見出しの `＜` と `＞` が全角になっているので、タグではなくただの文字として表示されます。半角の `<h1>` で書きます。
-  - id: fullwidth-angle-p
-    type: fullwidth
-    html: |
-      <!-- ここに書きます -->
-      <h1>しおり</h1>
-      ＜p＞本を読むのが好きで、図書館によく行きます。＜/p＞
-      <ul>
-        <li>小説</li>
-        <li>紅茶</li>
-      </ul>
-    css: |
-      /* ここに書きます */
-      h1 {
-        color: maroon;
-      }
-      ul {
-        margin: 10px;
-      }
-    reflection: |
-      HTML は名前、自己紹介の文章、好きなもののリストを受け持っていました。CSS は見出しの色とリストの余白を受け持っていました。
-    hits: [has-p]
-    explain: >-
-      自己紹介の文章の `＜p＞` が全角になっています。日本語入力をオフにして、半角の `<p>` と `</p>` で書きます。
   - id: fullwidth-angle-li
     type: fullwidth
     html: |
@@ -346,7 +323,7 @@ entries:
       HTML は名前と自己紹介と好きなものを書く役で、CSS は見出しの色や余白など見た目を決める役でした。
     hits: [has-color]
     explain: >-
-      `color` の前の字下げが全角の空白になっているので、CSS が読めません。字下げは半角の空白で入れます。
+      `color` の前の字下げが全角の空白になっているので、その行が読まれません。字下げは半角の空白で入れます。
 
   # ---------- misconception ----------
   - id: misconception-li-without-ul
@@ -547,7 +524,7 @@ entries:
       HTML は名前や自己紹介、好きなものという中身を受け持ち、CSS は見出しの色と文章の余白という見た目を受け持っていました。
     hits: [has-color, has-space]
     explain: >-
-      CSS を HTML タブの `<style>` の中に書いています。この課題では、CSS は CSS タブに書きます。
+      CSS を HTML タブの `<style>` の中に書いています。実行結果の見た目は合っていますが、この課題では CSS は CSS タブに書きます。
   - id: misread-swapped-tabs
     type: misread
     html: |
@@ -825,7 +802,7 @@ entries:
       HTML は名前、自己紹介、好きなものの中身を受け持ち、CSS は見出しの色と文章の余白の見た目を受け持っていました。
     hits: [has-color, has-space]
     explain: >-
-      ネットのページを丸ごと写したような形で、CSS が HTML タブの `<style>` に入っています。HTML タブには中身だけを書き、CSS は CSS タブに書きます。
+      ネットのページを丸ごと写したような形で、CSS が HTML タブの `<style>` に入っています。実行結果の見た目は合っていますが、この課題では HTML タブには中身だけを書き、CSS は CSS タブに書きます。
   - id: copied-css-reset-only
     type: copied
     html: |
