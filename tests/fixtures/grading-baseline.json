@@ -1401,28 +1401,6 @@
     },
     "run": "74203f9d973a94f5"
   },
-  "css-03-layout/blind-capital-row-class": {
-    "score": 10,
-    "status": "partial",
-    "judgments": {
-      "row-display": {
-        "status": "ok"
-      },
-      "row-flex": {
-        "status": "ok"
-      },
-      "row-gap": {
-        "status": "ok"
-      },
-      "border": {
-        "status": "ok"
-      },
-      "reflection": {
-        "status": "pending"
-      }
-    },
-    "run": "74203f9d973a94f5"
-  },
   "css-03-layout/blind-gap-on-input": {
     "score": 10,
     "status": "partial",
@@ -1823,6 +1801,28 @@
       }
     },
     "run": "dd2426aa0df7c848"
+  },
+  "css-03-layout/misconception-capital-row-selector": {
+    "score": 8,
+    "status": "partial",
+    "judgments": {
+      "row-display": {
+        "status": "violated"
+      },
+      "row-flex": {
+        "status": "ok"
+      },
+      "row-gap": {
+        "status": "ok"
+      },
+      "border": {
+        "status": "ok"
+      },
+      "reflection": {
+        "status": "pending"
+      }
+    },
+    "run": "eb678e4a68e616ea"
   },
   "css-03-layout/misconception-flex-direction-only": {
     "score": 6,
@@ -12926,49 +12926,6 @@
     },
     "run": "e364f7cbd3efec69"
   },
-  "mini-02-shift/blind-capital-row-selector": {
-    "score": 20,
-    "status": "partial",
-    "judgments": {
-      "has-rows": {
-        "status": "ok"
-      },
-      "has-th": {
-        "status": "ok"
-      },
-      "row-input": {
-        "status": "ok"
-      },
-      "row-button": {
-        "status": "ok"
-      },
-      "row-display": {
-        "status": "ok"
-      },
-      "row-flex": {
-        "status": "ok"
-      },
-      "border": {
-        "status": "ok"
-      },
-      "output": {
-        "status": "ok"
-      },
-      "uses-if": {
-        "status": "ok"
-      },
-      "uses-loop": {
-        "status": "ok"
-      },
-      "no-hardcode": {
-        "status": "ok"
-      },
-      "reflection": {
-        "status": "pending"
-      }
-    },
-    "run": "9a9cbc5879872238"
-  },
   "mini-02-shift/blind-gte-instead-of-gt": {
     "score": 20,
     "status": "partial",
@@ -13701,6 +13658,49 @@
       }
     },
     "run": "1bdf043ddfffe88b"
+  },
+  "mini-02-shift/misconception-capital-row-selector": {
+    "score": 18,
+    "status": "partial",
+    "judgments": {
+      "has-rows": {
+        "status": "ok"
+      },
+      "has-th": {
+        "status": "ok"
+      },
+      "row-input": {
+        "status": "ok"
+      },
+      "row-button": {
+        "status": "ok"
+      },
+      "row-display": {
+        "status": "violated"
+      },
+      "row-flex": {
+        "status": "ok"
+      },
+      "border": {
+        "status": "ok"
+      },
+      "output": {
+        "status": "ok"
+      },
+      "uses-if": {
+        "status": "ok"
+      },
+      "uses-loop": {
+        "status": "ok"
+      },
+      "no-hardcode": {
+        "status": "ok"
+      },
+      "reflection": {
+        "status": "pending"
+      }
+    },
+    "run": "0ab242c84b71d734"
   },
   "mini-02-shift/misconception-comma-in-log": {
     "score": 17,

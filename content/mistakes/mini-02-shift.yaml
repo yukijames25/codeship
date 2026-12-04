@@ -179,8 +179,8 @@ entries:
     explain: "正解です。`forEach` も配列を回す書き方で、`` `${h}時間` ``（テンプレート文字列）も文字をつなぐ書き方です。この講座では for 文と `+` で書きます。"
 
   # ---------- blind（採点では当たらない） ----------
-  - id: blind-capital-row-selector
-    type: correct
+  - id: misconception-capital-row-selector
+    type: misconception
     html: |
       <!-- ここに書きます -->
       <h1>12月のシフト</h1>
@@ -237,7 +237,8 @@ entries:
       console.log("合計" + total + "時間");
     reflection: |
       時間は、HTML の表のマスと、JS の配列 hours の2か所に書きました。時間が変わったら、両方を直す必要があります。来週は、配列から表を作れるようになって、配列だけ直せばよくなると思います。
-    explain: "採点では減点されませんが、CSS の `.Row` は HTML の `class=\"row\"` に届かず、入力欄の行は縦のままです。class の名前は大文字と小文字を区別するので、`.row` と小文字で書きましょう。"
+    hits: [row-display]
+    explain: "CSS の class の名前は、大文字と小文字を区別します。`.Row` は `class=\"row\"` に届かないので、HTML と同じ `.row` と書きましょう。"
 
   - id: blind-gte-instead-of-gt
     type: correct

@@ -159,7 +159,76 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
   function normSelector(sel) {
     var s = apply(replace, sel, [ASCII_WS_EDGES, ""]);
     s = apply(replace, s, [ASCII_WS_RUN, " "]);
-    return apply(toLowerCase, s, []);
+    return lowerSelectorNames(s);
+  }
+  // タグ名・疑似クラス・属性名だけを小文字にする（C3 の H1 など）。
+  // class と id の名前、属性の値、引用符の中、\\ のすぐあとの1文字は、ブラウザが大文字と小文字を区別するので、そのまま残す。
+  var NAME_END = " >+~,.#[]:()*|=^$\\"'\\\\\\t\\n\\r\\f";
+  function isNameEnd(ch) {
+    for (var q = 0; q < NAME_END.length; q++) if (NAME_END[q] === ch) return true;
+    return false;
+  }
+  function lowerSelectorNames(s) {
+    var out = "";
+    var i = 0;
+    var n = s.length;
+    var ch;
+    while (i < n) {
+      ch = s[i];
+      if (ch === "\\\\") {
+        out += ch;
+        i++;
+        if (i < n) { out += s[i]; i++; }
+      } else if (ch === '"' || ch === "'") {
+        // 引用符の中は、閉じるところまでそのまま
+        var quote = ch;
+        out += ch;
+        i++;
+        while (i < n && s[i] !== quote) {
+          if (s[i] === "\\\\" && i + 1 < n) { out += s[i]; i++; }
+          out += s[i];
+          i++;
+        }
+        if (i < n) { out += s[i]; i++; }
+      } else if (ch === "." || ch === "#") {
+        // class と id の名前は、名前が終わるまでそのまま
+        out += ch;
+        i++;
+        while (i < n && !isNameEnd(s[i])) { out += s[i]; i++; }
+      } else if (ch === "[") {
+        // 属性名は小文字にし、比べる記号より後ろ（値）は ] までそのまま
+        out += ch;
+        i++;
+        while (i < n && s[i] !== "]" && s[i] !== "=" && s[i] !== "~" && s[i] !== "|" && s[i] !== "^" && s[i] !== "$" && s[i] !== "*") {
+          out += apply(toLowerCase, s[i], []);
+          i++;
+        }
+        while (i < n && s[i] !== "]") {
+          if (s[i] === '"' || s[i] === "'") {
+            var vq = s[i];
+            out += s[i];
+            i++;
+            while (i < n && s[i] !== vq) {
+              if (s[i] === "\\\\" && i + 1 < n) { out += s[i]; i++; }
+              out += s[i];
+              i++;
+            }
+            if (i < n) { out += s[i]; i++; }
+          } else if (s[i] === "\\\\" && i + 1 < n) {
+            out += s[i] + s[i + 1];
+            i += 2;
+          } else {
+            out += s[i];
+            i++;
+          }
+        }
+        if (i < n) { out += s[i]; i++; }
+      } else {
+        out += apply(toLowerCase, ch, []);
+        i++;
+      }
+    }
+    return out;
   }
   // probe のセレクタを、ブラウザが selectorText に書く形（ul>li → ul > li）にもしておく。
   // 学習者のコードが動く前に作るので、書き換えの影響を受けない。

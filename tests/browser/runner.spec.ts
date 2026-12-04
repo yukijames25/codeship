@@ -587,3 +587,22 @@ test.describe("runInIframe", () => {
     expect(r.iframes).toBe(1);
   });
 });
+
+test.describe("CSS のセレクタの大文字と小文字", () => {
+  const HTML = '<div class="row" id="main"><input type="number"></div><ul><li>a</li></ul><h1>x</h1>';
+  for (const [css, selector, property, expected] of [
+    [".Row { display: flex; }", ".row", "display", ""],
+    ["#Main { color: red; }", "#main", "color", ""],
+    ["H1 { color: red; }", "h1", "color", "red"],
+    ["DIV.row { color: red; }", "div.row", "color", "red"],
+    ['INPUT[TYPE="number"] { color: red; }', 'input[type="number"]', "color", "red"],
+    ["LI:First-Child { color: red; }", "li:first-child", "color", "red"],
+    [".row { display: flex; }", ".row", "display", "flex"],
+  ] as const) {
+    test(`${css} → ${selector} の ${property} は "${expected}"`, async ({ page }) => {
+      const r = await runInPage(page, files({ html: HTML, css }), "t", { selectors: [], css: [{ selector, property }] });
+      expect(r.timedOut).toBe(false);
+      expect(r.dom?.cssDecls[0].value).toBe(expected);
+    });
+  }
+});

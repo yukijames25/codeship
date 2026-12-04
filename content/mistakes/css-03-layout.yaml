@@ -375,8 +375,8 @@ entries:
       1. では品名と金額の欄とボタンが縦に並んでいました。2. で横に並び、すきまはありませんでした。3. で gap を足すと、8px のすきまができました。
     explain: "採点では減点されませんが、最初からあった `/* ここに書きます */` が消えています。このコメントは目印なので、消しても採点には関係ありません。残しておくと、どこに書き足すかが分かります。"
 
-  - id: blind-capital-row-class
-    type: correct
+  - id: misconception-capital-row-selector
+    type: misconception
     html: |
       <h1>出費メモ</h1>
       <div class="row">
@@ -419,7 +419,8 @@ entries:
       }
     reflection: |
       1. は縦でした。2. で .Row { display: flex; } を書いても縦のままでした。3. も変わりませんでした。
-    explain: "採点では減点されませんが、横に並んでいません。class の名前は大文字と小文字を区別するので、`.Row` は `class=\"row\"` に届きません。セレクタを小文字の `.row` にしましょう。"
+    hits: [row-display]
+    explain: "CSS の class の名前は、大文字と小文字を区別します。`.Row` は `class=\"row\"` に届かないので、HTML と同じ `.row` と書きましょう。"
 
   # ---------- typo ----------
   - id: typo-flexbox
