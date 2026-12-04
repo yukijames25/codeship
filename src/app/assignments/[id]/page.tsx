@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
+import { getLesson } from "@/lib/content/lesson";
+import { writeInLabel } from "@/lib/course";
 import {
   HISTORY_COLUMNS,
   HISTORY_LIMIT,
@@ -64,6 +66,7 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
   if (historyError) console.error("submission history failed", historyError.code, historyError.message);
   const history = (historyRows ?? []).map(toSubmissionSummary);
 
+  const lesson = getLesson(assignment.lesson);
   const { starter } = assignment;
   const initialFiles = draft
     ? { html: draft.html ?? "", css: draft.css ?? "", js: draft.js ?? "" }
@@ -107,6 +110,15 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
           </section>
         </div>
 
+        <p className="rounded border border-gray-300 bg-gray-50 p-3">
+          <span className="block font-bold">書く場所: {writeInLabel(assignment.writeIn)}</span>
+          {lesson && (
+            <Link href={`/lessons/${lesson.id}`} className="underline">
+              わからなくなったら → 解説『{lesson.title}』を読み直す
+            </Link>
+          )}
+        </p>
+
         <SubmissionArea
           renderId={crypto.randomUUID()}
           assignmentId={assignment.id}
@@ -114,6 +126,7 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
           initialFiles={initialFiles}
           initialReflection={draft?.reflection ?? ""}
           initialSavedAt={draft?.updated_at ?? null}
+          initialTab={assignment.writeIn}
           initialHistory={history}
           historyError={historyError !== null}
         />

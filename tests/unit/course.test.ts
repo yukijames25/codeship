@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCourse, nextAfterLesson } from "@/lib/course";
+import { buildCourse, nextAfterLesson, writeInLabel } from "@/lib/course";
 import type { Lesson } from "@/lib/content/lesson";
 import type { Assignment } from "@/lib/content/schema";
 
@@ -42,5 +42,13 @@ describe("nextAfterLesson", () => {
   });
   it("returns null for an unknown lesson", () => {
     expect(nextAfterLesson(course, "nope")).toBeNull();
+  });
+});
+
+describe("writeInLabel", () => {
+  it("names the tab and the language", () => {
+    expect(writeInLabel("html")).toBe("HTML タブ（HTML）");
+    expect(writeInLabel("css")).toBe("CSS タブ（CSS）");
+    expect(writeInLabel("js")).toBe("JS タブ（JavaScript）");
   });
 });

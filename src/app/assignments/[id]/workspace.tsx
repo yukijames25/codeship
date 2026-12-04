@@ -73,6 +73,7 @@ export function Workspace({
   initialFiles,
   initialReflection,
   initialSavedAt,
+  initialTab,
   onSubmit,
 }: {
   assignmentId: string;
@@ -80,12 +81,14 @@ export function Workspace({
   initialFiles: Files;
   initialReflection: string;
   initialSavedAt: string | null;
+  /** 最初に開くタブ（課題の write_in） */
+  initialTab: EditorLanguage;
   /** 提出する。失敗したら画面に出すメッセージを返す（エディタの内容は消さない） */
   onSubmit?: (input: SubmissionInput) => Promise<SubmitOutcome>;
 }) {
   const [files, setFiles] = useState<Files>(initialFiles);
   const [reflection, setReflection] = useState(initialReflection);
-  const [tab, setTab] = useState<EditorLanguage>("html");
+  const [tab, setTab] = useState<EditorLanguage>(initialTab);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
     initialSavedAt ? { kind: "saved", savedAt: initialSavedAt } : { kind: "idle" },
   );

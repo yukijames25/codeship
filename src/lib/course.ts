@@ -1,5 +1,5 @@
 import type { Lesson } from "./content/lesson";
-import type { Assignment } from "./content/schema";
+import type { Assignment, FileKind } from "./content/schema";
 
 export type CourseItem =
   | { kind: "lesson"; lesson: Lesson }
@@ -57,4 +57,15 @@ export function nextLinkFor(next: ReturnType<typeof nextAfterLesson>): { href: s
   return next.kind === "lesson"
     ? { href: `/lessons/${next.id}`, label: `次へ: 解説『${next.title}』` }
     : { href: `/assignments/${next.id}`, label: `次へ: 課題『${next.title}』` };
+}
+
+const WRITE_IN_LABELS: Record<FileKind, string> = {
+  html: "HTML タブ（HTML）",
+  css: "CSS タブ（CSS）",
+  js: "JS タブ（JavaScript）",
+};
+
+/** 課題でどのタブに書くかを、学習者向けの言葉で返す。 */
+export function writeInLabel(k: FileKind): string {
+  return WRITE_IN_LABELS[k];
 }

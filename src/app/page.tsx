@@ -3,7 +3,9 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { daysRemaining } from "@/lib/dates";
 import { Nav } from "./_components/nav";
+import { getLesson } from "@/lib/content/lesson";
 import { loadMyProgress } from "./_components/load-progress";
+import { TodayTask } from "./today-task";
 
 export const metadata: Metadata = { title: "ホーム | codeship" };
 // ログイン中のユーザーを見るので、ビルド時に静的生成しない
@@ -13,6 +15,7 @@ export default async function HomePage() {
   const { userId, profile } = await requireUser();
   const { assignments, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
   const next = assignments.find((a) => a.id === nextAssignmentId);
+  const nextLesson = next ? getLesson(next.lesson) : null;
   const remaining = profile.targetEndDate ? daysRemaining(profile.targetEndDate) : null;
 
   return (
@@ -26,13 +29,11 @@ export default async function HomePage() {
             今日やること
           </h2>
           {next ? (
-            <Link
-              href={`/assignments/${next.id}`}
-              className="block rounded border border-gray-300 p-4 hover:bg-gray-50"
-            >
-              <span className="block text-sm text-gray-600">{next.day}日目の目安</span>
-              <span className="text-lg font-bold underline">{next.title}</span>
-            </Link>
+            <TodayTask
+              userId={userId}
+              assignment={{ id: next.id, title: next.title, day: next.day }}
+              lesson={nextLesson ? { id: nextLesson.id, title: nextLesson.title } : null}
+            />
           ) : (
             <p>基礎期の課題はすべて提出しました</p>
           )}

@@ -1,4 +1,6 @@
 import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllLessons } from "@/lib/content/lesson";
+import { buildCourse } from "@/lib/course";
 import {
   sortAssignments,
   summarizeProgress,
@@ -16,5 +18,7 @@ export async function loadMyProgress(userId: string) {
     .eq("user_id", userId)
     .returns<SubmissionSummaryRow[]>();
   if (error) throw new Error(`提出の一覧を読めませんでした: ${error.message}`);
-  return { assignments, ...summarizeProgress(assignments, data ?? []) };
+  const lessons = loadAllLessons();
+  const course = buildCourse(assignments, lessons);
+  return { assignments, lessons, course, ...summarizeProgress(assignments, data ?? []) };
 }

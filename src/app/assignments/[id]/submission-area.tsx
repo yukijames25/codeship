@@ -6,6 +6,7 @@ import { postSubmission } from "@/lib/submissions/client";
 import { hasUnsavedEdits } from "@/lib/pending-saves";
 import { markRenderSeen } from "@/lib/render-once";
 import { HISTORY_LIMIT, type SubmissionSummary } from "@/lib/submissions/history";
+import type { EditorLanguage } from "@/app/_components/code-editor";
 import { ResultView, scoreLabel } from "./result-view";
 import { Workspace, type Files, type SubmissionInput, type SubmitOutcome } from "./workspace";
 
@@ -19,6 +20,7 @@ export function SubmissionArea({
   initialFiles,
   initialReflection,
   initialSavedAt,
+  initialTab,
   initialHistory,
   historyError,
 }: {
@@ -29,6 +31,7 @@ export function SubmissionArea({
   initialFiles: Files;
   initialReflection: string;
   initialSavedAt: string | null;
+  initialTab: EditorLanguage;
   initialHistory: SubmissionSummary[];
   historyError: boolean;
 }) {
@@ -108,6 +111,7 @@ export function SubmissionArea({
         initialFiles={initialFiles}
         initialReflection={initialReflection}
         initialSavedAt={initialSavedAt}
+        initialTab={initialTab}
         onSubmit={onSubmit}
       />
 
