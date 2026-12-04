@@ -16,7 +16,7 @@ describe("CodeBlock", () => {
   it("js の文字列を黄色、コメントを斜体の灰青にする", () => {
     const out = render("js", 'const a = "x"; // memo');
     expect(out).toContain("color:#f1fa8c");
-    expect(out).toContain("color:#6272a4;font-style:italic");
+    expect(out).toContain("color:#9eaadc;font-style:italic");
   });
 
   it("知らない言語は色なしで、同じ暗いボックスに出す", () => {

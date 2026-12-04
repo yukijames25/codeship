@@ -4,12 +4,14 @@ import { javascript } from "@codemirror/lang-javascript";
 import type { Parser } from "@lezer/common";
 import { highlightCode, tagHighlighter, tags as t } from "@lezer/highlight";
 import type { CSSProperties, ReactNode } from "react";
+import { COMMENT_COLOR } from "./code-colors";
 
-// Dracula のパレット（VSCode の Dracula テーマと同じ色）
+// Dracula のパレット（VSCode の Dracula テーマと同じ色）。コメントだけは読みやすい色にしている（code-colors.ts）
+
 const C = {
   background: "#282a36",
   foreground: "#f8f8f2",
-  comment: "#6272a4",
+  comment: COMMENT_COLOR,
   cyan: "#8be9fd",
   green: "#50fa7b",
   orange: "#ffb86c",
