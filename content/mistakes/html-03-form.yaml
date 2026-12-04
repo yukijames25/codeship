@@ -94,7 +94,7 @@ entries:
       <button type="button" id="add">追加</button>
     reflection: |
       「金額」を押すと、金額の欄にカーソルが入りました。あ は打てませんでした。label は文字を押すだけで欄が選べ、number は数しか入らないので金額に向いています。
-    explain: 採点では減点されませんが、最初から入っていた `<h1>出費メモ</h1>` が消えています。初めのコードは消さずに、`<!-- ここに書きます -->` の下に書き足しましょう。
+    explain: 採点では減点されませんが、最初から入っていた `<h1>出費メモ</h1>` が消えています。見出しを消しても採点には関係ありません。ただ、ページの題名になるので、残して `<!-- ここに書きます -->` の下に書き足すのがおすすめです。
 
   # ---------- typo ----------
   - id: typo-lable
@@ -124,7 +124,7 @@ entries:
       <button type="button" id="add">追加</button>
     reflection: |
       金額の文字を押すと、カーソルが入りました。でも あ が入ってしまいました。label は便利ですが、数の欄にはなりませんでした。
-    hits: [has-price-number, reflection]
+    hits: [has-price-number]
     explain: '`type="numbers"` は知らない種類なので、ふつうの文字の欄になります。確かめ方の 3. で `あ` が入ったら、`type="number"`（s なし）を確かめましょう。'
 
   - id: typo-imput
@@ -200,7 +200,7 @@ entries:
       <button type="button" id="add">追加</button>
     reflection: |
       「金額」を押すと、カーソルが入りました。あ も入りました。label は便利でしたが、number はうまく働きませんでした。
-    hits: [has-price-number, reflection]
+    hits: [has-price-number]
     explain: '`type＝"number"` の `＝` が全角なので、`type` として読まれず、ふつうの文字の欄になります。`=` は半角で打ちましょう。'
 
   - id: fullwidth-quotes-in-id
@@ -245,7 +245,7 @@ entries:
       <button type="button" id="add">追加</button>
     reflection: |
       2. で「金額」を押しても、何も起きませんでした。金額の欄が見つかりません。label と number は、欄を使いやすくするものだと思います。
-    hits: [has-price-number, reflection]
+    hits: [has-price-number]
     explain: '`<input　type` の間の空白が全角なので、タグの名前が `input　type="number"` になり、欄が出ません。タグの中の空白は半角で打ちましょう。'
 
   - id: fullwidth-brackets
@@ -451,7 +451,7 @@ entries:
       <button type="button" id="add">追加</button>
     reflection: |
       「金額」を押すとカーソルが入りました。品名の欄に あ を打つと入りませんでした。number は数だけ入る欄です。
-    hits: [has-price-number, reflection]
+    hits: [has-price-number]
     explain: '`type="number"` を品名の欄に付けています。数だけを入れたいのは金額の欄です。`id="price"` の欄に `type="number"` を付けましょう。'
 
   - id: misread-romaji-ids
@@ -494,7 +494,7 @@ entries:
       <input type="text" id="item">
     reflection: |
       「品名」を押すと、品名の欄にカーソルが入りました。label は押しやすくなります。
-    hits: [has-price-number, has-button, label-price, reflection]
+    hits: [has-price-number, has-button, label-price]
     explain: 品名の欄しかありません。金額の欄（`type="number"`、`id="price"`）と、その名札、「追加」ボタンも書きましょう。
 
   - id: incomplete-no-button
@@ -543,7 +543,7 @@ entries:
       <button type="button" id="save">記録する</button>
     reflection: |
       名札の文字を押すと、欄にカーソルが入りました。あ は入りませんでした。label と number は便利です。
-    hits: [has-item, has-price-number, has-button, label-item, label-price, reflection]
+    hits: [has-item, has-price-number, has-button, label-item, label-price]
     explain: 解説の読書の例をそのまま写しています。この課題では「品名」「金額」の欄と「追加」ボタンを、`id` を `item`・`price`・`add` にして書きましょう。
 
   # ---------- off-syllabus ----------

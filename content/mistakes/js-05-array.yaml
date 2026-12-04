@@ -287,7 +287,7 @@ entries:
     reflection: |
       4行は出ましたが、合計のところで「total is not defined」と出ました。
     hits: [output]
-    explain: "合計の箱をfor 文の `{ }` の中で作ると、くり返すたびに `0` に戻り、for 文の外では使えません。`let total = 0;` は for 文の前に書きましょう。"
+    explain: "合計の箱を for 文の `{ }` の中で作ると、くり返すたびに `0` に戻り、for 文の外では使えません。`let total = 0;` は for 文の前に書きましょう。"
 
   - id: misconception-assign-instead-of-add
     type: misconception
@@ -485,7 +485,7 @@ entries:
       console.log("合計" + total + "円");
     reflection: |
       最後の番号は length より1つ小さいと読んだので、-1 しました。900円が出ず、合計は2030円でした。
-    hits: [output, reflection]
+    hits: [output]
     explain: "`<`（より小さい）なので、`i < prices.length` だけで最後の番号の `3` で止まります。`- 1` を付けると 900 が抜けるので、消しましょう。"
 
   - id: off-by-one-next-index
@@ -610,7 +610,7 @@ entries:
       }
     reflection: |
       4行が出ました。合計はまだ書けていません。
-    hits: [output, reflection]
+    hits: [output]
     explain: "合計の行がまだありません。for 文の前に `let total = 0;` を作り、中で足して、最後に `\"合計\" + total + \"円\"` を表示しましょう。"
 
   - id: incomplete-no-push-yet

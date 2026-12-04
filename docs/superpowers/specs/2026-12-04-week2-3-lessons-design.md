@@ -279,7 +279,7 @@ run_steps:
   | reflection | 考察が課題と合っていない | 2 | `ai` |
 
 - **考察**: 「6時間ちょうどのとき、なぜ『休憩なし』になりましたか。確かめ方の 2. で何が変わったかも書いてください。」
-- **間違いの種**: `>=` と `>` の取りちがえ（output）／8 の条件を後ろに書き、9時間が「45分」になる（output）／`=>` と書く（構文エラー）／`if (h > 6 && h <= 8)` の別解（correct）／`elseif`（構文エラー）／`else if` を使わず `if` を3つ並べる（9時間が2行出る。output）／`if (h = 9)`（全部1時間。output）／`console.log` の文字の後ろに半角の空白（correct。前後の半角空白は比べない）／全角の空白を入れる（output）／全角の `＞`（構文エラー）／5行を `console.log` で書き並べる（uses-if・uses-loop・no-hardcode）／三項演算子 `? :`（correct）／`const` で書く（correct）。
+- **間違いの種**: `>=` と `>` の取りちがえ（output）／8 の条件を後ろに書き、9時間が「45分」になる（output）／`=>` と書く（エラーは出ず、条件がいつも「はい」になる。output）／`if (h > 6 && h <= 8)` の別解（correct）／`elseif`（構文エラー）／`else if` を使わず `if` を3つ並べる（9時間が2行出る。output）／`if (h = 9)`（全部1時間。output）／`console.log` の文字の後ろに半角の空白（correct。前後の半角空白は比べない）／全角の空白を入れる（output）／全角の `＞`（構文エラー）／5行を `console.log` で書き並べる（uses-if・uses-loop・no-hardcode）／三項演算子 `? :`（correct）／`const` で書く（correct）。
 
 #### js-05-array 出費の合計を出す（10日目・10点）
 - **目標**: 配列、`[番号]`、`length`、`push`、`for` で全部を回して合計する。

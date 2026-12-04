@@ -1,10 +1,9 @@
 assignment: css-03-layout
-# HTML タブは書きかえない課題なので、初めの HTML を &starter で1回だけ書き、ほかのエントリは *starter で同じものを使う。
 entries:
   # ---------- correct ----------
   - id: correct-margin-instead-of-gap
     type: correct
-    html: &starter |
+    html: |
       <h1>出費メモ</h1>
       <div class="row">
         <div>
@@ -52,7 +51,37 @@ entries:
 
   - id: correct-separate-rules-with-collapse
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row { gap: 10px; display: flex }
@@ -70,7 +99,37 @@ entries:
 
   - id: correct-border-without-color
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -87,7 +146,37 @@ entries:
   # ---------- blind（採点では当たらない） ----------
   - id: blind-border-no-style
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -103,7 +192,37 @@ entries:
 
   - id: blind-gap-on-input
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -121,7 +240,37 @@ entries:
 
   - id: blind-margin-on-row-box
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -137,7 +286,37 @@ entries:
 
   - id: blind-border-table-only
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -153,7 +332,37 @@ entries:
 
   - id: blind-starter-comment-deleted
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       .row {
         display: flex;
@@ -164,11 +373,41 @@ entries:
       }
     reflection: |
       1. では品名と金額の欄とボタンが縦に並んでいました。2. で横に並び、すきまはありませんでした。3. で gap を足すと、8px のすきまができました。
-    explain: "採点では減点されませんが、最初からあった `/* ここに書きます */` が消えています。初めのコメントは消さずに、その下に書き足しましょう。"
+    explain: "採点では減点されませんが、最初からあった `/* ここに書きます */` が消えています。このコメントは目印なので、消しても採点には関係ありません。残しておくと、どこに書き足すかが分かります。"
 
   - id: blind-capital-row-class
     type: correct
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .Row {
@@ -185,7 +424,37 @@ entries:
   # ---------- typo ----------
   - id: typo-flexbox
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -202,7 +471,37 @@ entries:
 
   - id: typo-gap-no-unit
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -219,7 +518,37 @@ entries:
 
   - id: typo-gap-space-before-px
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -236,7 +565,37 @@ entries:
 
   - id: typo-dispaly
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -253,7 +612,37 @@ entries:
 
   - id: typo-boder
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -270,7 +659,37 @@ entries:
 
   - id: typo-solod
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -287,7 +706,37 @@ entries:
 
   - id: typo-missing-semicolon-after-flex
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -304,7 +753,37 @@ entries:
 
   - id: typo-missing-brace-nests-border
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -321,7 +800,37 @@ entries:
 
   - id: typo-display-no-colon
     type: typo
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -339,7 +848,37 @@ entries:
   # ---------- fullwidth ----------
   - id: fullwidth-colon-display
     type: fullwidth
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -356,7 +895,37 @@ entries:
 
   - id: fullwidth-colon-gap
     type: fullwidth
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -373,7 +942,37 @@ entries:
 
   - id: fullwidth-semicolon-after-border
     type: fullwidth
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -390,7 +989,37 @@ entries:
 
   - id: fullwidth-space-in-border
     type: fullwidth
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -407,7 +1036,37 @@ entries:
 
   - id: fullwidth-dot-row
     type: fullwidth
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       ．row {
@@ -424,7 +1083,37 @@ entries:
 
   - id: fullwidth-digit-gap
     type: fullwidth
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -442,7 +1131,37 @@ entries:
   # ---------- misconception ----------
   - id: misconception-row-without-dot
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       row {
@@ -459,7 +1178,37 @@ entries:
 
   - id: misconception-hash-row
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       #row {
@@ -476,7 +1225,37 @@ entries:
 
   - id: misconception-flex-on-label-input
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       label, input {
@@ -493,7 +1272,37 @@ entries:
 
   - id: misconception-flex-on-inner-div
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row div {
@@ -510,7 +1319,37 @@ entries:
 
   - id: misconception-flex-on-body
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       body {
@@ -527,7 +1366,37 @@ entries:
 
   - id: misconception-flex-direction-only
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -544,7 +1413,37 @@ entries:
 
   - id: misconception-border-collapse-only
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -561,7 +1460,37 @@ entries:
 
   - id: misconception-border-color-only
     type: misconception
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -579,7 +1508,37 @@ entries:
   # ---------- misread ----------
   - id: misread-flex-on-table
     type: misread
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       table {
@@ -640,7 +1599,37 @@ entries:
   # ---------- incomplete ----------
   - id: incomplete-no-gap
     type: incomplete
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -656,7 +1645,37 @@ entries:
 
   - id: incomplete-no-border
     type: incomplete
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -670,18 +1689,78 @@ entries:
 
   - id: incomplete-only-comment
     type: incomplete
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
     reflection: |
       1. で実行すると、品名、金額、追加のボタンが縦に並んでいました。2. と 3. は、まだやっていません。
-    hits: [row-display, row-flex, row-gap, border, reflection]
+    hits: [row-display, row-flex, row-gap, border]
     explain: "CSS タブに、まだ何も書いていません。`/* ここに書きます */` の下に、`.row { }` と `table, th, td { }` の2つの注文を書きましょう。"
 
   # ---------- off-syllabus ----------
   - id: off-syllabus-grid
     type: off-syllabus
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -699,7 +1778,37 @@ entries:
 
   - id: off-syllabus-float
     type: off-syllabus
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row div, .row button {
@@ -719,7 +1828,37 @@ entries:
 
   - id: off-syllabus-outline
     type: off-syllabus
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -737,7 +1876,37 @@ entries:
   # ---------- copied ----------
   - id: copied-lesson-shelf
     type: copied
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .shelf {
@@ -755,7 +1924,37 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-about-border-only
     type: reflection-mismatch
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
@@ -772,7 +1971,37 @@ entries:
 
   - id: reflection-no-observation
     type: reflection-mismatch
-    html: *starter
+    html: |
+      <h1>出費メモ</h1>
+      <div class="row">
+        <div>
+          <label for="item">品名</label>
+          <input type="text" id="item">
+        </div>
+        <div>
+          <label for="price">金額</label>
+          <input type="number" id="price">
+        </div>
+        <button type="button" id="add">追加</button>
+      </div>
+      <table>
+        <tr>
+          <th>品名</th>
+          <th>金額</th>
+        </tr>
+        <tr>
+          <td>昼ごはん</td>
+          <td>600円</td>
+        </tr>
+        <tr>
+          <td>ノート</td>
+          <td>150円</td>
+        </tr>
+        <tr>
+          <td>電車</td>
+          <td>220円</td>
+        </tr>
+      </table>
     css: |
       /* ここに書きます */
       .row {
