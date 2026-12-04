@@ -16,11 +16,13 @@ export default function CodeEditor({
   label,
   value,
   onChange,
+  height = "24rem",
 }: {
   language: EditorLanguage;
   label: string;
   value: string;
   onChange: (value: string) => void;
+  height?: string;
 }) {
   const extensions = useMemo(
     () => [LANGUAGE[language](), EditorView.contentAttributes.of({ "aria-label": label })],
@@ -31,7 +33,7 @@ export default function CodeEditor({
       value={value}
       onChange={onChange}
       extensions={extensions}
-      height="24rem"
+      height={height}
       className="text-sm"
     />
   );

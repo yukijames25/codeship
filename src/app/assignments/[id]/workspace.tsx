@@ -9,10 +9,10 @@ import { useDraftSaver } from "@/lib/draft-saver";
 import { createVersionedSave } from "@/lib/draft-version";
 import { registerPendingSaves } from "@/lib/pending-saves";
 import { saveDraft } from "./actions";
-import type { EditorLanguage } from "./code-editor";
+import type { EditorLanguage } from "@/app/_components/code-editor";
 
 // CodeMirror はブラウザだけで動かす
-const CodeEditor = dynamic(() => import("./code-editor"), {
+const CodeEditor = dynamic(() => import("@/app/_components/code-editor"), {
   ssr: false,
   loading: () => (
     <div className="flex h-96 items-center justify-center text-sm text-gray-600">エディタを読み込んでいます…</div>
