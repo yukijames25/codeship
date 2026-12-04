@@ -889,3 +889,88 @@ test.describe("localStorage の代わり", () => {
     expect(r.stored).toEqual({ a: "1" });
   });
 });
+
+test.describe("結果を送ったあとの出力", () => {
+  test.beforeEach(async ({ page }) => {
+    await loadRunner(page);
+  });
+
+  type Late = { logs: string[]; errors: string[] };
+
+  /** 最初の結果を待ち、ボタンを押し、届いた onLateOutput を集めて返す */
+  async function runAndClick(page: Page, js: string, waitMs = 400) {
+    await page.evaluate(
+      async ({ js }) => {
+        const box = document.getElementById("box")!;
+        const w = window as unknown as { __late: Late[]; __result: unknown; __run: { stop: () => void } };
+        w.__late = [];
+        // @ts-expect-error バンドルが定義するグローバル
+        const run = window.CodeshipRunner.runInIframe(
+          box,
+          { html: '<button id="b">b</button>', css: "", js },
+          { onLateOutput: (o: Late) => w.__late.push(o) },
+        );
+        w.__run = run;
+        w.__result = await run.result;
+      },
+      { js },
+    );
+    await page.frameLocator("#box iframe").locator("#b").click();
+    await page.waitForTimeout(waitMs);
+    return page.evaluate(() => {
+      const w = window as unknown as { __late: Late[]; __result: unknown };
+      return { late: w.__late, result: w.__result as RunResult };
+    });
+  }
+
+  test("押したあとの console.log とエラーが onLateOutput に届き、result は変わらない", async ({ page }) => {
+    const r = await runAndClick(
+      page,
+      'document.getElementById("b").addEventListener("click", function () { console.log("押した"); null.x; });',
+    );
+    expect(r.late.flatMap((l) => l.logs)).toEqual(["押した"]);
+    expect(r.late.flatMap((l) => l.errors).join("\n")).toContain("TypeError");
+    expect(r.result.logs).toEqual([]);
+    expect(r.result.errors).toEqual([]);
+  });
+
+  test("件数の上限は最初の結果と合わせて200", async ({ page }) => {
+    const r = await runAndClick(
+      page,
+      'for (var i = 0; i < 190; i++) console.log("a" + i);' +
+        'document.getElementById("b").addEventListener("click", function () { for (var i = 0; i < 20; i++) console.log("c" + i); });',
+    );
+    expect(r.result.logs).toHaveLength(190);
+    expect(r.late.flatMap((l) => l.logs)).toHaveLength(10);
+  });
+
+  test("学習者が setTimeout・postMessage・Array.prototype を上書きしても届く", async ({ page }) => {
+    const r = await runAndClick(
+      page,
+      'window.setTimeout = function () {}; try { parent.postMessage = function () {}; } catch (e) {} window.postMessage = function () {}; Array.prototype.slice = function () { return ["x"]; }; Array.prototype.map = function () { return ["y"]; };' +
+        'document.getElementById("b").addEventListener("click", function () { console.log("押した"); });',
+    );
+    expect(r.late.flatMap((l) => l.logs)).toEqual(["押した"]);
+  });
+
+  test("同じ箱で次の実行を始めたら、前の実行の出力は届かない", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      let firstCalls = 0;
+      // @ts-expect-error バンドルが定義するグローバル
+      const first = window.CodeshipRunner.runInIframe(
+        box,
+        { html: "", css: "", js: 'setInterval(function () { console.log("t"); }, 50);' },
+        { onLateOutput: () => firstCalls++ },
+      );
+      await first.result;
+      // @ts-expect-error バンドルが定義するグローバル
+      const second = window.CodeshipRunner.runInIframe(box, { html: "", css: "", js: "" });
+      const atStart = firstCalls;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      second.stop();
+      return { atStart, after: firstCalls };
+    });
+    expect(r.after).toBe(r.atStart);
+  });
+});

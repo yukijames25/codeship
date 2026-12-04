@@ -24,3 +24,5 @@ export const MAX_DOM_VALUE_CHARS = 200;
 export const SANDBOX_STORAGE_MAX_CHARS = 100_000;
 /** iframe の中の localStorage の代わり: キーの数の上限 */
 export const SANDBOX_STORAGE_MAX_KEYS = 200;
+/** 最初の結果を送ったあと、増えた console 出力をまとめて親に送るまでの待ち時間（ミリ秒） */
+export const RUN_LOG_FLUSH_MS = 100;

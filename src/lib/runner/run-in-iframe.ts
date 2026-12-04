@@ -1,7 +1,7 @@
 import { RUN_TIMEOUT_MS } from "@/config/limits";
 import { toDomFacts, type DomProbes } from "@/lib/runner/dom";
 import { copySandboxStorage, isSandboxStorage, type SandboxStorage } from "@/lib/runner/sandbox-storage";
-import { buildSrcdoc, RUN_RESULT_MESSAGE, STORAGE_MESSAGE, type RunResult } from "@/lib/runner/srcdoc";
+import { buildSrcdoc, RUN_LOG_MESSAGE, RUN_RESULT_MESSAGE, STORAGE_MESSAGE, type RunResult } from "@/lib/runner/srcdoc";
 
 // このモジュールは読み込んだだけでは document / window に触れない（サーバーで評価されても安全）。
 
@@ -27,6 +27,8 @@ export interface RunOptions {
   storage?: SandboxStorage;
   /** 受け取ってよい中身が届くたびに呼ぶ */
   onStorage?: (items: SandboxStorage) => void;
+  /** 最初の結果のあとに増えた console 出力（前に届いたあとの増えた分だけ）が届くたびに呼ぶ。最初の結果は変えない */
+  onLateOutput?: (out: { logs: string[]; errors: string[] }) => void;
 }
 
 export interface IframeRun {
@@ -50,6 +52,7 @@ export function runInIframe(container: HTMLElement, files: Files, opts?: RunOpti
   const timeoutMs = opts?.timeoutMs ?? RUN_TIMEOUT_MS;
   const probes = opts?.probes ?? null;
   const onStorage = opts?.onStorage;
+  const onLateOutput = opts?.onLateOutput;
   let stored: SandboxStorage =
     opts?.storage && isSandboxStorage(opts.storage) ? copySandboxStorage(opts.storage) : {};
   const runId = newRunId();
@@ -74,6 +77,10 @@ export function runInIframe(container: HTMLElement, files: Files, opts?: RunOpti
       if (!isSandboxStorage(data.items)) return;
       stored = copySandboxStorage(data.items);
       onStorage?.(copySandboxStorage(stored));
+      return;
+    }
+    if (data.type === RUN_LOG_MESSAGE) {
+      onLateOutput?.({ logs: toStringList(data.logs), errors: toStringList(data.errors) });
       return;
     }
     if (data.type !== RUN_RESULT_MESSAGE) return;

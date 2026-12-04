@@ -2,6 +2,7 @@ import {
   LOOP_MAX_ITERATIONS,
   LOOP_MAX_MS,
   MAX_DOM_VALUE_CHARS,
+  RUN_LOG_FLUSH_MS,
   SANDBOX_STORAGE_MAX_CHARS,
   SANDBOX_STORAGE_MAX_KEYS,
 } from "@/config/limits";
@@ -13,6 +14,8 @@ import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
 export const RUN_RESULT_MESSAGE = "codeship:run-result";
 /** iframe → 親: localStorage の代わりの中身全体（変えたタスクの終わりに、最後の中身を1通だけ送る）。{ type, runId, items } */
 export const STORAGE_MESSAGE = "codeship:storage";
+/** iframe → 親: 最初の結果を送ったあとに増えた console 出力。{ type, runId, logs, errors }（前に送ったあとの増えた分だけ） */
+export const RUN_LOG_MESSAGE = "codeship:run-log";
 
 export interface RunResult {
   /** console.log / info の各呼び出しを1行（引数を空白で連結。オブジェクトは JSON） */
@@ -73,6 +76,8 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var START_MARK = ${START_MARK};
   var PROBES = ${jsonForScript(probes)};
   var MAX_DOM_VALUE_CHARS = ${MAX_DOM_VALUE_CHARS};
+  var RUN_LOG_TYPE = ${jsonForScript(RUN_LOG_MESSAGE)};
+  var RUN_LOG_FLUSH_MS = ${RUN_LOG_FLUSH_MS};
   var STORAGE_TYPE = ${jsonForScript(STORAGE_MESSAGE)};
   // [キー, 値] の並び（オブジェクトのリテラルにすると、キー "__proto__" が消えてしまう）
   var INITIAL_STORAGE = ${jsonForScript(Object.entries(storage))};
@@ -85,6 +90,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var schedule = window.setTimeout.bind(window);
   var post = parent.postMessage.bind(parent);
   var apply = Reflect.apply;
+  var slice = Array.prototype.slice;
   var querySelectorAll = Document.prototype.querySelectorAll;
   var matches = Element.prototype.matches;
   var split = String.prototype.split;
@@ -98,7 +104,29 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var microtask = window.queueMicrotask.bind(window);
 
   function clip(s, max) { return s.length > max ? s.slice(0, max) : s; }
-  function push(list, s) { if (list.length < MAX_ENTRIES) list.push(clip(String(s), MAX_ENTRY_CHARS)); }
+  // 最初の結果を送ったあとだけ、増えた分を予定して親に送る（件数の上限は logs / errors それぞれ MAX_ENTRIES のまま）。
+  var sent = false;
+  var sentLogs = 0;
+  var sentErrors = 0;
+  var lateScheduled = false;
+  function flushLate() {
+    lateScheduled = false;
+    if (logs.length === sentLogs && errors.length === sentErrors) return;
+    var message = {
+      type: RUN_LOG_TYPE, runId: RUN_ID,
+      logs: apply(slice, logs, [sentLogs]), errors: apply(slice, errors, [sentErrors])
+    };
+    sentLogs = logs.length;
+    sentErrors = errors.length;
+    flushStorage();
+    post(message, "*");
+  }
+  function push(list, s) {
+    if (list.length < MAX_ENTRIES) {
+      list.push(clip(String(s), MAX_ENTRY_CHARS));
+      if (sent && !lateScheduled) { lateScheduled = true; schedule(flushLate, RUN_LOG_FLUSH_MS); }
+    }
+  }
   function isError(v) {
     return v !== null && typeof v === "object" && typeof v.name === "string" && typeof v.message === "string";
   }
@@ -438,7 +466,6 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   }
   Object.defineProperty(window, RUN_LEARNER, { value: runLearner, writable: false, configurable: false });
 
-  var sent = false;
   function send() {
     if (sent) return;
     sent = true;
@@ -451,6 +478,8 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
       message.dom = dom || { selectorCounts: [], cssDecls: [] };
     }
     flushStorage();
+    sentLogs = logs.length;
+    sentErrors = errors.length;
     post(message, "*");
   }
   // 画像などの読み込み（load）は待たない。HTML の解析が終わってから 300ms 後に送る。
