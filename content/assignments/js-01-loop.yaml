@@ -32,8 +32,8 @@ criteria:
   - id: no-while
     condition: "while 文を使っている"
     deduct: 2
-    explain: "while 文は使わない指示です。for 文で書きなおしてください。"
-    check: { type: js_not_uses, node: WhileStatement }
+    explain: "while 文（`do { } while` も）は使わない指示です。for 文で書きなおしてください。"
+    check: { type: js_not_uses, node: [WhileStatement, DoWhileStatement] }
   - id: output
     condition: "1〜10が1行ずつ表示されない"
     deduct: 4

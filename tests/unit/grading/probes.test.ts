@@ -6,7 +6,7 @@ import {
   MAX_DOM_SELECTORS,
 } from "@/config/limits";
 import { getAssignment, loadAllAssignments } from "@/lib/content/load";
-import { probesFor } from "@/lib/grading/probes";
+import { jsNodes, probesFor } from "@/lib/grading/probes";
 
 const byId = (id: string) => {
   const a = getAssignment(id);
@@ -99,5 +99,15 @@ describe("probesFor", () => {
       }
       expect(JSON.parse(JSON.stringify(p)), a.id).toEqual(p);
     }
+  });
+});
+
+describe("jsNodes", () => {
+  test("node が文字列なら1つ、配列ならそのすべて", () => {
+    expect(jsNodes({ type: "js_uses", node: "ForStatement" })).toEqual(["ForStatement"]);
+    expect(jsNodes({ type: "js_not_uses", node: ["WhileStatement", "DoWhileStatement"] })).toEqual([
+      "WhileStatement",
+      "DoWhileStatement",
+    ]);
   });
 });

@@ -19,13 +19,33 @@ describe("js_uses / js_not_uses", () => {
     expect(runCheck(c, input({ js: "let a=1" })).status).toBe("ok");
     expect(runCheck(c, input({ js: "while(false){}" })).status).toBe("violated");
   });
-  test("JS 構文エラーは js_uses を違反にし、行番号つきの理由を付ける", () => {
-    const o = runCheck({ type: "js_uses", node: "ForStatement" }, input({ js: "for(" }));
-    expect(o).toEqual({ status: "violated", note: expect.stringMatching(/構文エラー.*1行目/) });
+  const LOOSE_NOTE = "構文エラーがあるので、読み取れたところで判定しました（1行目）";
+  const fullwidthFor = "for (let i = 1; i <= 10; i++) { console.log(i)；}";
+  test("構文エラーがあっても、読み取れたところで js_not_uses を判定し note を付ける", () => {
+    const o = runCheck({ type: "js_not_uses", node: "WhileStatement" }, input({ js: fullwidthFor }));
+    expect(o).toEqual({ status: "ok", note: LOOSE_NOTE });
   });
-  test("構文エラーは js_not_uses も違反にする", () => {
+  test("構文エラーがあっても、読み取れた for 文は js_uses で ok（note つき）", () => {
+    const o = runCheck({ type: "js_uses", node: "ForStatement" }, input({ js: fullwidthFor }));
+    expect(o).toEqual({ status: "ok", note: LOOSE_NOTE });
+  });
+  test("構文エラーがあっても、読み取れた + は js_uses BinaryExpression で ok（note つき）", () => {
+    const o = runCheck({ type: "js_uses", node: "BinaryExpression" }, input({ js: 'let a = "x" + 1；' }));
+    expect(o).toEqual({ status: "ok", note: LOOSE_NOTE });
+  });
+  test("for が読み取れないときは js_uses を違反にし、note を付ける", () => {
+    const o = runCheck({ type: "js_uses", node: "ForStatement" }, input({ js: "fro (let i=1;i<=10;i++){}" }));
+    expect(o).toEqual({ status: "violated", note: LOOSE_NOTE });
+  });
+  test("note の行番号は script として読んだときのエラーの行", () => {
     const o = runCheck({ type: "js_not_uses", node: "WhileStatement" }, input({ js: "a\nb\nfor(" }));
-    expect(o).toEqual({ status: "violated", note: expect.stringMatching(/構文エラー.*3行目/) });
+    expect(o.note).toBe("構文エラーがあるので、読み取れたところで判定しました（3行目）");
+  });
+  test("node が配列なら「どれか」: do-while は [WhileStatement, DoWhileStatement] の違反", () => {
+    const c: Check = { type: "js_not_uses", node: ["WhileStatement", "DoWhileStatement"] };
+    expect(runCheck(c, input({ js: "do { } while (false)" }))).toEqual({ status: "violated" });
+    expect(runCheck(c, input({ js: "while (false) {}" }))).toEqual({ status: "violated" });
+    expect(runCheck(c, input({ js: "for (;false;) {}" }))).toEqual({ status: "ok" });
   });
   test("module としてなら解析できるコードは通る", () => {
     const c = { type: "js_uses", node: "ImportDeclaration" } as const;
@@ -41,6 +61,13 @@ describe("console_equals", () => {
   test("violated", () => {
     expect(runCheck(c, input({ run: { logs: ["1", "3"] } })).status).toBe("violated");
     expect(runCheck(c, input({ run: { logs: ["1"] } })).status).toBe("violated");
+  });
+  test("前後の全角の空白は消さない（半角の空白・タブ・改行だけ無視）", () => {
+    const one: Check = { type: "console_equals", lines: ["1"] };
+    expect(runCheck(one, input({ run: { logs: ["1\u3000"] } })).status).toBe("violated");
+    expect(runCheck(one, input({ run: { logs: ["\u30001"] } })).status).toBe("violated");
+    expect(runCheck(one, input({ run: { logs: [" 1\t"] } })).status).toBe("ok");
+    expect(runCheck(one, input({ run: { logs: ["\r\n1\n"] } })).status).toBe("ok");
   });
   test("時間切れは違反", () => {
     expect(runCheck(c, input({ run: { logs: ["1", "2"], timedOut: true } }))).toEqual({
@@ -186,6 +213,45 @@ describe("regex", () => {
     const c = { type: "regex", target: "html", pattern: "</h1\\s*>", violatedWhen: "no_match" } as const;
     expect(runCheck(c, input({ html: "<h1>a<!-- </h1> -->" })).status).toBe("violated");
     expect(runCheck(c, input({ html: "<h1>a</h1>" })).status).toBe("ok");
+  });
+  test("js はコメントを除いて調べる", () => {
+    const c = {
+      type: "regex",
+      target: "js",
+      pattern: "console\\.log[\\s\\S]*console\\.log",
+      violatedWhen: "match",
+    } as const;
+    expect(runCheck(c, input({ js: "// console.log で表示\nconsole.log(1)" })).status).toBe("ok");
+    expect(runCheck(c, input({ js: "/* console.log */ console.log(1)" })).status).toBe("ok");
+    expect(runCheck(c, input({ js: "console.log(1)\nconsole.log(2)" })).status).toBe("violated");
+  });
+  test("js に全角の記号の構文エラーがあっても、メモは判定に使わない", () => {
+    const noDirect = {
+      type: "regex",
+      target: "js",
+      pattern: "ミケ[\\s\\S]*ミケ|(?<![\\w$.])4(?![\\w$.])[\\s\\S]*(?<![\\w$.])4(?![\\w$.])",
+      violatedWhen: "match",
+    } as const;
+    const js03 = '// ミケは猫\nlet name = "ミケ"；\nlet age = 4;\nconsole.log(name + "は" + age + "歳です");';
+    expect(runCheck(noDirect, input({ js: js03 })).status).toBe("ok");
+    const js03b = 'let name = "ミケ";\nlet age = 4; // 年齢は 4\nconsole.log(name + "は" + age + "歳です")；';
+    expect(runCheck(noDirect, input({ js: js03b })).status).toBe("ok");
+    const oneLog = {
+      type: "regex",
+      target: "js",
+      pattern: "console\\.log[\\s\\S]*console\\.log",
+      violatedWhen: "match",
+    } as const;
+    const js01 = "// console.log で1行ずつ表示する\nfor (let i = 1; i <= 10; i++) ｛\n  console.log(i);\n｝";
+    expect(runCheck(oneLog, input({ js: js01 })).status).toBe("ok");
+    const noAnswer = {
+      type: "regex",
+      target: "js",
+      pattern: "(?<![\\w.])(?:660|360|300)(?![\\w.])",
+      violatedWhen: "match",
+    } as const;
+    const js02 = "// 答えは 660\nlet total = 120 * 3 + 150 * 2；\nconsole.log(total);";
+    expect(runCheck(noAnswer, input({ js: js02 })).status).toBe("ok");
   });
   test("reflection はコメントを除かない", () => {
     const c = { type: "regex", target: "reflection", pattern: "<!--", violatedWhen: "no_match" } as const;

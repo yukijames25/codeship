@@ -37,6 +37,31 @@ entries:
     hits: []
     explain: '個数も変数に入れて計算しています。結果を total に入れて表示できているので、正解です。'
 
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      // ここに書きます
+      // 答えは 660 になるはず
+      let total = 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      変数に入れておくと、合計から割引を引くときにも、その名前を使って計算できます。
+    hits: []
+    explain: '計算は式でできていて、合計の変数を表示できています。`//` のメモはコードとして動かないので、660 と書いてあっても問題ありません。'
+
+  - id: correct-memo-with-numbers-in-comment
+    type: correct
+    js: |
+      // ここに書きます
+      /* りんご 120 * 3 = 360
+         パン 150 * 2 = 300 */
+      let total = 120 * 3 + 150 * 2;
+      console.log(total);
+    reflection: |
+      小計をメモに書いておいたので、あとで見直すときにわかりやすいです。合計は変数に入れたので、何回でも使えます。
+    hits: []
+    explain: '`/* */` のメモに小計を書いていますが、メモはコードとして動きません。コードでは式で計算させているので、正解です。'
+
   # ---------- typo ----------
   - id: typo-consle
     type: typo
@@ -160,6 +185,29 @@ entries:
     hits: [output, uses-variable]
     explain: '`let` の行の変数の名前が全角の英字になっていて、`console.log` の中の半角の名前と別の箱になっています。変数の名前は半角の英字で付けます。'
 
+  - id: fullwidth-space-after-total
+    type: fullwidth
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      console.log(total + "　");
+    reflection: |
+      変数に入れておくと、表示するときに名前を書くだけですむので便利です。
+    hits: [output, uses-variable]
+    explain: '合計のうしろに全角の空白を付けたので、出力が「660　」になっています。全角の空白も1つの文字です。`console.log(total);` のように、変数だけを表示しましょう。'
+
+  - id: fullwidth-semicolon-with-answer-memo
+    type: fullwidth
+    js: |
+      // ここに書きます
+      // 答えは 660 になるはず
+      let total = 120 * 3 + 150 * 2；
+      console.log(total);
+    reflection: |
+      変数に入れておくと、合計をあとで何回でも使えるので便利です。
+    hits: [output]
+    explain: '`let total` の行の最後の `;` が全角なので、構文エラーで JS が動きません。メモの 660 はコードではないので問題ありません。セミコロンを半角に直しましょう。'
+
   # ---------- misconception ----------
   - id: misconception-x-for-times
     type: misconception
@@ -231,6 +279,39 @@ entries:
     hits: [output]
     explain: '同じ名前の変数を `let` で2回作ろうとしたので、エラーになっています。りんごとパンで別の名前の変数を作るか、1つの式で計算しましょう。'
 
+  - id: misconception-let-in-comment
+    type: misconception
+    js: |
+      // ここに書きます
+      // let total = 120 * 3 + 150 * 2;
+      console.log(120 * 3 + 150 * 2);
+    reflection: |
+      変数に入れる行はメモに書いておきました。変数に入れると、あとで同じ数を使うときに便利です。
+    hits: [uses-variable]
+    explain: '`let total = …` の行が `//` のメモになっているので、変数は作られていません。`//` を消して、`console.log(total);` で変数を表示しましょう。'
+
+  - id: misconception-log-commented-out
+    type: misconception
+    js: |
+      // ここに書きます
+      let total = 120 * 3 + 150 * 2;
+      // console.log(total);
+    reflection: |
+      変数に入れておくと、合計をあとで何回でも表示できるので便利です。
+    hits: [output, uses-variable]
+    explain: '`console.log` の行の前に `//` があるので、メモになって動いていません。出力の欄にも何も出ません。`//` を消しましょう。'
+
+  - id: misconception-hardcoded-subtotals
+    type: misconception
+    js: |
+      // ここに書きます
+      let total = 360 + 300;
+      console.log(total);
+    reflection: |
+      りんごとパンの金額を先に計算して、たし算だけをコンピューターにさせました。変数に入れたので、何回でも使えます。
+    hits: [no-answer-number]
+    explain: '360 と 300 は、自分で計算した数です。`120 * 3 + 150 * 2` のように、かけ算もコンピューターにさせましょう。'
+
   # ---------- misread ----------
   - id: misread-hardcoded-answer
     type: misread
@@ -242,18 +323,6 @@ entries:
       先に電卓で計算した 660 を変数に入れました。変数に入れると、表示するときに名前で呼べて便利です。
     hits: [no-answer-number]
     explain: '答えの数を自分で計算して書いています。`120 * 3` のような式を書いて、計算はコンピューターにまかせましょう。'
-
-  - id: misread-answer-in-comment
-    type: misread
-    js: |
-      // ここに書きます
-      // 答えは 660 になるはず
-      let total = 120 * 3 + 150 * 2;
-      console.log(total);
-    reflection: |
-      変数に入れておくと、合計から割引を引くときにも、その名前を使って計算できます。
-    hits: [no-answer-number]
-    explain: '計算は正しくできていますが、`//` のメモに答えの数が書いてあります。課題文のとおり、メモにも答えの数は書かないでください。'
 
   - id: misread-log-expression-directly
     type: misread
