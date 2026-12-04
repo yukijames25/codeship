@@ -1,0 +1,24 @@
+{
+  "html": "<h1>出費メモ</h1>\n<p>\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n</p>\n<p>\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n</p>\n<button type=\"button\" id=\"add\">追加</button>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n",
+  "css": "",
+  "js": "let expenses = [];\n// ここに書きます\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", function () {\n  let item = document.getElementById(\"item\").value;\n  let price = Number(document.getElementById(\"price\").value);\n  expenses.push({ item: item, price: price });\n  console.log(item + \"を足しました\");\n  render();\n});\n",
+  "reflection": "Number を外すと、合計は 合計0150200円 と出ました。.value は、数字を打っても、いつも文字を返します。文字の 150 と 200 を足すと、数の足し算ではなく、文字をつなぐことになるので、0 と 150 と 200 がつながってしまいました。Number で数にすると、350 になります。",
+  "run": {
+    "logs": [
+      "ジュースを足しました",
+      "パンを足しました"
+    ],
+    "errors": [],
+    "bodyText": "出費メモ 品名 金額 追加 ジュースに150円 パンに200円 合計350円",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "#add",
+          "count": 1
+        }
+      ],
+      "cssDecls": []
+    }
+  }
+}

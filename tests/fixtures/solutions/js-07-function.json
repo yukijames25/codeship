@@ -1,0 +1,17 @@
+{
+  "html": "",
+  "css": "",
+  "js": "let wage = 1100; // 時給（円）\nlet shifts = [\n  { date: \"12/20\", hours: 5 },\n  { date: \"12/22\", hours: 7 },\n  { date: \"12/24\", hours: 4 },\n];\n// ここに書きます\nfunction pay(hours) {\n  return wage * hours;\n}\nlet total = 0;\nfor (let i = 0; i < shifts.length; i++) {\n  console.log(shifts[i].date + \"は\" + pay(shifts[i].hours) + \"円\");\n  total = total + pay(shifts[i].hours);\n}\nconsole.log(\"合計\" + total + \"円\");\n",
+  "reflection": "時給を変えたとき、直したのは wage の1か所だけでした。関数 pay にしておくと、給料の計算がpayの中の1か所にまとまります。日ごとの給料も合計も pay を呼んでいるので、時給を1200に変えると全部の行が一度に変わりました。同じ計算を何度も書かなくてよいのがうれしいです。",
+  "run": {
+    "logs": [
+      "12/20は5500円",
+      "12/22は7700円",
+      "12/24は4400円",
+      "合計17600円"
+    ],
+    "errors": [],
+    "bodyText": "",
+    "timedOut": false
+  }
+}

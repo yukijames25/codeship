@@ -1,0 +1,12 @@
+{
+  "html": "<h1>出費メモ</h1>\n<p>\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n</p>\n<p>\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n</p>\n<button type=\"button\" id=\"add\">追加</button>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n",
+  "css": "",
+  "js": "let expenses = [];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", function () {\n  let item = document.getElementById(\"item\").value;\n  let price = Number(document.getElementById(\"price\").value);\n  expenses.push({ item: item, price: price });\n  // ここに保存を書きます\n  localStorage.setItem(\"expenses\", JSON.stringify(expenses));\n  render();\n});\n\n// ここで読み込みます\nlet saved = localStorage.getItem(\"expenses\");\nif (saved !== null) {\n  expenses = JSON.parse(saved);\n  render();\n}\n",
+  "reflection": "JSON.stringify を外して setItem に expenses をそのまま入れると、読み込み直したあと、一覧が出ませんでした。localStorage には文字しか入らないので、配列をそのまま入れると、[object Object] のような文字になってしまいます。それを JSON.parse しようとしても、もとの配列には戻せません。配列は JSON.stringify で文字にして保存し、読むときに JSON.parse で戻す必要があります。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ 品名 金額 追加 ジュースに150円 パンに200円 合計350円",
+    "timedOut": false
+  }
+}
