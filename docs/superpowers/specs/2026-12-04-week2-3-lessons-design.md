@@ -373,7 +373,7 @@ run_steps:
   | id | 条件 | 減点 | 判定 |
   |---|---|---|---|
   | output | 5行が、この形と順番で表示されない | 4 | `console_equals` |
-  | uses-push | push でおやつを足していない | 1 | `regex` js `\.push\(\s*\{`、no_match |
+  | uses-push | push でおやつを足していない | 1 | `regex` js `\.push\(`、no_match（計画6c の最終レビューで `\.push\(\s*\{` から広げた。`let snack = {…}; expenses.push(snack);` も正しいため） |
   | uses-dot | 品名や金額を .item / .price で取り出していない | 2 | `regex` js `\.(item\|price)\b\|\[\s*["'](item\|price)["']\s*\]\|\{\s*(item\|price)\s*[,}]`、no_match（分割代入も認める） |
   | no-hardcode | 合計の 1100 を自分で計算して書いている | 1 | `regex` js `(?<![\w.])1100(?![\w.])`、match |
   | reflection | 考察が課題と合っていない | 2 | `ai` |
@@ -511,12 +511,14 @@ run_steps:
     - click: "#add"
     - reload: true
     - click: "#clear"
+    - reload: true
     - fill: { selector: "#item", value: "おにぎり" }
     - fill: { selector: "#price", value: "80" }
     - click: "#add"
     - reload: true
   ```
   消すのに失敗すると合計が `合計430円` になり、保存に失敗すると何も残りません。1回の台本で、保存と消すの両方を確かめます。
+  （計画6c の最終レビューで変更: `click: "#clear"` の直後に `reload: true` を足した。確かめ方 3.「全部消す → 実行」と同じにし、画面だけ消して保存を消さない誤り（`removeItem` 忘れ・キー違い・`removeitem`）と、`null` を守らない読み込みを、`clear-and-total`・`restores` で捕まえるため。`reload` は3回で上限内、13手。）
 - **基準**:
 
   | id | 条件 | 減点 | 判定 |
@@ -531,7 +533,7 @@ run_steps:
   | reflection | 考察が課題と合っていない | 5 | `ai` |
 
 - **考察**: 「あなたの出費メモで、データは『配列 → 画面』『配列 → 保存』『保存 → 配列』の順にどう流れていますか。自分のコードの関数や変数の名前を使って説明してください。開発期で作りたいアプリなら、何を足したいですか。」
-- **間違いの種**: js-09・js-10 の種に加えて、「全部消す」が画面だけ消して保存を消さない（430円。clear-and-total）／`#clear` のあと `expenses` を空にし忘れる（430円。clear-and-total）／`localStorage.clear()` と `removeItem`（どちらも correct）／id を class で書く（`class="item"`。has-* と台本のエラー）／`<input type="button" id="add">`（correct）／金額の欄を `type="text"`（correct）／CSS を書かない（has-style）／`<form>` と `submit`（B2。restores・clear-and-total）／一覧を表のマスに分ける（「おにぎり 80円」になり restores。Chromium で確かめる）／`innerHTML`・テンプレート文字列・アロー関数（correct）。
+- **間違いの種**: js-09・js-10 の種に加えて、「全部消す」が画面だけ消して保存を消さない（430円。clear-and-total）／`#clear` のあと `expenses` を空にし忘れる（台本の直しのあとは、消してすぐ読み込み直すので通る。blind-。notes C9）／`localStorage.clear()` と `removeItem`（どちらも correct）／id を class で書く（`class="item"`。has-* と台本のエラー）／`<input type="button" id="add">`（correct）／金額の欄を `type="text"`（correct）／CSS を書かない（has-style）／`<form>` と `submit`（B2。restores・clear-and-total）／一覧を表のマスに分ける（「おにぎり 80円」になり restores。Chromium で確かめる）／`innerHTML`・テンプレート文字列・アロー関数（correct）。
 
 ### 5.4 解説（11ページ）
 計画2 §5.1 の形（front matter、`try-html` / `try-css` / `try-js`、約2,000字）。各ページの最後に「やってみよう」を置きます。
@@ -547,7 +549,7 @@ run_steps:
 | day12-function | 12・0 | 関数＝手順に名前を付ける／引数（渡すもの）／`return`（返すもの）／呼ぶ | 料理のレシピのたとえ。`return` を忘れると `undefined`、を動かして見せる。`=>` は「見かけたら同じようなもの」と一言 |
 | day13-dom | 13・0 | ページは JS から触れる（DOM を「ページの部品の木」と言い換え）／`getElementById`／`textContent`／`createElement` と `appendChild`／一度空にして作り直す（`textContent = ""`） | `innerHTML` は「見かけたら同じようなもの」と一言だけ |
 | day14-event | 14・0 | イベント＝「起きたこと」／`addEventListener("click", 関数)`／`.value` は文字／`Number()`／押すたびに作り直す（`render` 関数） | `<form>` を使わない理由（§5.1.5）。`alert` が codeship では出ないこと（B6）。押したあとの `console.log` が出力欄に出ること（§5.1.3） |
-| day15-storage | 15・0 | `localStorage`＝ブラウザの小さなメモ帳／`setItem`・`getItem`・`removeItem`／文字しか入らない → `JSON.stringify`・`JSON.parse`／最初は `null`／「実行」し直しても残る、「保存したデータを消す」ボタン | 例（try-js）でも動く（§5.1.2）。本物のサイトでは閉じても残る、と添える。`sessionStorage` は使わない |
+| day15-storage | 15・0 | `localStorage`＝ブラウザの小さなメモ帳／`setItem`・`getItem`・`removeItem`／文字しか入らない → `JSON.stringify`・`JSON.parse`／最初は `null`／「実行」し直しても残る、「保存したデータを消す」ボタン | 例（try-js）でも動く（§5.1.2）。本物のサイトでは閉じても残る、と添える。`sessionStorage` は使わない。この画面では `setItem`・`getItem`・`removeItem` で書くこと（`localStorage.名前 = …`・`localStorage["名前"]`・`sessionStorage` は残らない）をはっきり書く（計画6c の最終レビューで追加。js-10 の restores-first の explain にも1文） |
 | day15-review | 15・2 | 基礎期のふりかえり（3週間の全体）／データの流れ（配列 → 画面、配列 → 保存、保存 → 配列）の図／開発期への案内 | ミニ制作3の準備。開発期の企画で使う言葉（入力・一覧・保存）をここでそろえる |
 
 ### 5.5 模範解答と間違い方の保存庫

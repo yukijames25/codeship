@@ -1,4 +1,4 @@
-import { checkLessonRefs, LessonFileError, lessonLengthWarnings, loadAllLessons } from "../src/lib/content/lesson";
+import { checkLessonFigures, checkLessonRefs, LessonFileError, lessonLengthWarnings, loadAllLessons } from "../src/lib/content/lesson";
 import { checkMistakeRefs, loadAllMistakeBanks, MistakeFileError } from "../src/lib/content/mistake";
 import { AssignmentFileError, loadAllAssignments } from "../src/lib/content/load";
 
@@ -11,7 +11,11 @@ try {
   const banks = loadAllMistakeBanks();
   const entryCount = banks.reduce((n, b) => n + b.entries.length, 0);
   console.log(`${entryCount}件の間違い方を確認しました`);
-  const errors = [...checkLessonRefs(assignments, lessons), ...checkMistakeRefs(banks, assignments)];
+  const errors = [
+    ...checkLessonRefs(assignments, lessons),
+    ...checkLessonFigures(lessons),
+    ...checkMistakeRefs(banks, assignments),
+  ];
   if (errors.length > 0) {
     for (const m of errors) console.error(m);
     process.exit(1);

@@ -53,3 +53,9 @@ test("ログイン → 解説ページ → 課題一覧 → js-01-loop を解い
 
   await expect(page.getByRole("heading", { name: /暫定 20\/20点/ })).toBeVisible({ timeout: 60_000 });
 });
+
+test("ログインしていないとき /mentor はログインへ送られる", async ({ page }) => {
+  if (!baseURL) throw new Error("E2E_BASE_URL を設定してください");
+  await page.goto(new URL("/mentor", baseURL).toString());
+  await expect(page).toHaveURL(/\/login/);
+});

@@ -141,6 +141,33 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - mini-01 has-list: `<li>カレー<li>` は、ブラウザが空の `<li>` を1つ補うので、点が1つ増えて見えるのに満点（r3 の F4。`blind-li-missing-slash`）。基準は変えない。
 - mini-02 の deduct の合計は、いまは 23 点（配点は 20 点）。`td-count`（1）と `no-fullwidth-space-in-tag`（2）を足したため。すべてを同時に外すことはまれなので、このままにした。
 
+**C7 ⚠FN. 3週目の js-07-function で、採点が見ない形（計画6c Task 6）。** 保存庫には `blind-` の `correct` として入れた。
+- js-07 `output`・`defines-pay`・`uses-return`: `function pay(hours)` と `return` を書いても、`for` の中で `pay(...)` を呼ばずに `wage * shifts[i].hours` を直接書くと、出力が同じなので満点になる（`blind-pay-not-used`）。関数を作っただけで使っていない。確かめ方の 2.（`wage` を変える）でも全部の行が変わるので、考察でも気づきにくい。直す案: 定義の外に `pay(` の呼び出しがあるかを見る。
+- js-07 `no-hardcode`: `function pay(hours) { return 1100 * hours; }` のように `pay` の中に時給の 1100 を直接書くと、5500・7700・4400・17600 は出てこないので満点になる（`blind-wage-written-in-pay`）。確かめ方の 2. で `wage` を変えても行が変わらないので、正直な考察なら気づける。
+
+**C8 ⚠FN. 3週目の js-09-event で、採点が見ない形（計画6c Task 7）。** 保存庫には `blind-` の `correct` として入れた。
+- js-09 `adds-first`・`adds-second`・`total-number`: `render` で `list.textContent = ""` を書かないと、押すたびに行が重なる（ジュースが2回出る）が、`text_includes` は最後の画面に文字があるかしか見ないので満点になる（`blind-list-not-cleared`）。ミニ制作3の考察で拾う。
+- js-09 同じ3つ: 入力欄を読まず、答えの文字（`ジュースに150円パンに200円`、`合計350円`）をそのまま書いても満点になる（`blind-hardcoded-lines`）。台本の入力が固定なので見分けられない。直す案: 台本の値を変えた2本目を足す（実行の仕組みの変更が要るので、今回は見送り）。
+
+**C9 ⚠FN. 3週目の mini-03-expense で、採点が見ない形（計画6c Task 8、最終レビューで台本を直した）。** 保存庫には `blind-` の `correct` として入れた。
+- 台本は、最終レビューの裁定で「足す → 足す → 読み込み直す → 全部消す → **読み込み直す** → 足す → 読み込み直す」になった（`click: "#clear"` の直後に `reload: true`。確かめ方 3. と同じ）。`restores` と `clear-and-total` は最後の画面だけを見る。
+- 台本の直しで捕まるようになったもの（`blind-` から外し、ふつうの型にした）: 「全部消す」が配列だけを空にして保存を消さない（`clear-array-only`）、`removeItem` の名前がちがう（`clear-remove-wrong-key`）、`removeitem` の綴りまちがい（`typo-removeitem-case`）。どれも読み込み直すと前の2件が戻り `合計430円`。`getItem` の `null` を守らない読み込み（`no-null-guard`）も、消したあと読み込み直すと `null.length` で落ちる（`restores`・`clear-and-total`）。
+- 台本の直しで見えなくなったもの（ふつうの型から `blind-` にした）: 「全部消す」で `removeItem` はするが `expenses = [];` を忘れる（`blind-clear-forgot-empty-array`）、`expenses = null;` で空にする（`blind-clear-sets-null`）。消したあとすぐ読み込み直すので、配列が保存（空）から作り直されて直る。足してから読み込み直すと `合計430円` やエラーになる。直す案: 消したあと「足す → 読み込み直す」の前に、もう1件「足す」を入れたい（ただし、保存を消し忘れる形と両方を最後の画面で捕まえる並びは、`reload` 3回の上限の中では見つからなかった）。確かめ方の手順でも気づけない（3. の「実行」で、配列が空の保存から作り直されるため）。
+- 「全部消す」のあと `render()` を呼ばない（`blind-clear-no-render`）: 次の読み込み直しで直る。直す案: 消した直後の画面を見る判定（実行の仕組みの変更が要る）。
+- 合計の `total` を最後の1件の金額にする、`total` を `render` の外に書く（`blind-total-last-price-only`・`blind-total-not-reset`）: 最後が1件だけなので通る。js-09・js-10 の `total-number`・`total` で先に捕まえている。直す案: 消したあと2件足す（手の数と `reload` の上限の中で、上の直す案といっしょに考える）。
+- `<form>` で囲み `type` を書かないボタン（`blind-form-submit`）: 実行する場所ではフォームの送信が止められ、ページは読み込み直されない。本物のブラウザでは読み込み直されるが、保存してから読み込み直すので、ほぼ動く。直す案: なし（B2 の決まりどおり）。
+- CSS の最後の `}` が無い、どの部品にも合わないセレクタ（`blind-css-missing-brace`・`blind-css-selector-matches-nothing`）: `css_has` は書かれた宣言を見るので通る。mini-01 の既知の見落とし（`fullwidth-space-in-selector`）と同じ。直す案: 宣言が、HTML のどれかの部品に届いているかを見る。
+- `localStorage["expenses"]` と `localStorage.expenses`: 本物のブラウザでは使えるが、この画面の保存は `setItem`・`getItem`・`removeItem` で書くもので、`undefined` になって落ちる（js-10 の `off-syllabus` で入れた）。`sessionStorage` も、「実行」を押し直すと残らない。最終レビューの裁定で、day15-storage の解説（「codeship で使う書き方」）と js-10 の restores-first の explain に、この決まりをはっきり書いた。
+
+**C10 ⚠FN. 3週目の js-06-object・js-08-dom で、採点が見ない形（計画6c Tasks 6・7、最終レビューで記録）。** 保存庫には `blind-` の `correct` として入れた。
+- js-06 `no-hardcode`: `let total = 600 + 220 + 150 + 130;` のように金額を1つずつ書いて足すと、1100 が出てこないので満点になる（`blind-hardcoded-parts-sum`。C6 の js-05・mini-02 と同じ形）。直す案: C6 と同じ。
+- js-08 `no-hardcode`・`shows-items`・`shows-total`: 行の文字と合計の式に金額を自分で書く（`"電車に220円"`、`600 + 220 + 150`）と、970 が出てこないので満点になる（`blind-literal-sum-and-lines`）。確かめ方の 2.（1件足す）で画面が変わらないので、正直な考察なら気づける。直す案: C6 と同じ。
+- js-08 `shows-items`: `li` を作らず、`#list` の `textContent` に `+` で全部つなぐと、3行が1行につながるが、`text_includes` は文字があるかしか見ないので満点（`blind-textcontent-plus`）。直す案: `#list li` の数を見る（`html_has` は HTML タブしか見ないので、実行後の DOM の数を見る判定が要る）。
+- js-08 `shows-items`: `li` を `document.body` に入れる（`ul` の外。点が付かない。`blind-append-to-body`）、`ul` の中に `ul` を入れる（`blind-ul-instead-of-li`）も、文字があるので満点。直す案: 上と同じ（実行後の `#list li` の数）。
+- js-08 `shows-items`・`shows-total`: `document.body.innerHTML = …` でページ全体を書きかえると、見出しの「出費メモ」が消えるが満点（`blind-body-innerhtml`）。直す案: 実行後に `h1` が残っているかを見る。
+- js-06 `uses-push`（⚠FP、直した）: 正規表現が `\.push\(\s*\{` だったので、`let snack = {…}; expenses.push(snack);` という正しい答えが減点されていた。最終レビューの裁定で `\.push\(` に広げ、保存庫の `misconception-push-variable` を `correct-push-variable` にした（`push([…])`・`push("おやつ", 130)` は `output` だけで減点）。
+- js-08 `shows-items`・`shows-total`: `document.write` で `<li>…</li>` と合計を書くと、`#list` と `#total` を使わず、`li` は `ul` の外、`#total` は空のままだが、文字があるので満点（`blind-document-write`。最初は `correct-document-write` だったが、正しい答えではないので最終レビューで `blind-` にした）。直す案: 実行後に `#total` の文字と `#list li` の数を見る。
+
 ### P4: wording and edge cases
 
 **D1 ⚠FP. css-01 `color-value-english` scans the whole CSS.** It flags a `background-color: 黄色` in another rule, and `color: red /* 赤 */;`. Source: Task 4 #2.

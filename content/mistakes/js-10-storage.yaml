@@ -1,0 +1,2600 @@
+assignment: js-10-storage
+entries:
+  - id: correct-const-arrow-load
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      const load = () => {
+        const saved = localStorage.getItem("expenses");
+        if (saved !== null) {
+          expenses = JSON.parse(saved);
+          render();
+        }
+      };
+      load();
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。`const` と `=>`（アロー関数）も、同じように動きます。この講座では `let` と `function` で書きます。"
+
+  - id: correct-or-default
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses") || "[]";
+      expenses = JSON.parse(saved);
+      render();
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。`|| \"[]\"` は、`null` のときに空の配列の文字を使う書き方です。この講座では `if (saved !== null)` で守ります。"
+
+  - id: correct-if-truthy
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。`if (saved)` も、`null` のときは中に入りません。この講座では `!== null` と書きますが、どちらも読み込みを守れます。"
+
+  - id: correct-loose-null
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved != null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。`!= null` でも、`null` のときは中に入りません。この講座では `!==` を使います。"
+
+  - id: bracket-read-key
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage["expenses"];
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "本物のブラウザでは、保存があれば `localStorage[\"expenses\"]` でも読めますが、無いときは `null` ではなく `undefined` になり、この `if` では守れません。この画面では、`[ ]` の書き方はいつも `undefined` で、読み込みが止まります。`getItem(\"expenses\")` と書きましょう。"
+
+  - id: correct-named-save
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        save();
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。保存の手順を `save` という名前の関数にまとめても、同じように動きます。"
+
+  - id: correct-foreach-load
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        let data = JSON.parse(saved);
+        data.forEach(function (e) {
+          expenses.push(e);
+        });
+        render();
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。読み込んだ配列を `forEach` で1つずつ `push` しても、最初の `expenses` は空なので、重なりません。この講座では `expenses = JSON.parse(saved);` と置きかえます。"
+
+  - id: correct-clear-then-set
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.clear();
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。`localStorage.clear()` で全部消してから `setItem` で入れ直しても、結果は同じです。ただし `clear()` は、ほかの保存まで消します。この講座では `setItem` だけで上書きします。"
+
+  - id: correct-remove-then-set
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.removeItem("expenses");
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。いったん `removeItem` で消してから入れ直しても、結果は同じです。`setItem` は、同じ名前に上書きするので、消す必要はありません。"
+
+  - id: correct-save-in-render
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。保存を `render` の中に書いても、「追加」のたびに `render` が呼ばれるので、保存されます。この講座では「追加」の中の `push` のあとに書きます。"
+
+  - id: correct-parse-in-try
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        try {
+          expenses = JSON.parse(saved);
+          render();
+        } catch (e) {
+          expenses = [];
+        }
+      }
+    reflection: |
+      ジュースを足して「実行」を押し直しても残りました。JSON.stringify を外すと、読み込み直したときにエラーになり、一覧が出ませんでした。localStorage には文字しか入らないので、配列は JSON.stringify で文字にしてから入れます。
+    explain: "正解です。`try` と `catch` で、読み込みの失敗に備える書き方です。ここでは読み込みがうまくいくので、同じ結果になります。"
+
+  - id: property-style
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.expenses = JSON.stringify(expenses);
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.expenses;
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "本物のブラウザでは、`localStorage.expenses = …` でも保存できます。でも、この画面の保存では `setItem` と `getItem` だけを使います。`.名前` で書くと、読み込みが `undefined` になります。"
+
+  - id: sessionstorage
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        sessionStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = sessionStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`sessionStorage` は、エラーにはなりませんが、この画面では「実行」を押し直すと残りません。ずっと残したいときは、`localStorage` を使います。"
+
+  - id: no-stringify
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", expenses);
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`expenses` をそのまま入れると、`[object Object]` という文字が保存されます。読み込むとき `JSON.parse` が読めずにエラーになるので、`JSON.stringify(expenses)` で文字にして入れましょう。"
+
+  - id: no-stringify-tostring
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", String(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`String(expenses)` では、`[object Object]` という文字になるだけで、中身は残りません。配列やオブジェクトは `JSON.stringify` で文字にします。"
+
+  - id: no-null-guard
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      expenses = JSON.parse(saved);
+      render();
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "最初は何も保存されておらず、`getItem` は `null` を返します。それを `expenses` に入れると、`render` や `push` でエラーになります。`if (saved !== null)` で守りましょう。"
+
+  - id: no-null-guard-render-late
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      expenses = JSON.parse(saved);
+      if (expenses !== null) {
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`render` を守っても、`expenses` が `null` のままだと、次の `push` でエラーになります。`null` を `expenses` に入れる前に、`saved` の段階で `if (saved !== null)` で守りましょう。"
+
+  - id: null-string-compare
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== "null") {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`null` は文字ではないので、`\"null\"` と比べても守れません。`if (saved !== null)` と、引用符なしで書きます。"
+
+  - id: inverted-null-check
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved === null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "条件が逆です。`=== null` だと、保存が無いときだけ中に入り、`null` を `expenses` に入れてしまいます。保存が「あるとき」に読むので、`!== null` です。"
+
+  - id: key-mismatch-read
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expense");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "保存の名前（キー）が、保存では `\"expenses\"`、読むときは `\"expense\"` で、ちがっています。同じ名前でないと、読めません。"
+
+  - id: key-mismatch-write
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expense", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "保存の名前が `\"expense\"` で、読むときの `\"expenses\"` と合っていません。保存でも読むでも、同じ名前を使いましょう。"
+
+  - id: key-case-mismatch
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("Expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "名前の大文字・小文字も区別されます。`\"Expenses\"` と `\"expenses\"` は、別の名前です。"
+
+  - id: save-before-push-order
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "保存を `push` の前に書くと、足す前の中身を保存します。いつも1件ぶん遅れるので、`push` のあとに保存しましょう。"
+
+  - id: no-render-after-load
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "読み込んで `expenses` に戻しても、`render()` を呼ばないと、画面は空のままです。読み込んだあとで `render();` を呼びましょう。"
+
+  - id: setitem-without-value
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses");
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`setItem` には、名前と中身の2つを渡します。`localStorage.setItem(\"expenses\", JSON.stringify(expenses));` と書きましょう。"
+
+  - id: swapped-args
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem(JSON.stringify(expenses), "expenses");
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`setItem` は、1つ目が名前、2つ目が中身です。順番が逆になっています。"
+
+  - id: no-parse
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = saved;
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "読んだ中身は、まだ文字です。`JSON.parse(saved)` で配列に戻さないと、`push` もできず、画面も正しく出ません。"
+
+  - id: parse-result-unused
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`JSON.parse(saved)` の結果を、どこにも入れていません。`expenses = JSON.parse(saved);` と、`expenses` に入れましょう。"
+
+  - id: only-save-no-load
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "保存はできていますが、読み込みを書いていません。ページを開いたときに `getItem` で読んで、`JSON.parse` で戻し、`render()` を呼びましょう。"
+
+  - id: only-load-no-save
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "読み込みはありますが、保存を書いていません。「追加」の中の `push` のあとで、`setItem` で保存しましょう。"
+
+  - id: starter-untouched
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        render();
+      });
+
+      // ここで読み込みます
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "初期コードのままです。2つの印のところに、保存と読み込みを書き足しましょう。"
+
+  - id: lower-localstorage
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localstorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`localStorage` は、`S` が大文字です。小文字で書くと、そんな名前は無い、というエラーになります。"
+
+  - id: lower-getitem
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getitem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`getItem` は、`I` が大文字です。`getitem` では、そんな動きは無い、というエラーになります。"
+
+  - id: lower-setitem
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setitem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`setItem` は、`I` が大文字です。`setitem` では動きません。"
+
+  - id: typo-stringify-case
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.Stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`JSON.stringify` は、`s` が小文字です。大文字にすると動きません。"
+
+  - id: typo-json-lower
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = json.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`JSON` は、全部大文字です。小文字の `json` は、そんな名前は無い、というエラーになります。"
+
+  - id: typo-parse-name
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.pase(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`parse` の綴りがちがっています（`pase`）。`JSON.parse` と書きましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem(“expenses”, JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "名前を囲む引用符が、全角（“ ”）になっています。半角の `\"` で囲みましょう。"
+
+  - id: fullwidth-paren-load
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem（"expenses"）;
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "かっこが全角（（ ））になっています。半角の `(` と `)` に直しましょう。"
+
+  - id: fullwidth-semicolon
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses))；
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "最後の `;` が全角（；）です。半角の `;` にしましょう。"
+
+  - id: missing-close-paren
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses);
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`setItem(` の `)` が足りません。`JSON.stringify(expenses)` を閉じたあと、もう1つ `)` が要ります。"
+
+  - id: clear-at-load
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      localStorage.clear();
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "読む前に `localStorage.clear()` で全部消しているので、いつも `null` が読めます。`clear()` は、保存を消したいときだけに使います。"
+
+  - id: load-twice
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+      if (saved !== null) {
+        let data = JSON.parse(saved);
+        for (let i = 0; i < data.length; i++) {
+          expenses.push(data[i]);
+        }
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [total]
+    explain: "読み込みのコードが2回あり、同じ中身を `push` で足したり置きかえたりすると、重なります。読み込みは1回だけにして、`expenses = JSON.parse(saved);` と置きかえましょう。"
+
+  - id: save-only-latest
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify([{ item: item, price: price }]));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, total]
+    explain: "保存するのが、いま足した1件だけの配列です。`expenses` の全部を保存しましょう。"
+
+  - id: save-only-first
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        if (expenses.length === 1) {
+          localStorage.setItem("expenses", JSON.stringify(expenses));
+        }
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-second, total]
+    explain: "保存が、1件のときしか動きません。2件目からは、保存が古いままです。足すたびに保存しましょう。"
+
+  - id: save-single-object
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify({ item: item, price: price }));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "配列ではなく、いま足した1件のオブジェクトだけを保存しています。読み戻したものは配列ではないので、`push` ができません。`expenses` を保存しましょう。"
+
+  - id: drop-first-on-load
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved).slice(1);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`.slice(1)` は、最初の1件を捨てます。保存した中身を、そのまま `expenses` に戻しましょう。"
+
+  - id: cookie-instead
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        document.cookie = "expenses=" + JSON.stringify(expenses);
+        render();
+      });
+
+      // ここで読み込みます
+      if (document.cookie !== "") {
+        expenses = JSON.parse(document.cookie.split("=")[1]);
+        render();
+      }
+    reflection: |
+      実行を押し直しても、うまく残りませんでした。
+    hits: [restores-first, restores-second, total]
+    explain: "`document.cookie` は、この講座で使う保存の方法ではありません。コードを動かす場所では、うまく残らないことがあります。`localStorage` の `setItem` と `getItem` で書きましょう。"
+
+  - id: reflection-nothing-happened
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      JSON.stringify を外しても、読み込み直したあと、ジュースはちゃんと残っていて、何も変わりませんでした。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が実際とちがいます。`JSON.stringify` を外すと、`[object Object]` という文字が保存されて、読み込み直したときにエラーになります。もう一度外して、試しましょう。"
+
+  - id: reflection-no-why
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      外したら、動きませんでした。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察に「なぜ必要か」がありません。`localStorage` には文字しか入らないので、配列は `JSON.stringify` で文字にする、と書きましょう。"
+
+  - id: reflection-blames-browser
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        // ここに保存を書きます
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      // ここで読み込みます
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      JSON.stringify を外したら、ブラウザが古くて保存できなくなりました。localStorage にはなんでも入るので、JSON.stringify はおまじないだと思います。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が理由を取りちがえています。ブラウザの調子ではなく、配列を文字にしないまま入れたことが原因です。"

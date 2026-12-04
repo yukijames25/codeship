@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <rect class="bg" x="1" y="1" width="638" height="418" rx="12"/>
+  <!-- なし -->
+  <text class="b" x="24" y="44"><tspan class="code">display: flex;</tspan> なし</text>
+  <text class="s mute end" x="616" y="44">縦に積み重なる</text>
+  <rect x="24" y="60" width="592" height="152" rx="8" fill="none" stroke="#bd93f9" stroke-width="2.5"/>
+  <g class="s">
+    <rect x="40" y="76" width="560" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+    <text class="s" x="56" y="103">星の王子さま</text>
+    <rect x="40" y="116" width="560" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+    <text class="s" x="56" y="143">走れメロス</text>
+    <rect x="40" y="156" width="560" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+    <text class="s" x="56" y="183">坊っちゃん</text>
+  </g>
+  <!-- あり -->
+  <text class="b" x="24" y="260"><tspan class="code">display: flex;</tspan> あり</text>
+  <text class="s mute end" x="616" y="260">横一列に並ぶ</text>
+  <rect x="24" y="276" width="592" height="72" rx="8" fill="none" stroke="#bd93f9" stroke-width="2.5"/>
+  <rect x="40" y="292" width="164" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+  <text class="s" x="56" y="319">星の王子さま</text>
+  <rect x="204" y="292" width="142" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+  <text class="s" x="220" y="319">走れメロス</text>
+  <rect x="346" y="292" width="142" height="40" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+  <text class="s" x="362" y="319">坊っちゃん</text>
+  <!-- 見分け方 -->
+  <rect x="24" y="372" width="28" height="22" rx="4" fill="none" stroke="#bd93f9" stroke-width="2.5"/>
+  <text class="s" x="62" y="390">外側の <tspan class="code">.shelf</tspan></text>
+  <rect x="300" y="372" width="28" height="22" fill="#45432e" stroke="#f1fa8c" stroke-width="1.5"/>
+  <text class="s" x="338" y="390">中の <tspan class="code">.book</tspan></text>
+</svg>

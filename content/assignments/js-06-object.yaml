@@ -1,0 +1,65 @@
+id: js-06-object
+title: 品名と金額の一覧
+day: 11
+order: 1
+points: 10
+statement: |
+  出費（使ったお金）が、品名と金額をセットにした配列 `expenses` に入っています。今日もう1つ、130円のおやつを買いました。配列におやつを足してから、出費を1つずつ「品名に金額円」の形で表示し、最後に合計を表示しましょう。
+
+  出力の欄に、次の5行を、この形と順番のとおりに出します。空白や「,」は付けません。
+
+  ```
+  昼ごはんに600円
+  電車に220円
+  ノートに150円
+  おやつに130円
+  合計1100円
+  ```
+
+  - **書く場所**: JS タブに、JavaScript で書きます。最初から入っている行（`let expenses = [` から `];` までと、`// ここに書きます`）は、1文字も変えずに残して、その下に書きましょう。
+  - **使う書き方**:
+    - `expenses.push({ item: "おやつ", price: 130 });` のように、`push` でオブジェクトを配列の後ろに足します。初期コードの配列に、自分で書き足すのはやめましょう（解説「名前つきの引き出し（オブジェクト）」の「オブジェクトの配列」と「push で足す」）。
+    - `for` 文で1つずつ取り出し、`expenses[i].item` と `expenses[i].price` のように、`.名前` で品名と金額を取り出します。`"に"` や `"円"` は `+` でつなぎます（解説の「.名前 で取り出す」）。
+    - 合計は、for 文の前に `let total = 0;` のような箱を作り、for 文の中で金額を足します。最後に、`"合計"` と合計の箱と `"円"` を `+` でつないで表示します。
+    - 合計の 1100 を自分で計算して、そのまま書くのはやめましょう。計算はコンピューターにまかせます。
+  - **確かめ方**: 「実行」を押すと、「実行結果」の下にある「出力」の欄に、表示が出ます。次の順に、かならず両方やりましょう。
+    1. 実行して、出力の欄の5行を、上の5行と1行ずつ見比べます。
+    2. 一番下に `console.log(expenses[0].price);` を足して実行し、何が出るかを見ます。見たら、その1行を消して、もう一度実行し、1. と同じ5行に戻ったことを確かめます。数だけの配列（10日目）と見比べて、何がちがうかも考えましょう。
+write_in: js
+lesson: day11-object
+reflection_prompt: "数の配列（10日目）と、オブジェクトの配列（今日）では、1つの出費について持てる情報がどうちがいますか。"
+starter:
+  html: ""
+  css: ""
+  js: "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"電車\", price: 220 },\n  { item: \"ノート\", price: 150 },\n];\n// ここに書きます\n"
+criteria:
+  - id: output
+    condition: "5行が、この形と順番で表示されない"
+    label: "5行が、この形と順番で表示される"
+    deduct: 4
+    explain: "`昼ごはんに600円` から `合計1100円` までの5行を、課題文の形と順番のとおりに出してください。確かめ方の 2. で足した `console.log(expenses[0].price);` が残っていると、行が1つ増えるので、消して元に戻しましょう。`expenses.price` ではなく `expenses[i].price` と書かないと `undefined` になり、`expenses[i]` をそのまま出すと `{\"item\":…}` の形が出ます。"
+    check: { type: console_equals, lines: ["昼ごはんに600円", "電車に220円", "ノートに150円", "おやつに130円", "合計1100円"] }
+  - id: uses-push
+    condition: "push でおやつを足していない"
+    label: "push でおやつを足している"
+    deduct: 1
+    explain: "おやつは、初期コードの配列に書き足さずに、`expenses.push({ item: \"おやつ\", price: 130 });` で後ろに足します。"
+    check: { type: regex, target: js, pattern: "\\.push\\(", violated_when: no_match }
+  - id: uses-dot
+    condition: "品名や金額を .item / .price で取り出していない"
+    label: "品名や金額を .item / .price で取り出している"
+    deduct: 2
+    explain: "オブジェクトの中身は、`expenses[i].item` や `expenses[i].price` のように、`.名前` で取り出します。品名と金額を別々の配列に分けて持つのはやめましょう。"
+    check: { type: regex, target: js, pattern: "\\.(item|price)\\b|\\[\\s*[\"'](item|price)[\"']\\s*\\]|\\{\\s*(item|price)\\s*[,}]", violated_when: no_match }
+  - id: no-hardcode
+    condition: "合計の 1100 を自分で計算して書いている"
+    label: "合計の 1100 を、計算して出している"
+    deduct: 1
+    explain: "合計は、for 文の中で `total = total + expenses[i].price;` のように足して、コンピューターに計算させてください。1100 を自分で書くと、出費が増えたときに直すのが大変です。"
+    check: { type: regex, target: js, pattern: "(?<![\\w.])1100(?![\\w.])", violated_when: match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、数だけの配列と、オブジェクトの配列で、1つの出費について持てる情報（金額だけか、品名と金額か）がどうちがうかを書いてください。確かめ方の 2.（`expenses[0].price`）で見たことにも触れましょう。"
+    check: { type: ai }

@@ -1,0 +1,2928 @@
+assignment: js-09-event
+entries:
+  - id: correct-onclick-property
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").onclick = function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      };
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`.onclick = function () { … }` も、押したときの動きを決める書き方です。この講座では `addEventListener(\"click\", …)` で書きます。"
+
+  - id: correct-arrow-const-template
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      const render = () => {
+        const list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          const li = document.createElement("li");
+          li.textContent = `${expenses[i].item}に${expenses[i].price}円`;
+          list.appendChild(li);
+          total += expenses[i].price;
+        }
+        document.getElementById("total").textContent = `合計${total}円`;
+      };
+
+      document.getElementById("add").addEventListener("click", () => {
+        const item = document.getElementById("item").value;
+        const price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`=>`（アロー関数）、`const`、`` `…${…}…` ``（テンプレート文字列）は、どれも別の書き方です。この講座では `function`、`let`、`+` で書きます。"
+
+  - id: correct-innerhtml-render
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.innerHTML = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          list.innerHTML += "<li>" + expenses[i].item + "に" + expenses[i].price + "円</li>";
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").innerHTML = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`innerHTML` は、HTML の文字をそのままページに入れる書き方で、`= \"\"` で空にもできます。この講座では `createElement` と `textContent` で書きます。"
+
+  - id: correct-foreach-render
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        expenses.forEach(function (e) {
+          let li = document.createElement("li");
+          li.textContent = e.item + "に" + e.price + "円";
+          list.appendChild(li);
+          total = total + e.price;
+        });
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`forEach` も、配列を1つずつ回す書き方です。この講座では `for` 文で書きます。"
+
+  - id: correct-input-type-button
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <input type="button" id="add" value="追加">
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`<input type=\"button\">` もボタンになります。この講座では `<button type=\"button\">` で書きます。"
+
+  - id: correct-parseint
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = parseInt(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`parseInt` も、文字を整数にする書き方です。この講座では `Number(…)` で書きます。"
+
+  - id: correct-unary-plus
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = +document.getElementById("price").value;
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。文字の前の `+` も、数にする書き方です。分かりにくいので、この講座では `Number(…)` で書きます。"
+
+  - id: correct-queryselector
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.querySelector("#add").addEventListener("click", function () {
+        let item = document.querySelector("#item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`querySelector(\"#add\")` も、id で部品を探す書き方です。この講座では `getElementById` で書きます。"
+
+  - id: correct-named-handler
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function add() {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      }
+
+      document.getElementById("add").addEventListener("click", add);
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。押したときの動きに名前を付けて、`addEventListener(\"click\", add)` のように `()` なしで渡しています。"
+
+  - id: correct-onclick-attribute
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add" onclick="add()">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function add() {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      }
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。HTML の `onclick=\"add()\"` も、押したときに関数を動かす書き方です。この講座では `addEventListener` で書きます。"
+
+  - id: correct-form-button-type
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <form>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      </form>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`<form>` で囲んでも、ボタンが `type=\"button\"` なので送信は起きず、動きます。この講座では `<form>` は使いません。"
+
+  - id: correct-running-total
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      let total = 0;
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        total = total + price;
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。合計を押すたびに足していく作り方でも、同じ結果になります。この講座では `render` の中で全部を足し直します。"
+
+  - id: correct-alert-also
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+        alert(item + "を足しました");
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`alert` で知らせても、画面の一覧と合計は `render` で作れています。確かめるときは、`alert` よりページの表示を見ましょう。"
+
+  - id: correct-shorthand-property
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item, price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    explain: "正解です。`{ item, price }` は、`{ item: item, price: price }` と同じ意味の短い書き方です。"
+
+  - id: blind-list-not-cleared
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      2回押したあと、一覧にジュースが2回出ました。でも合計は350円でした。Number を外すと合計が 合計0150200円 になりました。
+    explain: "一覧を空にせずに作り直すと、押すたびに同じ行が重なります（今回はジュースが2回出ます）。採点では見えません。`list.textContent = \"\";` を `for` の前に書いて、一度空にしてから作りましょう。"
+
+  - id: blind-hardcoded-lines
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      document.getElementById("add").addEventListener("click", function () {
+        document.getElementById("list").textContent = "ジュースに150円パンに200円";
+        document.getElementById("total").textContent = "合計350円";
+      });
+    reflection: |
+      Number を外して試しましたが、文字を書いただけなので、合計は変わりませんでした。
+    explain: "入力欄の文字を読まずに、答えの文字をそのまま書いています。採点では見えませんが、ほかの品名や金額では動きません。`.value` で読んで `expenses` に足しましょう。"
+
+  - id: no-number
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = document.getElementById("price").value;
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外して動かすと、合計が 合計0150200円 になりました。.value は数字を打っても文字を返すので、足し算ではなく文字のつなぎになったからです。Number で数にすると 350 になります。
+    hits: [total-number]
+    explain: "`.value` は文字です。`price` を `Number(…)` で数にしないと、足し算が文字のつなぎになって、`合計0150200円` になります。"
+
+  - id: value-outside-handler
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      let item = document.getElementById("item").value;
+      let price = Number(document.getElementById("price").value);
+      document.getElementById("add").addEventListener("click", function () {
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押すと「に0円」と出ました。Number を外す前から合計が 0 でした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`.value` を読むのが、ボタンを押す前の1回だけになっています。そのときは入力欄が空なので、いつも空の文字です。読む2行を、押したときの関数の中に移しましょう。"
+
+  - id: call-add-with-parens
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function add() {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      }
+
+      document.getElementById("add").addEventListener("click", add());
+    reflection: |
+      押しても何も変わりませんでした。「に0円」と出たまま、増えませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`add()` と `()` を付けると、押す前に、その場で1回動いてしまいます。押したときに動かすには、`addEventListener(\"click\", add)` と `()` なしで渡しましょう。"
+
+  - id: render-with-parens
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      function add() {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      }
+
+      document.getElementById("add").addEventListener("click", render());
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`render()` と `()` を付けると、押す前に動いてしまい、押したときには何も動きません。`addEventListener(\"click\", add)` のように、押したときに動かす関数を `()` なしで渡しましょう。"
+
+  - id: click-with-onclick-name
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("onclick", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`addEventListener` の最初に書く名前は `\"click\"` です。`on` は付けません。`\"onclick\"` だと、何も起きません。"
+
+  - id: click-capital
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("Click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "イベントの名前は、小文字の `\"click\"` です。大文字を使うと、押しても動きません。"
+
+  - id: onclick-camel-property
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").onClick = function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      };
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`.onClick` は大文字の C なので、押したときの動きとして働きません。`.onclick`（全部小文字）か、`addEventListener(\"click\", …)` で書きましょう。"
+
+  - id: total-outside-render-once
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        total = total + expenses[i].price;
+      }
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      2回押しても合計が 合計0円 のままでした。Number を外しても変わりませんでした。
+    hits: [total-number]
+    explain: "合計を作る `for` が、ボタンを押す前の1回しか動きません。そのときは `expenses` が空なので、いつも 0 です。合計の計算は、`render` の中に入れて、押すたびにやり直しましょう。"
+
+  - id: total-not-reset
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      let total = 0;
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      合計が 合計500円 になりました。Number を外すと、文字がつながりました。
+    hits: [total-number]
+    explain: "`total` を `render` の外に置くと、押すたびに前の合計に足し続けて、500円のように大きくなります。`let total = 0;` を `render` の中に書いて、毎回 0 から数えましょう。"
+
+  - id: double-listener
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      1回押しただけで、同じ行が2つ出ました。合計も2倍になりました。
+    hits: [total-number]
+    explain: "`addEventListener` を同じ内容で2回書くと、1回押すだけで2回動きます。ボタンの動きは1か所だけにしましょう。"
+
+  - id: clear-expenses-in-handler
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses = [];
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押すたびに、一覧が1行だけになりました。
+    hits: [adds-first, total-number]
+    explain: "押すたびに `expenses = [];` で空にしているので、前の出費が消えます。空にするのは、一覧の見た目（`list.textContent = \"\"`）だけです。`expenses` は消さずに `push` で足しましょう。"
+
+  - id: shadow-expenses
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        let expenses = [];
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押しても、一覧が出ませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "関数の中で `let expenses = [];` と書き直すと、外の `expenses` とは別の箱ができます。外の箱には何も入らないので、`render` が何も見つけられません。`let` は付けずに、そのまま `push` しましょう。"
+
+  - id: list-clear-after-loop
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        list.textContent = "";
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      合計は出ましたが、一覧が空でした。
+    hits: [adds-first, adds-second]
+    explain: "`list.textContent = \"\";` を `for` の後ろに書くと、作った行を、すぐに消してしまいます。空にするのは、`for` で作り始める前です。"
+
+  - id: list-text-overwrite
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.textContent = li.textContent;
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      一覧には、最後の1行だけが出ました。
+    hits: [adds-first]
+    explain: "`list.textContent = …` は、中身を全部入れかえます。行を足すには、`li` を作って `list.appendChild(li)` を使いましょう。"
+
+  - id: forgot-appendchild
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      一覧が空のままで、合計だけ出ました。
+    hits: [adds-first, adds-second]
+    explain: "`li` を作っても、`list.appendChild(li)` で入れるまでは、ページに出ません。"
+
+  - id: price-key-typo
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ name: item, price: price });
+        render();
+      });
+    reflection: |
+      「undefinedに150円」と出ました。
+    hits: [adds-first, adds-second]
+    explain: "`push` で作る箱の名前（`name`）と、`render` で読む名前（`item`）がちがいます。同じ名前にそろえましょう。"
+
+  - id: push-two-values
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push(item, price);
+        render();
+      });
+    reflection: |
+      「undefinedにundefined円」と出ました。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`push(item, price)` は、品名と金額を別々の行として足してしまいます。1つの箱にまとめて、`push({ item: item, price: price })` と書きましょう。"
+
+  - id: same-field-twice
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("item").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      「ジュースにNaN円」と出ました。
+    hits: [adds-first, adds-second, total-number]
+    explain: "金額を読む行で、品名の欄（`item`）の id を書いています。金額は `price` の欄から読みましょう。"
+
+  - id: swap-fields
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("price").value;
+        let price = Number(document.getElementById("item").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      「150にNaN円」と出ました。
+    hits: [adds-first, adds-second, total-number]
+    explain: "品名と金額の欄が入れかわっています。`item` は品名の欄から、`price` は金額の欄から読みましょう。"
+
+  - id: textcontent-of-input
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").textContent;
+        let price = Number(document.getElementById("price").textContent);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      「に0円」と出ました。
+    hits: [adds-first, adds-second, total-number]
+    explain: "入力欄の中の文字は `.textContent` ではなく `.value` で読みます。`.textContent` は、入力欄だと空です。"
+
+  - id: typo-value-capital
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").Value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      「undefinedに150円」でした。
+    hits: [adds-first, adds-second]
+    explain: "`.value` の `v` は小文字です。`.Value` だと、エラーにならずに、中身が undefined になります。"
+
+  - id: typo-value-parens
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value();
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`.value` に `( )` は付けません。`value()` は「関数ではない」というエラーになります。"
+
+  - id: typo-getelementbyid-case
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementByID("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`getElementById` の最後は `Id`（d は小文字）です。`ID` だと、「関数ではない」というエラーです。"
+
+  - id: typo-id-capital
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("Add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "HTML の id は `add`（小文字）です。`\"Add\"` だと見つからず、「null」のエラーになります。"
+
+  - id: id-with-hash
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("#add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`getElementById` には、`#` を付けずに、`\"add\"` と id だけを書きます。`#` は CSS の書き方です。"
+
+  - id: typo-render-name
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        rendar();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`rendar` は `render` の打ちまちがいです。エラーの文の名前を手がかりに直しましょう。"
+
+  - id: typo-appendchild-case
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendchild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`appendChild` の `C` は大文字です。小文字だと「関数ではない」というエラーになります。"
+
+  - id: typo-textcontent-case
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textcontent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      一覧に、何も書かれていない行が出ました。
+    hits: [adds-first, adds-second]
+    explain: "`textContent` の `C` は大文字です。小文字だと、エラーにはならず、文字が入りません。"
+
+  - id: typo-total-textcontent
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textcontnt = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      一覧は出ましたが、合計が 0 のままでした。
+    hits: [total-number]
+    explain: "`textContent` の綴りがちがいます。エラーにならずに、合計の文字が変わりません。"
+
+  - id: typo-push
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.puhs({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`puhs` は `push` の打ちまちがいです。エラーの文を手がかりに直しましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener(”click”, function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`”` は全角の引用符です。JavaScript では、半角の `\"` で囲みましょう。"
+
+  - id: fullwidth-paren
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener（"click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`（` は全角のかっこです。JavaScript では、半角の `(` を使いましょう。"
+
+  - id: fullwidth-equal
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item ＝ document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`＝` は全角です。JavaScript では、半角の `=` を使いましょう。"
+
+  - id: missing-close-paren
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      }
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`addEventListener(` の `(` を閉じる `)` がありません。関数の `}` のあとに `)` と `;` を付けましょう。"
+
+  - id: empty-handler
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      document.getElementById("add").addEventListener("click", function () {
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "押したときの関数の中身が空です。`.value` を読んで `push` し、`render()` を呼びましょう。"
+
+  - id: no-render-call
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+      });
+    reflection: |
+      押しても、画面が変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`expenses` に足しただけでは、画面は変わりません。足したあとに `render();` を呼びましょう。"
+
+  - id: render-without-parens-inside
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render;
+      });
+    reflection: |
+      押しても、画面が変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`render;` は、関数の名前を書いただけで、動かしていません。動かすときは `render();` と `()` を付けます。"
+
+  - id: only-reads-values
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "入力欄を読んだだけで、`expenses` に足していません。`expenses.push({ item: item, price: price });` と `render();` を書きましょう。"
+
+  - id: alert-only
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        alert(item + "に" + price + "円");
+      });
+    reflection: |
+      押すと、小さい窓で品名と金額が出ました。一覧と合計は変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`alert` は小さい窓を出すだけで、実行結果のページは変わりません。一覧と合計は `textContent` で、ページに書きましょう。"
+
+  - id: console-log-only
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        console.log(item + "に" + price + "円");
+      });
+    reflection: |
+      出力の欄には出ましたが、実行結果のページは変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`console.log` は出力の欄に出るだけです。一覧と合計は、`textContent` で、実行結果のページに書きましょう。"
+
+  - id: total-text-space
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計 " + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      合計 350円 と出ました。
+    hits: [total-number]
+    explain: "課題の形は `合計350円` で、「合計」と数のあいだに空白を入れません。"
+
+  - id: total-text-colon
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計：" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      合計：350円 と出ました。
+    hits: [total-number]
+    explain: "課題の形は `合計350円` です。コロンは付けません。"
+
+  - id: list-text-format
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + " " + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      一覧が「ジュース 150円」になりました。
+    hits: [adds-first, adds-second]
+    explain: "課題の形は `ジュースに150円` です。品名と金額のあいだは「に」でつなぎます。"
+
+  - id: loop-lte
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i <= expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      赤いエラーが出て、合計が 0 のままでした。
+    hits: [total-number]
+    explain: "`i <= expenses.length` だと、1つ多く回って、無い箱を読んでエラーになります。`i < expenses.length` にしましょう。"
+
+  - id: loop-minus-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length - 1; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      一覧の最後の1行が出ませんでした。
+    hits: [adds-second, total-number]
+    explain: "`expenses.length - 1` だと、最後の1つを回りません。`i < expenses.length` にしましょう。"
+
+  - id: loop-start-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 1; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      一覧の最初の1行が出ませんでした。
+    hits: [adds-first, total-number]
+    explain: "配列の番号は 0 から始まります。`let i = 0` から回しましょう。"
+
+  - id: form-submit-no-prevent
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <form id="f">
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button id="add">追加</button>
+      </form>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("submit", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したらページが読み込み直されて、何も残りませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`<form>` の送信は、ページを読み込み直します。この講座では `<form>` を使わず、`<button type=\"button\">` と `click` で書きます。"
+
+  - id: form-submit-type-button
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <form id="f">
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      </form>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("submit", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "`type=\"button\"` のボタンは送信しないので、`submit` は起きません。この講座では `<form>` を使わず、`click` で書きます。"
+
+  - id: copied-lesson-books
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let titles = ["吾輩は猫である", "坊っちゃん", "走れメロス"];
+      let index = 0;
+      // ここに書きます
+      function show() {
+        document.getElementById("title").textContent = titles[index];
+        console.log("表示しました: " + titles[index]);
+        index = index + 1;
+      }
+
+      document.getElementById("next").addEventListener("click", show);
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "解説の本の例を、そのまま写しています。この課題の部品は `#add`・`#item`・`#price`・`#list`・`#total` です。`expenses` に足して、`render` で作り直しましょう。"
+
+  - id: copied-lesson-value
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      document.getElementById("check").addEventListener("click", function () {
+        let text = document.getElementById("pages").value;
+        console.log(text + 10);
+        console.log(Number(text) + 10);
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number]
+    explain: "解説の `check` と `pages` の例を写しています。この課題の部品の id は `add`・`item`・`price` です。"
+
+  - id: button-id-renamed
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="addBtn">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      動かしても、ボタンを押しても何も起きませんでした。
+    hits: [adds-first, adds-second, total-number, keeps-add]
+    explain: "HTML の `id=\"add\"` を `addBtn` に変えてしまったので、JS の `getElementById(\"add\")` が見つかりません。HTML は書きかえずに使いましょう。"
+
+  - id: button-removed-from-html
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number, keeps-add]
+    explain: "HTML の「追加」ボタンを消すと、押せません。HTML タブは書きかえず、最初のまま使いましょう。"
+
+  - id: html-button-class-not-id
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" class="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      押したら赤いエラーが出て、一覧も合計も変わりませんでした。
+    hits: [adds-first, adds-second, total-number, keeps-add]
+    explain: "`class` ではなく `id=\"add\"` のままにします。JS は id で探しています。"
+
+  - id: reflection-no-number-effect
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外しても、合計は 350 のままで、何も変わりませんでした。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が実際とちがいます。Number を外すと `合計0150200円` になります。もう一度外して、試しましょう。"
+
+  - id: reflection-empty-feeling
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      むずかしかったですが、なんとかできました。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が課題の問いに答えていません。確かめ方の 3. で合計がどうなったか、なぜかを書きましょう。"
+
+  - id: reflection-blames-button
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+      // ここに書きます
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        render();
+      });
+    reflection: |
+      Number を外したら、ボタンが押せなくなりました。ボタンがこわれたのだと思います。
+    hits: [reflection]
+    explain: "Number を外しても、ボタンは動きます。変わるのは合計の出し方です。何が起きたか、`.value` が文字を返すことを使って書きましょう。"

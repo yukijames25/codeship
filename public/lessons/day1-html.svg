@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="1" y="1" width="638" height="258" rx="12"/>
+  <!-- / を指す吹き出し -->
+  <text class="s mid" x="476" y="40">名前の前に <tspan class="code" style="fill:#f1fa8c">/</tspan> が付く</text>
+  <path class="line" d="M476,50 L476,70" marker-end="url(#arrow)"/>
+  <!-- 開始タグ -->
+  <rect x="96" y="76" width="100" height="64" rx="8" fill="#343746" stroke="#bd93f9" stroke-width="2.5"/>
+  <text class="code mid" x="146" y="118" style="font-size:30px">&lt;h1&gt;</text>
+  <!-- 画面に出る文字 -->
+  <rect x="208" y="76" width="216" height="64" rx="8" fill="#343746" stroke="#808db4" stroke-width="2" stroke-dasharray="6 5"/>
+  <text class="mid" x="316" y="118" style="font-size:30px">ねこの写真集</text>
+  <!-- 終了タグ -->
+  <rect x="436" y="76" width="116" height="64" rx="8" fill="#343746" stroke="#ff79c6" stroke-width="2.5"/>
+  <text class="code mid" x="494" y="118" style="font-size:30px">&lt;<tspan fill="#f1fa8c" class="b">/</tspan>h1&gt;</text>
+  <!-- 名前 -->
+  <text class="b mid" x="146" y="182" fill="#bd93f9" style="fill:#bd93f9">開始タグ</text>
+  <text class="s mute mid" x="146" y="212">ここから見出し</text>
+  <text class="b mid" x="316" y="182">画面に出る文字</text>
+  <text class="b mid" x="494" y="182" style="fill:#ff79c6">終了タグ</text>
+  <text class="s mute mid" x="494" y="212">ここまで見出し</text>
+</svg>

@@ -1,0 +1,2100 @@
+assignment: js-08-dom
+entries:
+  - id: correct-innerhtml-plus
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        list.innerHTML += "<li>" + expenses[i].item + "に" + expenses[i].price + "円</li>";
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").innerHTML = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`innerHTML` は、HTML の文字をそのままページに入れる書き方です。この講座では、`createElement` と `textContent` で、部品を1つずつ作って入れます。"
+
+  - id: correct-foreach-arrow
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      expenses.forEach((e) => {
+        let li = document.createElement("li");
+        li.textContent = e.item + "に" + e.price + "円";
+        list.appendChild(li);
+        total += e.price;
+      });
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`forEach` とアロー関数（`=>`）も、配列を1つずつ回す書き方で、`+=` は足して入れ直す書き方です。この講座では、番号で回す for 文で書きます。"
+
+  - id: correct-for-of-template
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      const list = document.getElementById("list");
+      let total = 0;
+      for (const e of expenses) {
+        const li = document.createElement("li");
+        li.textContent = `${e.item}に${e.price}円`;
+        list.appendChild(li);
+        total = total + e.price;
+      }
+      document.getElementById("total").textContent = `合計${total}円`;
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`for (const e of expenses)` は配列を1つずつ回す書き方、`` `${…}` `` は文字をつなぐ書き方（テンプレート文字列）です。この講座では、for 文と `+` で書きます。"
+
+  - id: correct-total-as-li
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      let last = document.createElement("li");
+      last.textContent = "合計" + total + "円";
+      list.appendChild(last);
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。ページには「合計970円」が出ています。課題では `#total` に入れますが、`li` として足しても、採点は通ります。`#total` の部品を使うと、HTML の用意が生きます。"
+
+  - id: correct-queryselector-comment
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.querySelector("#list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      // 合計は970円になるはず
+      document.querySelector("#total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`querySelector(\"#list\")` は、CSS と同じ書き方で部品を取り出します（`#` を付けます）。`//` のあとはコメントなので、970 を書いても減点されません。"
+
+  - id: correct-total-in-loop-var
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      var list = document.getElementById("list");
+      var total = 0;
+      for (var i = 0; i < expenses.length; i++) {
+        var li = document.createElement("li");
+        li.textContent = expenses[i].item + 'に' + expenses[i].price + '円';
+        list.appendChild(li);
+        total = total + expenses[i].price;
+        document.getElementById('total').textContent = '合計' + total + '円';
+      }
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`var` も箱を作る書き方で、`'` と `\"` はどちらも文字を囲めます。合計を回すたびに書き直していますが、最後に970が残ります。この講座では `let` で書きます。"
+
+  - id: correct-for-in-append
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i in expenses) {
+        let li = document.createElement("li");
+        li.innerText = expenses[i].item + "に" + expenses[i].price + "円";
+        list.append(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`for (let i in expenses)` は番号を1つずつ取り出す書き方、`innerText` は文字を入れる書き方、`append` は `appendChild` と同じ働きです。この講座では、for 文の番号と `textContent`・`appendChild` で書きます。"
+
+  - id: correct-map-join
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      list.innerHTML = expenses.map((e) => "<li>" + e.item + "に" + e.price + "円</li>").join("");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`map` と `join` で、HTML の文字を一度に作って `innerHTML` に入れています。この講座では、for 文の中で `createElement` と `appendChild` を使います。"
+
+  - id: correct-console-too
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`console.log` を足しても、ページには同じ行が出ています。出力の欄は確かめに使えますが、見せたいものはページに出します。"
+
+  - id: blind-literal-sum-and-lines
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let names = ["昼ごはんに600円", "電車に220円", "ノートに150円"];
+      for (let i = 0; i < names.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = names[i];
+        list.appendChild(li);
+      }
+      let total = 600 + 220 + 150;
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "採点では減点されませんが、行の文字と合計の式に、金額を自分で書いています。`expenses` に1件足しても画面が変わりません。`expenses[i].item` と `.price` から作り、合計は足し算で出しましょう。"
+
+  - id: blind-textcontent-plus
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        list.textContent += expenses[i].item + "に" + expenses[i].price + "円";
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "採点では減点されませんが、`li` を作っていません。3行ではなく、1行につながって出ます。`createElement(\"li\")` で `li` を作り、`appendChild` で入れましょう。"
+
+  - id: blind-append-to-body
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        document.body.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "採点では減点されませんが、`li` を `#list` ではなく `body` に入れています。`ul` の外に出て、点も付きません。`list.appendChild(li)` で `#list` の中に入れましょう。"
+
+  - id: blind-body-innerhtml
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      let rows = "";
+      for (let i = 0; i < expenses.length; i++) {
+        rows = rows + "<li>" + expenses[i].item + "に" + expenses[i].price + "円</li>";
+        total = total + expenses[i].price;
+      }
+      document.body.innerHTML = "<ul id=\"list\">" + rows + "</ul><p id=\"total\">合計" + total + "円</p>";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "採点では減点されませんが、ページ全体を書きかえて、見出しの「出費メモ」が消えています。`getElementById` で `#list` と `#total` だけを取り出して書きかえましょう。"
+
+  - id: blind-ul-instead-of-li
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("ul");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "採点では減点されませんが、`ul` の中に `ul` を入れています。リストの項目は `li` です。`createElement(\"li\")` にしましょう。"
+
+  - id: typo-hash-in-id
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("#list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`getElementById` の名前には `#` を付けません。`#list` だと部品が見つからず、`null` に `appendChild` を使って止まります。`getElementById(\"list\")` にしましょう。"
+
+  - id: typo-getelementbyid-capital-d
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementByID("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`getElementByID` の `D` は小文字で、`getElementById` と書きます。大文字と小文字は区別されるので、「関数ではない」というエラーで止まります。"
+
+  - id: typo-getelementbyid-total
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("totl").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`#total` の id のつづりが `totl` になっています。部品が見つからず、最後の行で止まります。HTML の `id=\"total\"` と同じつづりにしましょう。"
+
+  - id: typo-textcontent-lower-item
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textcontent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "`textContent` の `C` は大文字です。`textcontent` だとエラーは出ず、`li` の中身が空のままです。`li.textContent` にしましょう。"
+
+  - id: typo-textcontent-lower-total
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textcontent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`textContent` の `C` は大文字です。`textcontent` だと、エラーは出ずに合計が空のままです。`.textContent` にしましょう。"
+
+  - id: typo-appendchild-lower
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendchild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`appendChild` の `C` は大文字です。`appendchild` だと「関数ではない」というエラーで止まります。"
+
+  - id: typo-createelement-lower
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createelement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`createElement` の `E` は大文字です。小文字だと「関数ではない」というエラーで止まります。"
+
+  - id: typo-length-parens
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length(); i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`length` には `( )` を付けません。`expenses.length()` だと「関数ではない」というエラーで止まります。`i < expenses.length` にしましょう。"
+
+  - id: typo-expense-singular
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expense[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "箱の名前は `expenses`（s が付く）です。`expense` という箱は作っていないので、エラーの文の名前を手がかりに直しましょう。"
+
+  - id: typo-price-prise
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].prise + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items]
+    explain: "`price` が `prise` になっています。つづりがちがうと `undefined` になり、画面に「電車にundefined円」と出ます。エラーは出ないので、ページの文字を見比べて気づきましょう。"
+
+  - id: typo-total-capital
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        Total = Total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`total` の `t` を大文字にすると、別の名前になります。`Total` という箱は作っていないので、エラーで止まります。"
+
+  - id: typo-missing-plus
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`+` が足りません。`\"合計\" total` と続けると文のまちがいになり、プログラム全体が動きません。文字と箱の間は `+` でつなぎます。"
+
+  - id: typo-for-paren-missing
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++ {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`for` の `( )` が閉じていません。`i++)` と、閉じる `)` を付けましょう。1か所足りないだけで、プログラム全体が動きません。"
+
+  - id: typo-lowercase-let-document
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = Document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`document` は小文字で始めます。`Document` は別のものを指すので、エラーで止まります。"
+
+  - id: fullwidth-quote-id
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById(”list”);
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "引用符が全角の `”` です。半角の `\"` で囲みましょう。全角だと文字として読まれず、プログラム全体が止まります。"
+
+  - id: fullwidth-paren
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement（"li"）;
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "かっこが全角の `（` `）` です。半角の `(` `)` にしましょう。"
+
+  - id: fullwidth-plus
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item ＋ "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`＋` が全角です。半角の `+` にしましょう。"
+
+  - id: fullwidth-semicolon
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0；
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "行の終わりの `；` が全角です。半角の `;` にしましょう。"
+
+  - id: fullwidth-equals
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total ＝ 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`＝` が全角です。半角の `=` にしましょう。"
+
+  - id: correct-fullwidth-space
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let　list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "正解です。`let` と `list` の間は全角の空白ですが、JavaScript は空白として読むので、エラーになりません。見分けにくいので、半角にそろえておくと安心です。"
+
+  - id: offbyone-le-length
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i <= expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`<=` だと、4回目に存在しない `expenses[3]` を読んでエラーになり、合計の行まで動きません。`i < expenses.length` にしましょう。"
+
+  - id: offbyone-start-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 1; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "番号は 0 から数えます。`i = 1` から始めると、最初の「昼ごはん」を飛ばして、合計が370円になります。"
+
+  - id: offbyone-minus-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length - 1; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`- 1` を付けると、最後の「ノート」が出ません。合計も820円になります。`i < expenses.length` にしましょう。"
+
+  - id: offbyone-total-start-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 1;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "合計の箱は `0` から始めます。`1` から始めると、合計が971円になります。"
+
+  - id: offbyone-fixed-two
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < 2; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "回す回数を `2` と書くと、3件目が出ません。合計も820円になります。`expenses.length` を使うと、件数が変わっても合います。"
+
+  - id: misconception-createelement-outside
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      let li = document.createElement("li");
+      for (let i = 0; i < expenses.length; i++) {
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "`createElement` を for 文の外に書くと、`li` が1つしかできません。何度入れても同じ `li` なので、最後の「ノートに150円」だけが出ます。`createElement` は、for 文の中に書きます。"
+
+  - id: misconception-textcontent-list
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        list.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "`list.textContent = …` は、`#list` の中身を、毎回入れかえます。最後の1件だけが残り、`li` もできません。`li` を作って `appendChild` で足しましょう。"
+
+  - id: misconception-total-overwrite
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`total = expenses[i].price;` は、足さずに入れかえます。合計が最後の150円になります。`total = total + expenses[i].price;` と、今の合計に足しましょう。"
+
+  - id: misconception-total-no-assign
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`total + …` は、足した答えを作るだけで、箱に入れません。合計が0円のままです。`total = ` を付けて、箱に入れ直しましょう。"
+
+  - id: misconception-total-adds-object
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i];
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`expenses[i]` は1件分のまとまり全体です。足すには `.price` が必要です。付けないと、合計が `0[object Object]…` のような文字になります。"
+
+  - id: misconception-total-string-zero
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = "0";
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "`\"0\"` は数ではなく文字です。文字に足すと、つながって「0600220150」になります。`let total = 0;` と、引用符なしで書きます。"
+
+  - id: misconception-item-object
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i] + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items]
+    explain: "`expenses[i]` は1件分のまとまりで、文字としては `[object Object]` になります。`.item` と `.price` を取り出してつなぎましょう。"
+
+  - id: misconception-getelementbyid-no-id
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.querySelector("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`querySelector(\"list\")` は、`list` というタグを探します。`id` のときは `#` を付けて `\"#list\"` と書きます。"
+
+  - id: misconception-classname
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementsByClassName("list")[0];
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`list` は `class` ではなく `id` です。`getElementsByClassName` では見つからず、`undefined` に `appendChild` を使って止まります。"
+
+  - id: misconception-append-list-to-li
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        li.appendChild(list);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "`appendChild` は、「入れ物.appendChild(入れるもの)」の順です。逆にすると、`#list` が `li` の中に入って、ページから消えます。`list.appendChild(li);` にしましょう。"
+
+  - id: misconception-append-string
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild("li");
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`appendChild` に入れられるのは、`createElement` で作った部品です。文字の `\"li\"` は入れられず、エラーになります。`li` と、引用符なしで書きます。"
+
+  - id: misconception-create-with-brackets
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("<li>");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`createElement` には、タグの名前だけを書きます。`\"<li>\"` だとエラーになります。`\"li\"` にしましょう。"
+
+  - id: misread-let-redeclare
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`let expenses` は最初から書いてあります。同じ名前の箱を、もう一度 `let` で作るとエラーになります。書いた行は消さずに、下から使いましょう。"
+
+  - id: misread-console-log-only
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      出力の欄に3行と合計が出ました。1件足すと出力の欄の行が増えました。console.log と今日の書き方に、ちがいはないと思います。
+    hits: [shows-items, shows-total]
+    explain: "出力の欄に出ていますが、課題で見るのは「実行結果」のページです。`console.log` ではなく、`createElement` で `li` を作り、`#list` と `#total` の `textContent` で、実行結果のページに出しましょう。"
+
+  - id: misread-alert
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        alert(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      alert("合計" + total + "円");
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`alert` は、このコースの実行結果では表示されません。ページに出すには、`li` を作って `appendChild` で `#list` に入れ、合計は `#total` の `textContent` に入れます。"
+
+  - id: misread-no-ni
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + " " + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "行の形は「昼ごはんに600円」です。品名と金額の間に「に」を入れます。空白では「電車 220円」になり、見比べると合いません。"
+
+  - id: misread-colon-format
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + ":" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計:" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "出す形は「電車に220円」と「合計970円」です。「:」や空白は付けません。文字は1文字までそろえましょう。"
+
+  - id: misread-total-space
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計 " + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "「合計970円」の間に空白は入れません。`\"合計\"` のあとの空白を消しましょう。"
+
+  - id: misread-no-yen-total
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total;
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "合計の最後の「円」が足りません。`\"合計\" + total + \"円\"` と、`\"円\"` もつなぎましょう。"
+
+  - id: misread-no-item-name
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "行の形は「品名に金額円」です。品名がありません。`expenses[i].item + \"に\" + expenses[i].price + \"円\"` とつなぎます。"
+
+  - id: misread-forgot-revert
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+        { item: "おやつ", price: 130 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    hits: [shows-total]
+    explain: "確かめ方の 2. で足した1件が残っています。合計が1100円になるので、「合計970円」と合いません。足した `{ item: \"おやつ\", price: 130 },` の行を消して、元に戻しましょう。"
+
+  - id: misread-forgot-revert-first
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "おやつ", price: 130 },
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "初期コードの `expenses` に、確かめ用の1件が残っています。見たら消して、「合計970円」の画面に戻します。HTML を書きかえなくても、データが増えれば行も合計も変わります。"
+
+  - id: offsyllabus-jquery
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      $("#list").append("<li>" + expenses[0].item + "に" + expenses[0].price + "円</li>");
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "`$(...)` は jQuery という道具の書き方で、このコースでは使えません。`document.getElementById(\"list\")` で部品を取り出しましょう。"
+
+  - id: offsyllabus-fetch-list
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      fetch("/list")
+        .then((r) => r.text())
+        .then((t) => {
+          document.getElementById("list").innerHTML = t;
+        });
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items, shows-total]
+    explain: "データは `expenses` に入っています。ほかから取りにいかなくても、`expenses` を for 文で回して作れます。"
+
+  - id: blind-document-write
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        document.write("<li>" + expenses[i].item + "に" + expenses[i].price + "円</li>");
+        total = total + expenses[i].price;
+      }
+      document.write("合計" + total + "円");
+    reflection: |
+      HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
+    explain: "確かめでは見えませんが、`document.write` は `#list` や `#total` を使わず、ページの終わりに文字を足すだけです。`li` は `ul` の外に出て、`#total` は空のままです。`getElementById` で部品を取り出し、`createElement`・`appendChild`・`textContent` で書きましょう。"
+
+  - id: incomplete-empty
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "まだ何も書いていません。`getElementById` で `#list` を取り出し、for 文で `li` を作りましょう。"
+
+  - id: incomplete-items-only
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-total]
+    explain: "一覧は出ていますが、合計がありません。`#total` の `textContent` に、`\"合計\" + total + \"円\"` を入れましょう。"
+
+  - id: incomplete-total-only
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "合計は出ていますが、一覧がありません。for 文の中で `li` を作り、`appendChild` で `#list` に入れましょう。"
+
+  - id: incomplete-no-appendchild
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "`li` を作って文字を入れても、`appendChild` で入れないと、ページに出ません。「作る」「文字を入れる」「入れる」の3つが1セットです。"
+
+  - id: incomplete-no-text
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [shows-items]
+    explain: "`li` は入っていますが、文字を入れていません。`li.textContent` に、「品名に金額円」の文字を入れましょう。"
+
+  - id: incomplete-html-ul-removed
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [shows-items, shows-total]
+    explain: "HTML タブの `<ul id=\"list\">` を消しています。HTML は最初の形のまま使います。`#list` が無いと、JS が部品を見つけられません。"
+
+  - id: copied-html-lines-and-total
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list">
+        <li>昼ごはんに600円</li>
+        <li>電車に220円</li>
+        <li>ノートに150円</li>
+      </ul>
+      <p id="total">合計970円</p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [no-hand-li, no-hand-total]
+    explain: "HTML タブに、`li` と合計を手で書いています。画面は同じですが、`expenses` が変わっても変わりません。HTML は書きかえず、JS で `li` と合計を作りましょう。"
+
+  - id: copied-html-li-js-total
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list">
+        <li>昼ごはんに600円</li>
+        <li>電車に220円</li>
+        <li>ノートに150円</li>
+      </ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [no-hand-li]
+    explain: "`li` を HTML タブに手で書いています。`li` は JS の `createElement(\"li\")` で、`expenses` から作ります。"
+
+  - id: copied-html-total-970
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計970円</p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行すると赤いエラーが出て、実行結果のページに何も出ませんでした。確かめ方の 2. も試せませんでした。
+    hits: [no-hand-total]
+    explain: "HTML タブの `<p id=\"total\">` に、「合計970円」を手で書いています。JS が上書きして画面は合いますが、HTML は最初の形のまま使いましょう。"
+
+  - id: copied-js-total-text
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計970円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [no-hardcode]
+    explain: "合計の「970」を、課題文から写しています。`total` の計算結果を使うと、`expenses` が変わっても合います。`\"合計\" + total + \"円\"` にしましょう。"
+
+  - id: copied-js-total-var
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 970;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [no-hardcode]
+    explain: "合計を、自分で計算した `970` で入れています。`let total = 0;` から始めて、for 文の中で足しましょう。"
+
+  - id: copied-js-lines-hardcoded
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let lines = ["昼ごはんに600円", "電車に220円", "ノートに150円"];
+      for (let i = 0; i < lines.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = lines[i];
+        list.appendChild(li);
+      }
+      document.getElementById("total").textContent = "合計970円";
+    reflection: |
+      実行結果のページを見ましたが、4行そろいませんでした。1件足したときのちがいは、よく分かりませんでした。
+    hits: [no-hardcode]
+    explain: "行も合計も、課題文から写しています。`expenses` を使っていないので、データが増えても画面が変わりません。`expenses[i].item` などから作り、合計は計算しましょう。"
+
+  - id: reflection-console-same
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      1件足したら、行が増えて合計も変わりました。console.log と今日の書き方は、どちらも同じように文字が出ると思います。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が課題と合いません。`console.log` は出力の欄、今日の書き方は実行結果のページに出ます。そのちがいを書きましょう。"
+
+  - id: reflection-empty-feeling
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      むずかしかったですが、なんとかできました。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が空です。確かめ方の 2. で、HTML を書きかえずに行が増えたのはなぜか、書きましょう。"
+
+  - id: reflection-html-edited
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      HTML に li を1つ足したので、行が増えました。console.log は出力の欄に出ます。
+    hits: [reflection]
+    explain: "コードは合っていますが、考察が事実と合いません。行が増えたのは、HTML を書きかえたからではなく、`expenses` から for 文で作っているからです。"
+
+  - id: reflection-skips-step-two
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total"></p>
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+      ];
+      // ここに書きます
+      let list = document.getElementById("list");
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        let li = document.createElement("li");
+        li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+        list.appendChild(li);
+        total = total + expenses[i].price;
+      }
+      document.getElementById("total").textContent = "合計" + total + "円";
+    reflection: |
+      実行結果のページに、3行と合計が出ました。出力の欄ではなく、ページに出ています。
+    hits: [reflection]
+    explain: "コードは合っていますが、確かめ方の 2.（1件足して行が増えるか）に触れていません。足したときに何が起きたかを書きましょう。"

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 600" width="640" height="600">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="1" y="1" width="638" height="598" rx="12"/>
+  <!-- HTML -->
+  <rect class="box" x="24" y="24" width="592" height="132" rx="8"/>
+  <text class="b" x="44" y="58">HTML</text>
+  <text class="s code" x="44" y="98">&lt;h1 id="title"&gt;読書ノート&lt;/h1&gt;</text>
+  <rect x="34" y="112" width="440" height="36" rx="6" fill="#2c4a5e" stroke="#8be9fd" stroke-width="2"/>
+  <text class="s code" x="44" y="137">&lt;p id="note"&gt;まだ読んでいません&lt;/p&gt;</text>
+  <!-- ブラウザが読む -->
+  <path class="line" d="M120,156 L120,202" marker-end="url(#arrow)"/>
+  <text class="s mute" x="140" y="186">ブラウザが読んで、木の形に整理する</text>
+  <!-- DOM -->
+  <rect class="box" x="24" y="204" width="592" height="372" rx="8"/>
+  <text class="b" x="44" y="238">DOM<tspan class="s mute">（ページの部品の木）</tspan></text>
+  <rect x="220" y="256" width="200" height="72" rx="8" fill="#343746" stroke="#bd93f9" stroke-width="2.5"/>
+  <text class="s code mid" x="320" y="284">document</text>
+  <text class="s mute mid" x="320" y="314">ページ全体</text>
+  <path class="line" d="M320,328 L320,350 M168,350 L466,350"/>
+  <path class="line" d="M168,350 L168,376" marker-end="url(#arrow)"/>
+  <path class="line" d="M466,350 L466,376" marker-end="url(#arrow)"/>
+  <!-- h1 -->
+  <rect x="44" y="378" width="248" height="86" rx="8" fill="#343746" stroke="#808db4" stroke-width="2"/>
+  <text class="s code" x="62" y="410">&lt;h1 id="title"&gt;</text>
+  <text x="62" y="446">読書ノート</text>
+  <!-- p（取り出す部品） -->
+  <rect x="316" y="378" width="300" height="86" rx="8" fill="#2c4a5e" stroke="#8be9fd" stroke-width="4"/>
+  <text class="s code" x="334" y="410">&lt;p id="note"&gt;</text>
+  <text x="334" y="446">まだ読んでいません</text>
+  <path class="line" d="M466,500 L466,468" marker-end="url(#arrow)"/>
+  <text class="s mid" x="452" y="526"><tspan class="code" style="fill:#8be9fd">getElementById("note")</tspan></text>
+  <text class="s mute mid" x="452" y="558">で、この部品を取り出す</text>
+</svg>

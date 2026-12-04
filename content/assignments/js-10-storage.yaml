@@ -1,0 +1,68 @@
+id: js-10-storage
+title: 出費を保存する
+day: 15
+order: 1
+points: 10
+statement: |
+  出費メモを、ページを開き直しても残るようにしましょう。いまは「実行」を押し直すと、足した出費が消えてしまいます。足した出費を `localStorage`（ブラウザの小さなメモ帳）に保存し、ページを開いたときに読み戻します。HTML と、「追加」を押したときの動きは、最初から用意してあります。
+
+  ジュース（150円）を足して読み込み直し、続けてパン（200円）を足して読み込み直したあと、実行結果のページに、次のように出ていれば成功です。空白や「,」は付けません。
+
+  ```
+  ジュースに150円
+  パンに200円
+  合計350円
+  ```
+
+  - **書く場所**: JS タブに、JavaScript で書きます。HTML タブは書きかえません。最初から入っているコードは、1文字も変えずに残します。足すのは、`// ここで読み込みます` の下と、`// ここに保存を書きます` の下の2か所です。
+  - **使う書き方**:
+    - 保存の名前（キー）は、`"expenses"` にします。保存するときも、読むときも、同じ名前を使います（解説の「setItem と getItem で入れて出す」）。
+    - 「追加」を押して `expenses.push(…)` したあと、`localStorage.setItem("expenses", JSON.stringify(expenses));` で保存します。`localStorage` は、`L` だけ大文字です。`expenses` をそのまま入れるのではなく、`JSON.stringify(…)` で文字にしてから入れます（解説の「文字しか入らない: JSON.stringify と JSON.parse」）。
+    - ページを開いたときの読み込みは、`let saved = localStorage.getItem("expenses");` で読みます。最初は何も保存されておらず、`saved` は `null` です。`if (saved !== null) { … }` の中で、`expenses = JSON.parse(saved);` と戻し、`render();` を呼びます。`null` のときは、何もせず、空の配列のままにします（解説の「最初は null」）。
+  - **確かめ方**: 次の順に、かならずやりましょう。提出のときは、足す → 読み込み直す → 足す → 読み込み直す、を自動で行って確かめます。
+    1. 「実行」を押し、品名に `ジュース`、金額に `150` を入れて「追加」を押します。
+    2. もう一度「実行」を押します（ページを開き直したのと同じです）。「ジュースに150円」が残っていれば成功です。
+    3. `JSON.stringify(…)` を外して `localStorage.setItem("expenses", expenses);` にし、1. と 2. をやり直して、どうなるか見ます。見たら、`JSON.stringify(…)` を元に戻し、実行結果の下の「保存したデータを消す」ボタンを押してから、もう一度 1. と 2. をやります。3. で保存された中身を消すためです。
+
+  ほかのときも、最初に戻したくなったら、「保存したデータを消す」ボタンを押します。
+write_in: js
+lesson: day15-storage
+reflection_prompt: "確かめ方の 3. で、何が起きましたか。`localStorage` には何を入れられて、なぜ `JSON.stringify` が要るのですか。"
+starter:
+  html: "<h1>出費メモ</h1>\n<p>\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n</p>\n<p>\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n</p>\n<button type=\"button\" id=\"add\">追加</button>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n"
+  css: ""
+  js: "let expenses = [];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", function () {\n  let item = document.getElementById(\"item\").value;\n  let price = Number(document.getElementById(\"price\").value);\n  expenses.push({ item: item, price: price });\n  // ここに保存を書きます\n  render();\n});\n\n// ここで読み込みます\n"
+run_steps:
+  - fill: { selector: "#item", value: "ジュース" }
+  - fill: { selector: "#price", value: "150" }
+  - click: "#add"
+  - reload: true
+  - fill: { selector: "#item", value: "パン" }
+  - fill: { selector: "#price", value: "200" }
+  - click: "#add"
+  - reload: true
+criteria:
+  - id: restores-first
+    condition: "読み込み直したあと、画面に「ジュースに150円」が残っていない"
+    label: "読み込み直したあと、画面に「ジュースに150円」が残っている"
+    deduct: 3
+    explain: "「追加」の中で `localStorage.setItem(\"expenses\", JSON.stringify(expenses));` と保存し、ページを開いたときに `localStorage.getItem(\"expenses\")` で読んで `JSON.parse` で戻し、`render()` を呼んでください。保存と読むキーの名前は、同じ `\"expenses\"` にします。この画面では、`setItem`・`getItem`・`removeItem` の書き方だけが保存に使えます。`localStorage.expenses = …` や `localStorage[\"expenses\"]`、`sessionStorage` の書き方では、読み込み直すと残りません。`localStorage` は `L` だけ大文字で、`JSON.stringify` を忘れると `[object Object]` という文字が入ってしまいます。"
+    check: { type: text_includes, text: "ジュースに150円" }
+  - id: restores-second
+    condition: "2回目に読み込み直したあと、画面に「パンに200円」が残っていない"
+    label: "2回目に読み込み直したあと、画面に「パンに200円」が残っている"
+    deduct: 2
+    explain: "最初に読み込むとき、何も保存されていないと `getItem` は `null` を返します。`if (saved !== null)` で守り、`null` を `expenses` に入れないでください。`null` を入れると、次の `push` でエラーになります。2回目に読み込み直したあとも、1回目の分と2回目の分の両方が出る必要があります。"
+    check: { type: text_includes, text: "パンに200円" }
+  - id: total
+    condition: "最後に、画面に「合計350円」が出ていない"
+    label: "最後に、画面に「合計350円」が出ている"
+    deduct: 3
+    explain: "読み込み直すたびに、保存した中身で `expenses` を置きかえてください（`expenses = JSON.parse(saved);`）。読んだ中身を `push` で足すと、同じ出費が重なって、合計が大きくなります。金額は、保存するときも読むときも数のままにして、文字のつなぎにならないようにしましょう。"
+    check: { type: text_includes, text: "合計350円" }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 3. で何が起きたか（`[object Object]` のような文字が保存されて、読み戻せなかった、など）と、`localStorage` には文字しか入らないので、配列やオブジェクトは `JSON.stringify` で文字にしてから入れる、ということを書いてください。"
+    check: { type: ai }
