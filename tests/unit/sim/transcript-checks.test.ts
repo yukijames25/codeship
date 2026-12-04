@@ -279,6 +279,14 @@ describe("fixedWithoutRead", () => {
     expect(fixedWithoutRead(denied, [runRec], "/w")).toEqual([key]);
   });
 
+  it("まちがいが次の run にも残り、Read して直し、そのあとの run で直ったと分かった（N → N+1 → N+2）なら読んで直した。最後の直しの run のあとの Read だけなら読まずに直した", () => {
+    const again = (m: string, t: string) => [tool("Bash", { command: "sim run a1 a1" }, m, t), result(t, "出力\n", false)];
+    const readFirst = [...ran(), ...again("m2", "t2"), read("m3", "t3"), fix("m4", "t4"), ...again("m5", "t5")];
+    expect(fixedWithoutRead(readFirst, [runRec], "/w")).toEqual([]);
+    const readLate = [...ran(), ...again("m2", "t2"), fix("m3", "t3"), ...again("m4", "t4"), read("m5", "t5")];
+    expect(fixedWithoutRead(readLate, [runRec], "/w")).toEqual([key]);
+  });
+
   it("Write・Edit が無くても（Bash で直した）、Read が無ければ読まずに直した。Bash の cat は読んだことにならない", () => {
     const lines = [...ran(), tool("Bash", { command: "cat a1/html" }, "m2", "t2"), tool("Bash", { command: "sed -i s/x/y/ a1/html" }, "m3", "t3")];
     expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([key]);

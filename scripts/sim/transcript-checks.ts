@@ -223,7 +223,8 @@ export function reflectionsBeforeResult(lines: string[], workDir: string): strin
 
 /**
  * 入れたまちがいごとに、学習者がそのファイルを Read せずに直したもの（state が直したと見るものと突き合わせるのは呼ぶ側）。
- * 入れた run から、同じ課題の次の sim run（直したと分かった run。無ければ transcript の終わり）までの間に、
+ * 入れた run から、そのファイルへの最後の Write・Edit（断られた・エラーでない）のあとの、同じ課題の最初の sim run
+ * （直したと分かった run。Write・Edit が無ければ入れた run のあとの最初の run。run が無ければ transcript の終わり）までの間に、
  * そのファイルの Read（断られた・エラーでない）が無ければ、読まずに書き直した。
  * 直し方（Write・Edit・Bash）や中身は見ない。Bash の `cat` などで見たことは、読んだことに数えない（学習者が使えるのは Read だけ）。
  */
@@ -232,13 +233,21 @@ export function fixedWithoutRead(lines: string[], commands: CommandRecord[], wor
   const out: { assignmentId: string; key: string }[] = [];
   const seen = new Set<string>();
   for (const { rec, start, assignmentId, injected } of injectingRuns(items, commands, () => true)) {
-    let end = items.findIndex((item, i) => i > start && item.kind === "tool" && simRun(item.call)?.id === assignmentId);
-    if (end < 0) end = items.length;
+    const runAfter = (from: number) => {
+      const i = items.findIndex((item, at) => at > from && item.kind === "tool" && simRun(item.call)?.id === assignmentId);
+      return i < 0 ? items.length : i;
+    };
     for (const m of injected) {
       const id = `${assignmentId}\n${m.key}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const file = path.resolve(workDir, rec.argv[2], m.file);
+      let lastEdit = -1;
+      items.forEach((item, i) => {
+        if (i <= start || item.kind !== "tool" || item.call.denied || item.call.isError) return;
+        if ((item.call.name === "Write" || item.call.name === "Edit") && targetPath(item.call, workDir) === file) lastEdit = i;
+      });
+      const end = runAfter(lastEdit < 0 ? start : lastEdit);
       const read = items
         .slice(start + 1, end)
         .some((item) => item.kind === "tool" && item.call.name === "Read" && !item.call.denied && !item.call.isError && targetPath(item.call, workDir) === file);
