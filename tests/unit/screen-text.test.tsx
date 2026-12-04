@@ -39,6 +39,10 @@ describe("screen-text", () => {
     expect(progressLabel({ bestScore: null, maxScore: 10, latestStatus: null })).toBe("未提出");
     expect(progressLabel({ bestScore: 7, maxScore: 10, latestStatus: "partial" })).toBe("最高点 7/10（暫定）");
     expect(progressLabel({ bestScore: 10, maxScore: 10, latestStatus: "graded" })).toBe("最高点 10/10");
+    expect(progressLabel({ bestScore: 7, maxScore: 10, latestStatus: "partial", attempts: 2 })).toBe(
+      "最高点 7/10（暫定）・提出2回",
+    );
+    expect(progressLabel({ bestScore: null, maxScore: 10, latestStatus: null, attempts: 0 })).toBe("未提出");
   });
   it("judgmentText は ok・保留なら label、減点なら condition を返す", () => {
     expect(

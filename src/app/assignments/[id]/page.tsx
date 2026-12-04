@@ -84,6 +84,17 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
             <Link href="/assignments" className="text-link underline underline-offset-4">
               課題の一覧へ戻る
             </Link>
+            {history.length > 0 && (
+              <>
+                <span aria-hidden className="mx-2">
+                  ／
+                </span>
+                <a href="#history-heading" className="text-link underline underline-offset-4">
+                  提出履歴を見る（{history.length}
+                  {history.length >= HISTORY_LIMIT ? "回以上" : "回"}）
+                </a>
+              </>
+            )}
           </p>
           <p className="meta">{assignment.day}日目の目安</p>
           <h1 className="page-title">{assignment.title}</h1>
