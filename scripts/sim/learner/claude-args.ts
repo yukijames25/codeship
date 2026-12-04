@@ -127,6 +127,8 @@ export function wrapperScript(o: {
     `export SIM_WORK_DIR=${shQuote(o.workDir)}`,
     // sim はこれを見て、関所（run・try を先に）と、ペルソナごとの読み方（skimmer は1節まで）を決める
     `export SIM_PERSONA=${shQuote(o.persona)}`,
+    // sim を呼んだシェル。同じシェル（1回の Bash）からの2回目の sim を、sim が断るのに使う
+    'export SIM_SHELL_PID="$PPID"',
     `exec ${shQuote(o.npm)} --prefix ${shQuote(o.repo)} run --silent sim -- "$@"`,
     "",
   ].join("\n");

@@ -216,7 +216,12 @@ function setup(persona: string | null) {
       path.join(deps.stateDir, "commands.jsonl"),
     );
   const sim = (...argv: string[]) => runCommand(argv, deps);
-  return { deps, dir, seen, read, write, commands, sim };
+  /** sim submit。いちばん新しい sim run の合言葉を付ける（run をしていなければ付けない） */
+  const submit = () => {
+    const pass = readState(deps.stateDir).passes.submit[ID]?.value;
+    return sim("submit", ID, ID, ...(pass ? [pass] : []));
+  };
+  return { deps, dir, seen, read, write, commands, sim, submit };
 }
 
 describe("sim run・submit（ime。入れるのは run だけ）", () => {
@@ -238,7 +243,7 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
     const h = setup(IME_PERSONA);
     await h.sim("run", ID, ID);
     const afterRun = h.read();
-    const s = await h.sim("submit", ID, ID);
+    const s = await h.submit();
     expect(s.exitCode).toBe(0);
     expect(h.read()).toEqual(afterRun);
     expect(h.commands()[1].injected).toBeUndefined();
@@ -247,23 +252,23 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
   it("submit ではまちがいを入れない。run をせずに submit すると、ファイルはそのままで関所の文を出す", async () => {
     const h = setup(IME_PERSONA);
     const before = h.read();
-    const s = await h.sim("submit", ID, ID);
+    const s = await h.submit();
     expect(s.exitCode).toBe(1);
     expect(s.output).toContain(`sim run ${ID} ${ID}`);
     expect(h.read()).toEqual(before);
     expect(h.commands()[0].injected).toBeUndefined();
     expect(readState(h.deps.stateDir).imeMistakes).toEqual({});
     expect((await h.sim("run", ID, ID)).exitCode).toBe(0);
-    expect((await h.sim("submit", ID, ID)).exitCode).toBe(0);
+    expect((await h.submit()).exitCode).toBe(0);
   });
 
   it("採点されたあと、考察だけを書きかえて出し直しても断られない（種が変わっても submit では入れない）", async () => {
     const h = setup(IME_PERSONA);
     await h.sim("run", ID, ID);
-    expect((await h.sim("submit", ID, ID)).exitCode).toBe(0);
+    expect((await h.submit()).exitCode).toBe(0);
     const afterFirst = h.read();
     fs.writeFileSync(path.join(h.dir, "reflection.txt"), "考察: 書きなおしました。");
-    const again = await h.sim("submit", ID, ID);
+    const again = await h.submit();
     expect(again.exitCode).toBe(0);
     expect(h.read()).toEqual({ ...afterFirst, reflection: "考察: 書きなおしました。" });
     expect(h.commands().filter((c) => c.argv[0] === "submit").every((c) => c.injected === undefined)).toBe(true);
@@ -287,7 +292,7 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
     const h = setup(IME_PERSONA);
     await h.sim("run", ID, ID);
     const first = h.commands()[0].injected!;
-    await h.sim("submit", ID, ID);
+    await h.submit();
     // 学習者が全部半角に直す
     h.write({ html: HTML, css: CSS, js: JS });
     await h.sim("run", ID, ID);
@@ -296,7 +301,7 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
     const second = h.commands()[2].injected ?? [];
     const fixed = new Set(state.fixed);
     expect(second.filter((m) => fixed.has(m.key))).toEqual([]);
-    expect((await h.sim("submit", ID, ID)).exitCode).toBe(0);
+    expect((await h.submit()).exitCode).toBe(0);
   });
 
   it("同じ課題の3回目の提出からは、何も変えない", async () => {
@@ -304,12 +309,12 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
     for (let i = 0; i < 2; i++) {
       h.write({ html: HTML, css: CSS, js: JS });
       await h.sim("run", ID, ID);
-      expect((await h.sim("submit", ID, ID)).exitCode).toBe(0);
+      expect((await h.submit()).exitCode).toBe(0);
     }
     h.write({ html: HTML, css: CSS, js: JS });
     await h.sim("run", ID, ID);
     expect(h.read().html).toBe(HTML);
-    expect((await h.sim("submit", ID, ID)).exitCode).toBe(0);
+    expect((await h.submit()).exitCode).toBe(0);
     expect(h.read().html).toBe(HTML);
     expect(h.commands().slice(-2).map((c) => c.injected)).toEqual([undefined, undefined]);
   });
@@ -319,7 +324,7 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
       const h = setup(persona);
       const before = h.read();
       await h.sim("run", ID, ID);
-      await h.sim("submit", ID, ID);
+      await h.submit();
       expect(h.read()).toEqual(before);
       expect(h.seen.every((f) => f.html === HTML && f.css === CSS && f.js === JS)).toBe(true);
       expect(h.commands().every((c) => c.injected === undefined)).toBe(true);

@@ -23,6 +23,7 @@ import {
 } from "../../../scripts/sim/learner/run-learner";
 import { checkInit, hasInit, isInside, scanTranscript } from "../../../scripts/sim/learner/transcript";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
+import { shellKeyOf } from "../../../scripts/sim/app";
 
 const SID = "11111111-2222-3333-4444-555555555555";
 
@@ -172,9 +173,35 @@ describe("wrapperScript", () => {
     expect(out).toBe("/s t/x'y\n/w $HOME/`z`\n/usr/bin:/b'in\n");
   });
 
+  it("sim を呼んだシェルの PID を SIM_SHELL_PID で sim に渡す", () => {
+    const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
+    expect(script).toContain('export SIM_SHELL_PID="$PPID"\n');
+  });
+
   it("ペルソナを SIM_PERSONA で sim に渡す", () => {
     const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
     expect(script).toContain("export SIM_PERSONA='skimmer'\n");
+  });
+});
+
+describe("shellKeyOf", () => {
+  const stat = "123 (ba sh)) S 1 " + "0 ".repeat(17) + "4567 8 9";
+  it("PID と /proc/<pid>/stat の22番目の欄（開始時刻）を組にする", () => {
+    expect(shellKeyOf("123", () => "123 (bash) S 1 " + "0 ".repeat(17) + "4567 8 9")).toBe("123:4567");
+    // 名前の欄に空白や ) があっても、22番目の欄を読む
+    expect(shellKeyOf("123", () => stat)).toBe("123:4567");
+  });
+  it("読めない・PID が無い・数字でないなら null", () => {
+    expect(shellKeyOf("123", () => null)).toBeNull();
+    expect(shellKeyOf("123", () => "garbage")).toBeNull();
+    expect(shellKeyOf(undefined, () => stat)).toBeNull();
+    expect(shellKeyOf("", () => stat)).toBeNull();
+    expect(shellKeyOf("../1", () => stat)).toBeNull();
+  });
+  it("既定では /proc から読む（自分の PID なら読める）", () => {
+    if (!fs.existsSync("/proc/self/stat")) return;
+    expect(shellKeyOf(String(process.pid))).toMatch(new RegExp(`^${process.pid}:[0-9]+$`));
+    expect(shellKeyOf("999999999")).toBeNull();
   });
 });
 

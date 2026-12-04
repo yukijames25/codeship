@@ -39,6 +39,9 @@ const REFUSAL_LABELS: Record<RefusalKind, string> = {
   "submit-before-run": "提出の前の実行",
   "assignment-before-try": "課題の前の「動かしてみる」",
   "skim-limit": "流し読みの上限",
+  "assignment-pass": "課題の合言葉",
+  "submit-pass": "提出の合言葉",
+  "same-shell": "同じシェルの2回目",
 };
 
 function hasOffSyllabus(r: SubmissionRecord): boolean {

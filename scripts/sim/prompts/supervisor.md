@@ -115,7 +115,7 @@ ime のペルソナでは、`sim run` が、日本語のすぐあとの記号を
 - 1つの解説・課題にかかった時間と、道具を呼んだ回数は、初心者らしいか。時間は、次から測る: `commands.jsonl` の `ts`、`submissions.jsonl` の `ts`、`session.json` の `startedAt`、`transcript.jsonl` の assistant / user の行の `timestamp`（これの無い行もある）。
 - 課題に取りかかる前に、解説を読んでいるか（`sim lesson` などを呼ぶ前に提出していないか）。
 - 解説の例を `sim try` で動かして、確かめているか。
-- `sim` に断られた回数（`commands.jsonl` の `refused`: `submit-before-run` = run の前の提出、`assignment-before-try` = try の前に課題を開いた、`skim-limit` = skimmer が2節目を読もうとした）。`summary.md` の表にも出る。断られたあと、文に書いてある命令を打って進めたか。
+- `sim` に断られた回数（`commands.jsonl` の `refused`: `submit-before-run` = run の前の提出、`assignment-before-try` = try の前に課題を開いた、`skim-limit` = skimmer が2節目を読もうとした、`assignment-pass` = sim try の合言葉なし・古い合言葉で課題を開こうとした、`submit-pass` = sim run の合言葉なし・古い合言葉で提出しようとした、`same-shell` = 1回の Bash で sim を2つ以上つないだ）。`summary.md` の表にも出る。断られたあと、文に書いてある命令を打って進めたか。
 - 例を、初心者には無理なほど賢く組み合わせていないか。ひな形を丸写しした、あるいは見たはずのない書き方を急に使っていないか。
 - 参考: ある煙テストでは、全課題を81秒、道具34回で終えた。これは初心者らしくない。
 - 現実味が足りないふるまいは、種類を「道具」または「ペルソナ」にして、指示文（`scripts/sim/prompts/` のペルソナや共通の文）の直し方の案を付けて報告する。

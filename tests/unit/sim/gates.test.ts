@@ -3,10 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
+import { PASS_ALPHABET, randomPass, runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
 import { loadSimContent, type SimContent } from "../../../scripts/sim/content";
 import { formatLesson, lessonView } from "../../../scripts/sim/lesson-text";
-import { readJsonl } from "../../../scripts/sim/state";
+import { readJsonl, readState } from "../../../scripts/sim/state";
 import type { Lesson } from "../../../src/lib/content/lesson";
 import { buildCourse } from "../../../src/lib/course";
 import { EMPTY_RUN_RESULT } from "../../../src/lib/runner/srcdoc";
@@ -65,12 +65,15 @@ const assignments = [...base.assignments, day3Assignment];
 const content: SimContent = { lessons, assignments, course: buildCourse(assignments, lessons) };
 
 const tmpDirs: string[] = [];
-function makeDeps(persona: string | null): { deps: SimDeps; work: string } {
+/** 合言葉は、この順に出る（足りなくなったら p9 など） */
+const PASSES = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
+function makeDeps(persona: string | null, opts: { shellKey?: string | null } = {}): { deps: SimDeps; work: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "sim-gate-"));
   tmpDirs.push(root);
   const work = path.join(root, "work");
   fs.mkdirSync(work);
   const run: SimRun = async () => ({ ...EMPTY_RUN_RESULT, logs: ["ok"] });
+  let passIndex = 0;
   return {
     work,
     deps: {
@@ -81,9 +84,20 @@ function makeDeps(persona: string | null): { deps: SimDeps; work: string } {
       persona,
       now: () => new Date("2026-12-04T03:00:00Z"),
       withRunner: (fn) => fn(run),
+      newPass: () => PASSES[passIndex++] ?? `p${passIndex}`,
+      shellKey: opts.shellKey ?? null,
     },
   };
 }
+const lastLine = (out: string) => out.trimEnd().split("\n").at(-1)!;
+/** 最後の行の「次の命令を打ちます: sim …」の、sim のあとの引数 */
+function nextArgv(out: string): string[] {
+  const m = /次の命令を打ちます: sim (.+)$/.exec(lastLine(out));
+  if (!m) throw new Error(`次の命令がありません: ${lastLine(out)}`);
+  return m[1].split(" ");
+}
+/** 最後の行の合言葉（最後の語） */
+const passOf = (out: string) => lastLine(out).split(" ").at(-1)!;
 afterEach(() => {
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
@@ -205,29 +219,32 @@ describe("submit は、同じ中身で run をしてから", () => {
     expect(commands(deps).at(-1)).toMatchObject({ refused: "submit-before-run" });
     expect(fs.existsSync(path.join(deps.stateDir, "submissions.jsonl"))).toBe(false);
 
-    expect((await runCommand(["run", "fx-01-heading", "a"], deps)).exitCode).toBe(0);
-    expect((await runCommand(["submit", "fx-01-heading", "a"], deps)).exitCode).toBe(0);
+    const ran = await runCommand(["run", "fx-01-heading", "a"], deps);
+    expect(ran.exitCode).toBe(0);
+    expect((await runCommand(["submit", "fx-01-heading", "a", passOf(ran.output)], deps)).exitCode).toBe(0);
 
     write(work, "a", "console.log(1);");
-    expect((await runCommand(["submit", "fx-01-heading", "a"], deps)).exitCode).toBe(1);
+    const r2 = await runCommand(["submit", "fx-01-heading", "a", passOf(ran.output)], deps);
+    expect(r2.exitCode).toBe(1);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "submit-before-run" });
   });
   it("別のフォルダでも、中身が同じなら通る。別の課題の run は数えない", async () => {
     const { deps, work } = makeDeps("literal");
     write(work, "a", "");
     write(work, "b", "");
-    await runCommand(["run", "fx-01-heading", "a"], deps);
-    expect((await runCommand(["submit", "fx-01-heading", "b"], deps)).exitCode).toBe(0);
+    const ran = await runCommand(["run", "fx-01-heading", "a"], deps);
+    expect((await runCommand(["submit", "fx-01-heading", "b", passOf(ran.output)], deps)).exitCode).toBe(0);
     await runCommand(["run", "fx-09-extra", "a"], deps);
     write(work, "c", "x");
     await runCommand(["run", "fx-09-extra", "c"], deps);
-    expect((await runCommand(["submit", "fx-01-heading", "c"], deps)).exitCode).toBe(1);
+    expect((await runCommand(["submit", "fx-01-heading", "c", passOf(ran.output)], deps)).exitCode).toBe(1);
   });
   it("考察（reflection.txt）だけを書きかえても、run はやり直さなくてよい", async () => {
     const { deps, work } = makeDeps("literal");
     write(work, "a", "");
-    await runCommand(["run", "fx-01-heading", "a"], deps);
+    const ran = await runCommand(["run", "fx-01-heading", "a"], deps);
     fs.writeFileSync(path.join(work, "a", "reflection.txt"), "考えたこと");
-    expect((await runCommand(["submit", "fx-01-heading", "a"], deps)).exitCode).toBe(0);
+    expect((await runCommand(["submit", "fx-01-heading", "a", passOf(ran.output)], deps)).exitCode).toBe(0);
   });
   it("SIM_PERSONA が無いとき（手で使うとき）は断らない", async () => {
     const { deps, work } = makeDeps(null);
@@ -245,8 +262,9 @@ describe("assignment は、その日の解説で try をしてから", () => {
     expect(commands(deps).at(-1)).toMatchObject({ refused: "assignment-before-try" });
     expect(fs.existsSync(path.join(work, "fx-02-color"))).toBe(false);
 
-    expect((await runCommand(["try", "day2-style", "2"], deps)).exitCode).toBe(0);
-    expect((await runCommand(["assignment", "fx-02-color"], deps)).exitCode).toBe(0);
+    const tried = await runCommand(["try", "day2-style", "2"], deps);
+    expect(tried.exitCode).toBe(0);
+    expect((await runCommand(["assignment", "fx-02-color", passOf(tried.output)], deps)).exitCode).toBe(0);
   });
   it("別の日の解説の try は数えない", async () => {
     const { deps } = makeDeps("literal");
@@ -283,5 +301,209 @@ describe("学習者は、作業用のフォルダの外を指す引数を使え�
     expect(r.output).toContain("sim course");
     const manual = makeDeps(null).deps;
     expect((await runCommand(["lesson", "/x"], manual)).output).toContain("/x");
+  });
+});
+
+describe("合言葉: try・run の出力の最後の命令を打たないと、assignment・submit は開かない", () => {
+  function write(work: string, dir: string, html: string) {
+    fs.mkdirSync(path.join(work, dir), { recursive: true });
+    fs.writeFileSync(path.join(work, dir, "html"), html);
+  }
+
+  it("try の出力の最後に、合言葉つきの assignment の命令が出る", async () => {
+    const { deps } = makeDeps("literal");
+    const out = (await runCommand(["try", "day3-multi", "1"], deps)).output;
+    expect(lastLine(out)).toBe("課題を開くには、次の命令を打ちます: sim assignment fx-03-multi aaa");
+  });
+
+  it("その日の課題がぜんぶ満点なら、try は合言葉と命令の形だけを出す", async () => {
+    const { deps, work } = makeDeps("literal");
+    const tried = await runCommand(["try", "day2-style", "1"], deps);
+    expect((await runCommand(nextArgv(tried.output), deps)).exitCode).toBe(0);
+    write(work, "fx-02-color", "<h1>やあ</h1>");
+    const ran = await runCommand(["run", "fx-02-color", "fx-02-color"], deps);
+    const sub = await runCommand(nextArgv(ran.output), deps);
+    expect(sub.output.split("\n")[0]).toBe("10/10点");
+    const again = await runCommand(["try", "day2-style", "1"], deps);
+    expect(lastLine(again.output)).toBe("課題を開くときの合言葉: ccc（sim assignment <課題の名前> ccc）");
+  });
+
+  it("合言葉なし・古い合言葉の assignment は断る。新しい合言葉なら開ける", async () => {
+    const { deps, work } = makeDeps("literal");
+    await runCommand(["try", "day3-multi", "1"], deps);
+    const none = await runCommand(["assignment", "fx-03-multi"], deps);
+    expect(none.exitCode).toBe(1);
+    expect(none.output).toContain("課題を開くには、合言葉が要ります。合言葉は、sim try の結果の最後に出ます。");
+    expect(lastLine(none.output)).toBe("次の命令を打ちます: sim try day3-multi 1");
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "assignment-pass" });
+
+    await runCommand(["try", "day3-multi", "2"], deps);
+    const stale = await runCommand(["assignment", "fx-03-multi", "aaa"], deps);
+    expect(stale.exitCode).toBe(1);
+    expect(stale.output).toContain(
+      "この合言葉は古いか、ちがいます。いちばん新しい sim try の結果の最後に出た命令を、そのまま打ちます。",
+    );
+    expect(lastLine(stale.output)).toBe("次の命令を打ちます: sim try day3-multi 1");
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "assignment-pass" });
+    expect(fs.existsSync(path.join(work, "fx-03-multi"))).toBe(false);
+
+    expect((await runCommand(["assignment", "fx-03-multi", "bbb"], deps)).exitCode).toBe(0);
+    // 使っても消えない
+    expect((await runCommand(["assignment", "fx-03-multi", "bbb"], deps)).exitCode).toBe(0);
+  });
+
+  it("assignment の出力は sim run <id> <id> で終わる（監督も同じ）", async () => {
+    for (const persona of ["literal", null]) {
+      const { deps } = makeDeps(persona);
+      if (persona) await runCommand(["try", "day3-multi", "1"], deps);
+      const r = await runCommand(["assignment", "fx-03-multi", ...(persona ? ["aaa"] : [])], deps);
+      expect(r.exitCode).toBe(0);
+      expect(lastLine(r.output)).toBe("書いたら、次の命令で動かします: sim run fx-03-multi fx-03-multi");
+    }
+  });
+
+  it("run の出力の最後に、合言葉つきの submit の命令が出る。合言葉なし・古い合言葉の submit は断る", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, "a", "<h1>やあ</h1>");
+    const ran = await runCommand(["run", "fx-01-heading", "a"], deps);
+    expect(lastLine(ran.output)).toBe("提出するには、次の命令を打ちます: sim submit fx-01-heading a aaa");
+
+    const none = await runCommand(["submit", "fx-01-heading", "a"], deps);
+    expect(none.exitCode).toBe(1);
+    expect(none.output).toContain("提出するには、合言葉が要ります。合言葉は、sim run の結果の最後に出ます。");
+    expect(lastLine(none.output)).toBe("次の命令を打ちます: sim run fx-01-heading a");
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "submit-pass" });
+
+    await runCommand(["run", "fx-01-heading", "a"], deps);
+    const stale = await runCommand(["submit", "fx-01-heading", "a", "aaa"], deps);
+    expect(stale.exitCode).toBe(1);
+    expect(stale.output).toContain(
+      "この合言葉は古いか、ちがいます。いちばん新しい sim run の結果の最後に出た命令を、そのまま打ちます。",
+    );
+    expect(lastLine(stale.output)).toBe("次の命令を打ちます: sim run fx-01-heading a");
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "submit-pass" });
+    expect(fs.existsSync(path.join(deps.stateDir, "submissions.jsonl"))).toBe(false);
+
+    expect((await runCommand(["submit", "fx-01-heading", "a", "bbb"], deps)).exitCode).toBe(0);
+  });
+
+  it("別の課題の run の合言葉では、提出できない", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, "a", "<h1>やあ</h1>");
+    await runCommand(["run", "fx-01-heading", "a"], deps);
+    await runCommand(["run", "fx-09-extra", "a"], deps);
+    const r = await runCommand(["submit", "fx-01-heading", "a", "bbb"], deps);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "submit-pass" });
+    expect((await runCommand(nextArgv(r.output), deps)).exitCode).toBe(0);
+  });
+
+  it("考察だけ書きかえた出し直しは、同じ合言葉で通る", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, "a", "<h1>やあ</h1>");
+    await runCommand(["run", "fx-01-heading", "a"], deps);
+    expect((await runCommand(["submit", "fx-01-heading", "a", "aaa"], deps)).exitCode).toBe(0);
+    fs.writeFileSync(path.join(work, "a", "reflection.txt"), "書きなおしました");
+    expect((await runCommand(["submit", "fx-01-heading", "a", "aaa"], deps)).exitCode).toBe(0);
+  });
+
+  it("同じ shellKey で続けた2回目は same-shell で断り、動かさない。shellKey がちがえば通る", async () => {
+    const { deps } = makeDeps("literal", { shellKey: "100:5" });
+    expect((await runCommand(["lesson", "day3-multi", "1"], deps)).exitCode).toBe(0);
+    const r = await runCommand(["lesson", "day3-multi", "2"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(r.output).toBe(
+      "sim の命令は、1回に1つだけ打ちます。この命令は動かしませんでした。前の命令の結果を読んでから、この命令だけを、もう一度打ちます。\n" +
+        "次の命令を打ちます: sim lesson day3-multi 2\n",
+    );
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-shell" });
+    expect(readState(deps.stateDir).sectionsRead["day3-multi"]).toEqual([1]);
+    deps.shellKey = "101:9";
+    expect((await runCommand(["lesson", "day3-multi", "2"], deps)).exitCode).toBe(0);
+    expect(readState(deps.stateDir).sectionsRead["day3-multi"]).toEqual([1, 2]);
+  });
+
+  it("同じシェルの断りでも、作業用のフォルダの外を指す引数は出さない", async () => {
+    const { deps } = makeDeps("literal", { shellKey: "100:5" });
+    await runCommand(["course"], deps);
+    const r = await runCommand(["lesson", "/home/user/codeship/AGENTS.md"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(r.output).not.toContain("codeship");
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-shell" });
+  });
+
+  it("randomPass は PASS_ALPHABET の3文字", () => {
+    for (let i = 0; i < 50; i++) {
+      const p = randomPass();
+      expect(p).toHaveLength(3);
+      expect([...p].every((c) => PASS_ALPHABET.includes(c))).toBe(true);
+    }
+  });
+
+  it("shellKey が無いとき・監督のときは、同じシェルの判定をしない", async () => {
+    const learner = makeDeps("literal").deps;
+    for (let i = 0; i < 2; i++) expect((await runCommand(["course"], learner)).exitCode).toBe(0);
+    const supervisor = makeDeps(null, { shellKey: "100:5" }).deps;
+    for (let i = 0; i < 2; i++) expect((await runCommand(["course"], supervisor)).exitCode).toBe(0);
+  });
+
+  it("断りの文はどれも、そのまま打てる次の命令で終わる", async () => {
+    const { deps, work } = makeDeps("literal");
+    // 最後の行の命令を打ち、出力の最後にまた命令があれば、それも打つ。どれも exit 0
+    async function follow(out: string, kind: string) {
+      expect(lastLine(out), kind).toMatch(/^次の命令を打ちます: sim /);
+      const next = await runCommand(nextArgv(out), deps);
+      expect(next.exitCode, kind).toBe(0);
+      return next;
+    }
+    const kinds = () => commands(deps).at(-1)!.refused;
+
+    // assignment-before-try → try → assignment
+    const beforeTry = await runCommand(["assignment", "fx-02-color"], deps);
+    expect(kinds()).toBe("assignment-before-try");
+    const tried = await follow(beforeTry.output, "assignment-before-try");
+    expect((await runCommand(nextArgv(tried.output), deps)).exitCode).toBe(0);
+    // assignment-pass（なし・古い）
+    for (const extra of [[], ["zzz"]]) {
+      const r = await runCommand(["assignment", "fx-02-color", ...extra], deps);
+      expect(kinds()).toBe("assignment-pass");
+      const t = await follow(r.output, `assignment-pass ${extra.join("")}`);
+      expect((await runCommand(nextArgv(t.output), deps)).exitCode).toBe(0);
+    }
+    // submit-before-run → run → submit
+    write(work, "fx-02-color", "<p>まだ</p>");
+    const beforeRun = await runCommand(["submit", "fx-02-color", "fx-02-color"], deps);
+    expect(kinds()).toBe("submit-before-run");
+    const ran = await follow(beforeRun.output, "submit-before-run");
+    expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+    // submit-pass（なし・古い）
+    for (const extra of [[], ["zzz"]]) {
+      const r = await runCommand(["submit", "fx-02-color", "fx-02-color", ...extra], deps);
+      expect(kinds()).toBe("submit-pass");
+      const rr = await follow(r.output, `submit-pass ${extra.join("")}`);
+      expect((await runCommand(nextArgv(rr.output), deps)).exitCode).toBe(0);
+    }
+    // same-shell
+    deps.shellKey = "7:7";
+    await runCommand(["course"], deps);
+    const same = await runCommand(["try", "day2-style", "1"], deps);
+    expect(kinds()).toBe("same-shell");
+    deps.shellKey = "8:8";
+    await follow(same.output, "same-shell");
+  });
+
+  it("監督（persona なし）は合言葉なしで assignment と submit ができ、出力に合言葉の行は無い", async () => {
+    const { deps, work } = makeDeps(null);
+    const t = await runCommand(["try", "day3-multi", "1"], deps);
+    const a = await runCommand(["assignment", "fx-02-color"], deps);
+    expect(a.exitCode).toBe(0);
+    write(work, "fx-02-color", "<h1>やあ</h1>");
+    const r = await runCommand(["run", "fx-02-color", "fx-02-color"], deps);
+    const s = await runCommand(["submit", "fx-02-color", "fx-02-color"], deps);
+    expect(s.exitCode).toBe(0);
+    for (const out of [t.output, a.output, r.output, s.output]) {
+      expect(out).not.toContain("合言葉");
+      expect(out).not.toContain("aaa");
+    }
+    expect(r.output).not.toContain("sim submit");
   });
 });

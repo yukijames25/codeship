@@ -28,6 +28,11 @@ export function formatAssignment(a: Assignment, content: SimContent): string {
   return lines.join("\n") + "\n";
 }
 
+/** sim assignment の出力の最後の行。書いたあとに打つ run の命令（フォルダは課題の名前） */
+export function runHintLine(id: string): string {
+  return `書いたら、次の命令で動かします: sim run ${id} ${id}\n`;
+}
+
 /** 提出の結果。1行目は点数、そのあとに判定を1つずつ */
 export function formatResult(r: GradeResult): string {
   const lines = [scoreLabel(r)];

@@ -94,6 +94,10 @@ function makeRun(): string {
     { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
     { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
     { ts: "t", argv: ["assignment", "x"], exitCode: 1, refused: "assignment-before-try" },
+    { ts: "t", argv: ["assignment", "x", "abc"], exitCode: 1, refused: "assignment-pass" },
+    { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-pass" },
+    { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
+    { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
     { ts: "t", argv: ["course"], exitCode: 0 },
     {
       ts: "t",
@@ -148,8 +152,22 @@ describe("collectStats", () => {
     expect(a.nudges).toBe(0);
   });
   it("sim に断られた回数を、種類ごとに commands.jsonl から数える", () => {
-    expect(b.refusals).toEqual({ "submit-before-run": 2, "assignment-before-try": 1, "skim-limit": 0 });
-    expect(a.refusals).toEqual({ "submit-before-run": 0, "assignment-before-try": 0, "skim-limit": 0 });
+    expect(b.refusals).toEqual({
+      "submit-before-run": 2,
+      "assignment-before-try": 1,
+      "skim-limit": 0,
+      "assignment-pass": 1,
+      "submit-pass": 1,
+      "same-shell": 2,
+    });
+    expect(a.refusals).toEqual({
+      "submit-before-run": 0,
+      "assignment-before-try": 0,
+      "skim-limit": 0,
+      "assignment-pass": 0,
+      "submit-pass": 0,
+      "same-shell": 0,
+    });
   });
   it("道具が入れた ime のまちがいの数を commands.jsonl から、学習者が直した数を state.json から数える", () => {
     expect(b.imeInjected).toBe(3);
@@ -179,7 +197,10 @@ describe("renderSummary", () => {
     expect(out).toContain("r1");
     expect(out).toContain("bank 件数: 12");
     expect(out).toMatch(/続ける[^\n]*3/);
-    expect(out).toContain("- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回");
+    expect(out).toContain(
+      "- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回、" +
+        "課題の合言葉 1 回、提出の合言葉 1 回、同じシェルの2回目 2 回\n",
+    );
     expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 3 か所、学習者が半角に直した 1 か所");
     expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 0 か所、学習者が半角に直した 0 か所");
   });

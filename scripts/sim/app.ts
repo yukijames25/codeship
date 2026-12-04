@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { DAILY_SUBMISSION_LIMIT } from "../../src/config/limits";
@@ -10,7 +10,7 @@ import { submissionRequestSchema } from "../../src/lib/submissions/request";
 import type { TryFiles } from "../../src/lib/content/try-block";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
 import { readLearnerFiles, withSimBrowser } from "./browser";
-import { formatAssignment, formatResult } from "./assignment-text";
+import { formatAssignment, formatResult, runHintLine } from "./assignment-text";
 import { loadSimContent, type SimContent } from "./content";
 import { formatCourse } from "./course-text";
 import { IME_PERSONA, MISTAKE_FILES, injectImeMistakes, mistakeSeed, type InjectedMistake } from "./inject";
@@ -47,6 +47,13 @@ export interface SimDeps {
   persona?: string | null;
   now: () => Date;
   withRunner: <T>(fn: (run: SimRun) => Promise<T>) => Promise<T>;
+  /** 合言葉を1つ作る。既定は randomPass（テストでは決まった列を渡す） */
+  newPass?: () => string;
+  /**
+   * sim を呼んだシェル（"<pid>:<開始時刻>"、shellKeyOf）。学習者のとき、前の sim と同じなら断る。
+   * null なら判定しない（wrapper を通っていないとき）
+   */
+  shellKey?: string | null;
 }
 
 /** 学習者に見せるエラー。exit 1 になり、message をそのまま出す */
@@ -62,12 +69,13 @@ export const HELP_TEXT = `codeship の練習用の道具です。画面のかわ
   sim lesson <解説の名前>               解説の目次を見る（見ると ✓ が付きます）
   sim lesson <解説の名前> <節の番号>      解説の、その節を読む
   sim try <解説の名前> <番号> [フォルダ]  解説の「動かしてみる」を動かす
-  sim assignment <課題の名前>           課題の画面を開く（書く場所のフォルダができます）
+  sim assignment <課題の名前> <合言葉>   課題の画面を開く（書く場所のフォルダができます）
   sim run <課題の名前> <フォルダ>        「実行」ボタン
-  sim submit <課題の名前> <フォルダ>     「提出」ボタン
+  sim submit <課題の名前> <フォルダ> <合言葉>  「提出」ボタン
 順番の決まり:
   課題を開く前に、その日の解説の「動かしてみる」を1つ以上動かします（sim try）。
   提出の前に、同じ中身で「実行」をします（sim run）。書きかえたら、もう一度 sim run をします。
+  合言葉は、sim try と sim run の結果の最後に出ます。そこに出た命令を、そのまま打ちます。
 タブと考察の欄は、フォルダの中のファイルです:
   HTML タブ = html　CSS タブ = css　JS タブ = js　考察 = reflection.txt
 フォルダは、いまいる場所からの名前で書きます（/ から始めず、.. も使いません）。
@@ -88,6 +96,49 @@ export class SimRefusal extends SimUserError {
 const SKIMMER = "skimmer";
 
 const isLearner = (deps: SimDeps) => !!deps.persona;
+
+/** 合言葉に使う文字（見まちがえやすい i・l・o・0・1 を除く） */
+export const PASS_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+
+/** 3文字の合言葉。sim try と sim run のたびに新しく作る */
+export function randomPass(): string {
+  let out = "";
+  for (let i = 0; i < 3; i++) out += PASS_ALPHABET[randomInt(PASS_ALPHABET.length)];
+  return out;
+}
+
+const newPass = (deps: SimDeps) => (deps.newPass ?? randomPass)();
+
+function readProcStat(pid: string): string | null {
+  try {
+    return fs.readFileSync(`/proc/${pid}/stat`, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * シェルを見分ける "<pid>:<開始時刻>"。開始時刻は /proc/<pid>/stat の22番目の欄
+ * （PID が使い回されても、別のシェルを同じとみなさないため）。読めなければ null
+ */
+export function shellKeyOf(
+  pid: string | undefined,
+  readStat: (pid: string) => string | null = readProcStat,
+): string | null {
+  if (!pid || !/^[0-9]+$/.test(pid)) return null;
+  const stat = readStat(pid);
+  if (stat === null) return null;
+  // 2番目の欄（名前）は空白や ) を含むことがあるので、最後の ) のあとを数える。) のあとは3番目の欄から
+  const close = stat.lastIndexOf(")");
+  if (close < 0) return null;
+  const start = stat.slice(close + 1).trim().split(/\s+/)[22 - 3];
+  return start !== undefined && /^[0-9]+$/.test(start) ? `${pid}:${start}` : null;
+}
+
+/** 断りの文に出す命令の1語。sh でそのまま打てるように、要るときだけ ' で囲む */
+function shellWord(w: string): string {
+  return w !== "" && !/[\s'"\\$`*?;&|<>(){}[\]!#~]/.test(w) ? w : `'${w.replaceAll("'", `'\\''`)}'`;
+}
 
 /** run と submit で「同じ中身」かを見る。考察（reflection.txt）は入れない */
 function contentHash(files: { html: string; css: string; js: string }): string {
@@ -179,8 +230,30 @@ const tryCommand: SimCommand = async (args, deps) => {
   }
   const result = await deps.withRunner((run) => run(files, null));
   updateState(deps.stateDir, (s) => addOnce(s.triedLessons, lesson.id));
-  return notice + formatTryOutput(n, files, result);
+  const output = notice + formatTryOutput(n, files, result);
+  if (!isLearner(deps)) return output;
+  const pass = newPass(deps);
+  updateState(deps.stateDir, (s) => {
+    s.passes.assignment = pass;
+  });
+  const next = firstUnfinishedAssignment(lesson.day, deps);
+  return (
+    output +
+    "\n" +
+    (next
+      ? `課題を開くには、次の命令を打ちます: sim assignment ${next.id} ${pass}\n`
+      : `課題を開くときの合言葉: ${pass}（sim assignment <課題の名前> ${pass}）\n`)
+  );
 };
+
+/** その日の課題のうち、コースの順で最初の、まだ満点でない課題 */
+function firstUnfinishedAssignment(day: number, deps: SimDeps): Assignment | undefined {
+  const submissions = readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir));
+  const full = (a: Assignment) => submissions.some((s) => s.assignmentId === a.id && s.result.score >= a.points);
+  return (deps.content.course.find((d) => d.day === day)?.items ?? [])
+    .flatMap((i) => (i.kind === "assignment" ? [i.assignment] : []))
+    .find((a) => !full(a));
+}
 
 const runAssignment: SimCommand = async (args, deps, log) => {
   const [id, dirArg] = args;
@@ -192,16 +265,24 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   const dir = learnerDir(dirArg, deps);
   const { html, css, js } = injectForPersona(assignment, dir, readLearnerFiles(dir, dirArg), deps, log);
   const result = await deps.withRunner((run) => run({ html, css, js }, assignment));
-  updateState(deps.stateDir, (s) => addOnce((s.runHashes[id] ??= []), contentHash({ html, css, js })));
-  return formatRunOutput(result);
+  if (!isLearner(deps)) return formatRunOutput(result);
+  const pass = newPass(deps);
+  const hash = contentHash({ html, css, js });
+  updateState(deps.stateDir, (s) => {
+    s.passes.submit[id] = { value: pass, hash };
+  });
+  return (
+    formatRunOutput(result) +
+    `\n提出するには、次の命令を打ちます: sim submit ${id} ${shellWord(dirArg)} ${pass}\n`
+  );
 };
 
 const assignmentCommand: SimCommand = async (args, deps) => {
-  const [id] = args;
+  const [id, pass] = args;
   if (!id) throw new SimUserError("課題の名前を付けてください。例: sim assignment <課題の名前>（一覧は sim course）");
   const assignment = deps.content.assignments.find((a) => a.id === id);
   if (!assignment) throw new SimUserError(`課題「${id}」は見つかりません。sim course で名前を確かめてください。`);
-  if (isLearner(deps)) checkTriedBefore(assignment, deps);
+  if (isLearner(deps)) checkAssignmentGates(assignment, pass, deps);
   const dir = learnerDir(id, deps);
   let notice: string;
   if (fs.existsSync(dir)) {
@@ -213,31 +294,43 @@ const assignmentCommand: SimCommand = async (args, deps) => {
     fs.writeFileSync(path.join(dir, "reflection.txt"), "");
     notice = `フォルダ ${id} を用意しました（最初のコードが入っています）\n`;
   }
-  return formatAssignment(assignment, deps.content) + "\n" + notice;
+  return formatAssignment(assignment, deps.content) + "\n" + notice + runHintLine(id);
 };
 
-/** その課題の日の解説に「動かしてみる」があるのに、どれも try していなければ断る */
-function checkTriedBefore(assignment: Assignment, deps: SimDeps): void {
+/**
+ * その課題の日の解説に「動かしてみる」があるとき、どれも try していないか、いちばん新しい try の合言葉が
+ * 無ければ断る。その日に「動かしてみる」が無ければ、どちらも見ない（合言葉を出す try が無いので）
+ */
+function checkAssignmentGates(assignment: Assignment, pass: string | undefined, deps: SimDeps): void {
   const day = deps.content.course.find((d) => d.day === assignment.day);
   const lessons = (day?.items ?? []).flatMap((i) => (i.kind === "lesson" ? [i.lesson] : []));
   const withTries = lessons.filter((l) => extractTryExamples(l.body).length > 0);
   if (withTries.length === 0) return;
-  const tried = readState(deps.stateDir).triedLessons;
-  if (withTries.some((l) => tried.includes(l.id))) return;
+  const state = readState(deps.stateDir);
   const first = withTries[0];
+  const nextLine = `次の命令を打ちます: sim try ${first.id} 1`;
+  if (!withTries.some((l) => state.triedLessons.includes(l.id))) {
+    throw new SimRefusal(
+      "assignment-before-try",
+      [`課題を開く前に、解説『${first.title}』の「動かしてみる」を動かしましょう。`, nextLine].join("\n"),
+    );
+  }
+  if (pass !== undefined && pass === state.passes.assignment) return;
   throw new SimRefusal(
-    "assignment-before-try",
+    "assignment-pass",
     [
-      `課題を開く前に、解説『${first.title}』の「動かしてみる」を動かしましょう。`,
-      `次の命令を打ちます: sim try ${first.id} 1`,
+      pass === undefined
+        ? "課題を開くには、合言葉が要ります。合言葉は、sim try の結果の最後に出ます。"
+        : "この合言葉は古いか、ちがいます。いちばん新しい sim try の結果の最後に出た命令を、そのまま打ちます。",
+      nextLine,
     ].join("\n"),
   );
 }
 
 const submitCommand: SimCommand = async (args, deps) => {
-  const [id, dirArg] = args;
+  const [id, dirArg, pass] = args;
   if (!id || dirArg === undefined) {
-    throw new SimUserError("課題の名前とフォルダを付けてください。例: sim submit <課題の名前> <フォルダ>");
+    throw new SimUserError("課題の名前とフォルダを付けてください。例: sim submit <課題の名前> <フォルダ> <合言葉>");
   }
   // handleSubmission と同じ順: 形 → 課題 → 回数 → 採点 → 保存
   const assignment = deps.content.assignments.find((a) => a.id === id);
@@ -245,16 +338,7 @@ const submitCommand: SimCommand = async (args, deps) => {
   const dir = learnerDir(dirArg, deps);
   // ime のまちがいは入れない（run で入れた中身と同じでなければ、下の関所で断る）
   const files = readLearnerFiles(dir, dirArg);
-  if (isLearner(deps) && !(readState(deps.stateDir).runHashes[id] ?? []).includes(contentHash(files))) {
-    throw new SimRefusal(
-      "submit-before-run",
-      [
-        `提出の前に、sim run ${id} ${dirArg} で実行結果を確かめましょう。`,
-        "（書きかえたあとは、もう一度 sim run をしてから提出します）",
-        `次の命令を打ちます: sim run ${id} ${dirArg}`,
-      ].join("\n"),
-    );
-  }
+  if (isLearner(deps)) checkSubmitGates(id, dirArg, contentHash(files), pass, deps);
   const run = await deps.withRunner((r) => r({ html: files.html, css: files.css, js: files.js }, assignment));
   const parsed = submissionRequestSchema.safeParse({ assignmentId: id, ...files, run });
   if (!parsed.success) throw new SimUserError(`${BAD_REQUEST_MESSAGE}\n書いた内容はフォルダに残っています`);
@@ -287,6 +371,36 @@ const submitCommand: SimCommand = async (args, deps) => {
   } satisfies SubmissionRecord);
   return formatResult(result);
 };
+
+/**
+ * 学習者の提出の関所。中身が、その課題のいちばん新しい sim run と同じでなければ断る（submit-before-run）。
+ * 同じでも、その run で出した合言葉でなければ断る（submit-pass）。合言葉は使っても消えないので、
+ * 考察だけを書きかえた出し直しは、同じ合言葉で通る
+ */
+function checkSubmitGates(id: string, dirArg: string, hash: string, pass: string | undefined, deps: SimDeps): void {
+  const latest = readState(deps.stateDir).passes.submit[id];
+  const nextLine = `次の命令を打ちます: sim run ${id} ${shellWord(dirArg)}`;
+  if (latest?.hash !== hash) {
+    throw new SimRefusal(
+      "submit-before-run",
+      [
+        `提出の前に、sim run ${id} ${shellWord(dirArg)} で実行結果を確かめましょう。`,
+        "（書きかえたあとは、もう一度 sim run をしてから提出します）",
+        nextLine,
+      ].join("\n"),
+    );
+  }
+  if (pass !== undefined && pass === latest.value) return;
+  throw new SimRefusal(
+    "submit-pass",
+    [
+      pass === undefined
+        ? "提出するには、合言葉が要ります。合言葉は、sim run の結果の最後に出ます。"
+        : "この合言葉は古いか、ちがいます。いちばん新しい sim run の結果の最後に出た命令を、そのまま打ちます。",
+      nextLine,
+    ].join("\n"),
+  );
+}
 
 const lessonCommand: SimCommand = async (args, deps) => {
   const [id, part] = args;
@@ -361,8 +475,32 @@ const isOutsideArg = (a: string) => a.startsWith("/") || a.startsWith("~") || /(
 const OUTSIDE_ARG_MESSAGE =
   "/ や ~ から始まる名前と、.. を含む名前は使えません。解説と課題の名前は sim course で確かめ、フォルダは、いまいる場所からの名前で書きます。";
 
+const SAME_SHELL_MESSAGE =
+  "sim の命令は、1回に1つだけ打ちます。この命令は動かしませんでした。前の命令の結果を読んでから、この命令だけを、もう一度打ちます。";
+
+/**
+ * 学習者が、前の sim と同じシェル（1回の Bash で sim; sim とつないだもの）から呼んだら true。
+ * そうでなければ、このシェルを覚えて false
+ */
+function isSameShell(deps: SimDeps): boolean {
+  const key = deps.shellKey;
+  if (!isLearner(deps) || !key) return false;
+  if (readState(deps.stateDir).lastShell === key) return true;
+  updateState(deps.stateDir, (s) => {
+    s.lastShell = key;
+  });
+  return false;
+}
+
 async function dispatch(argv: string[], deps: SimDeps): Promise<Dispatched> {
   const log: CommandLog = {};
+  if (isSameShell(deps)) {
+    // 作業用のフォルダの外を指す引数は、断りの文でも出さない
+    const output = argv.some(isOutsideArg)
+      ? `${SAME_SHELL_MESSAGE}\n${OUTSIDE_ARG_MESSAGE}\n`
+      : `${SAME_SHELL_MESSAGE}\n次の命令を打ちます: ${["sim", ...argv.map(shellWord)].join(" ")}\n`;
+    return { exitCode: 1, output, refused: "same-shell", log };
+  }
   if (argv.length === 0) return { exitCode: 0, output: HELP_TEXT, log };
   const [name, ...args] = argv;
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
@@ -403,6 +541,7 @@ export function depsFromEnv(env: NodeJS.ProcessEnv): SimDeps {
     callerCwd: env.INIT_CWD || process.cwd(),
     workDir: env.SIM_WORK_DIR || null,
     persona: env.SIM_PERSONA || null,
+    shellKey: shellKeyOf(env.SIM_SHELL_PID),
     now: () => new Date(),
     withRunner: withSimBrowser,
   };
