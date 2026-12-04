@@ -1,0 +1,128 @@
+id: mini-03-expense
+title: "ミニ制作3: 出費メモ"
+day: 15
+order: 3
+points: 20
+statement: |
+  この課題は、HTML・CSS・JS の3つのタブに書きます。
+
+  基礎期のまとめとして、出費メモを、空のページから自分で作りましょう。品名と金額を入れて「追加」を押すと、一覧に1行足され、合計が出ます。足した出費はブラウザに保存され、ページを開き直しても残ります。「全部消す」を押すと、画面と保存の両方が空になります。
+
+  台本が使うため、次の `id` は、そのとおりに付けます。
+
+  | 部品 | id |
+  |---|---|
+  | 品名の入力欄 | `item` |
+  | 金額の入力欄 | `price` |
+  | 「追加」ボタン | `add` |
+  | 一覧を入れる場所 | `list` |
+  | 合計を入れる場所 | `total` |
+  | 「全部消す」ボタン | `clear` |
+
+  品名に `ジュース`、金額に `150`、続けて `パン`、`200` を足すと、実行結果のページに、次のように出ます。一覧の1行は、1つの文字（`li` など）で、「品名に金額円」です。空白や「,」は付けません。
+
+  ```
+  ジュースに150円
+  パンに200円
+  合計350円
+  ```
+
+  **書く場所**: まず HTML タブに、入力欄とボタン、一覧と合計の場所を書きます。次に CSS タブで見た目を書きます。最後に JS タブで動きを書きます。どのタブも、最初から入っている行は1文字も変えずに残して、その下に書きましょう。日付などの項目を足してもかまいません（1行の中に「品名に金額円」が続けて入っていればよいです）。
+
+  **使う書き方**: タブごとに、次のとおりです。
+
+  **HTML タブ**（解説「入力欄・ボタン・表」）:
+
+  - 品名の入力欄（`<input type="text" id="item">`）、金額の入力欄（`<input type="number" id="price">`）、「追加」ボタン（`<button type="button" id="add">`）、一覧（`<ul id="list">`）、合計（`<p id="total">`）、「全部消す」ボタン（`<button type="button" id="clear">`）を書きます。名札（`<label>`）も付けましょう。
+  - `<form>` は使いません。ボタンは `type="button"` にします。
+
+  **CSS タブ**（解説「横に並べる・表の枠線（class・flex）」）:
+
+  - 色、余白、並べ方など、見た目を1つ以上書きます。何をどうするかは自由です（例: 入力欄の行を `display: flex;` で横に並べる）。
+
+  **JS タブ**（解説「ブラウザに保存する」「ボタンを押したら動かす」「ページを JavaScript で書きかえる」）:
+
+  - 最初に `let expenses = [];` で、出費を入れる配列を用意します。
+  - 画面を作り直す手順を `function render() { … }` にまとめます。`#list` を `textContent = ""` で空にして、`expenses` の全部を `li` にして入れ、`#total` に `"合計" + total + "円"` の文字を入れます。
+  - 「追加」を押したとき、`.value` を読み、金額は `Number(…)` で数にして `expenses.push({ item: …, price: … })` で足します。そのあと、`localStorage.setItem("expenses", JSON.stringify(expenses));` で保存し、`render()` を呼びます。
+  - ページを開いたとき、`localStorage.getItem("expenses")` で読み、`null` でなければ `JSON.parse` で `expenses` に戻して、`render()` を呼びます。
+  - 「全部消す」を押したとき、`expenses = [];` で配列を空にし、`localStorage.removeItem("expenses");` で保存も空にして、`render()` を呼びます（空の配列を保存し直してもかまいません）。
+
+  **確かめ方**: 次の順に、かならずやりましょう。提出のときは、これをまとめた手順を、自動で入力してボタンを押して確かめます。
+
+  1. 「実行」を押し、`ジュース`・`150` と、`パン`・`200` の2件を足し、合計が `合計350円` になることを見ます。
+  2. もう一度「実行」を押し、2件が残っていることを見ます。
+  3. 「全部消す」を押し、もう一度「実行」を押して、一覧が空のままで、合計が `合計0円` であることを見ます。
+  4. `おにぎり`・`80` を1件足して「実行」を押し、それだけが残り、合計が `合計80円` であることを見ます。画面と保存の両方を消せていないと、ここで前の2件が戻ってきます。
+  5. 最初に戻したくなったら、実行結果の下の「保存したデータを消す」ボタンを押します。
+
+  まとめは、解説「基礎期のふりかえりと開発期へ」にあります。
+write_in: [html, css, js]
+lesson: day15-review
+reflection_prompt: "あなたの出費メモで、データは「配列 → 画面」「配列 → 保存」「保存 → 配列」の順にどう流れていますか。自分のコードの関数や変数の名前を使って説明してください。開発期で作りたいアプリなら、何を足したいですか。"
+starter:
+  html: "<!-- ここに書きます -->\n"
+  css: "/* ここに書きます */\n"
+  js: "// ここに書きます\n"
+run_steps:
+  - fill: { selector: "#item", value: "ジュース" }
+  - fill: { selector: "#price", value: "150" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "パン" }
+  - fill: { selector: "#price", value: "200" }
+  - click: "#add"
+  - reload: true
+  - click: "#clear"
+  - fill: { selector: "#item", value: "おにぎり" }
+  - fill: { selector: "#price", value: "80" }
+  - click: "#add"
+  - reload: true
+criteria:
+  - id: has-item
+    condition: "品名の欄（id が item）が無い"
+    label: "品名の欄（id が item）がある"
+    deduct: 1
+    explain: "HTML タブに、`<input type=\"text\" id=\"item\">` のように、`id=\"item\"` の入力欄を書いてください。`class` ではなく `id` です。"
+    check: { type: html_has, selector: "#item" }
+  - id: has-price
+    condition: "金額の欄（id が price）が無い"
+    label: "金額の欄（id が price）がある"
+    deduct: 1
+    explain: "HTML タブに、`<input type=\"number\" id=\"price\">` のように、`id=\"price\"` の入力欄を書いてください。`class` ではなく `id` です。"
+    check: { type: html_has, selector: "#price" }
+  - id: has-add
+    condition: "追加ボタン（id が add）が無い"
+    label: "追加ボタン（id が add）がある"
+    deduct: 1
+    explain: "HTML タブに、`<button type=\"button\" id=\"add\">追加</button>` のように、`id=\"add\"` のボタンを書いてください。自動の操作は、この `id` を探して押します。"
+    check: { type: html_has, selector: "#add" }
+  - id: has-clear
+    condition: "全部消すボタン（id が clear）が無い"
+    label: "全部消すボタン（id が clear）がある"
+    deduct: 1
+    explain: "HTML タブに、`<button type=\"button\" id=\"clear\">全部消す</button>` のように、`id=\"clear\"` のボタンを書いてください。自動の操作は、この `id` を探して押します。"
+    check: { type: html_has, selector: "#clear" }
+  - id: has-style
+    condition: "CSS で、ブラウザが読める見た目を1つも指定していない"
+    label: "CSS で、ブラウザが読める見た目を1つ以上指定している"
+    deduct: 1
+    explain: "CSS タブに、`color`・`background-color`・`margin`・`padding`・`display`・`border`・`font-size` のどれかを使った見た目を、1つ書いてください。たとえば `#total { font-size: 20px; }` です。`:` と `;` は半角で打ちます。"
+    check: { type: css_has, property: [color, background-color, margin, padding, display, border, font-size] }
+  - id: restores
+    condition: "最後に、画面に「おにぎりに80円」が残っていない"
+    label: "最後に、画面に「おにぎりに80円」が残っている"
+    deduct: 5
+    explain: "「追加」を押したときに `localStorage.setItem(\"expenses\", JSON.stringify(expenses));` で保存し、ページを開いたときに `getItem` と `JSON.parse` で読み戻して `render()` を呼んでください。一覧の1行は、`li.textContent = item + \"に\" + price + \"円\"` のように、1つの文字にします（表のマスに分けると、「おにぎり」と「80円」の間に空白が入ります）。`id` が合っているか、保存と読むキーの名前が同じかも見直しましょう。"
+    check: { type: text_includes, text: "おにぎりに80円" }
+  - id: clear-and-total
+    condition: "最後に、画面に「合計80円」が出ていない"
+    label: "最後に、画面に「合計80円」が出ている"
+    deduct: 5
+    explain: "「全部消す」は、画面と保存の両方を空にします。`expenses = [];` で配列を空にし、`localStorage.removeItem(\"expenses\");` で保存も消し、`render()` を呼んでください。画面だけ消して保存が残っていると、読み込み直したときに前の2件が戻り、`合計430円` になります。配列を空にし忘れても、同じことが起きます。"
+    check: { type: text_includes, text: "合計80円" }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 5
+    explain: "考察では、自分のコードの関数や変数の名前（`expenses`、`render`、`saved` など）を使って、「配列 → 画面」「配列 → 保存」「保存 → 配列」の3つの流れを書いてください。そのうえで、開発期に作りたいアプリで、何を足したいかも書いてください。"
+    check: { type: ai }

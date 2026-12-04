@@ -1,0 +1,69 @@
+{
+  "html": "<!-- ここに書きます -->\n<h1>出費メモ</h1>\n<div class=\"row\">\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n  <button type=\"button\" id=\"add\">追加</button>\n</div>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n<button type=\"button\" id=\"clear\">全部消す</button>\n",
+  "css": "/* ここに書きます */\n.row {\n  display: flex;\n  gap: 8px;\n}\n\n#total {\n  font-size: 20px;\n  color: #333;\n}\n",
+  "js": "// ここに書きます\nlet expenses = [];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\nfunction save() {\n  localStorage.setItem(\"expenses\", JSON.stringify(expenses));\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", function () {\n  let item = document.getElementById(\"item\").value;\n  let price = Number(document.getElementById(\"price\").value);\n  expenses.push({ item: item, price: price });\n  save();\n  render();\n});\n\ndocument.getElementById(\"clear\").addEventListener(\"click\", function () {\n  expenses = [];\n  localStorage.removeItem(\"expenses\");\n  render();\n});\n\nlet saved = localStorage.getItem(\"expenses\");\nif (saved !== null) {\n  expenses = JSON.parse(saved);\n}\nrender();\n",
+  "reflection": "expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ 品名 金額 追加 おにぎりに80円 合計80円 全部消す",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "#item",
+          "count": 1
+        },
+        {
+          "selector": "#price",
+          "count": 1
+        },
+        {
+          "selector": "#add",
+          "count": 1
+        },
+        {
+          "selector": "#clear",
+          "count": 1
+        }
+      ],
+      "cssDecls": [
+        {
+          "selector": null,
+          "property": "color",
+          "value": "rgb(51, 51, 51)"
+        },
+        {
+          "selector": null,
+          "property": "background-color",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "margin",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "padding",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "display",
+          "value": "flex"
+        },
+        {
+          "selector": null,
+          "property": "border",
+          "value": ""
+        },
+        {
+          "selector": null,
+          "property": "font-size",
+          "value": "20px"
+        }
+      ]
+    }
+  }
+}
