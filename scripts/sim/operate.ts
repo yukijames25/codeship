@@ -62,6 +62,9 @@ window.addEventListener("error", function (e) {
   else rec.errors.push(isErr ? err.name + ": " + err.message : String(e.message || "Error"));
 });`;
 
+// 注意: frame.evaluate / evaluateHandle に渡すコールバックの中で、名前付きの内部関数や関数を入れた const を作らないこと。
+// tsx（esbuild の keep-names）が `__name` で包み、iframe の中には `__name` が無いので落ちる。
+// そういう処理は RECORD_SRC / DESCRIBE_SRC のように文字列の本体にする。
 async function probe(frame: Frame): Promise<OperationFacts> {
   const labels: OperationFacts["labels"] = await frame.evaluate(
     ({ src, limit }) => {
