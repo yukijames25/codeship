@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
+import { loadAllLessons } from "@/lib/content/lesson";
 
 const render = (body: string) => renderToStaticMarkup(<LessonMarkdown body={body} />);
 const count = (s: string, needle: string) => s.split(needle).length - 1;
@@ -42,5 +43,24 @@ describe("LessonMarkdown", () => {
     const html = render("```html\n<h1>やあ</h1>\n```");
     expect(html).toContain("&lt;h1&gt;");
     expect(count(html, "<h1")).toBe(0);
+  });
+
+  it("表（パイプの表）を <table> にする", () => {
+    const html = render("| a | b |\n|---|---|\n| 1 | 2 |");
+    expect(html).toContain("<table");
+    expect(html).toContain("<td>1</td>");
+    expect(html).not.toContain("|---|");
+  });
+
+  it("実際の解説に、表にならずに残った | の段落がない", () => {
+    const lessons = loadAllLessons();
+    expect(lessons.length).toBeGreaterThan(0);
+    let tables = 0;
+    for (const l of lessons) {
+      const html = render(l.body);
+      expect(html, l.id).not.toMatch(/<p>\s*\|/);
+      tables += count(html, "<table");
+    }
+    expect(tables).toBeGreaterThan(0);
   });
 });

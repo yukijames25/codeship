@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { isTryLang, parseTryBlock } from "@/lib/content/try-block";
 import { TryExample } from "./try-example";
 
 // 解説の Markdown 用。生の HTML は描画しない（react-markdown の既定どおりエスケープ。rehype-raw は使わない）
+// 表（| a | b |）は remark-gfm で表にする。狭い画面では表だけを横にスクロールさせる
 const markdownClass =
-  "space-y-3 [&_code]:rounded [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:font-mono [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-auto [&_pre]:rounded [&_pre]:bg-gray-100 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:underline [&_pre_code]:bg-transparent [&_pre_code]:p-0";
+  "space-y-3 [&_code]:rounded [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:font-mono [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:overflow-auto [&_pre]:rounded [&_pre]:bg-gray-100 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:underline [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_th]:border [&_td]:border [&_th]:border-gray-300 [&_td]:border-gray-300 [&_th]:px-2 [&_td]:px-2 [&_th]:py-1 [&_td]:py-1 [&_th]:bg-gray-50 [&_th]:text-left";
 
 /**
  * content:check（src/lib/content/lesson.ts の checkTryBlocks）が検証する書き方と同じものだけを
@@ -23,6 +25,7 @@ export function LessonMarkdown({ body }: { body: string }) {
   return (
     <div className={markdownClass}>
       <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
         components={{
           pre({ node, children }) {
             const code = node?.children[0];
