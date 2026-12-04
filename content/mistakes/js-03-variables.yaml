@@ -25,6 +25,18 @@ entries:
     hits: []
     explain: '変数の名前をローマ字で付けています。半角の英字なので大丈夫です。2つの変数と文字列を `+` でつなげて表示できています。'
 
+  # 出どころ: sim r3（F6、課題文に足した namae の例）
+  - id: correct-romaji-namae
+    type: correct
+    js: |
+      let namae = "ミケ";
+      let nenrei = 4;
+      console.log(namae + "は" + nenrei + "歳です");
+    reflection: |
+      " を付けると文字の並び（文字列）になり、付けないと数になります。見た目は同じ 4 でも、"4" と 4 はコンピューターにとって別のものです。
+    hits: []
+    explain: '変数の名前を `namae` と `nenrei` のローマ字で付けています。半角の英字なので大丈夫です。'
+
   - id: correct-age-first
     type: correct
     js: |
