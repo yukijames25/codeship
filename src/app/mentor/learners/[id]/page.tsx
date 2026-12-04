@@ -111,7 +111,7 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
               一覧へ戻る
             </Link>
           </p>
-          <h1 className="page-title">{learner.display_name}さんの進捗</h1>
+          <h1 className="page-title break-words">{learner.display_name}さんの進捗</h1>
           <p className="meta">
             開始日 {ymd(learner.start_date)} ・ 目標の終了日 {ymd(learner.target_end_date)}
           </p>
@@ -137,7 +137,7 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
                         <li key={a.id} className="px-4 py-3">
                           <details>
                             <summary className="flex cursor-pointer flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                              <span className="font-bold">{a.title}</span>
+                              <span className="font-bold break-words">{a.title}</span>
                               <span className="meta shrink-0">{progressLabel(byId[a.id])}</span>
                             </summary>
                             {subs.length === 0 ? (
@@ -156,7 +156,7 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
                                       <ResultView result={summary} />
                                       <div>
                                         <h4 className="meta">考察</h4>
-                                        <p className="whitespace-pre-wrap">{s.reflection || "（なし）"}</p>
+                                        <p className="whitespace-pre-wrap break-words">{s.reflection || "（なし）"}</p>
                                       </div>
                                       <CodeShown html={s.html} css={s.css} js={s.js} />
                                     </li>
@@ -194,7 +194,7 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
                       <time dateTime={s.occurred_on} className="meta">
                         {s.occurred_on.replaceAll("-", "/")}
                       </time>
-                      <span className="font-bold">{s.title}</span>
+                      <span className="font-bold break-words min-w-0">{s.title}</span>
                       {!s.resolved && (
                         <span className="rounded border border-warn px-1.5 text-sm text-warn">未解決</span>
                       )}
@@ -203,7 +203,7 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
                       {STUMBLE_DETAILS.map(({ key, label }) => (
                         <div key={key}>
                           <dt className="meta">{label}</dt>
-                          <dd className="whitespace-pre-wrap">{String(s[key]) || "（なし）"}</dd>
+                          <dd className="whitespace-pre-wrap break-words">{String(s[key]) || "（なし）"}</dd>
                         </div>
                       ))}
                     </dl>

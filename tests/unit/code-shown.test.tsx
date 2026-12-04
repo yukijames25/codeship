@@ -15,4 +15,10 @@ describe("CodeShown", () => {
     expect(html).not.toContain("CSS");
     expect(html).not.toContain("JS");
   });
+
+  it("</textarea><b>x</b> も文字としてそのまま出す", () => {
+    const html = renderToStaticMarkup(<CodeShown html="</textarea><b>x</b>" css="" js="" />);
+    expect(html).toContain("&lt;/textarea&gt;&lt;b&gt;x&lt;/b&gt;");
+    expect(html).not.toContain("<b>");
+  });
 });

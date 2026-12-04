@@ -94,7 +94,7 @@ export default async function MentorPage() {
               <tbody className="block divide-y divide-line sm:table-row-group">
                 {learners.map((l) => (
                   <tr key={l.id} className="block px-4 py-3 sm:table-row sm:px-0 sm:py-0">
-                    <th scope="row" className="block font-bold sm:table-cell sm:px-4 sm:py-3">
+                    <th scope="row" className="block break-words font-bold sm:table-cell sm:px-4 sm:py-3">
                       <Link
                         href={`/mentor/learners/${l.id}`}
                         className="text-link underline underline-offset-4"
