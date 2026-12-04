@@ -1,0 +1,17 @@
+id: fx-02-color
+title: 色を付ける
+day: 2
+order: 1
+points: 10
+statement: 色を付ける をしましょう。
+reflection_prompt: "何をしたか書いてください。"
+write_in: html
+lesson: day2-style
+starter:
+  html: ""
+criteria:
+  - id: c1
+    condition: "h1 がない"
+    deduct: 4
+    explain: "h1 を書きます。"
+    check: { type: html_has, selector: h1 }

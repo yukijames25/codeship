@@ -13,7 +13,8 @@
     "test:browser": "playwright test --pass-with-no-tests",
     "content:check": "tsx scripts/check-content.ts",
     "mistakes:verify": "playwright test tests/browser/mistakes.spec.ts --trace off",
-    "mistakes:stats": "tsx scripts/mistake-stats.ts"
+    "mistakes:stats": "tsx scripts/mistake-stats.ts",
+    "sim": "tsx scripts/sim/cli.ts"
   },
   "dependencies": {
     "@codemirror/lang-css": "6.3.1",

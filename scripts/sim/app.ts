@@ -1,0 +1,96 @@
+import path from "node:path";
+import type { Assignment } from "../../src/lib/content/schema";
+import type { TryFiles } from "../../src/lib/content/try-block";
+import type { RunResult } from "../../src/lib/runner/srcdoc";
+import { loadSimContent, type SimContent } from "./content";
+import { formatCourse } from "./course-text";
+import { REPO_ROOT } from "./paths";
+import { appendJsonl, readJsonl, readState, type SubmissionRecord } from "./state";
+
+export type SimRun = (files: TryFiles, assignment: Assignment | null) => Promise<RunResult>;
+
+export interface SimDeps {
+  content: SimContent;
+  /** sim-runs/<runId>/<persona>/ */
+  stateDir: string;
+  /** sim を呼んだ場所。学習者が渡すフォルダはここから解決する */
+  callerCwd: string;
+  /** 学習者が使ってよいフォルダ。null なら制限しない（手で使うときだけ） */
+  workDir: string | null;
+  now: () => Date;
+  withRunner: <T>(fn: (run: SimRun) => Promise<T>) => Promise<T>;
+}
+
+/** 学習者に見せるエラー。exit 1 になり、message をそのまま出す */
+export class SimUserError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SimUserError";
+  }
+}
+
+export const HELP_TEXT = `codeship の練習用の道具です。画面のかわりに、次の命令を使います。
+  sim course                          学ぶ順の一覧（「課題」の画面）
+  sim lesson <解説の名前>               解説を読む（読むと ✓ が付きます）
+  sim try <解説の名前> <番号> [フォルダ]  解説の「動かしてみる」を動かす
+  sim assignment <課題の名前>           課題の画面を開く（書く場所のフォルダができます）
+  sim run <課題の名前> <フォルダ>        「実行」ボタン
+  sim submit <課題の名前> <フォルダ>     「提出」ボタン
+タブと考察の欄は、フォルダの中のファイルです:
+  HTML タブ = html　CSS タブ = css　JS タブ = js　考察 = reflection.txt
+`;
+
+export type SimCommand = (args: string[], deps: SimDeps) => Promise<string>;
+
+export function submissionsFile(stateDir: string): string {
+  return path.join(stateDir, "submissions.jsonl");
+}
+
+/** 命令の表。あとの命令はここに足す */
+export const COMMANDS: Record<string, SimCommand> = {
+  help: async () => HELP_TEXT,
+  course: async (_args, deps) =>
+    formatCourse(
+      deps.content,
+      readState(deps.stateDir).readLessons,
+      readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir)),
+    ),
+};
+
+async function dispatch(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {
+  if (argv.length === 0) return { exitCode: 0, output: HELP_TEXT };
+  const [name, ...args] = argv;
+  const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
+  if (!command) return { exitCode: 1, output: HELP_TEXT };
+  try {
+    return { exitCode: 0, output: await command(args, deps) };
+  } catch (e) {
+    if (e instanceof SimUserError) return { exitCode: 1, output: e.message.endsWith("\n") ? e.message : `${e.message}\n` };
+    const output = e instanceof Error ? `${e.stack ?? e.message}\n` : `${String(e)}\n`;
+    return { exitCode: 2, output };
+  }
+}
+
+/** 命令を1つ実行し、結果を commands.jsonl に追記する。0 = ok, 1 = 学習者向けのエラー, 2 = 中のエラー */
+export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {
+  const result = await dispatch(argv, deps);
+  appendJsonl(path.join(deps.stateDir, "commands.jsonl"), {
+    ts: deps.now().toISOString(),
+    argv,
+    exitCode: result.exitCode,
+    output: result.output,
+  });
+  return result;
+}
+
+export function depsFromEnv(env: NodeJS.ProcessEnv): SimDeps {
+  return {
+    content: loadSimContent(REPO_ROOT),
+    stateDir: env.SIM_STATE_DIR || path.join(REPO_ROOT, "sim-runs/manual/manual"),
+    callerCwd: env.INIT_CWD || process.cwd(),
+    workDir: env.SIM_WORK_DIR || null,
+    now: () => new Date(),
+    // 実行（ブラウザ）は Task 4 でつなぐ
+    withRunner: () => Promise.reject(new Error("実行の仕組みはまだつないでいません（Task 4）")),
+  };
+}
