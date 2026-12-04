@@ -7,7 +7,7 @@ statement: |
   CSS で、見出し（`<h1>`）の文字の色を、好きな色に変えなさい。
 
   - **書く場所**: CSS タブに CSS で書きます。HTML タブには、見出しと文章がもう書いてあります。HTML は書きかえなくて大丈夫です。
-  - **使う書き方**: 文字の色を変えるプロパティ（何を変えるか）は `color` です。セレクタ（どのタグに注文するか）は `h1` にします。「セレクタ `{` プロパティ `:` 値 `;` `}`」の順に書きます。解説『CSS で見た目を変える』の「CSS の書き方: 3つの部品」と「文字の色を変える: color」を見ましょう。
+  - **使う書き方**: 文字の色を変えるプロパティ（何を変えるか）は `color` です。セレクタ（どのタグに注文するか）は `h1` にします。「セレクタ `{` プロパティ `:` 値（どう変えるか） `;` `}`」の順に書きます。解説『CSS で見た目を変える』の「CSS の書き方: 3つの部品」と「文字の色を変える: color」を見ましょう。
   - 色は `red` や `blue` のような、英語の色の名前で書きます。記号はすべて半角で打ちます。
   - **確かめ方**: 「実行」を押すと、「実行結果」の欄にページが出ます。見出しの色だけが変わり、下の文章は黒いままなら成功です。
 write_in: css
@@ -26,11 +26,11 @@ criteria:
     deduct: 5
     explain: "文字の色は `color` で指定します。CSS タブに `h1 { color: red; }` のように、セレクタを `h1` にして書きます。記号が全角になっていないかも確かめましょう。"
     check: { type: css_has, property: color, selector: h1 }
-  - id: css-in-css-tab
-    condition: "色の指定を HTML タブに書いている"
+  - id: color-value-english
+    condition: "color の値が空、または日本語や全角の文字が入っている"
     deduct: 3
-    explain: "CSS は CSS タブに書きます。HTML タブに書いた `color:` を消して、CSS タブに書き直しましょう。"
-    check: { type: regex, target: html, pattern: "color\\s*:", flags: "i", violated_when: match }
+    explain: "色は `red` のような英語の名前を、半角で書きます。`赤` や全角の `；` は、ブラウザが読めないので色が変わりません。`:` と `;` の間に値を書いたかも確かめましょう。"
+    check: { type: regex, target: css, pattern: "color\\s*:(?:[^;}]*[^\\x00-\\x7F]|\\s*[;}])", flags: "i", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 2
