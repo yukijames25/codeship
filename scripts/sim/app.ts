@@ -481,7 +481,7 @@ const lessonCommand: SimCommand = async (args, deps) => {
       throw new SimRefusal(
         "skim-limit",
         [
-          "この解説は、もう読み飛ばしました（目次とコードは見られます）。",
+          "この解説は、もう読み飛ばしました（目次とコードのはじめは見られます）。",
           `目次とコードを見るには: sim lesson ${id}`,
           `前に読んだ節を、もう一度読むには: sim lesson ${id} ${read[0]}`,
         ].join("\n"),

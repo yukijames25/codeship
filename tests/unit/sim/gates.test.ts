@@ -197,13 +197,45 @@ describe("skimmer は本文を1節まで", () => {
     expect(r.output).toContain("【動かしてみる 3】（sim try day3-multi 3）");
     expect(r.output).not.toContain("二つ目の説明です。");
   });
+  it("目次のコードは、はじめの3行まで。残りの行数を1行で出す。3行以下は全部出す", async () => {
+    const long = ["L1", "L2", "L3", "L4", "L5"].join("\n");
+    const body = ["## 長い節", "", "```js", long, "```", "", "## 短い節", "", "```js", "S1\nS2\nS3", "```"].join("\n");
+    const lesson = { ...multi, id: "day3-long", body } as Lesson;
+    const c: SimContent = { ...content, lessons: [...lessons, lesson] };
+    c.course = buildCourse(assignments, c.lessons);
+    for (const [persona, withCode] of [["skimmer", true], ["literal", false]] as const) {
+      const { deps } = makeDeps(persona);
+      const r = await runCommand(["lesson", "day3-long"], { ...deps, content: c });
+      expect(r.exitCode).toBe(0);
+      if (withCode) {
+        expect(r.output).toContain("L1\nL2\nL3\n----- コードここまで -----\n…（あと 2 行。続きは節の本文にあります）");
+        expect(r.output).not.toContain("L4");
+        expect(r.output).not.toContain("L5");
+        expect(r.output).toContain("S1\nS2\nS3\n----- コードここまで -----");
+        expect(r.output.match(/…（あと/g)).toHaveLength(1);
+      } else {
+        expect(r.output).not.toContain("L1");
+        expect(r.output).not.toContain("…（あと");
+      }
+    }
+  });
+  it("節の本文は、コードを全部出す", async () => {
+    const long = ["L1", "L2", "L3", "L4", "L5"].join("\n");
+    const lesson = { ...multi, id: "day3-long", body: ["## 長い節", "", "```js", long, "```"].join("\n") } as Lesson;
+    const c: SimContent = { ...content, lessons: [...lessons, lesson] };
+    c.course = buildCourse(assignments, c.lessons);
+    const { deps } = makeDeps("skimmer");
+    const r = await runCommand(["lesson", "day3-long", "1"], { ...deps, content: c });
+    expect(r.output).toContain(long);
+    expect(r.output).not.toContain("…（あと");
+  });
   it("1節目は読める。同じ節はもう一度読める。2節目は断り、commands.jsonl に残す", async () => {
     const { deps } = makeDeps("skimmer");
     expect((await runCommand(["lesson", "day3-multi", "2"], deps)).exitCode).toBe(0);
     expect((await runCommand(["lesson", "day3-multi", "2"], deps)).exitCode).toBe(0);
     const r = await runCommand(["lesson", "day3-multi", "1"], deps);
     expect(r.exitCode).toBe(1);
-    expect(r.output).toContain("この解説は、もう読み飛ばしました（目次とコードは見られます）");
+    expect(r.output).toContain("この解説は、もう読み飛ばしました（目次とコードのはじめは見られます）");
     expect(r.output).toContain("sim lesson day3-multi\n");
     expect(r.output).not.toContain("一つ目の説明です。");
     expect(commands(deps).at(-1)).toMatchObject({ exitCode: 1, refused: "skim-limit" });
