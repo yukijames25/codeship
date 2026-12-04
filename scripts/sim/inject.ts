@@ -163,6 +163,7 @@ export function injectImeMistakes(
  * 規則:
  * - 候補は html と css だけ（js には入れない）。課題の最初のコード（starter）と同じ行の候補は除く。
  * - 候補をファイル（html → css）と位置の順に並べ、種から決まる疑似乱数で1つ選ぶ。
+ * - 変えたあとの行が、ファイルのほかの行と同じになる候補は除く（直したかを見分けられないため）。
  * - 記憶（SlipMemory）があれば、もう入れない。変えた行（after）がファイルに無くなっていたら、
  *   学習者が直したとみなして fixed にする。
  *
@@ -238,6 +239,8 @@ function slipEdits(file: MistakeFile, text: string): SlipEdit[] {
   return out;
 }
 
+const applySlip = (text: string, edit: SlipEdit) => text.slice(0, edit.at) + edit.insert + text.slice(edit.at + edit.remove);
+
 const SLIP_FILES = ["html", "css"] as const satisfies readonly MistakeFile[];
 
 /**
@@ -269,6 +272,9 @@ export function injectSlip(
     for (const { edit, key } of named) {
       const line = text.slice(0, edit.at).split("\n").length;
       if (starterLines.has(lines[line - 1])) continue; // 学習者が打っていない行
+      // 変えたあとの行が、ほかの行（空の行、開始タグだけの行など）と同じなら、直したかを見分けられないので除く
+      const after = splitLines(applySlip(text, edit));
+      if (after.filter((l) => l === after[line - 1]).length > 1) continue;
       candidates.push({ file, key, edit, line });
     }
   }
@@ -276,7 +282,7 @@ export function injectSlip(
   const pick = candidates[Math.floor(mulberry32(xmur3(seed)())() * candidates.length)];
   const { file, key, edit, line } = pick;
   const text = files[file];
-  const changed = text.slice(0, edit.at) + edit.insert + text.slice(edit.at + edit.remove);
+  const changed = applySlip(text, edit);
   const from = splitLines(text)[line - 1];
   const to = splitLines(changed)[line - 1];
   return {

@@ -270,6 +270,21 @@ describe("injectSlip", () => {
     );
   });
 
+  it("変えたあとの行が、ファイルのほかの行と同じになる候補には入れない（直したかが見分けられないため）", () => {
+    // } だけの行を消すと空の行になる。最後の } のあとにもう1つの規則があっても、空の行はほかにある
+    const css = files({ css: "h1 {\n  color: red\n}\n\np {\n  color: blue\n}\n" });
+    // </ul> だけの行の / を消すと、開始タグの <ul> の行と同じになる
+    const html = files({ html: "<ul>\n<li>a</li>\n</ul>\n" });
+    for (let n = 1; n <= 50; n++) {
+      const seed = mistakeSeed("literal", "x", n);
+      expect(injectSlip(css, seed, null).injected, `css ${n}`).toBeNull();
+      const r = injectSlip(html, seed, null);
+      expect(r.injected?.from, `html ${n}`).not.toBe("</ul>");
+      const after = r.files.html.split("\n");
+      expect(after.filter((l) => l === r.injected!.to)).toHaveLength(1);
+    }
+  });
+
   it("js には入れない", () => {
     const src = files({ js: 'document.body.innerHTML = "<h1>a</h1>"; const s = { a: 1; };' });
     expect(injectSlip(src, mistakeSeed("literal", "x", 1), null)).toEqual({ files: src, injected: null, memory: null });

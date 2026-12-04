@@ -36,7 +36,7 @@ export interface PersonaStats {
   imeFixed: number;
   /** 道具が入れたうっかりの数（commands.jsonl の injected の、isSlipKey のもの）。全ペルソナ */
   slipsInjected: number;
-  /** そのうち、学習者が直したうっかりの数（state.json の slips の fixed） */
+  /** そのうち、学習者が直したうっかりの数（state.json の slips の fixed）。ime とちがい、3回目の提出からの直しも数える */
   slipsFixed: number;
 }
 

@@ -411,6 +411,22 @@ describe("合言葉: try・run の出力の最後の命令を打たないと、a
     expect((await runCommand(nextArgv(r.output), deps)).exitCode).toBe(0);
   });
 
+  it("1つのフォルダで2つの課題を run すると、あとの課題のうっかりで中身が変わり、前の課題の提出は断られるが、次の命令で進める", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, "a", "<h1>やあ</h1>\n<p>こんにちは</p>");
+    await runCommand(["run", "fx-01-heading", "a"], deps);
+    await runCommand(["run", "fx-09-extra", "a"], deps);
+    expect(commands(deps).at(-1)!.injected).toHaveLength(1);
+    const r = await runCommand(["submit", "fx-01-heading", "a", "aaa"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "submit-before-run" });
+    const rerun = await runCommand(nextArgv(r.output), deps);
+    expect(rerun.exitCode).toBe(0);
+    // fx-01-heading にはもう入れてあるので、run し直しても中身は変わらず、提出が通る
+    expect(commands(deps).at(-1)!.injected).toBeUndefined();
+    expect((await runCommand(nextArgv(rerun.output), deps)).exitCode).toBe(0);
+  });
+
   it("考察だけ書きかえた出し直しは、同じ合言葉で通る", async () => {
     const { deps, work } = makeDeps("literal");
     write(work, "a", "<h1>やあ</h1>");
