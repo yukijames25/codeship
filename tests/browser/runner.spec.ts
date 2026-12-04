@@ -753,6 +753,32 @@ test.describe("localStorage の代わり", () => {
     ]);
   });
 
+  test("同じタスクの中の変更は1通にまとめて、最後の中身を送る", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'for (var i = 0; i < 1000; i++) localStorage.setItem("k" + (i % 3), String(i)); localStorage.removeItem("k0");',
+    );
+    expect(r.result.errors).toEqual([]);
+    expect(r.calls).toEqual([{ k1: "997", k2: "998" }]);
+    expect(r.stored).toEqual({ k1: "997", k2: "998" });
+  });
+
+  test("別のタスクの変更は別々に届く", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'localStorage.setItem("a", "1"); setTimeout(function () { localStorage.setItem("b", "2"); }, 0);',
+    );
+    expect(r.calls).toEqual([{ a: "1" }, { a: "1", b: "2" }]);
+  });
+
+  test("学習者が queueMicrotask と Promise を差し替えても届く", async ({ page }) => {
+    const r = await runWithStorage(
+      page,
+      'window.queueMicrotask = function () {}; Promise.prototype.then = function () {}; localStorage.setItem("a", "1");',
+    );
+    expect(r.calls).toEqual([{ a: "1" }]);
+  });
+
   test("`localStorage.foo = \"x\"` は保存されない", async ({ page }) => {
     const r = await runWithStorage(
       page,

@@ -11,7 +11,7 @@ import { instrumentLoops, LOOP_GUARD_FN } from "@/lib/runner/instrument";
 import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
 
 export const RUN_RESULT_MESSAGE = "codeship:run-result";
-/** iframe → 親: localStorage の代わりの中身全体（中身を変えるたびに送る）。{ type, runId, items } */
+/** iframe → 親: localStorage の代わりの中身全体（変えたタスクの終わりに、最後の中身を1通だけ送る）。{ type, runId, items } */
 export const STORAGE_MESSAGE = "codeship:storage";
 
 export interface RunResult {
@@ -95,6 +95,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var defineProperty = Object.defineProperty;
   var DOMExc = DOMException;
   var TypeErr = TypeError;
+  var microtask = window.queueMicrotask.bind(window);
 
   function clip(s, max) { return s.length > max ? s.slice(0, max) : s; }
   function push(list, s) { if (list.length < MAX_ENTRIES) list.push(clip(String(s), MAX_ENTRY_CHARS)); }
@@ -153,7 +154,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   } catch (e) {}
 
   // sandbox の文書では本来の localStorage と sessionStorage も、読むだけで SecurityError になる。
-  // メモリ上の代わりに差し替える。localStorage の中身は変えるたびに親に送り、親が次の実行に渡す。
+  // メモリ上の代わりに差し替える。localStorage の中身は変えたら親に送り、親が次の実行に渡す。
   // sessionStorage はこの iframe の中だけ（親には送らない）。Proxy は使わないので、
   // localStorage.foo = "x" のような書き方は保存されない（本物と違う点。教えない）。
   // 中身は閉じた変数に持つので、学習者のコードからは6つの操作でしか触れない。
@@ -175,11 +176,13 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
           (count > 1 ? "s" : "") + " required, but only " + given + " present.");
       }
     }
-    function changed() {
-      if (!onChange) return;
+    function snapshot() {
       var items = create(null);
       for (var j = 0; j < order.length; j++) items[order[j]] = map[order[j]];
-      onChange(items);
+      return items;
+    }
+    function changed() {
+      if (onChange) onChange(snapshot);
     }
     var proto = {
       getItem: function (key) {
@@ -228,8 +231,21 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
     defineProperty(proto, "length", { get: function () { return order.length; }, enumerable: true, configurable: true });
     return create(proto);
   }
-  var fakeLocalStorage = makeStorage(INITIAL_STORAGE, function (items) {
-    post({ type: STORAGE_TYPE, runId: RUN_ID, items: items }, "*");
+  // 変更のたびには送らず、印を付けて、そのタスクの終わり（マイクロタスク）に最後の中身を1通だけ送る。
+  // ループで setItem を繰り返しても、親に大きな中身が何通も積まれない。
+  // ほかのメッセージを送る前にも flushStorage() を呼び、送る順番を変更の順に保つ。
+  var storageDirty = false;
+  var storageSnapshot = null;
+  function flushStorage() {
+    if (!storageDirty) return;
+    storageDirty = false;
+    post({ type: STORAGE_TYPE, runId: RUN_ID, items: storageSnapshot() }, "*");
+  }
+  var fakeLocalStorage = makeStorage(INITIAL_STORAGE, function (snapshot) {
+    storageSnapshot = snapshot;
+    if (storageDirty) return;
+    storageDirty = true;
+    microtask(flushStorage);
   });
   var fakeSessionStorage = makeStorage([], null);
   try {
@@ -434,6 +450,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
       try { snapshot(); } catch (e) {}
       message.dom = dom || { selectorCounts: [], cssDecls: [] };
     }
+    flushStorage();
     post(message, "*");
   }
   // 画像などの読み込み（load）は待たない。HTML の解析が終わってから 300ms 後に送る。
