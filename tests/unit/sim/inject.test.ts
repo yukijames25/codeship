@@ -8,9 +8,13 @@ import { loadSimContent } from "../../../scripts/sim/content";
 import {
   IME_PERSONA,
   IME_TARGETS,
+  SLIP_KINDS,
   injectImeMistakes,
+  injectSlip,
+  isSlipKey,
   mistakeSeed,
   type InjectedMistake,
+  type MistakeFiles,
 } from "../../../scripts/sim/inject";
 import { readJsonl, readState } from "../../../scripts/sim/state";
 import { loadAllAssignments } from "../../../src/lib/content/load";
@@ -166,6 +170,163 @@ describe("injectImeMistakes", () => {
   });
 });
 
+// 全ペルソナに、見えにくいうっかりを1つだけ入れる
+
+/** その種類が選ばれる種を探して、injectSlip をかける */
+function slipOfKind(f: MistakeFiles, kind: string, starter?: MistakeFiles) {
+  for (let n = 1; n <= 500; n++) {
+    const r = injectSlip(f, mistakeSeed("literal", "slip", n), null, starter);
+    if (r.injected?.key.includes(`:${kind}#`)) return r;
+  }
+  throw new Error(`${kind} が選ばれる種がありません`);
+}
+
+/** うっかりの候補がたくさんある html と css */
+const SLIPPY = files({
+  html: Array.from({ length: 10 }, (_, i) => `<h1>見出し${i}</h1>\n<ul class="a">\n  <li>${i}</li>\n</ul>`).join("\n"),
+  css: Array.from({ length: 10 }, (_, i) => `.c${i} { color: red; padding: ${i}px; }`).join("\n"),
+});
+
+describe("injectSlip", () => {
+  it("種類は5つ", () => {
+    expect([...SLIP_KINDS]).toEqual([
+      "css-drop-brace",
+      "css-drop-semicolon",
+      "html-drop-slash",
+      "html-h1-hl",
+      "html-ideographic-space",
+    ]);
+  });
+
+  it.each([
+    ["css-drop-brace", { css: "h1 { color: red; }\np { color: blue; }\n" }, "h1 { color: red; \np { color: blue; }\n"],
+    ["css-drop-semicolon", { css: "p { color: red; padding: 8px; }\n" }, "p { color: red padding: 8px; }\n"],
+    ["html-drop-slash", { html: "<h1>ゆき</h1>\n" }, "<h1>ゆき<h1>\n"],
+    ["html-h1-hl", { html: "<h1>ゆき</h1>\n" }, "<hl>ゆき</h1>\n"],
+    ["html-ideographic-space", { html: "<p>やあ</p>\n" }, "<p\u3000>やあ</p>\n"],
+  ] as const)("%s だけが選ばれたら、決まった形に変える", (kind, p, expected) => {
+    const src = files(p);
+    const r = slipOfKind(src, kind);
+    const file = "css" in p ? "css" : "html";
+    expect(r.files[file]).toBe(expected);
+    expect(r.files.js).toBe("");
+    const before = src[file].split("\n");
+    const after = expected.split("\n");
+    const line = before.findIndex((l, i) => l !== after[i]) + 1;
+    expect(r.injected).toEqual({ file, line, key: `${file}:${kind}#0`, from: before[line - 1], to: after[line - 1] });
+    expect(r.memory).toEqual({ kind, file, key: `${file}:${kind}#0`, after: after[line - 1], fixed: false });
+    expect(isSlipKey(r.injected!.key)).toBe(true);
+  });
+
+  it("候補が1つだけなら、どの種でもそれを選ぶ（</p> は候補にしない。閉じタグは大文字でも候補）", () => {
+    for (let n = 1; n <= 20; n++) {
+      const seed = mistakeSeed("skimmer", "x", n);
+      expect(injectSlip(files({ html: "<p>やあ</p>" }), seed, null).files.html).toBe("<p\u3000>やあ</p>");
+      expect(injectSlip(files({ html: "<LI x>a</LI >" }), seed, null).injected?.key).toMatch(
+        /^html:(html-drop-slash|html-ideographic-space)#0$/,
+      );
+    }
+  });
+
+  it("同じ種なら同じ場所を選ぶ。種がちがえば、ちがう場所を選ぶことがある", () => {
+    const a = injectSlip(SLIPPY, mistakeSeed("literal", "x", 1), null);
+    expect(injectSlip(SLIPPY, mistakeSeed("literal", "x", 1), null)).toEqual(a);
+    const keys = new Set(
+      Array.from({ length: 30 }, (_, n) => injectSlip(SLIPPY, mistakeSeed("literal", "x", n + 1), null).injected!.key),
+    );
+    expect(keys.size).toBeGreaterThan(5);
+    // html と css の両方から選ばれる
+    expect([...keys].some((k) => k.startsWith("html:"))).toBe(true);
+    expect([...keys].some((k) => k.startsWith("css:"))).toBe(true);
+  });
+
+  it("1回に変えるのは1か所だけ（1行だけが変わる）", () => {
+    for (let n = 1; n <= 30; n++) {
+      const r = injectSlip(SLIPPY, mistakeSeed("ime", "x", n), null);
+      const m = r.injected!;
+      const before = SLIPPY[m.file].split("\n");
+      const after = r.files[m.file].split("\n");
+      expect(after.length).toBe(before.length);
+      expect(before.filter((l, i) => l !== after[i])).toEqual([m.from]);
+      expect(after[m.line - 1]).toBe(m.to);
+      const other = m.file === "html" ? "css" : "html";
+      expect(r.files[other]).toBe(SLIPPY[other]);
+    }
+  });
+
+  it("最初のコードと同じ行と、ファイルの最後の } には入れない", () => {
+    const starter = files({ html: "<h1>ごはん</h1>\n<p>カレーです。</p>\n", css: "h1 { color: red; }\n" });
+    // 学習者が足したのは、最後の } とその前の ; だけの行（; のあとは } なので候補でない）
+    const src = files({ html: starter.html, css: `${starter.css}p { color: blue; }  \n\t` });
+    for (let n = 1; n <= 30; n++) {
+      const r = injectSlip(src, mistakeSeed("literal", "x", n), null, starter);
+      expect(r).toEqual({ files: src, injected: null, memory: null });
+    }
+    // starter が無ければ、同じ行も候補になる（守られているのは starter のおかげ）
+    expect(injectSlip(src, mistakeSeed("literal", "x", 1), null).injected).not.toBeNull();
+    // 最後の } のあとに空白でないものがあれば、その } も候補
+    expect(injectSlip(files({ css: "p { color: blue }/* x */" }), mistakeSeed("literal", "x", 1), null).injected?.key).toBe(
+      "css:css-drop-brace#0",
+    );
+  });
+
+  it("js には入れない", () => {
+    const src = files({ js: 'document.body.innerHTML = "<h1>a</h1>"; const s = { a: 1; };' });
+    expect(injectSlip(src, mistakeSeed("literal", "x", 1), null)).toEqual({ files: src, injected: null, memory: null });
+  });
+
+  it("直していなければ何もしない。直したら fixed になり、そのあとは入れない", () => {
+    const first = injectSlip(SLIPPY, mistakeSeed("literal", "x", 1), null);
+    const memory = first.memory!;
+    // 直していない（ほかを書きかえても、変えた行が残っている）
+    const edited = { ...first.files, html: first.files.html + "\n<p>足した</p>" };
+    for (let n = 1; n <= 10; n++) {
+      expect(injectSlip(edited, mistakeSeed("literal", "x", n), memory)).toEqual({ files: edited, injected: null, memory });
+    }
+    // 直した
+    const fixed = injectSlip(SLIPPY, mistakeSeed("literal", "x", 2), memory);
+    expect(fixed).toEqual({ files: SLIPPY, injected: null, memory: { ...memory, fixed: true } });
+    // そのあとは、どの種でも入れない
+    for (let n = 1; n <= 10; n++) {
+      expect(injectSlip(SLIPPY, mistakeSeed("literal", "x", n), fixed.memory)).toEqual({
+        files: SLIPPY,
+        injected: null,
+        memory: fixed.memory,
+      });
+    }
+  });
+
+  it("本物の課題: starter そのままには入れない。模範解答に入れても、starter と同じ行は変わらない", () => {
+    for (const a of loadAllAssignments()) {
+      const starter = files(a.starter);
+      for (const persona of ["literal", "skimmer", "ime"]) {
+        for (const attempt of [1, 2]) {
+          const seed = mistakeSeed(persona, a.id, attempt);
+          expect(injectSlip(starter, seed, null, starter).injected, a.id).toBeNull();
+          const fx = readSolution(a.id);
+          if (!fx) continue;
+          const sol = files({ html: fx.html, css: fx.css, js: fx.js });
+          const r = injectSlip(sol, seed, null, starter);
+          expect(r.files.js).toBe(sol.js);
+          for (const key of ["html", "css"] as const) {
+            const starterLines = new Set(starter[key].split("\n"));
+            const after = r.files[key].split("\n");
+            sol[key].split("\n").forEach((line, i) => {
+              if (starterLines.has(line)) expect(after[i], `${a.id} ${key}:${i + 1}`).toBe(line);
+            });
+          }
+        }
+      }
+    }
+  });
+
+  it("ime の場所の名前は、うっかりの名前とまちがえない", () => {
+    const r = injectImeMistakes(files({ html: MANY }), mistakeSeed(IME_PERSONA, "x", 1), empty);
+    expect(r.injected.length).toBeGreaterThan(0);
+    expect(r.injected.some((m) => isSlipKey(m.key))).toBe(false);
+  });
+});
+
 // sim run からの使われ方（submit では入れない）
 
 const FIXTURE_ROOT = fileURLToPath(new URL("./fixtures", import.meta.url));
@@ -234,9 +395,10 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
     expect(now.reflection).toBe("考察: です。");
     expect(h.seen[0]).toEqual({ html: now.html, css: now.css, js: now.js });
     const [rec] = h.commands();
-    expect(rec.injected!.length).toBeGreaterThan(0);
-    expect(rec.injected!.every((m) => m.to === IME_TARGETS[m.from])).toBe(true);
-    expect(readState(h.deps.stateDir).imeMistakes[ID].injected).toEqual(rec.injected!.map((m) => m.key));
+    const ime = rec.injected!.filter((m) => !isSlipKey(m.key));
+    expect(ime.length).toBeGreaterThan(0);
+    expect(ime.every((m) => m.to === IME_TARGETS[m.from])).toBe(true);
+    expect(readState(h.deps.stateDir).imeMistakes[ID].injected).toEqual(ime.map((m) => m.key));
   });
 
   it("run のあとの submit は断られず、何も足さない（関所で行き止まりにならない）", async () => {
@@ -291,14 +453,14 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
   it("学習者が直した場所は、次の提出の回でも戻らない", async () => {
     const h = setup(IME_PERSONA);
     await h.sim("run", ID, ID);
-    const first = h.commands()[0].injected!;
+    const first = h.commands()[0].injected!.filter((m) => !isSlipKey(m.key));
     await h.submit();
     // 学習者が全部半角に直す
     h.write({ html: HTML, css: CSS, js: JS });
     await h.sim("run", ID, ID);
     const state = readState(h.deps.stateDir).imeMistakes[ID];
     expect([...state.fixed].sort()).toEqual(first.map((m) => m.key).sort());
-    const second = h.commands()[2].injected ?? [];
+    const second = (h.commands()[2].injected ?? []).filter((m) => !isSlipKey(m.key));
     const fixed = new Set(state.fixed);
     expect(second.filter((m) => fixed.has(m.key))).toEqual([]);
     expect((await h.submit()).exitCode).toBe(0);
@@ -319,16 +481,32 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
     expect(h.commands().slice(-2).map((c) => c.injected)).toEqual([undefined, undefined]);
   });
 
-  for (const persona of [null, "skimmer", "literal"]) {
-    it(`ime 以外（${persona ?? "SIM_PERSONA なし"}）では、ファイルを1バイトも変えない`, async () => {
+  it("SIM_PERSONA なしでは、ファイルを1バイトも変えず、state にも何も書かない", async () => {
+    const h = setup(null);
+    const before = h.read();
+    await h.sim("run", ID, ID);
+    await h.submit();
+    expect(h.read()).toEqual(before);
+    expect(h.seen.every((f) => f.html === HTML && f.css === CSS && f.js === JS)).toBe(true);
+    expect(h.commands().every((c) => c.injected === undefined)).toBe(true);
+    const state = readState(h.deps.stateDir);
+    expect(state.imeMistakes).toEqual({});
+    expect(state.slips).toEqual({});
+  });
+
+  for (const persona of ["skimmer", "literal"]) {
+    it(`ime 以外（${persona}）では、全角は入れず、うっかりだけを1つ入れる`, async () => {
       const h = setup(persona);
-      const before = h.read();
       await h.sim("run", ID, ID);
-      await h.submit();
-      expect(h.read()).toEqual(before);
-      expect(h.seen.every((f) => f.html === HTML && f.css === CSS && f.js === JS)).toBe(true);
-      expect(h.commands().every((c) => c.injected === undefined)).toBe(true);
+      const [rec] = h.commands();
+      expect(rec.injected).toHaveLength(1);
+      expect(isSlipKey(rec.injected![0].key)).toBe(true);
+      expect(h.read().js).toBe(JS);
+      expect([...h.read().html, ...h.read().css].some((c) => Object.values(IME_TARGETS).includes(c) && c !== "\u3000")).toBe(
+        false,
+      );
       expect(readState(h.deps.stateDir).imeMistakes).toEqual({});
+      expect((await h.submit()).exitCode).toBe(0);
     });
   }
 });

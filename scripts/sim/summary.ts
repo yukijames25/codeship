@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
+import { isSlipKey } from "./inject";
 import { REPO_ROOT } from "./paths";
 import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
@@ -29,10 +30,14 @@ export interface PersonaStats {
   nudges: number;
   /** sim が関所で断った回数（commands.jsonl の refused） */
   refusals: Record<RefusalKind, number>;
-  /** 道具が入れた ime のまちがい（全角）の数（commands.jsonl の injected）。学習者が打ったものではない */
+  /** 道具が入れた ime のまちがい（全角）の数（commands.jsonl の injected の、うっかりでないもの）。学習者が打ったものではない */
   imeInjected: number;
   /** そのうち、学習者が半角に直した場所の数（state.json の imeMistakes の fixed） */
   imeFixed: number;
+  /** 道具が入れたうっかりの数（commands.jsonl の injected の、isSlipKey のもの）。全ペルソナ */
+  slipsInjected: number;
+  /** そのうち、学習者が直したうっかりの数（state.json の slips の fixed） */
+  slipsFixed: number;
 }
 
 const REFUSAL_LABELS: Record<RefusalKind, string> = {
@@ -82,6 +87,8 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       };
     });
     const commands = readJsonl<CommandRecord>(path.join(dir, "commands.jsonl"));
+    const injected = commands.flatMap((c) => c.injected ?? []);
+    const state = readState(dir);
     const mentorByDay: Record<number, number> = {};
     let mentorUnknownDay = 0;
     for (const m of readJsonl<{ itemId?: string }>(path.join(dir, "mentor.jsonl"))) {
@@ -102,8 +109,10 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       valid: status === null ? false : (status.violations?.length ?? 0) === 0,
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
       refusals: countRefusals(commands),
-      imeInjected: commands.reduce((n, c) => n + (c.injected?.length ?? 0), 0),
-      imeFixed: Object.values(readState(dir).imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
+      imeInjected: injected.filter((m) => !isSlipKey(m.key)).length,
+      imeFixed: Object.values(state.imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
+      slipsInjected: injected.filter((m) => isSlipKey(m.key)).length,
+      slipsFixed: Object.values(state.slips).filter((m) => m.fixed).length,
     };
   });
 }
@@ -163,7 +172,7 @@ function table(stats: PersonaStats[]): string {
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
         `- 断られた試み（許可で止まった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
-        `- 道具が入れた全角（ime のまちがい）: ${s.imeInjected} か所、学習者が半角に直した ${s.imeFixed} か所`,
+        `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
       ].join("\n");
     })
     .join("\n\n");

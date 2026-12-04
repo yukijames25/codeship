@@ -13,7 +13,17 @@ import { readLearnerFiles, withSimBrowser } from "./browser";
 import { formatAssignment, formatResult, runHintLine } from "./assignment-text";
 import { loadSimContent, type SimContent } from "./content";
 import { formatCourse } from "./course-text";
-import { IME_PERSONA, MISTAKE_FILES, injectImeMistakes, mistakeSeed, type InjectedMistake } from "./inject";
+import {
+  IME_PERSONA,
+  MISTAKE_FILES,
+  injectImeMistakes,
+  injectSlip,
+  mistakeSeed,
+  type InjectedMistake,
+  type InjectionResult,
+  type MistakeFiles,
+  type SlipResult,
+} from "./inject";
 import { extractTryExamples, firstTryLessonOfDay, formatLesson, formatLessonSection, formatLessonToc, lessonView } from "./lesson-text";
 import { REPO_ROOT, resolveLearnerDir } from "./paths";
 import { formatRunOutput, formatTryOutput } from "./run-text";
@@ -174,39 +184,62 @@ function learnerDir(arg: string, deps: SimDeps): string {
   return r.dir;
 }
 
-/** ime が同じ課題でまちがいを入れられる提出の回数。3回目からは入れない（直し方を学べたとみなす） */
-const IME_MISTAKE_ATTEMPTS = 2;
+/** 同じ課題でまちがいを入れる提出の回数。3回目からは入れない（直し方を学べたとみなす） */
+const MISTAKE_ATTEMPTS = 2;
 
 /**
- * ime のペルソナだけ、学習者のファイルに日本語入力のままのまちがいを入れて書き戻す（inject.ts）。
+ * 学習者のファイルに、道具でまちがいを入れて書き戻す（inject.ts）。ime のペルソナには全角を先に、
+ * どのペルソナにも、見えにくいうっかりを課題ごとに1つ、そのあとに入れる。
  * sim run でだけ、中身のハッシュを取る前にかける。submit ではかけない: submit は、前の run と同じ中身で
  * なければ断られ、その中身にはもう run で入れてあるから。こうすると、採点のあとに考察だけを書きかえた
  * 出し直しも、関所で断られない。課題の最初のコード（starter）と同じ行には入れない（学習者が打っていない）。
- * 種は提出の回数で決まる。ime 以外では、何も読まず何も書かない。
+ * 種は提出の回数で決まる。3回目の提出からは入れない（前に入れたうっかりを直したかは、見る）。
+ * SIM_PERSONA が無ければ（監督・メンター）、何も読まず何も書かない。
  */
-function injectForPersona(
+function injectForLearner(
   assignment: Assignment,
   dir: string,
   files: { html: string; css: string; js: string; reflection: string },
   deps: SimDeps,
   log: CommandLog,
 ): { html: string; css: string; js: string; reflection: string } {
-  if (deps.persona !== IME_PERSONA) return files;
+  const persona = deps.persona;
+  if (!persona) return files;
   const id = assignment.id;
   const attempt = readJsonl<SubmissionRecord>(submissionsFile(deps.stateDir)).filter((s) => s.assignmentId === id).length + 1;
-  if (attempt > IME_MISTAKE_ATTEMPTS) return files;
-  const memory = readState(deps.stateDir).imeMistakes[id] ?? { injected: [], fixed: [] };
+  const inject = attempt <= MISTAKE_ATTEMPTS;
+  const state = readState(deps.stateDir);
+  const seed = mistakeSeed(persona, id, attempt);
   const starter = { html: assignment.starter.html, css: assignment.starter.css, js: assignment.starter.js };
-  const r = injectImeMistakes(files, mistakeSeed(deps.persona, id, attempt), memory, starter);
-  if (r.injected.length === 0 && r.fixed.length === 0) return files;
-  for (const key of MISTAKE_FILES) if (r.files[key] !== files[key]) fs.writeFileSync(path.join(dir, key), r.files[key]);
+  let out: MistakeFiles = { html: files.html, css: files.css, js: files.js };
+
+  let ime: InjectionResult | null = null;
+  if (inject && persona === IME_PERSONA) {
+    ime = injectImeMistakes(out, seed, state.imeMistakes[id] ?? { injected: [], fixed: [] }, starter);
+    out = ime.files;
+  }
+  const slipMemory = state.slips[id] ?? null;
+  let slip: SlipResult | null = null;
+  if (inject || slipMemory !== null) {
+    slip = injectSlip(out, seed, slipMemory, starter);
+    out = slip.files;
+  }
+
+  const imeChanged = ime !== null && (ime.injected.length > 0 || ime.fixed.length > 0);
+  const slipChanged = slip !== null && slip.memory !== slipMemory;
+  if (!imeChanged && !slipChanged) return files;
+  for (const key of MISTAKE_FILES) if (out[key] !== files[key]) fs.writeFileSync(path.join(dir, key), out[key]);
   updateState(deps.stateDir, (s) => {
-    const m = (s.imeMistakes[id] ??= { injected: [], fixed: [] });
-    for (const k of r.fixed) addOnce(m.fixed, k);
-    for (const x of r.injected) addOnce(m.injected, x.key);
+    if (ime && imeChanged) {
+      const m = (s.imeMistakes[id] ??= { injected: [], fixed: [] });
+      for (const k of ime.fixed) addOnce(m.fixed, k);
+      for (const x of ime.injected) addOnce(m.injected, x.key);
+    }
+    if (slip?.memory && slipChanged) s.slips[id] = slip.memory;
   });
-  if (r.injected.length > 0) log.injected = r.injected;
-  return { ...files, ...r.files };
+  const injected: InjectedMistake[] = [...(ime?.injected ?? []), ...(slip?.injected ? [slip.injected] : [])];
+  if (injected.length > 0) log.injected = injected;
+  return { ...files, ...out };
 }
 
 /** 番号は半角の数字だけ（全角の数字は読まない） */
@@ -275,7 +308,7 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   const assignment = deps.content.assignments.find((a) => a.id === id);
   if (!assignment) throw new SimUserError(`課題「${id}」は見つかりません`);
   const dir = learnerDir(dirArg, deps);
-  const { html, css, js } = injectForPersona(assignment, dir, readLearnerFiles(dir, dirArg), deps, log);
+  const { html, css, js } = injectForLearner(assignment, dir, readLearnerFiles(dir, dirArg), deps, log);
   // 画面の画像は、学習者のファイルではない。採点にも中身のハッシュにも入れない
   const result = await deps.withRunner((run) =>
     run({ html, css, js }, assignment, { screenshot: path.join(dir, "screen.png") }),
@@ -354,7 +387,7 @@ const submitCommand: SimCommand = async (args, deps) => {
   const assignment = deps.content.assignments.find((a) => a.id === id);
   if (!assignment) throw new SimUserError(NOT_FOUND_MESSAGE);
   const dir = learnerDir(dirArg, deps);
-  // ime のまちがいは入れない（run で入れた中身と同じでなければ、下の関所で断る）
+  // まちがいは入れない（run で入れた中身と同じでなければ、下の関所で断る）
   const files = readLearnerFiles(dir, dirArg);
   if (isLearner(deps)) checkSubmitGates(id, dirArg, contentHash(files), pass, deps);
   const run = await deps.withRunner((r) => r({ html: files.html, css: files.css, js: files.js }, assignment));
@@ -548,7 +581,7 @@ export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitC
     output: result.output,
     // 関所で断ったときだけ。sim:summary が数える
     ...(refused ? { refused } : {}),
-    // ime のペルソナで、ファイルに入れたまちがい。監督が読む
+    // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
     ...(log.injected ? { injected: log.injected } : {}),
   } satisfies CommandRecord);
   return result;

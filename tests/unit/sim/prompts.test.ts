@@ -1,4 +1,6 @@
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
+import { IME_TARGETS } from "../../../scripts/sim/inject";
 import { KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../../../scripts/sim/prompts";
 
 describe("learnerSystemPrompt", () => {
@@ -32,7 +34,7 @@ describe("learnerSystemPrompt", () => {
   }
 
   it("共通部分のあとにペルソナが続く", () => {
-    expect(learnerSystemPrompt("ime")).toContain("全角");
+    expect(learnerSystemPrompt("ime")).toContain("入力の切りかえ");
     expect(learnerSystemPrompt("skimmer")).toContain("見出し");
     expect(learnerSystemPrompt("literal")).toContain("そのまま");
   });
@@ -48,9 +50,18 @@ describe("learnerSystemPrompt", () => {
     expect(learnerSystemPrompt("skimmer")).toContain("より優先します");
   });
 
-  it("ime は全角の文字を挙げている", () => {
-    const t = learnerSystemPrompt("ime");
-    for (const w of ["（）", "；", "U+3000"]) expect(t).toContain(w);
+  it("ime の文は、仕組みも記号も教えない", () => {
+    const t = fs.readFileSync(new URL("../../../scripts/sim/prompts/persona-ime.md", import.meta.url), "utf8");
+    expect(learnerSystemPrompt("ime").endsWith(t.trimEnd())).toBe(true);
+    for (const w of ["全角", "半角", "U+3000", "日本語入力", ...Object.values(IME_TARGETS)]) expect(t, w).not.toContain(w);
+    for (const w of [
+      "キーボードの入力の切りかえを、よく忘れます。",
+      "ふだんは気づきません。",
+      "実行結果や提出の結果がおかしいときは、ファイルを開いて見直します。",
+      "気づいた1か所だけを直して、ほかを残すことがあります。",
+    ]) {
+      expect(t).toContain(w);
+    }
   });
 
   it("知らないペルソナは例外", () => {

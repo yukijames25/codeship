@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PASS_ALPHABET, randomPass, runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
 import { loadSimContent, type SimContent } from "../../../scripts/sim/content";
 import { formatLesson, lessonView } from "../../../scripts/sim/lesson-text";
+import { isSlipKey, type InjectedMistake } from "../../../scripts/sim/inject";
 import { readJsonl, readState } from "../../../scripts/sim/state";
 import type { Lesson } from "../../../src/lib/content/lesson";
 import { buildCourse } from "../../../src/lib/course";
@@ -67,6 +68,8 @@ const content: SimContent = { lessons, assignments, course: buildCourse(assignme
 const tmpDirs: string[] = [];
 /** 偽の runner に渡った、画面の画像の出力先 */
 const shots: (string | undefined)[] = [];
+/** 偽の runner に渡った中身 */
+const ranFiles: { html: string; css: string; js: string }[] = [];
 /** 合言葉は、この順に出る（足りなくなったら p9 など） */
 const PASSES = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
 function makeDeps(persona: string | null, opts: { shellKey?: string | null } = {}): { deps: SimDeps; work: string } {
@@ -74,8 +77,9 @@ function makeDeps(persona: string | null, opts: { shellKey?: string | null } = {
   tmpDirs.push(root);
   const work = path.join(root, "work");
   fs.mkdirSync(work);
-  const run: SimRun = async (_f, _a, o) => {
+  const run: SimRun = async (f, _a, o) => {
     shots.push(o?.screenshot);
+    ranFiles.push({ html: f.html, css: f.css, js: f.js });
     return { ...EMPTY_RUN_RESULT, logs: ["ok"] };
   };
   let passIndex = 0;
@@ -105,6 +109,7 @@ function nextArgv(out: string): string[] {
 const passOf = (out: string) => lastLine(out).split(" ").at(-1)!;
 afterEach(() => {
   shots.length = 0;
+  ranFiles.length = 0;
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
 
@@ -112,6 +117,7 @@ interface CommandRecord {
   argv: string[];
   exitCode: number;
   refused?: string;
+  injected?: InjectedMistake[];
 }
 const commands = (deps: SimDeps) => readJsonl<CommandRecord>(path.join(deps.stateDir, "commands.jsonl"));
 
@@ -237,8 +243,9 @@ describe("submit は、同じ中身で run をしてから", () => {
   it("別のフォルダでも、中身が同じなら通る。別の課題の run は数えない", async () => {
     const { deps, work } = makeDeps("literal");
     write(work, "a", "");
-    write(work, "b", "");
     const ran = await runCommand(["run", "fx-01-heading", "a"], deps);
+    // run で入ったうっかりごと、同じ中身を別のフォルダに写す
+    fs.cpSync(path.join(work, "a"), path.join(work, "b"), { recursive: true });
     expect((await runCommand(["submit", "fx-01-heading", "b", passOf(ran.output)], deps)).exitCode).toBe(0);
     await runCommand(["run", "fx-09-extra", "a"], deps);
     write(work, "c", "x");
@@ -395,7 +402,8 @@ describe("合言葉: try・run の出力の最後の命令を打たないと、a
 
   it("別の課題の run の合言葉では、提出できない", async () => {
     const { deps, work } = makeDeps("literal");
-    write(work, "a", "<h1>やあ</h1>");
+    // うっかりの候補が無い中身（別の課題の run で、ファイルが変わらないように）
+    write(work, "a", "やあ");
     await runCommand(["run", "fx-01-heading", "a"], deps);
     await runCommand(["run", "fx-09-extra", "a"], deps);
     const r = await runCommand(["submit", "fx-01-heading", "a", "bbb"], deps);
@@ -565,5 +573,93 @@ describe("学習者に出す課題への命令は、断られない", () => {
     const ran = await runCommand(["run", "fx-01-heading", "my dir"], deps);
     expect(lastLine(ran.output)).toBe("提出するには、次の命令を打ちます: sim submit fx-01-heading 'my dir' aaa");
     expect((await runCommand(["submit", "fx-01-heading", "my dir", "aaa"], deps)).exitCode).toBe(0);
+  });
+});
+
+describe("うっかり: 全ペルソナの sim run に、見えにくいまちがいを1つ入れる", () => {
+  const HTML = "<h1>やあ</h1>\n<p>こんにちは</p>\n";
+  const CSS = "h1 { color: red; }\np { color: blue; padding: 4px; }\n";
+  function write(work: string, f: { html?: string; css?: string; js?: string }) {
+    const dir = path.join(work, "fx-01-heading");
+    fs.mkdirSync(dir, { recursive: true });
+    for (const k of ["html", "css", "js"] as const) fs.writeFileSync(path.join(dir, k), f[k] ?? "");
+  }
+  const read = (work: string, k: "html" | "css" | "js") => fs.readFileSync(path.join(work, "fx-01-heading", k), "utf8");
+
+  it("literal: 1回目の run で1つ入れて書き戻し、その中身で動かし、commands.jsonl の injected に残す。提出は通る", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, { html: HTML, css: CSS });
+    const ran = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(ran.exitCode).toBe(0);
+    const [m] = commands(deps).at(-1)!.injected!;
+    expect(commands(deps).at(-1)!.injected).toHaveLength(1);
+    expect(isSlipKey(m.key)).toBe(true);
+    const now = { html: read(work, "html"), css: read(work, "css"), js: read(work, "js") };
+    expect(now.html + now.css).not.toBe(HTML + CSS);
+    expect(now[m.file].split("\n")[m.line - 1]).toBe(m.to);
+    // 画面の画像を撮る run にも、入れたあとの中身が渡る
+    expect(ranFiles.at(-1)).toEqual(now);
+    expect(readState(deps.stateDir).slips["fx-01-heading"]).toEqual({
+      kind: m.key.split(":")[1].split("#")[0],
+      file: m.file,
+      key: m.key,
+      after: m.to,
+      fixed: false,
+    });
+    const sub = await runCommand(nextArgv(ran.output), deps);
+    expect(sub.exitCode).toBe(0);
+    expect(commands(deps).at(-1)!.injected).toBeUndefined();
+    // 直さずに run をし直しても、もう入れない（中身は変わらない）
+    await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(commands(deps).at(-1)!.injected).toBeUndefined();
+    expect({ html: read(work, "html"), css: read(work, "css"), js: read(work, "js") }).toEqual(now);
+  });
+
+  it("直したら fixed になり、そのあとは入れない", async () => {
+    const { deps, work } = makeDeps("skimmer");
+    write(work, { html: HTML, css: CSS });
+    await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    write(work, { html: HTML, css: CSS });
+    await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(commands(deps).at(-1)!.injected).toBeUndefined();
+    expect(readState(deps.stateDir).slips["fx-01-heading"].fixed).toBe(true);
+    expect(read(work, "html") + read(work, "css")).toBe(HTML + CSS);
+  });
+
+  it("3回目の提出の前の run では入れない", async () => {
+    const { deps, work } = makeDeps("literal");
+    // 候補の無い中身（js だけ）で2回提出する
+    for (let i = 0; i < 2; i++) {
+      write(work, { js: `console.log(${i});` });
+      const ran = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+      expect(commands(deps).at(-1)!.injected).toBeUndefined();
+      expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+    }
+    write(work, { html: HTML, css: CSS });
+    const ran = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(commands(deps).at(-1)!.injected).toBeUndefined();
+    expect(read(work, "html") + read(work, "css")).toBe(HTML + CSS);
+    expect(readState(deps.stateDir).slips).toEqual({});
+    expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+  });
+
+  it("SIM_PERSONA なし（監督・メンター）では入れない", async () => {
+    const { deps, work } = makeDeps(null);
+    write(work, { html: HTML, css: CSS });
+    await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(commands(deps).at(-1)!.injected).toBeUndefined();
+    expect(read(work, "html") + read(work, "css")).toBe(HTML + CSS);
+    expect(fs.existsSync(path.join(deps.stateDir, "state.json"))).toBe(false);
+  });
+
+  it("ime では、全角とうっかりの両方が入る（うっかりは1つ）", async () => {
+    const { deps, work } = makeDeps("ime");
+    const html = Array.from({ length: 12 }, (_, i) => `<h1>見出し${i}</h1>\n<p>こんにちは (${i}) です</p>`).join("\n");
+    write(work, { html, css: CSS });
+    const ran = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    const injected = commands(deps).at(-1)!.injected!;
+    expect(injected.filter((m) => isSlipKey(m.key))).toHaveLength(1);
+    expect(injected.filter((m) => !isSlipKey(m.key)).length).toBeGreaterThan(0);
+    expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
   });
 });

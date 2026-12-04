@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { GradeResult } from "../../src/lib/grading/grade";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
-import type { InjectedMistake, MistakeMemory } from "./inject";
+import { MISTAKE_FILES, SLIP_KINDS, type InjectedMistake, type MistakeMemory, type SlipMemory } from "./inject";
 import type { OffSyllabus } from "./syllabus";
 
 /** submissions.jsonl の1行 */
@@ -41,7 +41,10 @@ export interface CommandRecord {
   exitCode: number;
   output: string;
   refused?: RefusalKind;
-  /** ime のペルソナで、この命令の前にファイルに入れたまちがい（入れたときだけ） */
+  /**
+   * 学習者のペルソナで、この命令の前に道具がファイルに入れたまちがい（入れたときだけ）。
+   * ime の全角は1文字ずつ（from → to が記号）、うっかり（isSlipKey）は1件で、from → to が行
+   */
   injected?: InjectedMistake[];
 }
 
@@ -53,6 +56,8 @@ export interface SimState {
   triedLessons: string[];
   /** 課題ごとに、ime のまちがいを入れた場所と、学習者が直した場所 */
   imeMistakes: Record<string, MistakeMemory>;
+  /** 課題ごとに、全ペルソナに入れたうっかり（1つだけ）と、学習者が直したか */
+  slips: Record<string, SlipMemory>;
   /**
    * いちばん新しい合言葉（学習者のときだけ）。assignment は、いちばん新しい sim try で出したもの。
    * submit は課題ごとに、いちばん新しい sim run で出したものと、そのときの中身（html・css・js）のハッシュ
@@ -91,6 +96,24 @@ function mistakeMemories(v: unknown): Record<string, MistakeMemory> {
   return out;
 }
 
+function slipMemories(v: unknown): Record<string, SlipMemory> {
+  const out: Record<string, SlipMemory> = {};
+  if (!isRecord(v)) return out;
+  for (const [k, m] of Object.entries(v)) {
+    if (
+      isRecord(m) &&
+      (SLIP_KINDS as readonly unknown[]).includes(m.kind) &&
+      (MISTAKE_FILES as readonly unknown[]).includes(m.file) &&
+      typeof m.key === "string" &&
+      typeof m.after === "string" &&
+      typeof m.fixed === "boolean"
+    ) {
+      out[k] = { kind: m.kind as SlipMemory["kind"], file: m.file as SlipMemory["file"], key: m.key, after: m.after, fixed: m.fixed };
+    }
+  }
+  return out;
+}
+
 function simPasses(v: unknown): SimPasses {
   const d = isRecord(v) ? v : {};
   const submit: SimPasses["submit"] = {};
@@ -111,6 +134,7 @@ export function readState(stateDir: string): SimState {
     sectionsRead: recordOf(d.sectionsRead, (x): x is number => typeof x === "number"),
     triedLessons: stringArray(d.triedLessons),
     imeMistakes: mistakeMemories(d.imeMistakes),
+    slips: slipMemories(d.slips),
     passes: simPasses(d.passes),
     lastShell: typeof d.lastShell === "string" ? d.lastShell : null,
   };

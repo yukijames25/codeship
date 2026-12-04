@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadSimContent } from "../../../scripts/sim/content";
+import { SLIP_KINDS } from "../../../scripts/sim/inject";
 import { parseRenderArgs } from "../../../scripts/sim/render";
 import { collectStats, renderSummary, writeSummary } from "../../../scripts/sim/summary";
 
@@ -109,10 +110,28 @@ function makeRun(): string {
       ],
     },
     { ts: "t", argv: ["run", "x", "x"], exitCode: 0, injected: [{ file: "js", line: 1, key: "js:こ;#0", from: ";", to: "；" }] },
+    {
+      ts: "t",
+      argv: ["run", "y", "y"],
+      exitCode: 0,
+      injected: [{ file: "css", line: 1, key: "css:css-drop-brace#0", from: "h1 { color: red; }", to: "h1 { color: red; " }],
+    },
+    {
+      ts: "t",
+      argv: ["run", "z", "z"],
+      exitCode: 0,
+      injected: [{ file: "html", line: 2, key: "html:html-h1-hl#1", from: "<h1>a</h1>", to: "<hl>a</h1>" }],
+    },
   ]);
   fs.writeFileSync(
     path.join(runDir, "b", "state.json"),
-    JSON.stringify({ imeMistakes: { x: { injected: ["html:ん<#0", "css:色:#0", "js:こ;#0"], fixed: ["html:ん<#0"] } } }),
+    JSON.stringify({
+      imeMistakes: { x: { injected: ["html:ん<#0", "css:色:#0", "js:こ;#0"], fixed: ["html:ん<#0"] } },
+      slips: {
+        y: { kind: "css-drop-brace", file: "css", key: "css:css-drop-brace#0", after: "h1 { color: red; ", fixed: true },
+        z: { kind: "html-h1-hl", file: "html", key: "html:html-h1-hl#1", after: "<hl>a</h1>", fixed: false },
+      },
+    }),
   );
   // session.json の無いフォルダは数えない
   fs.mkdirSync(path.join(runDir, "work-copy"));
@@ -169,11 +188,15 @@ describe("collectStats", () => {
       "same-shell": 0,
     });
   });
-  it("道具が入れた ime のまちがいの数を commands.jsonl から、学習者が直した数を state.json から数える", () => {
+  it("道具が入れたまちがいの数を commands.jsonl から、学習者が直した数を state.json から、全角とうっかりに分けて数える", () => {
     expect(b.imeInjected).toBe(3);
     expect(b.imeFixed).toBe(1);
+    expect(b.slipsInjected).toBe(2);
+    expect(b.slipsFixed).toBe(1);
     expect(a.imeInjected).toBe(0);
     expect(a.imeFixed).toBe(0);
+    expect(a.slipsInjected).toBe(0);
+    expect(a.slipsFixed).toBe(0);
   });
   it("提出の無い課題は attempts 0・fullAt null", () => {
     const runDir = tmp();
@@ -201,8 +224,8 @@ describe("renderSummary", () => {
       "- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回、" +
         "課題の合言葉 1 回、提出の合言葉 1 回、同じシェルの2回目 2 回\n",
     );
-    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 3 か所、学習者が半角に直した 1 か所");
-    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 0 か所、学習者が半角に直した 0 か所");
+    expect(out).toContain("- 道具が入れたまちがい: 全角 3 か所（直した 1）、うっかり 2 件（直した 1）\n");
+    expect(out).toContain("- 道具が入れたまちがい: 全角 0 か所（直した 0）、うっかり 0 件（直した 0）\n");
   });
   it("全員が5回以内・メンター0なら基準1と3は達成", () => {
     const runDir = tmp();
@@ -353,8 +376,13 @@ describe("supervisor.md", () => {
       expect(text).toContain(w);
     }
   });
-  it("ime の道具が入れた全角（injected）を、学習者のものとして数えないと書いてある", () => {
+  it("道具が入れたまちがい（injected）を、学習者のものとして数えないと書いてある", () => {
     for (const w of ["injected", "injected: true", "学習者が自分で打ったものとして数えない", "`Write` と違う"]) expect(text).toContain(w);
+  });
+  it("全ペルソナのうっかりの5種と、from → to が行ごとであることが書いてある", () => {
+    expect(text).toContain("道具が入れたまちがい（全ペルソナ）");
+    for (const k of SLIP_KINDS) expect(text).toContain(k);
+    expect(text).toContain("行ごと");
   });
   it("skimmer には、節を指さず、必要な文かコードを引用すると書いてある", () => {
     for (const w of ["skimmer のペルソナのときは、節を指さない", "skim-limit", "そのまま引用"]) expect(text).toContain(w);

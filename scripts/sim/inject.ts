@@ -1,8 +1,9 @@
 /**
- * ime のペルソナ（日本語入力のまま打ってしまう人）のまちがいを、道具で決まった規則で入れる。
+ * 学習者のまちがいを、道具で決まった規則で入れる。ime のペルソナ（日本語入力のまま打ってしまう人）の全角と、
+ * 全ペルソナのうっかり（下の injectSlip）の2つ。
  * 指示文だけでは、学習者は全角を打たなかった（r1）ので、sim run の前にファイルを変える（submit では変えない）。
  *
- * 規則:
+ * ime の全角の規則:
  * - 課題の最初のコード（starter）の行と、まったく同じ行は変えない。学習者が打っていない文だから。
  * - 日本語の文字（ひらがな・カタカナ・漢字・全角の句読点）のすぐあとに来る、IME_TARGETS の半角の記号を、
  *   対応する全角にする。判定は変える前の文で行い、入れた全角のあとは日本語のあととみなさない（連鎖しない）。
@@ -154,4 +155,133 @@ export function injectImeMistakes(
     out[file] = chars.join("");
   }
   return { files: out, injected, fixed };
+}
+
+/*
+ * 全ペルソナの「うっかり」: 見えにくい打ちまちがいを、課題ごとに1つだけ入れる（r2 で学習者が強すぎたため）。
+ *
+ * 規則:
+ * - 候補は html と css だけ（js には入れない）。課題の最初のコード（starter）と同じ行の候補は除く。
+ * - 候補をファイル（html → css）と位置の順に並べ、種から決まる疑似乱数で1つ選ぶ。
+ * - 記憶（SlipMemory）があれば、もう入れない。変えた行（after）がファイルに無くなっていたら、
+ *   学習者が直したとみなして fixed にする。
+ *
+ * 場所の名前は「ファイル:種類#何番目」。何番目かは、そのファイルでその種類の候補（starter の行も数える）の順。
+ */
+
+export const SLIP_KINDS = [
+  "css-drop-brace",
+  "css-drop-semicolon",
+  "html-drop-slash",
+  "html-h1-hl",
+  "html-ideographic-space",
+] as const;
+export type SlipKind = (typeof SLIP_KINDS)[number];
+
+/** 課題ごとに覚えておく、入れたうっかり */
+export interface SlipMemory {
+  kind: SlipKind;
+  file: MistakeFile;
+  key: string;
+  /** 変えたあとの行。ファイルのどの行とも同じでなくなったら、学習者が直した */
+  after: string;
+  fixed: boolean;
+}
+
+export interface SlipResult {
+  files: MistakeFiles;
+  /** 今回入れたうっかり。入れなければ null */
+  injected: InjectedMistake | null;
+  /** 入れたあと（か、前から）の記憶。まだ一度も入れていなければ null */
+  memory: SlipMemory | null;
+}
+
+/** うっかりの場所の名前か（ime の名前は「ファイル:日本語の文字+記号#n」なので、まちがえない） */
+export function isSlipKey(key: string): boolean {
+  const m = /^(html|css|js):([a-z0-9-]+)#[0-9]+$/.exec(key);
+  return m !== null && (SLIP_KINDS as readonly string[]).includes(m[2]);
+}
+
+interface SlipEdit {
+  kind: SlipKind;
+  /** 変える位置（文字列の添字） */
+  at: number;
+  /** at から消す文字の数 */
+  remove: number;
+  insert: string;
+}
+
+const DROP_SLASH_TAGS = /<\/(?:h[1-6]|li|ul|ol|a|span|div|button)(?=[\s>])/gi;
+
+/** そのファイルの、種類ごとの候補（starter の行も含む）。種類の中では位置の順 */
+function slipEdits(file: MistakeFile, text: string): SlipEdit[] {
+  const out: SlipEdit[] = [];
+  if (file === "css") {
+    for (let i = 0; i < text.length; i++) {
+      // ファイルで最後の }（あとに空白しか無い）は、Chromium が閉じてくれて何も変わらないので除く
+      if (text[i] === "}" && text.slice(i + 1).trim() !== "") out.push({ kind: "css-drop-brace", at: i, remove: 1, insert: "" });
+    }
+    for (const m of text.matchAll(/;(?=\s*[^\s}])/g)) out.push({ kind: "css-drop-semicolon", at: m.index, remove: 1, insert: "" });
+  } else if (file === "html") {
+    // </p> は見え方がほぼ変わらないので除く
+    for (const m of text.matchAll(DROP_SLASH_TAGS)) out.push({ kind: "html-drop-slash", at: m.index + 1, remove: 1, insert: "" });
+    for (const m of text.matchAll(/<h1(?=[\s>])/gi)) out.push({ kind: "html-h1-hl", at: m.index + 2, remove: 1, insert: "l" });
+    for (const m of text.matchAll(/<[a-z][a-z0-9-]*([ >])/gi)) {
+      const at = m.index + m[0].length - 1;
+      out.push(
+        m[1] === " "
+          ? { kind: "html-ideographic-space", at, remove: 1, insert: "　" }
+          : { kind: "html-ideographic-space", at, remove: 0, insert: "　" },
+      );
+    }
+  }
+  return out;
+}
+
+const SLIP_FILES = ["html", "css"] as const satisfies readonly MistakeFile[];
+
+/**
+ * うっかりを1つ入れる。memory は、この課題で前に入れたうっかり（無ければ null）。
+ * starter: 課題の最初のコード。これと同じ行には入れない。
+ */
+export function injectSlip(
+  files: MistakeFiles,
+  seed: string,
+  memory: SlipMemory | null,
+  starter: MistakeFiles = NO_STARTER,
+): SlipResult {
+  if (memory !== null) {
+    const kept = memory.fixed || splitLines(files[memory.file]).includes(memory.after);
+    return { files, injected: null, memory: kept ? memory : { ...memory, fixed: true } };
+  }
+  const candidates: { file: MistakeFile; key: string; edit: SlipEdit; line: number }[] = [];
+  for (const file of SLIP_FILES) {
+    const text = files[file];
+    const lines = splitLines(text);
+    const starterLines = new Set(splitLines(starter[file]));
+    const counts = new Map<SlipKind, number>();
+    const named = slipEdits(file, text).map((edit) => {
+      const n = counts.get(edit.kind) ?? 0;
+      counts.set(edit.kind, n + 1);
+      return { edit, key: `${file}:${edit.kind}#${n}` };
+    });
+    named.sort((a, b) => a.edit.at - b.edit.at);
+    for (const { edit, key } of named) {
+      const line = text.slice(0, edit.at).split("\n").length;
+      if (starterLines.has(lines[line - 1])) continue; // 学習者が打っていない行
+      candidates.push({ file, key, edit, line });
+    }
+  }
+  if (candidates.length === 0) return { files, injected: null, memory: null };
+  const pick = candidates[Math.floor(mulberry32(xmur3(seed)())() * candidates.length)];
+  const { file, key, edit, line } = pick;
+  const text = files[file];
+  const changed = text.slice(0, edit.at) + edit.insert + text.slice(edit.at + edit.remove);
+  const from = splitLines(text)[line - 1];
+  const to = splitLines(changed)[line - 1];
+  return {
+    files: { ...files, [file]: changed },
+    injected: { file, line, key, from, to },
+    memory: { kind: edit.kind, file, key, after: to, fixed: false },
+  };
 }
