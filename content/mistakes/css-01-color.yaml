@@ -1,0 +1,675 @@
+assignment: css-01-color
+entries:
+  # ---- correct（正解、比較用） ----
+  - id: correct-one-line-no-semicolon
+    type: correct
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      h1{color:blue}
+    reflection: |
+      セレクタは h1 です。見出しに注文するという意味です。プロパティは color で、文字の色のことです。値は blue で、青にするという意味です。
+    explain: "正解です。最後の `;` を省いて1行で書いても、ブラウザは読めます。ただ、注文が増えたときのために `;` を付けるくせをつけると安心です。"
+
+  - id: correct-with-font-size
+    type: correct
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: purple;
+        font-size: 40px;
+      }
+    reflection: |
+      h1 がセレクタで、見出しのタグをえらんでいます。color と font-size がプロパティで、文字の色と大きさを変えるものです。purple と 40px が値で、紫で 40px の大きさにするという意味です。
+    explain: "正解です。`{` と `}` の中に、色と大きさの2つの注文を並べられています。"
+
+  - id: correct-own-comment
+    type: correct
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* 見出しをオレンジにする */
+      h1 {
+          color: orange;
+      }
+    reflection: |
+      セレクタは h1（どのタグか）、プロパティは color（何を変えるか）、値は orange（どう変えるか）です。h1 にだけ注文したので、下の文章は黒いままでした。
+    explain: "正解です。自分でメモ（コメント）を書いておくと、あとで読み返したときにわかりやすくなります。"
+
+  # ---- typo（書き間違い） ----
+  - id: typo-colour-spelling
+    type: typo
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        colour: red;
+      }
+    reflection: |
+      セレクタは h1 で見出しのことです。プロパティは colour で文字の色、値は red で赤です。
+    hits: [has-color]
+    explain: "プロパティのつづりが `colour` になっています。CSS では `color`（u なし）と書きます。"
+
+  - id: typo-missing-colon
+    type: typo
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color red;
+      }
+    reflection: |
+      セレクタは h1、プロパティは color、値は red です。h1 の文字の色を赤にする注文です。
+    hits: [has-color]
+    explain: "`color` と `red` の間に `:`（コロン）がありません。プロパティと値の間には、半角の `:` を入れます。"
+
+  - id: typo-semicolon-instead-of-colon
+    type: typo
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color; red;
+      }
+    reflection: |
+      h1 がセレクタ、color がプロパティ、red が値です。見出しの文字を赤くしたいと思って書きました。
+    hits: [has-color]
+    explain: "`color` のあとが `;` になっています。プロパティと値の区切りは `:`（コロン）で、`;` は注文の終わりの印です。"
+
+  - id: typo-missing-close-brace
+    type: typo
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red;
+    reflection: |
+      セレクタは h1 で、見出しに注文します。プロパティは color で文字の色を変えます。値は red で赤にします。
+    hits: [has-color]
+    explain: "最後の `}` がありません。`{` で始めた注文は、かならず `}` で閉じます。"
+
+  - id: typo-missing-open-brace
+    type: typo
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1
+        color: red;
+      }
+    reflection: |
+      セレクタは h1 です。プロパティは color、値は red です。見出しを赤くする注文です。
+    hits: [has-color]
+    explain: "`h1` のあとの `{` がありません。セレクタのあとに `{` を書き、注文の中身を `{` と `}` で囲みます。"
+
+  - id: typo-selector-h-only
+    type: typo
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h {
+        color: red;
+      }
+    reflection: |
+      セレクタは h で見出しをえらびます。プロパティは color、値は red です。
+    hits: [has-color]
+    explain: "セレクタが `h` だけになっています。見出しのタグは `<h1>` なので、セレクタは `h1` と書きます。"
+
+  - id: typo-extra-close-brace
+    type: typo
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red;
+      }
+      }
+    reflection: |
+      セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤です。
+    hits: [has-color]
+    explain: "`}` が1つ多くなっています。`{` と `}` は、かならず同じ数になるようにします。"
+
+  # ---- fullwidth（全角の混入） ----
+  - id: fullwidth-semicolon
+    type: fullwidth
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red；
+      }
+    reflection: |
+      セレクタは h1 で見出しをえらんでいます。プロパティは color で文字の色、値は red で赤にします。
+    hits: [color-value-english]
+    explain: "`red` のあとの `；` が全角になっています。全角の記号はブラウザが読めないので、半角の `;` に直しましょう。"
+
+  - id: fullwidth-colon
+    type: fullwidth
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color：red;
+      }
+    reflection: |
+      h1 がセレクタ、color がプロパティ、red が値です。見出しの文字の色を赤くします。
+    hits: [has-color]
+    explain: "`color` のあとの `：` が全角になっています。プロパティと値の区切りは、半角の `:` で打ちます。"
+
+  - id: fullwidth-space-before-value
+    type: fullwidth
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color:　red;
+      }
+    reflection: |
+      セレクタは h1、プロパティは color、値は red です。それぞれ、どのタグか・何を変えるか・どう変えるかを表します。
+    hits: [color-value-english]
+    explain: "`:` と `red` の間の空白が全角になっています。全角の空白が入ると、ブラウザは値を読めません。空白は半角で入れるか、消しましょう。"
+
+  - id: fullwidth-braces
+    type: fullwidth
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 ｛
+        color: red;
+      ｝
+    reflection: |
+      セレクタは h1 で見出しのことです。color は文字の色を変えるプロパティで、red は赤という値です。
+    hits: [has-color]
+    explain: "`｛` と `｝` が全角になっています。注文を囲むかっこは、半角の `{` と `}` で打ちます。"
+
+  - id: fullwidth-letters-in-value
+    type: fullwidth
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: ｒｅｄ;
+      }
+    reflection: |
+      セレクタは h1、プロパティは color、値は red です。見出しの文字を赤にする注文です。
+    hits: [color-value-english]
+    explain: "値の `ｒｅｄ` が全角の英字になっています。日本語入力をオフにして、半角で `red` と打ち直しましょう。"
+
+  - id: fullwidth-digit-in-selector
+    type: fullwidth
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h１ {
+        color: red;
+      }
+    reflection: |
+      セレクタは h1 です。プロパティは color で文字の色、値は red で赤です。
+    hits: [has-color]
+    explain: "セレクタの `１` が全角の数字になっています。`h1` は半角で打たないと、見出しに注文が届きません。"
+
+  - id: fullwidth-space-indent
+    type: fullwidth
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+      　color: red;
+      }
+    reflection: |
+      セレクタは h1 で、見出しをえらびます。プロパティの color は文字の色、値の red は赤です。
+    hits: [has-color]
+    explain: "`color` の前の字下げが全角の空白になっています。全角の空白は文字としてあつかわれるので、半角の空白に直しましょう。"
+
+  # ---- misconception（文法の誤解） ----
+  - id: misconception-japanese-color-name
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: 赤;
+      }
+    reflection: |
+      セレクタは h1 で見出し、プロパティは color で文字の色、値は赤です。
+    hits: [color-value-english]
+    explain: "値が日本語の `赤` になっています。色の名前は `red` のように、英語で書きます。"
+
+  - id: misconception-tag-brackets-in-selector
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      <h1> {
+        color: red;
+      }
+    reflection: |
+      セレクタは <h1> で、見出しのタグをえらんでいます。プロパティは color、値は red です。
+    hits: [has-color]
+    explain: "セレクタに `<` と `>` が付いています。CSS のセレクタは、タグの名前から `<` と `>` を取った `h1` と書きます。"
+
+  - id: misconception-equals-sign
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color = red;
+      }
+    reflection: |
+      セレクタは h1、プロパティは color、値は red です。color を red にしたいので = を使いました。
+    hits: [has-color]
+    explain: "プロパティと値の間が `=` になっています。CSS では `=` ではなく、`:`（コロン）で区切ります。"
+
+  - id: misconception-written-inside-comment
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます
+      h1 {
+        color: red;
+      }
+      */
+    reflection: |
+      セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤です。
+    hits: [has-color]
+    explain: "注文が `/*` と `*/` の間に入っていて、メモ（コメント）としてあつかわれています。注文は `*/` より下に書きましょう。"
+
+  - id: misconception-style-tag-in-css-tab
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      <style>
+      h1 {
+        color: red;
+      }
+      </style>
+    reflection: |
+      セレクタは h1、プロパティは color、値は red です。HTML と同じように style タグで囲みました。
+    hits: [has-color]
+    explain: "CSS タブに `<style>` と `</style>` を書いています。CSS タブには、`h1 {` から始まる CSS だけを書きます。"
+
+  - id: misconception-no-selector
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      color: red;
+    reflection: |
+      プロパティは color で、値は red です。セレクタはよくわかりませんでした。
+    hits: [has-color]
+    explain: "セレクタと `{` `}` がなく、`color: red;` だけになっています。どのタグへの注文かを、`h1 {` と `}` で囲んで書きます。"
+
+  - id: misconception-empty-value
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: ;
+      }
+    reflection: |
+      セレクタは h1、プロパティは color です。値は好きな色なので、ブラウザが決めてくれると思いました。
+    hits: [color-value-english]
+    explain: "`:` と `;` の間に値がありません。`red` や `blue` など、色の名前を書きましょう。"
+
+  - id: misconception-font-color-property
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        font-color: red;
+      }
+    reflection: |
+      セレクタは h1 です。プロパティは font-color で、文字の色を変えます。値は red です。
+    hits: [has-color]
+    explain: "`font-color` というプロパティはありません。文字の色は `color` だけで指定します。"
+
+  - id: misconception-katakana-color-on-p
+    type: misconception
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        color: レッド;
+      }
+    reflection: |
+      セレクタは p、プロパティは color、値はレッドです。p は文字のタグだと思ったので p にしました。
+    hits: [has-color, color-value-english]
+    explain: "セレクタが `p` なので、見出しではなく文章への注文になっています。また、値がカタカナです。セレクタは `h1`、値は `red` のような英語で書きます。"
+
+  # ---- misread（課題文の読み違い） ----
+  - id: misread-paragraph-selector
+    type: misread
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        color: green;
+      }
+    reflection: |
+      セレクタは p で、文章をえらんでいます。プロパティは color で文字の色、値は green で緑です。
+    hits: [has-color]
+    explain: "セレクタが `p` なので、下の文章の色が変わっています。課題は見出しの色を変えることなので、セレクタを `h1` にしましょう。"
+
+  - id: misread-body-selector
+    type: misread
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      body {
+        color: blue;
+      }
+    reflection: |
+      セレクタは body でページ全体、プロパティは color で文字の色、値は blue で青です。見出しも青になりました。
+    hits: [has-color]
+    explain: "セレクタが `body` なので、見出しだけでなく文章まで色が変わっています。見出しだけを変えるには、セレクタを `h1` にします。"
+
+  - id: misread-background-color
+    type: misread
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        background-color: pink;
+      }
+    reflection: |
+      セレクタは h1、プロパティは background-color、値は pink です。見出しの色がピンクになりました。
+    hits: [has-color]
+    explain: "`background-color` は背景の色を変えるプロパティです。課題は文字の色なので、`color` を使います。"
+
+  - id: misread-font-size-only
+    type: misread
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        font-size: 50px;
+      }
+    reflection: |
+      セレクタは h1、プロパティは font-size、値は 50px です。見出しの文字が大きくなりました。
+    hits: [has-color]
+    explain: "文字の大きさは変わりましたが、色の注文がありません。課題は文字の色なので、`color` を使いましょう。"
+
+  - id: misread-css-in-html-tab
+    type: misread
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+      <style>
+      h1 { color: red; }
+      </style>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      セレクタは h1、プロパティは color、値は red です。HTML タブに書いたら見出しが赤くなりました。
+    hits: [has-color]
+    explain: "CSS を HTML タブに `<style>` で書いています。この課題では、CSS タブに CSS を書きます。"
+
+  - id: misread-css-in-js-tab
+    type: misread
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+    js: |
+      h1 {
+        color: red;
+      }
+    reflection: |
+      h1 がセレクタ、color がプロパティ、red が値です。実行しても色が変わりませんでした。
+    hits: [has-color]
+    explain: "CSS を JS タブに書いています。CSS は CSS タブに書かないと、見た目は変わりません。"
+
+  # ---- off-syllabus（指定外の文法） ----
+  - id: off-syllabus-inline-style
+    type: off-syllabus
+    html: |
+      <h1 style="color: red;">今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+    reflection: |
+      h1 タグの中に style を書きました。color がプロパティで、red が値です。
+    hits: [has-color]
+    explain: "HTML タブのタグに `style=` で色を付けています。この課題では HTML は書きかえず、CSS タブに `h1` へのセレクタで書きます。"
+
+  - id: off-syllabus-class-selector
+    type: off-syllabus
+    html: |
+      <h1 class="title">今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      .title {
+        color: red;
+      }
+    reflection: |
+      セレクタは .title で、title という名前を付けた見出しをえらんでいます。プロパティは color、値は red です。
+    hits: [has-color]
+    explain: "`.title` のような名前のセレクタは、まだ習っていません。この課題では、HTML は書きかえず、セレクタを `h1` にします。"
+
+  - id: off-syllabus-hover
+    type: off-syllabus
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1:hover {
+        color: red;
+      }
+    reflection: |
+      セレクタは h1:hover です。プロパティは color、値は red です。マウスをのせると赤くなります。
+    hits: [has-color]
+    explain: "`h1:hover` は、マウスをのせたときだけの注文です。いつも色を変えるには、セレクタを `h1` だけにします。"
+
+  # ---- copied（ネットのコードを写したような書き方） ----
+  - id: copied-blog-title-class
+    type: copied
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1.entry-title {
+        color: #e60033;
+        font-weight: bold;
+        letter-spacing: 0.05em;
+      }
+    reflection: |
+      ネットで見つけた見出しの CSS を使いました。セレクタは h1.entry-title、プロパティは color、値は #e60033 です。
+    hits: [has-color]
+    explain: "セレクタが `h1.entry-title` になっていて、この HTML の見出しには届きません。セレクタは `h1` だけにします。"
+
+  - id: copied-article-descendant
+    type: copied
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      article h1 {
+        color: navy;
+        border-bottom: 2px solid navy;
+        padding-bottom: 4px;
+      }
+    reflection: |
+      セレクタは article h1 です。プロパティは color で、値は navy です。かっこいい見出しにしたかったです。
+    hits: [has-color]
+    explain: "セレクタが `article h1` になっていて、この HTML には `<article>` がないので注文が届きません。セレクタは `h1` にします。"
+
+  # ---- incomplete（途中まで） ----
+  - id: incomplete-empty-rule
+    type: incomplete
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+      }
+    reflection: |
+      セレクタは h1 です。プロパティと値は、まだ書いていません。
+    hits: [has-color]
+    explain: "`{` と `}` の中が空です。中に `color: red;` のように、プロパティと値を書きます。"
+
+  - id: incomplete-property-only
+    type: incomplete
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color
+      }
+    reflection: |
+      セレクタは h1、プロパティは color です。値は何を書けばいいかわかりませんでした。
+    hits: [has-color]
+    explain: "`color` のあとに `:` と値がありません。`color:` のあとに色の名前を書き、最後に `;` を付けます。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+    hits: [has-color, reflection]
+    explain: "CSS タブにまだ何も書かれていません。`/* ここに書きます */` の下に、`h1` への注文を書きましょう。考察も書きましょう。"
+
+  - id: incomplete-cut-off
+    type: incomplete
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color:
+    reflection: |
+      セレクタは h1 で、プロパティは color です。
+    hits: [has-color]
+    explain: "`color:` のところで止まっています。値を書き、`;` と `}` で閉じましょう。"
+
+  # ---- reflection-mismatch（考察とコードが合っていない） ----
+  - id: reflection-swapped-parts
+    type: reflection-mismatch
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: red;
+      }
+    reflection: |
+      セレクタは color で、文字の色をえらんでいます。プロパティは h1 で、見出しのことです。値は red です。
+    hits: [reflection]
+    explain: "CSS は正しく書けています。考察では、セレクタとプロパティが入れかわっています。`{` の前にあるのがセレクタ、`:` の前にあるのがプロパティです。"
+
+  - id: reflection-wrong-color
+    type: reflection-mismatch
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: blue;
+      }
+    reflection: |
+      セレクタは h1 で見出し、プロパティは color で文字の色、値は red で赤にするという意味です。
+    hits: [reflection]
+    explain: "CSS は正しく書けています。ただ、考察では値を `red` と書いていますが、CSS の値は `blue` です。自分の CSS を見ながら書きましょう。"
+
+  - id: reflection-about-html
+    type: reflection-mismatch
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: green;
+      }
+    reflection: |
+      h1 は見出しのタグで、p は文章のタグです。HTML はタグで囲んで書きます。
+    hits: [reflection]
+    explain: "CSS は正しく書けています。考察では HTML のタグの説明になっています。自分の CSS のどれがセレクタ・プロパティ・値かを説明しましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    html: |
+      <h1>今日のごはん</h1>
+      <p>カレーライスを作りました。</p>
+    css: |
+      /* ここに書きます */
+      h1 {
+        color: pink;
+      }
+    reflection: |
+      できました。ピンクになってうれしいです。
+    hits: [reflection]
+    explain: "CSS は正しく書けています。考察には、セレクタ・プロパティ・値がそれぞれどれで、何を表しているかを書きましょう。"
