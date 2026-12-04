@@ -16,8 +16,10 @@ import { formatCourse } from "./course-text";
 import {
   IME_PERSONA,
   MISTAKE_FILES,
+  injectImeCss,
   injectImeMistakes,
   injectSlip,
+  MISTAKE_ATTEMPTS,
   mistakeSeed,
   type InjectedMistake,
   type InjectionResult,
@@ -26,8 +28,10 @@ import {
 } from "./inject";
 import { extractTryExamples, firstTryLessonOfDay, formatLesson, formatLessonSection, formatLessonToc, lessonView } from "./lesson-text";
 import { REPO_ROOT, resolveLearnerDir } from "./paths";
+import { BUSY_STALE_MS, SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE, SAME_TURN_MS, parseCalledAt } from "./same-turn";
+import { formatOperations, type OperationFacts } from "./operate";
 import { formatRunOutput, formatTryOutput } from "./run-text";
-import { buildSyllabus, checkOffSyllabus } from "./syllabus";
+import { buildSyllabus, checkOffSyllabus, separateInjectedUnparsed } from "./syllabus";
 import {
   addOnce,
   appendJsonl,
@@ -43,7 +47,7 @@ import {
 export type SimRun = (
   files: TryFiles,
   assignment: Assignment | null,
-  o?: { screenshot?: string },
+  o?: { screenshot?: string; onOperations?: (f: OperationFacts) => void },
 ) => Promise<RunResult>;
 
 export interface SimDeps {
@@ -68,6 +72,8 @@ export interface SimDeps {
    * null なら判定しない（wrapper を通っていないとき）
    */
   shellKey?: string | null;
+  /** wrapper が呼ばれた時刻（ms。SIM_CALLED_AT）。null・無しなら、前の sim との間は測らない */
+  calledAt?: number | null;
 }
 
 /** 学習者に見せるエラー。exit 1 になり、message をそのまま出す */
@@ -184,9 +190,6 @@ function learnerDir(arg: string, deps: SimDeps): string {
   return r.dir;
 }
 
-/** 同じ課題でまちがいを入れる提出の回数。3回目からは入れない（直し方を学べたとみなす） */
-const MISTAKE_ATTEMPTS = 2;
-
 /**
  * 中身だけを書きかえ、更新時刻は元のままにする。学習者の道具（Claude Code）は更新時刻が変わると
  * 「ファイルが外で書きかえられた」と差分つきで知らせるので、入れたまちがいが見えてしまう（r3 で起きた）。
@@ -225,7 +228,10 @@ function injectForLearner(
 
   let ime: InjectionResult | null = null;
   if (inject && persona === IME_PERSONA) {
-    ime = injectImeMistakes(out, seed, state.imeMistakes[id] ?? { injected: [], fixed: [] }, starter);
+    const memory = state.imeMistakes[id] ?? { injected: [], fixed: [] };
+    const wide = injectImeMistakes(out, seed, memory, starter);
+    const css = injectImeCss(wide.files, persona, id, attempt, memory, starter);
+    ime = { files: css.files, injected: [...wide.injected, ...css.injected], fixed: [...wide.fixed, ...css.fixed] };
     out = ime.files;
   }
   const slipMemory = state.slips[id] ?? null;
@@ -331,18 +337,27 @@ const runAssignment: SimCommand = async (args, deps, log) => {
   const dir = learnerDir(dirArg, deps);
   const { html, css, js } = injectForLearner(assignment, dir, readLearnerFiles(dir, dirArg), deps, log);
   // 画面の画像は、学習者のファイルではない。採点にも中身のハッシュにも入れない
+  // 操作の試しは、これらが決まったあとの、使い捨ての iframe だけで行う（結果は変えない）
+  let facts: OperationFacts | null = null;
   const result = await deps.withRunner((run) =>
-    run({ html, css, js }, assignment, { screenshot: path.join(dir, "screen.png") }),
+    run({ html, css, js }, assignment, {
+      screenshot: path.join(dir, "screen.png"),
+      onOperations: (f) => {
+        facts = f;
+      },
+    }),
   );
+  const ops = facts ? formatOperations(facts) : "";
+  const output = formatRunOutput(result) + (ops ? `\n${ops}\n` : "");
   const shot = `画面の画像: ${path.posix.join(dirArg, "screen.png")}（ファイルを読む道具で開くと、実行結果の画面が見られます）\n`;
-  if (!isLearner(deps)) return formatRunOutput(result) + shot;
+  if (!isLearner(deps)) return output + shot;
   const pass = newPass(deps);
   const hash = contentHash({ html, css, js });
   updateState(deps.stateDir, (s) => {
     s.passes.submit[id] = { value: pass, hash };
   });
   return (
-    formatRunOutput(result) +
+    output +
     shot +
     `\n提出するには、次の命令を打ちます: sim submit ${id} ${shellWord(dirArg)} ${pass}\n`
   );
@@ -399,6 +414,13 @@ function checkAssignmentGates(assignment: Assignment, pass: string | undefined, 
   );
 }
 
+/** その課題の sim run が入れたまちがいを、commands.jsonl から全部集める */
+function injectedFor(deps: SimDeps, id: string): InjectedMistake[] {
+  return readJsonl<CommandRecord>(path.join(deps.stateDir, "commands.jsonl"))
+    .filter((c) => c.argv[0] === "run" && c.argv[1] === id)
+    .flatMap((c) => c.injected ?? []);
+}
+
 const submitCommand: SimCommand = async (args, deps) => {
   const [id, dirArg, pass] = args;
   if (!id || dirArg === undefined) {
@@ -439,7 +461,8 @@ const submitCommand: SimCommand = async (args, deps) => {
     run: req.run,
     result,
     // 画面には出さない。supervisor が読む
-    offSyllabus: checkOffSyllabus(buildSyllabus(deps.content), id, req),
+    // 道具が入れたまちがいで読めなくなったファイルは、unparsedInjected に分ける（学習者のものに数えない）
+    offSyllabus: separateInjectedUnparsed(checkOffSyllabus(buildSyllabus(deps.content), id, req), req, injectedFor(deps, id)),
   } satisfies SubmissionRecord);
   return formatResult(result);
 };
@@ -548,8 +571,12 @@ const isOutsideArg = (a: string) => a.startsWith("/") || a.startsWith("~") || /(
 const OUTSIDE_ARG_MESSAGE =
   "/ や ~ から始まる名前と、.. を含む名前は使えません。解説と課題の名前は sim course で確かめ、フォルダは、いまいる場所からの名前で書きます。";
 
-const SAME_SHELL_MESSAGE =
-  "sim の命令は、1回に1つだけ打ちます。この命令は動かしませんでした。前の命令の結果を読んでから、この命令だけを、もう一度打ちます。";
+/** 断りの文。次の行は、そのまま打てる命令（外を指す引数は、断りの文でも出さない） */
+function refusalOutput(message: string, argv: string[]): string {
+  return argv.some(isOutsideArg)
+    ? `${message}\n${OUTSIDE_ARG_MESSAGE}\n`
+    : `${message}\n次の命令を打ちます: ${["sim", ...argv.map(shellWord)].join(" ")}\n`;
+}
 
 /**
  * 学習者が、前の sim と同じシェル（1回の Bash で sim; sim とつないだもの）から呼んだら true。
@@ -566,14 +593,12 @@ function isSameShell(deps: SimDeps): boolean {
   return false;
 }
 
-async function dispatch(argv: string[], deps: SimDeps): Promise<Dispatched> {
+async function dispatch(argv: string[], deps: SimDeps, gapMs: number | undefined): Promise<Dispatched> {
   const log: CommandLog = {};
-  if (isSameShell(deps)) {
-    // 作業用のフォルダの外を指す引数は、断りの文でも出さない
-    const output = argv.some(isOutsideArg)
-      ? `${SAME_SHELL_MESSAGE}\n${OUTSIDE_ARG_MESSAGE}\n`
-      : `${SAME_SHELL_MESSAGE}\n次の命令を打ちます: ${["sim", ...argv.map(shellWord)].join(" ")}\n`;
-    return { exitCode: 1, output, refused: "same-shell", log };
+  if (isSameShell(deps)) return { exitCode: 1, output: refusalOutput(SAME_SHELL_MESSAGE, argv), refused: "same-shell", log };
+  // 前の sim が終わってすぐ（負の値＝終わる前を含む）は、同じ発言の並列
+  if (gapMs !== undefined && gapMs < SAME_TURN_MS) {
+    return { exitCode: 1, output: refusalOutput(SAME_TURN_MESSAGE, argv), refused: "same-turn", log };
   }
   if (argv.length === 0) return { exitCode: 0, output: HELP_TEXT, log };
   const [name, ...args] = argv;
@@ -592,20 +617,71 @@ async function dispatch(argv: string[], deps: SimDeps): Promise<Dispatched> {
   }
 }
 
+/** sim.lock を作る。作れたら true。新しいロックがあれば false。古いロック（落ちた sim の残り）は消して取り直す */
+function acquireLock(file: string): boolean {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      fs.closeSync(fs.openSync(file, "wx"));
+      return true;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      try {
+        // fs の更新時刻と比べるので、deps.now() ではなく実際の時計
+        if (Date.now() - fs.statSync(file).mtimeMs < BUSY_STALE_MS) return false;
+        fs.rmSync(file, { force: true });
+      } catch {
+        // 消えていた。もう一度作る
+      }
+    }
+  }
+  return false;
+}
+
 /** 命令を1つ実行し、結果を commands.jsonl に追記する。0 = ok, 1 = 学習者向けのエラー, 2 = 中のエラー */
 export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {
-  const { refused, log, ...result } = await dispatch(argv, deps);
-  appendJsonl(path.join(deps.stateDir, "commands.jsonl"), {
-    ts: deps.now().toISOString(),
-    argv,
-    exitCode: result.exitCode,
-    output: result.output,
-    // 関所で断ったときだけ。sim:summary が数える
-    ...(refused ? { refused } : {}),
-    // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
-    ...(log.injected ? { injected: log.injected } : {}),
-  } satisfies CommandRecord);
-  return result;
+  const learner = isLearner(deps);
+  const commandsFile = path.join(deps.stateDir, "commands.jsonl");
+  const record = (r: { exitCode: number; output: string }, extra: Partial<CommandRecord>) =>
+    appendJsonl(commandsFile, {
+      ts: deps.now().toISOString(),
+      argv,
+      exitCode: r.exitCode,
+      output: r.output,
+      ...extra,
+    } satisfies CommandRecord);
+
+  const lock = path.join(deps.stateDir, "sim.lock");
+  if (learner && !acquireLock(lock)) {
+    // 別の sim が動いている最中。state.json は、動いている sim が書くので触らない
+    const busy = { exitCode: 1, output: refusalOutput(SAME_TURN_MESSAGE, argv) };
+    record(busy, { refused: "same-turn" });
+    return busy;
+  }
+  try {
+    // 前の sim が終わった時刻。dispatch が state を書く前に読む
+    const lastEndedAt = learner ? readState(deps.stateDir).lastEndedAt : null;
+    const gapMs = lastEndedAt !== null && typeof deps.calledAt === "number" ? deps.calledAt - lastEndedAt : undefined;
+    const { refused, log, ...result } = await dispatch(argv, deps, gapMs);
+    record(result, {
+      // 関所で断ったときだけ。sim:summary が数える
+      ...(refused ? { refused } : {}),
+      // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
+      ...(log.injected ? { injected: log.injected } : {}),
+      // 学習者の、前の sim が終わってから呼ばれるまで（ms）
+      ...(gapMs !== undefined ? { gapMs } : {}),
+    });
+    // 断った命令でも、終わった時刻を残す。ロックを手放す前に書く
+    if (learner) {
+      const endedAt = deps.now().getTime();
+      updateState(deps.stateDir, (s) => {
+        s.lastEndedAt = endedAt;
+      });
+    }
+    return result;
+  } finally {
+    if (learner) fs.rmSync(lock, { force: true });
+  }
 }
 
 export function depsFromEnv(env: NodeJS.ProcessEnv): SimDeps {
@@ -616,6 +692,7 @@ export function depsFromEnv(env: NodeJS.ProcessEnv): SimDeps {
     workDir: env.SIM_WORK_DIR || null,
     persona: env.SIM_PERSONA || null,
     shellKey: shellKeyOf(env.SIM_SHELL_PID),
+    calledAt: parseCalledAt(env.SIM_CALLED_AT),
     now: () => new Date(),
     withRunner: withSimBrowser,
   };

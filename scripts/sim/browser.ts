@@ -7,6 +7,7 @@ import { probesFor } from "../../src/lib/grading/probes";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
 import { runFiles, setupRunnerPage } from "../../tests/helpers/browser-runner";
 import { SimUserError, type SimRun } from "./app";
+import { operateAfter } from "./operate";
 
 /**
  * sim で学習者のコードを動かす、ただ1つの場所。課題があれば本番の提出と同じ probes で dom も集める
@@ -48,7 +49,8 @@ export async function withSimBrowser<T>(fn: (run: SimRun, page: Page) => Promise
     await setupRunnerPage(page);
     return await fn((files, assignment, o) => {
       const f = { html: files.html, css: files.css, js: files.js };
-      return o?.screenshot ? screenshotRun(page, f, assignment, o.screenshot) : runForSim(page, f, assignment);
+      const graded = o?.screenshot ? screenshotRun(page, f, assignment, o.screenshot) : runForSim(page, f, assignment);
+      return o?.onOperations ? graded.then((r) => operateAfter(page, () => runForSim(page, f, null), r, o.onOperations!)) : graded;
     }, page);
   } finally {
     await browser.close();

@@ -230,8 +230,18 @@ interface Launch {
   timeoutMin: number;
 }
 
+/** 落とされた sim が残した sim.lock を消す。claude を起こす前は、生きている学習者の sim は無い */
+export function clearStaleLock(runDir: string): void {
+  try {
+    fs.rmSync(path.join(runDir, "sim.lock"), { force: true });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+}
+
 async function launch(o: Launch): Promise<LearnerStatus> {
   const { runDir, session } = o;
+  clearStaleLock(runDir);
   const model = sessionModel(session);
   const transcriptFile = path.join(runDir, "transcript.jsonl");
   const stderrFile = path.join(runDir, "stderr.log");

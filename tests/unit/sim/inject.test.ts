@@ -6,13 +6,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
 import { loadSimContent } from "../../../scripts/sim/content";
 import {
+  IME_CSS_KIND,
   IME_PERSONA,
   IME_TARGETS,
+  MISTAKE_ATTEMPTS,
   SLIP_KINDS,
+  injectImeCss,
   injectImeMistakes,
   injectSlip,
   isSlipKey,
   mistakeSeed,
+  undoInjections,
   type InjectedMistake,
   type MistakeFiles,
 } from "../../../scripts/sim/inject";
@@ -339,6 +343,144 @@ describe("injectSlip", () => {
     const r = injectImeMistakes(files({ html: MANY }), mistakeSeed(IME_PERSONA, "x", 1), empty);
     expect(r.injected.length).toBeGreaterThan(0);
     expect(r.injected.some((m) => isSlipKey(m.key))).toBe(false);
+  });
+});
+
+// ime の CSS: css の半角の : と ; を1つ、全角にする
+
+const IME_CSS = "h1 { color: red; margin: 0; }\np { padding: 4px; border: 0; }\n";
+const withCss = (css: string) => files({ css });
+/** その課題 id で ime の CSS が入る（入らない）ものを、課題の名前の候補から探す */
+const ids = Array.from({ length: 60 }, (_, i) => `a${i}`);
+const hit = ids.find((id) => injectImeCss(withCss(IME_CSS), IME_PERSONA, id, 1, empty).injected.length === 1)!;
+const miss = ids.find((id) => injectImeCss(withCss(IME_CSS), IME_PERSONA, id, 1, empty).injected.length === 0)!;
+
+describe("injectImeCss", () => {
+  it("ime の CSS: 当たりの課題で、css の : か ; を1つ全角にし、名前は css:ime-css#n", () => {
+    expect(IME_CSS_KIND).toBe("ime-css");
+    expect(hit).toBeDefined();
+    const r = injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 1, empty);
+    expect(r.injected).toHaveLength(1);
+    const [m] = r.injected;
+    expect(m.file).toBe("css");
+    expect(m.key).toMatch(/^css:ime-css#[0-9]+$/);
+    expect([":", ";"]).toContain(m.from);
+    expect(m.to).toBe(m.from === ":" ? "：" : "；");
+    // 数えるのは、css の中の : ； ; ： を前から数えた番号（半角・全角を問わない）
+    const n = Number(m.key.split("#")[1]);
+    const marks = Array.from(IME_CSS).filter((c) => ":：;；".includes(c));
+    expect(marks[n]).toBe(m.from);
+    expect(r.files.css.split("\n")[m.line - 1]).not.toBe(IME_CSS.split("\n")[m.line - 1]);
+    // 変わるのは1文字だけ
+    const before = Array.from(IME_CSS);
+    expect(Array.from(r.files.css).filter((c, i) => c !== before[i])).toEqual([m.to]);
+    expect(r.files.html).toBe("");
+    expect(r.files.js).toBe("");
+    expect(r.fixed).toEqual([]);
+    // 同じ種なら同じ結果
+    expect(injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 1, empty)).toEqual(r);
+  });
+
+  it("ime の CSS: 当たるかは課題で決まり、提出の回数では変わらない", () => {
+    expect(injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 2, empty).injected).toHaveLength(1);
+    expect(injectImeCss(withCss(IME_CSS), IME_PERSONA, miss, 2, empty).injected).toEqual([]);
+  });
+
+  it("ime の CSS: 当たらない課題、3回目の提出、starter と同じ行、すでに入れた課題（直していない）には入れない", () => {
+    expect(injectImeCss(withCss(IME_CSS), IME_PERSONA, miss, 1, empty)).toEqual({ files: withCss(IME_CSS), injected: [], fixed: [] });
+    expect(MISTAKE_ATTEMPTS).toBe(2);
+    expect(injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, MISTAKE_ATTEMPTS + 1, empty).injected).toEqual([]);
+    // 全部の行が starter と同じなら、入れる場所が無い
+    expect(injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 1, empty, withCss(IME_CSS)).injected).toEqual([]);
+    // 片方の行だけが starter なら、もう片方に入れる
+    const half = injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 1, empty, withCss("h1 { color: red; margin: 0; }")).injected;
+    expect(half).toHaveLength(1);
+    expect(half[0].line).toBe(2);
+    // すでに入れた課題（半角のまま）には、もう入れない。fixed にもしない（全角のままなら、直していない）
+    const first = injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 1, empty);
+    const memory = { injected: first.injected.map((m) => m.key), fixed: [] };
+    const again = injectImeCss(first.files, IME_PERSONA, hit, 2, memory);
+    expect(again.injected).toEqual([]);
+    expect(again.fixed).toEqual([]);
+    expect(again.files).toEqual(first.files);
+    // css が無ければ何も入れない
+    expect(injectImeCss(files({}), IME_PERSONA, hit, 1, empty).injected).toEqual([]);
+  });
+
+  it("ime の CSS: 入れた場所が半角に戻っていれば fixed にし、もう入れない", () => {
+    const first = injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 1, empty);
+    const memory = { injected: first.injected.map((m) => m.key), fixed: [] };
+    const fixedNow = injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 2, memory);
+    expect(fixedNow.fixed).toEqual(first.injected.map((m) => m.key));
+    expect(fixedNow.injected).toEqual([]);
+    expect(fixedNow.files).toEqual(withCss(IME_CSS));
+    // 直した場所は、二度目には fixed に足さない
+    const done = { injected: memory.injected, fixed: fixedNow.fixed };
+    expect(injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 2, done)).toEqual({ files: withCss(IME_CSS), injected: [], fixed: [] });
+  });
+
+  it("ime の CSS の名前は isSlipKey が false", () => {
+    expect(isSlipKey("css:ime-css#0")).toBe(false);
+    const r = injectImeCss(withCss(IME_CSS), IME_PERSONA, hit, 1, empty);
+    expect(isSlipKey(r.injected[0].key)).toBe(false);
+  });
+});
+
+describe("undoInjections", () => {
+  it("undoInjections は、うっかりは行を、全角は文字を戻す", () => {
+    expect(
+      undoInjections("p { color: red\n}\n", "css", [
+        { file: "css", line: 1, key: "css:css-drop-semicolon#0", from: "p { color: red; }", to: "p { color: red" },
+      ]),
+    ).toBe("p { color: red; }\n}\n");
+    expect(undoInjections("p { color： red; }\n", "css", [{ file: "css", line: 1, key: "css:ime-css#0", from: ":", to: "：" }])).toBe(
+      "p { color: red; }\n",
+    );
+  });
+
+  it("別のファイルの入れたまちがいは戻さない。全角は、入れた印（n 番目）だけを戻す", () => {
+    const text = "a：b；c：d";
+    const m = (key: string, from: string, to: string): InjectedMistake => ({ file: "css", line: 1, key, from, to });
+    expect(undoInjections(text, "css", [{ ...m("html:x#0", "(", "（"), file: "html" }])).toBe(text);
+    expect(undoInjections(text, "css", [m("css:ime-css#0", ":", "：")])).toBe("a:b；c：d");
+    expect(undoInjections(text, "css", [m("css:ime-css#2", ":", "：")])).toBe("a：b；c:d");
+  });
+
+  it("入れた印の位置にあるのが to でなければ（ずれた、直した）、戻さない", () => {
+    const m = (key: string, from: string, to: string): InjectedMistake => ({ file: "css", line: 1, key, from, to });
+    expect(undoInjections("a:b；c", "css", [m("css:ime-css#0", ":", "：")])).toBe("a:b；c");
+    expect(undoInjections("a；b", "css", [m("css:ime-css#0", ":", "：")])).toBe("a；b");
+  });
+
+  it("ime の全角（日本語のあとの記号）は、n 番目の印だけを戻す", () => {
+    const m: InjectedMistake = { file: "html", line: 1, key: "html:あ(#1", from: "(", to: "（" };
+    expect(undoInjections("あ（い あ（う あ(え", "html", [m])).toBe("あ（い あ(う あ(え");
+    expect(undoInjections("あ（い え（う", "html", [m])).toBe("あ（い え（う");
+  });
+
+  it("うっかりで消した、}だけの行（to が空）は、行の位置で戻す", () => {
+    const css = "h1 {\n  color: red;\n}\np { margin: 0; }";
+    let found = null as ReturnType<typeof injectSlip>["injected"];
+    let broken = "";
+    for (let i = 0; i < 80 && found?.to !== ""; i++) {
+      const r = injectSlip(files({ css }), `seed${i}`, null);
+      found = r.injected;
+      broken = r.files.css;
+    }
+    expect(found?.key).toBe("css:css-drop-brace#0");
+    expect(found?.to).toBe("");
+    expect(broken).not.toBe(css);
+    expect(undoInjections(broken, "css", [found!])).toBe(css);
+    // 行の位置の行が空でなければ、戻さない
+    expect(undoInjections("a\nb\n", "css", [{ ...found!, line: 1 }])).toBe("a\nb\n");
+  });
+
+  it("うっかりと全角を両方入れたときは、あとに入れた方から戻す", () => {
+    const injected: InjectedMistake[] = [
+      { file: "css", line: 1, key: "css:ime-css#0", from: ":", to: "：" },
+      { file: "css", line: 1, key: "css:css-drop-semicolon#0", from: "p { color： red; }", to: "p { color： red }" },
+    ];
+    expect(undoInjections("p { color： red }\n", "css", injected)).toBe("p { color: red; }\n");
   });
 });
 

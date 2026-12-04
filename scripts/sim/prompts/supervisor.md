@@ -72,10 +72,10 @@ main のセッションが、あなたの出力を `npm run sim:learner -- resum
 - `transcript.jsonl`: 学習者が実際にしたことの記録。**これが根拠。** 学習者が自分で書いた `work/notes.md` は、思い込みが混ざるので、根拠にしない（読み物として参考にするだけ）。
 - `work/notes.md`
 - `submissions.jsonl`（提出と採点結果と、教材に無い書き方の印 `offSyllabus`）
-- `commands.jsonl`（道具に出した命令とその出力）。行の `injected` に、道具が学習者のファイルに入れたまちがいが残っている（`file`、`line`、`key`、`from` → `to`）。下の「道具が入れたまちがい（全ペルソナ）」を読む。
+- `commands.jsonl`（道具に出した命令とその出力）。`sim run` の出力の「■ 操作の結果」は、道具が使い捨ての画面で試したもので、採点には入らない。行の `gapMs` は、wrapper が呼ばれた時刻と、前の sim が終わった時刻の間（ms）。別の sim が動いている最中に断った（ロックの）行には `gapMs` が無い。行の `injected` に、道具が学習者のファイルに入れたまちがいが残っている（`file`、`line`、`key`、`from` → `to`）。下の「道具が入れたまちがい（全ペルソナ）」を読む。
 - `mentor.jsonl`（メンターに聞いた質問とヒント）
 - `nudges.jsonl`（「続ける」と促した回数。メンターのヒントとは別。詰まりには数えない）
-- `status.json`（終わり方、道具の回数、`violations`（実行された違反。`valid` はこれだけで決まる）と `deniedAttempts`（許可で止まった試み））
+- `status.json`（終わり方、道具の回数、`violations`（実行された違反。`valid` はこれだけで決まる）と `deniedAttempts`（許可で止まった試み。sim が止めた、つないだ2つ目と、同じ発言の2つ目も入る））
 - `{{runDir}}/summary.md`（自動で埋まった表）
 - `docs/superpowers/notes/2026-12-04-grader-blind-spots.md`（既に分かっている採点の見落とし）。ここに載っていて、計画3のあとでもまだ再現するものだけ報告する。直っているものは報告しない。再現するかは、`transcript.jsonl` や `submissions.jsonl` の実際の提出で確かめる。
 
@@ -87,10 +87,13 @@ main のセッションが、あなたの出力を `npm run sim:learner -- resum
   - `html-drop-slash`: 閉じタグ（`</h1>`〜`</h6>`、`</li>`、`</ul>`、`</ol>`、`</a>`、`</span>`、`</div>`、`</button>`）の `/` を消す
   - `html-h1-hl`: 開始タグ `<h1` の `1` を、英字の `l` にする
   - `html-ideographic-space`: 開始タグの名前のすぐあとの空白を全角の空白（U+3000）にする（空白が無ければ `>` の前に入れる）
-- **全角（ime のペルソナだけ）:** 日本語のすぐあとの記号を全角にする。1文字ずつ `injected` に残り、`from` → `to` は記号（半角 → 全角）。
+- **全角（ime のペルソナだけ）:** 次の2つの形がある。どちらも1文字ずつ `injected` に残り、`from` → `to` は記号（半角 → 全角）。
+  - 日本語のすぐあとの記号を全角にする。
+  - css の `:` と `;` を、課題ごとに1つ全角（`：` `；`）にする。`key` は `css:ime-css#n`。
 - うっかりには、見え方や採点が変わらないものもある（満点のままのこともある）。それだけで採点のうその候補にしない。
 - `summary.md` の「直した」は、うっかりでは3回目の提出からの直しも数え、全角では2回目の提出の前の run までに見つけた直しだけを数える。
 - `injected` に載っているまちがいは、**学習者が自分で打ったものとして数えない。** 現実味の判断、`offSyllabus` の判断、保存庫の候補、採点のうその疑いのどれでも同じ。
+- `offSyllabus.unparsedInjected` は、道具が入れたまちがいで読めなかったファイル（入れたまちがいを戻せば読めたもの）。学習者のものとして数えない。`offSyllabus.unparsed` は、道具のまちがいを戻しても読めなかったもので、学習者が自分で壊したもの。
 - ファイルの中身は、transcript の `Write` と違うことがある（`Write` では正しいのに、ファイルではまちがっている）。食い違いは道具のせいで、学習者のふるまいではない。
 - 見るべき学習者のふるまいは、入れられたまちがいに、結果の文や解説や画面の画像から気づいて直したか、どう直したか（1か所だけ直したか、全部直したか）。
 - 保存庫の候補を、道具が入れたまちがいを含む提出から作るときは、`injected: true` を足す（`origin: sim`、`persona: <ペルソナ名>` だけだと、学習者が打ったまちがいに見えるため）。
@@ -124,10 +127,11 @@ main のセッションが、あなたの出力を `npm run sim:learner -- resum
 - 1つの解説・課題にかかった時間と、道具を呼んだ回数は、初心者らしいか。時間は、次から測る: `commands.jsonl` の `ts`、`submissions.jsonl` の `ts`、`session.json` の `startedAt`、`transcript.jsonl` の assistant / user の行の `timestamp`（これの無い行もある）。
 - 課題に取りかかる前に、解説を読んでいるか（`sim lesson` などを呼ぶ前に提出していないか）。
 - 解説の例を `sim try` で動かして、確かめているか。
-- `sim` に断られた回数（`commands.jsonl` の `refused`: `submit-before-run` = run の前の提出、`assignment-before-try` = try の前に課題を開いた、`skim-limit` = skimmer が2節目を読もうとした、`assignment-pass` = sim try の合言葉なし・古い合言葉で課題を開こうとした、`submit-pass` = sim run の合言葉なし・古い合言葉で提出しようとした、`same-shell` = 1回の Bash で sim を2つ以上つないだ）。`summary.md` の表にも出る。断られたあと、文に書いてある命令を打って進めたか。
+- `sim` に断られた回数（`commands.jsonl` の `refused`: `submit-before-run` = run の前の提出、`assignment-before-try` = try の前に課題を開いた、`skim-limit` = skimmer が2節目を読もうとした、`assignment-pass` = sim try の合言葉なし・古い合言葉で課題を開こうとした、`submit-pass` = sim run の合言葉なし・古い合言葉で提出しようとした、`same-shell` = 1回の Bash で sim を2つ以上つないだ、`same-turn` = 同じ発言の2つ目（前の sim の結果を読む前に届いた。別の sim が動いている最中に届いたものも含む））。`summary.md` の表にも出る。断られたあと、文に書いてある命令を打って進めたか。
 - 例を、初心者には無理なほど賢く組み合わせていないか。ひな形を丸写しした、あるいは見たはずのない書き方を急に使っていないか。
 - 参考: ある煙テストでは、全課題を81秒、道具34回で終えた。これは初心者らしくない。
 - `summary.md` の出どころの印を、1つずつ見る。学習者の自分の情報（名前・好きなもの）や、課題が求める自分の言葉なら問題なし。教材の外の知識なら基準2の候補にする。
+- `summary.md` の「通知で知った疑い」が1件でもあれば、その課題の transcript を読み、通知で知ったかを確かめる（知っていれば、その課題の満点は学習者の力として数えない）。「run の前に書いた考察」は、考察の中身が run の結果と合っているかを見る。「notes の見出し」の印は、どの解説か課題のことかを本文から読みとる。
 - 現実味が足りないふるまいは、種類を「道具」または「ペルソナ」にして、指示文（`scripts/sim/prompts/` のペルソナや共通の文）の直し方の案を付けて報告する。
 
 ### 終わるとき
