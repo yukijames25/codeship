@@ -116,7 +116,7 @@ entries:
     explain: '`href` と URL の間の `=` が抜けています。`href="https://…"` のように、`=` でつなげて書きます。'
 
   # ---------- fullwidth ----------
-  - id: fullwidth-space-before-href
+  - id: fullwidth-space-before-gt
     type: fullwidth
     html: |
       <ul>
@@ -124,11 +124,11 @@ entries:
         <li>コーヒー</li>
         <li>ケーキ</li>
       </ul>
-      <a　href="https://www.ucc.co.jp/">コーヒーのページ</a>
+      <a href="https://www.ucc.co.jp/"　>コーヒーのページ</a>
     reflection: |
       ul が袋で li が中身です。href にはリンクの行き先を書きます。
     hits: [no-fullwidth-space-in-tag]
-    explain: '`<a` と `href` の間のスペースが全角になっています。ここは半角スペースで打ちましょう。'
+    explain: '`<a href="…"` と `>` の間に全角スペースが入っています。タグの中には全角スペースを入れないようにしましょう。'
 
   - id: fullwidth-quotes
     type: fullwidth
@@ -190,7 +190,7 @@ entries:
     type: fullwidth
     html: |
       <ul>
-        <li　>犬</li>
+        <li>犬</li　>
         <li>散歩</li>
         <li>公園</li>
       </ul>
@@ -198,7 +198,7 @@ entries:
     reflection: |
       <ul> はリスト全体を囲みます。<li> は項目1つ1つです。href は行き先の URL を書く場所です。
     hits: [no-fullwidth-space-in-tag]
-    explain: 1つ目の `<li　>` の中に全角スペースがあります。タグの中には全角スペースを入れないようにしましょう。
+    explain: 1つ目の終了タグ `</li　>` の中に全角スペースがあります。タグの中には全角スペースを入れないようにしましょう。
 
   # ---------- misconception ----------
   - id: misconception-li-without-ul
@@ -210,7 +210,7 @@ entries:
       <a href="https://www.jkc.or.jp/">犬のページ</a>
     reflection: |
       li で項目を書くと黒い丸が付きます。href には URL を書きます。
-    hits: [has-list-items]
+    hits: [has-list-items, reflection]
     explain: '`<li>` が `<ul>` に囲まれていません。`<li>` の上に `<ul>`、下に `</ul>` を書いて、全体を囲みましょう。'
 
   - id: misconception-text-in-ul
@@ -222,7 +222,7 @@ entries:
       <a href="https://ja.wikipedia.org/wiki/ネコ">ねこのページ</a>
     reflection: |
       ul の中に好きなものを書くとリストになります。href はリンク先です。
-    hits: [has-list-items]
+    hits: [has-list-items, reflection]
     explain: 好きなものが `<ul>` の中に文字のまま並んでいます。1つ1つを `<li>` と `</li>` ではさむと、項目になります。
 
   - id: misconception-markdown-list
@@ -234,7 +234,7 @@ entries:
       <a href="https://ja.wikipedia.org/wiki/ネコ">ねこのページ</a>
     reflection: |
       - を付けると箇条書きになります。href はリンクの行き先です。
-    hits: [has-list-items]
+    hits: [has-list-items, reflection]
     explain: '`-` を付けても、HTML ではリストになりません。`<ul>` で全体を囲み、1つ1つを `<li>` で囲みます。'
 
   - id: misconception-link-no-href
@@ -248,7 +248,7 @@ entries:
       <a>カメラのページ</a>
     reflection: |
       <ul> の中に <li> を書いて項目にしました。<a> で囲むとリンクになります。
-    hits: [has-link]
+    hits: [has-link, reflection]
     explain: '`<a>` に `href` がないので、押しても行き先がありません。`<a href="https://…">` のように行き先の URL を書きましょう。'
 
   - id: misconception-href-is-label
@@ -262,7 +262,7 @@ entries:
       <a href="カメラのページ">https://www.nikon-image.com/</a>
     reflection: |
       <li> は <ul> の中の項目です。href には画面に出す文字を書いて、URL は間に書きました。
-    hits: [has-link]
+    hits: [has-link, reflection]
     explain: '`href` と画面に出る文字が逆になっています。`href="…"` には URL を、`<a>` と `</a>` の間には画面に出す文字を書きます。'
 
   - id: misconception-href-on-li
@@ -274,7 +274,7 @@ entries:
         <li href="https://www.nintendo.com/jp/">任天堂</li>
       </ul>
     reflection: |
-      ul はリストを囲み、li は項目です。href を付けるとリンクになります。
+      ul はリスト全体を囲み、li はその中の項目です。href には、行き先のページの URL を書きます。
     hits: [has-link]
     explain: '`href` を `<li>` に付けてもリンクにはなりません。リンクは `<a href="https://…">文字</a>` のように `<a>` タグで書きます。'
 
@@ -289,7 +289,7 @@ entries:
       <p>https://www.nintendo.com/jp/</p>
     reflection: |
       <ul> と <li> でリストを作りました。URL を書けばリンクになると思います。
-    hits: [has-link]
+    hits: [has-link, reflection]
     explain: URL を文章として書いただけでは、押して移動するリンクになりません。`<a href="URL">文字</a>` の形で書きましょう。
 
   # ---------- misread ----------
@@ -303,7 +303,7 @@ entries:
       </ol>
       <a href="https://www.sobaya.jp/">そばのページ</a>
     reflection: |
-      <ol> がリスト全体で、<li> が項目です。番号が付きました。href は行き先の URL です。
+      <ul> も <ol> もリスト全体を囲むタグで、<li> はその中の項目1つ1つです。href には行き先の URL を書きます。
     hits: [has-list-items]
     explain: 番号付きの `<ol>` で書いています。この課題は、順番のないリストの `<ul>` を使う指示です。
 
@@ -364,8 +364,8 @@ entries:
     explain: '`</ul>` が1行早くて、3つ目の `<li>` がリストの外に出ています。`</ul>` を最後の `</li>` の下に動かしましょう。'
 
   # ---------- off-syllabus ----------
-  - id: off-syllabus-js-create
-    type: off-syllabus
+  - id: copied-js-create-element
+    type: copied
     js: |
       const items = ["ねこ", "いぬ", "うさぎ"];
       const ul = document.createElement("ul");
@@ -391,7 +391,7 @@ entries:
       </dl>
       <a href="https://www.anicom-sompo.co.jp/">動物のページ</a>
     reflection: |
-      リスト全体を囲んで、項目を1つずつ書きました。href には URL を書きます。
+      <ul> が全体を囲んで、<li> が中の項目になる関係です。href はリンクの行き先の URL です。
     hits: [has-list-items]
     explain: '`<dl>` と `<dt>` はまだ習っていないタグです。この課題では `<ul>` と `<li>` でリストを書きます。'
 
@@ -405,7 +405,7 @@ entries:
       </ul>
       <button onclick="location.href='https://www.anicom-sompo.co.jp/'">動物のページ</button>
     reflection: |
-      <ul> の中の <li> が項目になります。リンクはボタンにしました。
+      <li> は <ul> の中に入れる項目です。<a> の href には、押したときに行くページの URL を書きます。
     hits: [has-link]
     explain: ボタンで移動するのは、まだ習っていない書き方です。リンクは `<a href="https://…">文字</a>` で書きます。
 
@@ -420,7 +420,7 @@ entries:
       <a href="https://www.env.go.jp/park/">国立公園のページ</a>
     reflection: |
       表にして好きなものを並べました。href には行き先の URL を書きます。
-    hits: [has-list-items]
+    hits: [has-list-items, reflection]
     explain: '`<table>` は表を作るタグで、リストではありません。`<ul>` と `<li>` で書きましょう。'
 
   # ---------- copied ----------
@@ -464,7 +464,7 @@ entries:
       [国立公園のページ](https://www.env.go.jp/park/)
     reflection: |
       li は ul の中の項目です。リンクは [文字](URL) の形で書きました。
-    hits: [has-link]
+    hits: [has-link, reflection]
     explain: '`[文字](URL)` は HTML のリンクの書き方ではありません。`<a href="URL">文字</a>` の形で書きましょう。'
 
   # ---------- incomplete ----------

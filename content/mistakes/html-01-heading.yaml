@@ -157,16 +157,6 @@ entries:
     hits: [has-h1, closes-h1]
     explain: '`ｈ１` が全角の文字になっています。タグの名前の英字と数字は、半角で `h1` と打ちます。'
 
-  - id: fullwidth-space-in-h1-open
-    type: fullwidth
-    html: |
-      <h1　>こうじ</h1>
-      <p>釣りが好きです。</p>
-    reflection: |
-      <h1> は大きい見出し、<p> はふつうの文の段落です。
-    hits: [no-fullwidth-space-in-tag]
-    explain: '`<h1` と `>` の間に全角スペースが入っています。タグの中には全角スペースを入れないようにしましょう。'
-
   - id: fullwidth-space-in-p-close
     type: fullwidth
     html: |
@@ -215,7 +205,7 @@ entries:
       <p>カフェめぐりが好きです。</p>
     reflection: |
       見出しは数字が大きいほど大きな字になるので、h6 にしました。p は段落です。
-    hits: [has-h1, closes-h1]
+    hits: [has-h1, closes-h1, reflection]
     explain: 見出しは数字が小さいほど大きくなります。`<h6>` は一番小さい見出しなので、名前は `<h1>` で書きましょう。
 
   - id: misconception-head-tag
@@ -225,7 +215,7 @@ entries:
       <p>山登りが好きです。</p>
     reflection: |
       head は見出しという意味なので名前に使いました。p はあいさつの段落です。
-    hits: [has-h1, closes-h1]
+    hits: [has-h1, closes-h1, reflection]
     explain: '`<head>` は見出しのタグではありません。見出しは heading の h と数字で `<h1>` と書きます。'
 
   - id: misconception-paragraph-tag
@@ -245,7 +235,7 @@ entries:
       こんにちは。料理が好きです。
     reflection: |
       # を付けると見出しになるので名前に付けました。あいさつはそのまま書きました。
-    hits: [has-h1, closes-h1, has-p]
+    hits: [has-h1, closes-h1, has-p, reflection]
     explain: '`#` で見出しになるのは HTML ではありません。HTML では `<h1>` と `<p>` のタグで文字をはさみます。'
 
   - id: misconception-written-in-comment
@@ -267,7 +257,7 @@ entries:
       <h2>れん</h2>
       <p>音楽を聞くのが好きです。</p>
     reflection: |
-      <h2> は見出しで、<p> は段落です。見出しの字は大きく出ました。
+      <h1> は一番大きな見出しで、<p> はふつうの字の段落です。名前は見出しなので h2 で書きました。
     hits: [has-h1, closes-h1]
     explain: 名前は一番大きな見出しの `<h1>` で書く指示です。`<h2>` は2番目の大きさの見出しです。
 
@@ -292,8 +282,8 @@ entries:
     explain: CSS タブに書いているので、ページになりません。この課題は HTML タブに書きます。
 
   # ---------- off-syllabus ----------
-  - id: off-syllabus-js-innerhtml
-    type: off-syllabus
+  - id: copied-js-innerhtml
+    type: copied
     js: |
       document.body.innerHTML = "<h1>あかり</h1><p>本を読むのが好きです。</p>";
     reflection: |
@@ -307,7 +297,7 @@ entries:
       <h1>しょう</h1><br>
       ドライブが好きです。
     reflection: |
-      <h1> は名前を大きく出す見出しです。あいさつは改行して書きました。
+      <h1> は名前を大きく出す見出しで、<p> は文章のまとまりの段落です。あいさつは <br> で改行して書きました。
     hits: [has-p]
     explain: '`<br>` で改行しても段落にはなりません。あいさつは `<p>` と `</p>` ではさみます。'
 
@@ -317,7 +307,7 @@ entries:
       <h1>しょう</h1>
       <div>ドライブが好きです。</div>
     reflection: |
-      h1 は見出し、あいさつはふつうの字で出すタグにしました。
+      h1 は一番大きい見出しのタグで、p はふつうの大きさの字で文章を書く段落のタグです。
     hits: [has-p]
     explain: あいさつを `<div>` で書いています。まだ習っていないタグなので、指示どおり `<p>` で書きましょう。
 
@@ -328,7 +318,7 @@ entries:
       <font size="7"><b>ちひろ</b></font>
       <p>映画が好きです。</p>
     reflection: |
-      名前を大きく太くして、あいさつは p で段落にしました。
+      h1 はページの題名になる大きな見出しで、p は文章の段落です。p は見出しより小さい字で出ます。
     hits: [has-h1, closes-h1]
     explain: '`<font>` や `<b>` で大きくしても、見出しにはなりません。名前は `<h1>` で書きます。'
 
@@ -342,25 +332,17 @@ entries:
     hits: [has-h1, closes-h1, has-p]
     explain: '`&lt;` は `<` を文字として見せるための書き方なので、タグになりません。`<` と `>` を直接打ちましょう。'
 
-  - id: copied-full-document-div
+  - id: copied-div-with-h1-class
     type: copied
     html: |
-      <!DOCTYPE html>
-      <html lang="ja">
-      <head>
-        <meta charset="UTF-8">
-        <title>自己紹介</title>
-      </head>
-      <body>
-        <h1 class="title">ともや</h1>
-        <div class="message">筋トレが好きです。</div>
-      </body>
-      </html>
+      <div class="container">
+        <div class="h1">ともや</div>
+        <p class="lead">筋トレが好きです。よろしくお願いします。</p>
+      </div>
     reflection: |
-      <h1> はページで一番大きな見出しで、名前を書きました。あいさつは下に書きました。
-    hits: [has-p]
-    explain: あいさつが `<div>` で書かれています。段落は `<p>` で書く指示なので、あいさつの部分を `<p>` にしましょう。
-
+      <h1> は一番大きな見出しで、<p> は段落です。見出しは大きく太い字、段落はふつうの字になります。
+    hits: [has-h1, closes-h1]
+    explain: '`class="h1"` と書いても、`<h1>` タグにはなりません。名前は `<h1>` と `</h1>` ではさみましょう。'
   # ---------- incomplete ----------
   - id: incomplete-only-name
     type: incomplete
