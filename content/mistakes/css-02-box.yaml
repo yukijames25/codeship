@@ -188,6 +188,24 @@ entries:
     hits: [has-background-color, has-padding]
     explain: "`lightyellow` のあとに `;` がありません。注文を2つ並べるときは、1つ目の最後に `;` を付けます。"
 
+  - id: typo-padding-in-second-rule
+    type: typo
+    html: |
+      <h1>図書館だより</h1>
+      <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
+    css: |
+      /* ここに書きます */
+      p {
+        background-color: lightyellow;
+      }
+      p {
+        paddin: 20px;
+      }
+    reflection: |
+      確かめ方の 1. では、文字が黄色のはしにくっついていました。2. で padding を足しましたが、見た目は変わりませんでした。padding は、文字と色のはしの間をあけるものだと思います。
+    hits: [has-padding]
+    explain: "2つ目の `p` の注文で、`padding` が `paddin` になっています。ブラウザは読めないので、すきまができません。`padding: 20px;` と、最後の `g` まで書きましょう。"
+
   # ---- fullwidth（全角の混入） ----
   - id: fullwidth-semicolon-between
     type: fullwidth

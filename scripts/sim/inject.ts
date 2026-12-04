@@ -1,0 +1,157 @@
+/**
+ * ime のペルソナ（日本語入力のまま打ってしまう人）のまちがいを、道具で決まった規則で入れる。
+ * 指示文だけでは、学習者は全角を打たなかった（r1）ので、sim run の前にファイルを変える（submit では変えない）。
+ *
+ * 規則:
+ * - 課題の最初のコード（starter）の行と、まったく同じ行は変えない。学習者が打っていない文だから。
+ * - 日本語の文字（ひらがな・カタカナ・漢字・全角の句読点）のすぐあとに来る、IME_TARGETS の半角の記号を、
+ *   対応する全角にする。判定は変える前の文で行い、入れた全角のあとは日本語のあととみなさない（連鎖しない）。
+ *   そのため、同じ種と記憶で二度かけても、二度目は何も変えない（run を2回続けても、2回目は中身が変わらない）。
+ * - 変えるかどうかは、場所ごとに 1/2。種（ペルソナ・課題・提出の回数）と場所の名前から決まる疑似乱数で決める。
+ * - 前に変えて、いま半角に戻っている場所は、学習者が直した場所。もう変えない。
+ *
+ * 場所の名前は「ファイル:前の文字+記号#何番目」。何番目かは、そのファイルで同じ前の文字のあとに
+ * その記号（半角でも全角でも）が来た回数で数える。全角にしても番号がずれない。
+ */
+
+export const IME_PERSONA = "ime";
+
+/** 半角 → 日本語入力のときに出る全角。" は IME が出す ”（解説「全角と半角」と同じ） */
+export const IME_TARGETS: Readonly<Record<string, string>> = {
+  "(": "（",
+  ")": "）",
+  ";": "；",
+  ":": "：",
+  '"': "”",
+  "/": "／",
+  "<": "＜",
+  ">": "＞",
+  "{": "｛",
+  "}": "｝",
+  " ": "　",
+};
+
+const TO_HALF: Record<string, string> = Object.fromEntries(
+  Object.entries(IME_TARGETS).map(([half, full]) => [full, half]),
+);
+
+const JAPANESE =
+  /[、-〿぀-ゟ゠-ヿㇰ-ㇿ㐀-䶿一-鿿豈-﫿！-｠｡-ﾟ]/u;
+
+/** 日本語の文字か。入れる全角（（ ） ； など）と全角の空白は数えない（連鎖させないため） */
+function isJapanese(c: string | undefined): boolean {
+  return c !== undefined && !(c in TO_HALF) && JAPANESE.test(c);
+}
+
+export const MISTAKE_FILES = ["html", "css", "js"] as const;
+export type MistakeFile = (typeof MISTAKE_FILES)[number];
+export type MistakeFiles = Record<MistakeFile, string>;
+
+/** 課題ごとに覚えておく、場所の名前 */
+export interface MistakeMemory {
+  /** 前に全角にした場所 */
+  injected: string[];
+  /** 学習者が半角に直した場所。もう変えない */
+  fixed: string[];
+}
+
+/** commands.jsonl に残す、入れたまちがい1つ */
+export interface InjectedMistake {
+  file: MistakeFile;
+  /** 1 から */
+  line: number;
+  key: string;
+  from: string;
+  to: string;
+}
+
+export interface InjectionResult {
+  files: MistakeFiles;
+  injected: InjectedMistake[];
+  /** 今回、学習者が直したとわかった場所 */
+  fixed: string[];
+}
+
+/** 種の文字列。ペルソナ・課題・その課題の何回目の提出か */
+export function mistakeSeed(persona: string, assignmentId: string, attempt: number): string {
+  return `${persona}\u0000${assignmentId}\u0000${attempt}`;
+}
+
+/** xmur3: 文字列から 32 bit の種を作る */
+function xmur3(s: string): () => number {
+  let h = 1779033703 ^ s.length;
+  for (let i = 0; i < s.length; i++) {
+    h = Math.imul(h ^ s.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  };
+}
+
+/** mulberry32: 0 以上 1 未満の数を返す */
+function mulberry32(a: number): () => number {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** その場所を変えるか（1/2）。種と場所の名前だけで決まる */
+function coinFlip(seed: string, key: string): boolean {
+  return mulberry32(xmur3(`${seed}\u0000${key}`)())() < 0.5;
+}
+
+const NO_STARTER: MistakeFiles = { html: "", css: "", js: "" };
+
+/** 行の比べ方。行末の \r は無視する */
+const splitLines = (s: string) => s.split("\n").map((l) => l.replace(/\r$/, ""));
+
+/**
+ * starter: 課題の最初のコード。これと同じ行（同じファイルのどこかの行と、1文字も違わない行）には入れない。
+ * 前に入れて学習者が直した場所を「直した」と数えるのは、starter の行でも同じ。
+ */
+export function injectImeMistakes(
+  files: MistakeFiles,
+  seed: string,
+  memory: MistakeMemory,
+  starter: MistakeFiles = NO_STARTER,
+): InjectionResult {
+  const out: MistakeFiles = { html: files.html, css: files.css, js: files.js };
+  const injected: InjectedMistake[] = [];
+  const fixed: string[] = [];
+  for (const file of MISTAKE_FILES) {
+    const starterLines = new Set(splitLines(starter[file]));
+    const lines = splitLines(files[file]);
+    const chars = Array.from(files[file]);
+    const seen = new Map<string, number>();
+    let line = 1;
+    for (let i = 0; i < chars.length; i++) {
+      const c = chars[i];
+      const prev = chars[i - 1];
+      if (c === "\n") line++;
+      const half = c in IME_TARGETS ? c : TO_HALF[c];
+      if (half === undefined || !isJapanese(prev)) continue;
+      const pair = prev + half;
+      const n = seen.get(pair) ?? 0;
+      seen.set(pair, n + 1);
+      if (c !== half) continue; // もう全角
+      const key = `${file}:${pair}#${n}`;
+      if (memory.fixed.includes(key)) continue;
+      if (memory.injected.includes(key)) {
+        fixed.push(key);
+        continue;
+      }
+      if (starterLines.has(lines[line - 1])) continue; // 学習者が打っていない行
+      if (!coinFlip(seed, key)) continue;
+      chars[i] = IME_TARGETS[half];
+      injected.push({ file, line, key, from: half, to: chars[i] });
+    }
+    out[file] = chars.join("");
+  }
+  return { files: out, injected, fixed };
+}

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
 const ORIGIN = "http://codeship.test";
 
@@ -105,4 +106,27 @@ test("動かしたあとのプレビューはそのまま操作できる（ボ�
   // 結果が出てから時間がたっても iframe は残っている
   await page.waitForTimeout(500);
   await expect(page.locator("#a iframe")).toHaveCount(1);
+});
+
+test("0日目の「動かしてみる」の構文エラーは、解説に書いてある文と同じ", async ({ page }) => {
+  const md = readFileSync(fileURLToPath(new URL("../../content/lessons/day0-how-to-use.md", import.meta.url)), "utf8");
+  const js = /```try-js\n([\s\S]*?)```/.exec(md)?.[1];
+  const promised = /^`(SyntaxError: [^`]+)`$/m.exec(md)?.[1];
+  expect(js).toBeTruthy();
+  expect(promised).toBeTruthy();
+  const r = await page.evaluate(async (code) => {
+    // @ts-expect-error バンドルが定義するグローバル
+    const run = window.TryHelper.runTryExample;
+    return await run(document.getElementById("a")!, { html: "", css: "", js: code }).result;
+  }, js!);
+  expect(r.errors[0]).toBe(promised);
+});
+
+test("構文エラー以外のエラー文はそのまま", async ({ page }) => {
+  const r = await page.evaluate(async () => {
+    // @ts-expect-error バンドルが定義するグローバル
+    const run = window.TryHelper.runTryExample;
+    return await run(document.getElementById("a")!, { html: "", css: "", js: "console.log(nothing)" }).result;
+  });
+  expect(r.errors[0]).toMatch(/^ReferenceError: nothing is not defined$/);
 });

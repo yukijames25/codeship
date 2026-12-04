@@ -4,7 +4,7 @@ import path from "node:path";
 import { resolveItemId, type LearnerStatus } from "./learner/run-learner";
 import { loadSimContent, type SimContent } from "./content";
 import { REPO_ROOT } from "./paths";
-import { readJsonl, type SubmissionRecord } from "./state";
+import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
 // supervisor（と main のセッション）だけが使う。学習者（AI）には見せない。
 
@@ -21,9 +21,23 @@ export interface PersonaStats {
   mentorUnknownDay: number;
   offSyllabusSubmissions: number;
   violations: number;
+  /** status.json の valid（違反が1件も無い）。valid の無い古い status.json は violations が 0 か。status.json が無ければ false。false なら基準1は判定しない */
+  valid: boolean;
   /** nudges.jsonl の行数（「続ける」の回数）。メンターのヒントとは別で、基準3には数えない */
   nudges: number;
+  /** sim が関所で断った回数（commands.jsonl の refused） */
+  refusals: Record<RefusalKind, number>;
+  /** 道具が入れた ime のまちがい（全角）の数（commands.jsonl の injected）。学習者が打ったものではない */
+  imeInjected: number;
+  /** そのうち、学習者が半角に直した場所の数（state.json の imeMistakes の fixed） */
+  imeFixed: number;
 }
+
+const REFUSAL_LABELS: Record<RefusalKind, string> = {
+  "submit-before-run": "提出の前の実行",
+  "assignment-before-try": "課題の前の「動かしてみる」",
+  "skim-limit": "流し読みの上限",
+};
 
 function hasOffSyllabus(r: SubmissionRecord): boolean {
   const o = r.offSyllabus;
@@ -59,6 +73,7 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
         within5: fullAt !== null && fullAt <= MAX_ATTEMPTS,
       };
     });
+    const commands = readJsonl<CommandRecord>(path.join(dir, "commands.jsonl"));
     const mentorByDay: Record<number, number> = {};
     let mentorUnknownDay = 0;
     for (const m of readJsonl<{ itemId?: string }>(path.join(dir, "mentor.jsonl"))) {
@@ -74,15 +89,33 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       mentorUnknownDay,
       offSyllabusSubmissions: subs.filter(hasOffSyllabus).length,
       violations: status?.violations?.length ?? 0,
+      // status.json が無ければ、違反を調べられていないので valid ではない
+      valid: status === null ? false : (status.valid ?? (status.violations?.length ?? 0) === 0),
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
+      refusals: countRefusals(commands),
+      imeInjected: commands.reduce((n, c) => n + (c.injected?.length ?? 0), 0),
+      imeFixed: Object.values(readState(dir).imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
     };
   });
 }
 
+function countRefusals(commands: CommandRecord[]): Record<RefusalKind, number> {
+  const out = Object.fromEntries(REFUSAL_KINDS.map((k) => [k, 0])) as Record<RefusalKind, number>;
+  for (const c of commands) if (c.refused !== undefined && Object.hasOwn(out, c.refused)) out[c.refused] += 1;
+  return out;
+}
+
 function bar1(stats: PersonaStats[]): string {
-  const bad = stats.flatMap((s) => s.perAssignment.filter((p) => !p.within5).map((p) => `${s.persona}/${p.id}`));
   if (stats.length === 0) return "未達（ペルソナの記録がない）";
-  return bad.length === 0 ? "達成" : `未達（${bad.length} 件: ${bad.join(", ")}）`;
+  // 道具のルールを破ったペルソナの結果は、数えない
+  const invalid = stats.filter((s) => !s.valid).map((s) => s.persona);
+  const bad = stats
+    .filter((s) => s.valid)
+    .flatMap((s) => s.perAssignment.filter((p) => !p.within5).map((p) => `${s.persona}/${p.id}`));
+  const invalidNote = invalid.length ? `道具のルール違反があり判定しないペルソナ: ${invalid.join(", ")}` : "";
+  if (bad.length) return `未達（${bad.length} 件: ${bad.join(", ")}${invalidNote ? `。${invalidNote}` : ""}）`;
+  if (invalidNote) return `未判定（${invalidNote}）`;
+  return "達成";
 }
 
 function bar3(stats: PersonaStats[]): string {
@@ -119,6 +152,8 @@ function table(stats: PersonaStats[]): string {
         "",
         `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
+        `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
+        `- 道具が入れた全角（ime のまちがい）: ${s.imeInjected} か所、学習者が半角に直した ${s.imeFixed} か所`,
       ].join("\n");
     })
     .join("\n\n");

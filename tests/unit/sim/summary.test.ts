@@ -37,13 +37,20 @@ function jsonl(file: string, rows: unknown[]) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
 }
-function persona(runDir: string, id: string, o: { subs: unknown[]; mentor?: unknown[]; nudges?: unknown[]; violations?: unknown[] }) {
+function persona(
+  runDir: string,
+  id: string,
+  o: { subs: unknown[]; mentor?: unknown[]; nudges?: unknown[]; violations?: unknown[]; valid?: boolean | null },
+) {
   const dir = path.join(runDir, id);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "session.json"), "{}");
+  const violations = o.violations ?? [];
+  // valid: null は、valid の無い古い status.json（計画4まで）
+  const valid = o.valid === undefined ? violations.length === 0 : o.valid;
   fs.writeFileSync(
     path.join(dir, "status.json"),
-    JSON.stringify({ state: "finished", exitCode: 0, toolCalls: 5, violations: o.violations ?? [], denied: 0 }),
+    JSON.stringify({ state: "finished", exitCode: 0, toolCalls: 5, violations, denied: 0, ...(valid === null ? {} : { valid }) }),
   );
   jsonl(path.join(dir, "submissions.jsonl"), o.subs);
   if (o.mentor) jsonl(path.join(dir, "mentor.jsonl"), o.mentor);
@@ -68,6 +75,26 @@ function makeRun(): string {
     nudges: [{ ts: "t", kind: "continue" }, { ts: "t", kind: "continue" }, { ts: "t", kind: "continue" }],
     violations: [{ tool: "Bash", input: "ls", reason: "sim 以外の命令" }],
   });
+  jsonl(path.join(runDir, "b", "commands.jsonl"), [
+    { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
+    { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
+    { ts: "t", argv: ["assignment", "x"], exitCode: 1, refused: "assignment-before-try" },
+    { ts: "t", argv: ["course"], exitCode: 0 },
+    {
+      ts: "t",
+      argv: ["run", "x", "x"],
+      exitCode: 0,
+      injected: [
+        { file: "html", line: 1, key: "html:ん<#0", from: "<", to: "＜" },
+        { file: "css", line: 2, key: "css:色:#0", from: ":", to: "：" },
+      ],
+    },
+    { ts: "t", argv: ["run", "x", "x"], exitCode: 0, injected: [{ file: "js", line: 1, key: "js:こ;#0", from: ";", to: "；" }] },
+  ]);
+  fs.writeFileSync(
+    path.join(runDir, "b", "state.json"),
+    JSON.stringify({ imeMistakes: { x: { injected: ["html:ん<#0", "css:色:#0", "js:こ;#0"], fixed: ["html:ん<#0"] } } }),
+  );
   // session.json の無いフォルダは数えない
   fs.mkdirSync(path.join(runDir, "work-copy"));
   return runDir;
@@ -105,6 +132,16 @@ describe("collectStats", () => {
     expect(a.offSyllabusSubmissions).toBe(0);
     expect(a.nudges).toBe(0);
   });
+  it("sim に断られた回数を、種類ごとに commands.jsonl から数える", () => {
+    expect(b.refusals).toEqual({ "submit-before-run": 2, "assignment-before-try": 1, "skim-limit": 0 });
+    expect(a.refusals).toEqual({ "submit-before-run": 0, "assignment-before-try": 0, "skim-limit": 0 });
+  });
+  it("道具が入れた ime のまちがいの数を commands.jsonl から、学習者が直した数を state.json から数える", () => {
+    expect(b.imeInjected).toBe(3);
+    expect(b.imeFixed).toBe(1);
+    expect(a.imeInjected).toBe(0);
+    expect(a.imeFixed).toBe(0);
+  });
   it("提出の無い課題は attempts 0・fullAt null", () => {
     const runDir = tmp();
     persona(runDir, "c", { subs: [] });
@@ -118,8 +155,8 @@ describe("renderSummary", () => {
   it("{{ が残らない", () => {
     expect(out).not.toContain("{{");
   });
-  it("基準1と基準3が未達と書く", () => {
-    expect(out).toMatch(/基準1[^\n]*未達/);
+  it("基準1は違反のある b を数えずに未判定、基準3は未達と書く", () => {
+    expect(out).toMatch(/基準1[^\n]*未判定[^\n]*b/);
     expect(out).toMatch(/基準3[^\n]*未達/);
   });
   it("表に課題の行・続ける回数があり、runId と mistakes:stats が入る", () => {
@@ -127,6 +164,9 @@ describe("renderSummary", () => {
     expect(out).toContain("r1");
     expect(out).toContain("bank 件数: 12");
     expect(out).toMatch(/続ける[^\n]*3/);
+    expect(out).toContain("- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回");
+    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 3 か所、学習者が半角に直した 1 か所");
+    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 0 か所、学習者が半角に直した 0 か所");
   });
   it("全員が5回以内・メンター0なら基準1と3は達成", () => {
     const runDir = tmp();
@@ -180,6 +220,37 @@ describe("renderSummary", () => {
     expect(a.mentorByDay).toEqual({ 1: 1 });
     expect(a.mentorUnknownDay).toBe(0);
   });
+  it("valid でないペルソナがいれば、基準1は「未判定」で、名前を出す", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)) });
+    persona(runDir, "b", {
+      subs: ASSIGNMENTS.map((id) => sub(id, 1, true)),
+      violations: [{ tool: "Bash", input: "sim a; sim b", reason: "命令をつないでいる" }],
+    });
+    const stats = collectStats(runDir, content);
+    expect(stats.map((s) => s.valid)).toEqual([true, false]);
+    const out = renderSummary(stats, "r", "");
+    expect(out).toMatch(/基準1[^\n]*未判定[^\n]*b/);
+    expect(out).not.toMatch(/基準1[^\n]*達成/);
+  });
+  it("valid なペルソナに5回を超えた課題があれば、基準1は未達", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: ASSIGNMENTS.map((id) => sub(id, 6, true)) });
+    persona(runDir, "b", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)), violations: [{ tool: "Bash", input: "ls", reason: "x" }] });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toMatch(/基準1[^\n]*未達/);
+  });
+  it("status.json が無いペルソナは valid でない", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [] });
+    fs.rmSync(path.join(runDir, "a", "status.json"));
+    expect(collectStats(runDir, content)[0].valid).toBe(false);
+  });
+  it("valid の無い古い status.json は、違反の数で決める", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [], valid: null });
+    persona(runDir, "b", { subs: [], valid: null, violations: [{ tool: "Bash", input: "ls", reason: "x" }] });
+    expect(collectStats(runDir, content).map((s) => s.valid)).toEqual([true, false]);
+  });
   it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
     expect(ASSIGNMENTS).toContain("fx-09-extra");
     expect(out).toContain("fx-09-extra");
@@ -222,6 +293,12 @@ describe("supervisor.md", () => {
     for (const w of ["メンター役", "洗い出し", "transcript.jsonl", "origin: sim", "grader-blind-spots", "{{runId}}", "{{runDir}}", "現実味", "ペルソナ", "81", "nudges.jsonl", "SIM_STATE_DIR", "実在の見出し", "tests/fixtures/solutions", "content/mistakes", "答えを言葉", "sim:render", "10文字以内", "commands.jsonl"]) {
       expect(text).toContain(w);
     }
+  });
+  it("ime の道具が入れた全角（injected）を、学習者のものとして数えないと書いてある", () => {
+    for (const w of ["injected", "injected: true", "学習者が自分で打ったものとして数えない", "`Write` と違う"]) expect(text).toContain(w);
+  });
+  it("skimmer には、節を指さず、必要な文かコードを引用すると書いてある", () => {
+    for (const w of ["skimmer のペルソナのときは、節を指さない", "skim-limit", "そのまま引用"]) expect(text).toContain(w);
   });
   it("content/ src/ tests/ を直すよう言わない（直さないと言う）", () => {
     expect(text).toMatch(/content\/[^\n]*src\/[^\n]*tests\/[^\n]*(編集|直)しない/);

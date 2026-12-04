@@ -209,6 +209,17 @@ entries:
     explain: '`let total` の行の最後の `;` が全角なので、構文エラーで JS が動きません。メモの 660 はコードではないので問題ありません。セミコロンを半角に直しましょう。'
 
   # ---------- misconception ----------
+  - id: misconception-parens-sum-first
+    type: misconception
+    js: |
+      // ここに書きます
+      let total = (120 * 3 + 150) * 2;
+      console.log(total);
+    reflection: |
+      式を変数に入れておくと、あとで合計を使いたいときに、もう一度計算しなくてすむので便利です。
+    hits: [output]
+    explain: 'かっこの中の `120 * 3 + 150` が先に計算され、その 510 が2倍されるので、150 まで2倍になっています。答えは 660 になるはずが、1020 になります。かっこは付けずに、`120 * 3 + 150 * 2` と書きましょう。'
+
   - id: misconception-x-for-times
     type: misconception
     js: |

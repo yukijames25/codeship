@@ -139,8 +139,10 @@ function collectorScript(runId: string, probes: DomProbes | null): string {
     if (isError(err) && err.message === LIMIT) return;
     var text = isError(err) ? err.name + ": " + err.message : String(e.message || "Error");
     // 学習者の JS は単独の script 要素として差し込むので、行番号はその JS の中の行になる。
-    if (inLearnerScript && isError(err) && err.name === "SyntaxError" && e.lineno >= 1) {
-      text += " (" + e.lineno + "行目)";
+    if (inLearnerScript && isError(err) && err.name === "SyntaxError") {
+      // Chromium は appendChild の失敗として報告する。差し込みの仕組みは学習者に見せない。
+      text = "SyntaxError: " + apply(replace, err.message, [/^Failed to execute '[^']*' on '[^']*': /, ""]);
+      if (e.lineno >= 1) text += " (" + e.lineno + "行目)";
     }
     push(errors, text);
   });

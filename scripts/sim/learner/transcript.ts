@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "../paths";
 import { LEARNER_TOOLS } from "./claude-args";
@@ -54,27 +55,31 @@ export interface Violation {
 
 const SIM_COMMAND = /^sim(\s|$)/;
 const ENV_PREFIX = /^[A-Za-z_][A-Za-z0-9_]*=/;
+/** ファイルを読みこむ「.」、PATH を使わずに命令を探す command、条件の [[ */
+const BUILTIN = /^(\.|command|\[\[)(\s|$)/;
 
 /**
- * Bash の命令を調べ、違反の理由を返す（ok なら null）。
- * sim だけを ; && || 改行 でつないだものは ok。パイプ・` ・$( ・リダイレクト・& ・環境変数の前置きは違反。
+ * Bash の命令を調べ、違反の理由を返す（ok なら null）。ok なのは sim の命令1つだけ。
+ * つなぐこと（; && || 改行）は、sim どうしでも違反（1回に1つ打ち、結果を読んでから次を打つ）。
+ * パイプ・` ・$( ・リダイレクト・& ・環境変数の前置き・ワイルドカード・. ・command・[[ も違反。
+ * sim の引数が / か ~ から始まるか、.. を含むのも違反（作業用のフォルダの外を指す）。
  * 引用符の中も区別しない（sim の引数にこれらの記号は要らないので、厳しめに見る）。
  */
-export function checkBashCommand(command: string): string | null {
+export function checkBashCommand(raw: string): string | null {
+  const command = raw.trim();
   if (command.includes("`") || command.includes("$(")) return "命令の中で命令を動かしている（` か $(）";
   if (command.includes("$")) return "変数（$）を使っている";
   if (/[<>]/.test(command)) return "リダイレクト（> >> <）を使っている";
-  const rest = command.replaceAll("||", "").replaceAll("&&", "");
-  if (rest.includes("|")) return "パイプ（|）を使っている";
-  if (rest.includes("&")) return "& で後ろで動かしている";
-  const parts = command
-    .split(/;|&&|\|\||\n/)
-    .map((p) => p.trim())
-    .filter((p) => p !== "");
-  if (parts.length === 0) return "sim 以外の命令";
-  for (const part of parts) {
-    if (ENV_PREFIX.test(part)) return "環境変数を前に付けている";
-    if (!SIM_COMMAND.test(part)) return "sim 以外の命令";
+  if (/;|&&|\|\||\n/.test(command)) return "命令をつないでいる（; && || 改行）";
+  if (command.includes("|")) return "パイプ（|）を使っている";
+  if (command.includes("&")) return "& で後ろで動かしている";
+  if (ENV_PREFIX.test(command)) return "環境変数を前に付けている";
+  if (BUILTIN.test(command)) return "組み込みの命令（. command [[）";
+  // シェルが展開してしまう（sim lesson /repo/* でリポジトリのファイル名が sim に渡る）
+  if (/[*?[]/.test(command)) return "ワイルドカード（* ? [）を使っている";
+  if (!SIM_COMMAND.test(command)) return "sim 以外の命令";
+  if (command.split(/\s+/).slice(1).some((a) => /^["']?[/~]/.test(a) || /(^["']?|\/)\.\.(\/|$|["'])/.test(a))) {
+    return "/ から始まる引数か .. （作業用のフォルダの外を指している）";
   }
   return null;
 }
@@ -88,6 +93,25 @@ function resultText(content: unknown): string {
     return content.map((c) => (isRecord(c) && typeof c.text === "string" ? c.text : "")).join("\n");
   }
   return "";
+}
+
+/**
+ * リンクをたどった本当の場所（できるだけ）。存在する一番近い祖先を realpath し、残りをつなげる。
+ * 作業用のフォルダの中のリンクが外を指していれば、外として見えるように。
+ */
+export function realpathLoose(p: string): string {
+  const rest: string[] = [];
+  let cur = path.resolve(p);
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(cur), ...rest);
+    } catch {
+      const parent = path.dirname(cur);
+      if (parent === cur) return path.resolve(p);
+      rest.unshift(path.basename(cur));
+      cur = parent;
+    }
+  }
 }
 
 function checkToolUse(name: string, input: Record<string, unknown>, workDir: string): Violation | null {
@@ -107,7 +131,7 @@ function checkToolUse(name: string, input: Record<string, unknown>, workDir: str
   } else {
     return v("file_path がありません");
   }
-  const outside = paths.find((p) => !isInside(path.resolve(workDir, p), workDir));
+  const outside = paths.find((p) => !isInside(realpathLoose(path.resolve(workDir, p)), realpathLoose(workDir)));
   return outside === undefined ? null : v(`作業用のフォルダの外: ${outside}`);
 }
 
@@ -123,11 +147,11 @@ export function hasInit(lines: string[]): boolean {
   });
 }
 
-/** assistant の tool_use と、断られた tool_result を数える。 */
+/** assistant の tool_use と、断られた tool_result を数える。違反が1件でもあれば valid は false。 */
 export function scanTranscript(
   lines: string[],
   workDir: string,
-): { toolCalls: number; violations: Violation[]; denied: number } {
+): { toolCalls: number; violations: Violation[]; denied: number; valid: boolean } {
   let toolCalls = 0;
   let denied = 0;
   const violations: Violation[] = [];
@@ -150,5 +174,5 @@ export function scanTranscript(
       }
     }
   }
-  return { toolCalls, violations, denied };
+  return { toolCalls, violations, denied, valid: violations.length === 0 };
 }

@@ -456,6 +456,20 @@ entries:
     explain: '`const` はまだ習っていない書き方です。この課題では、解説で学んだ `let` で変数を作りましょう。'
 
   # ---------- copied ----------
+  - id: copied-try-example-left-in
+    type: copied
+    js: |
+      // ここに書きます
+      console.log(2 + 3 * 4);
+      console.log(1 + 2 + "円");
+      let name = "ミケ";
+      let age = 4;
+      console.log(name + "は" + age + "歳です");
+    reflection: |
+      "ミケ" は " で囲んだので文字列で、4 は囲んでいないので数です。数は計算に使えて、文字列は + でつなぐと並びます。
+    hits: [output, no-direct-name]
+    explain: '解説の「動かしてみる」の2行が残っていて、出力が `14`、`3円`、`ミケは4歳です` の3行になっています。試した行は消して、`ミケは4歳です` の1行だけが出るようにしましょう。'
+
   - id: copied-object
     type: copied
     js: |
