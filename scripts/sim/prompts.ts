@@ -4,7 +4,12 @@ import path from "node:path";
 export type PersonaId = "literal" | "skimmer" | "ime";
 export const PERSONAS: readonly PersonaId[] = ["literal", "skimmer", "ime"];
 
-export const KICKOFF_PROMPT = "codeship で、プログラミングの勉強を始めます。まず sim course で、学ぶ順の一覧を見てください。";
+export const KICKOFF_PROMPT =
+  "codeship で、プログラミングの勉強を始めます。まず sim course で、学ぶ順の一覧を見てください。" +
+  "一覧の順に進めて、ぜんぶ満点になって notes.md に「- おわり」と書くか、「メンターに聞く」で止まるまで、続けてください。";
+
+/** 途中で止まった（stopped / timeout）ときに、同じ会話で続きを促す文 */
+export const CONTINUE_PROMPT = "続きから進めてください。";
 
 const PROMPT_DIR = path.join(import.meta.dirname, "prompts");
 

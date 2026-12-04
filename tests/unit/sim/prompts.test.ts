@@ -10,7 +10,14 @@ describe("learnerSystemPrompt", () => {
     describe(p, () => {
       const text = learnerSystemPrompt(p);
       it("共通の約束を含む", () => {
-        for (const w of ["notes.md", "メンターに聞く", "sim course", "教材の例をまねる", "- おわり"]) {
+        for (const w of [
+          "notes.md",
+          "メンターに聞く",
+          "sim course",
+          "教材の例をまねる",
+          "- おわり",
+          "報告するためだけに止まってはいけません",
+        ]) {
           expect(text).toContain(w);
         }
       });
@@ -51,7 +58,10 @@ describe("learnerSystemPrompt", () => {
 
 describe("prompts", () => {
   it("最初の指示", () => {
-    expect(KICKOFF_PROMPT).toBe("codeship で、プログラミングの勉強を始めます。まず sim course で、学ぶ順の一覧を見てください。");
+    expect(KICKOFF_PROMPT).toBe(
+      "codeship で、プログラミングの勉強を始めます。まず sim course で、学ぶ順の一覧を見てください。" +
+        "一覧の順に進めて、ぜんぶ満点になって notes.md に「- おわり」と書くか、「メンターに聞く」で止まるまで、続けてください。",
+    );
   });
   it("メンターの返事", () => {
     expect(resumePrompt("ヒント")).toBe("メンターからの返事です:\nヒント\n\n続きから進めてください。");

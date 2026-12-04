@@ -4,9 +4,15 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildClaudeArgs, learnerEnv, wrapperScript } from "../../../scripts/sim/learner/claude-args";
-import { checkWorkDir, pendingMentorQuestion } from "../../../scripts/sim/learner/run-learner";
+import {
+  canContinue,
+  checkWorkDir,
+  nudgeRecord,
+  parseArgs,
+  pendingMentorQuestion,
+} from "../../../scripts/sim/learner/run-learner";
 import { checkInit, scanTranscript } from "../../../scripts/sim/learner/transcript";
-import { KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
+import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
 
 const SID = "11111111-2222-3333-4444-555555555555";
 
@@ -236,5 +242,29 @@ describe("checkWorkDir", () => {
     expect(checkWorkDir(`${repo}/sim-runs/x`, repo)).not.toBeNull();
     expect(checkWorkDir(repo, repo)).not.toBeNull();
     expect(checkWorkDir("/home/user", repo)).not.toBeNull();
+  });
+});
+
+describe("continue", () => {
+  it("stopped と timeout のときだけ続けられる", () => {
+    expect(canContinue("stopped")).toBe(true);
+    expect(canContinue("timeout")).toBe(true);
+    for (const s of ["finished", "waiting_mentor", "isolation_failed", "error"] as const) {
+      expect(canContinue(s)).toBe(false);
+    }
+  });
+  it("続きを促す文", () => {
+    expect(CONTINUE_PROMPT).toBe("続きから進めてください。");
+  });
+  it("nudges.jsonl の1行は {ts, kind: continue}", () => {
+    expect(nudgeRecord(new Date("2026-12-04T00:00:00.000Z"))).toEqual({
+      ts: "2026-12-04T00:00:00.000Z",
+      kind: "continue",
+    });
+  });
+  it("continue --run --persona を読める（--hint は要らない）", () => {
+    const o = parseArgs(["continue", "--run", "r1", "--persona", "literal"]);
+    expect(o).toMatchObject({ command: "continue", run: "r1", persona: "literal" });
+    expect(typeof parseArgs(["continue", "--run", "r1"])).toBe("string");
   });
 });

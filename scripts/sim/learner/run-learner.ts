@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSimContent } from "../content";
 import { REPO_ROOT } from "../paths";
-import { KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../prompts";
+import { CONTINUE_PROMPT, KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../prompts";
 import { appendJsonl, readJsonl, type SubmissionRecord } from "../state";
 import { buildClaudeArgs, learnerEnv, wrapperScript } from "./claude-args";
 import { checkInit, isInside, scanTranscript, type Violation } from "./transcript";
@@ -40,6 +40,21 @@ interface MentorRecord {
   itemId?: string;
   question: string;
   hint: string;
+}
+
+/** nudges.jsonl の1行。メンターのヒントとは別に数える。 */
+export interface NudgeRecord {
+  ts: string;
+  kind: "continue";
+}
+
+export function nudgeRecord(now: Date): NudgeRecord {
+  return { ts: now.toISOString(), kind: "continue" };
+}
+
+/** continue は、途中で止まったとき（stopped / timeout）だけ */
+export function canContinue(state: LearnerState): boolean {
+  return state === "stopped" || state === "timeout";
 }
 
 const MENTOR_LINE = /^\s*- メンターに聞く:\s*(.*)$/;
@@ -187,7 +202,7 @@ async function launch(o: Launch): Promise<LearnerStatus> {
 }
 
 interface Options {
-  command: "start" | "resume";
+  command: "start" | "resume" | "continue";
   run: string;
   persona: PersonaId;
   workRoot: string;
@@ -199,11 +214,12 @@ const USAGE = [
   "使い方:",
   "  npm run sim:learner -- start --run <runId> --persona <id> [--work-root <dir>] [--timeout-min 120]",
   "  npm run sim:learner -- resume --run <runId> --persona <id> --hint <text> [--timeout-min 120]",
+  "  npm run sim:learner -- continue --run <runId> --persona <id> [--timeout-min 120]",
 ].join("\n");
 
-function parseArgs(argv: string[]): Options | string {
+export function parseArgs(argv: string[]): Options | string {
   const [command, ...rest] = argv;
-  if (command !== "start" && command !== "resume") return USAGE;
+  if (command !== "start" && command !== "resume" && command !== "continue") return USAGE;
   const flags = new Map<string, string>();
   for (let i = 0; i < rest.length; i += 2) {
     const k = rest[i];
@@ -272,23 +288,33 @@ export async function main(argv: string[]): Promise<number> {
     if (!fs.existsSync(sessionFile) || !fs.existsSync(statusFile)) return fail(`まだ始まっていません: ${runDir}`);
     session = JSON.parse(fs.readFileSync(sessionFile, "utf8")) as SessionInfo;
     const status = JSON.parse(fs.readFileSync(statusFile, "utf8")) as LearnerStatus;
-    if (status.state !== "waiting_mentor") return fail(`メンターを待っていません（${status.state}）`);
+    if (opts.command === "resume" && status.state !== "waiting_mentor") {
+      return fail(`メンターを待っていません（${status.state}）`);
+    }
+    if (opts.command === "continue" && !canContinue(status.state)) {
+      return fail(`続けられるのは stopped か timeout のときだけです（${status.state}）`);
+    }
     const overlap = checkWorkDir(realpathLoose(session.workDir), repo);
     if (overlap) return fail(overlap);
-    const record: MentorRecord = {
-      ts: new Date().toISOString(),
-      itemId: status.itemId,
-      question: status.mentorQuestion ?? "",
-      hint: opts.hint!,
-    };
-    appendJsonl(path.join(runDir, "mentor.jsonl"), record);
-    prompt = resumePrompt(opts.hint!);
+    if (opts.command === "resume") {
+      const record: MentorRecord = {
+        ts: new Date().toISOString(),
+        itemId: status.itemId,
+        question: status.mentorQuestion ?? "",
+        hint: opts.hint!,
+      };
+      appendJsonl(path.join(runDir, "mentor.jsonl"), record);
+      prompt = resumePrompt(opts.hint!);
+    } else {
+      appendJsonl(path.join(runDir, "nudges.jsonl"), nudgeRecord(new Date()));
+      prompt = CONTINUE_PROMPT;
+    }
   }
 
   const status = await launch({
     runDir,
     session,
-    resume: opts.command === "resume",
+    resume: opts.command !== "start",
     prompt,
     timeoutMin: opts.timeoutMin,
   });
