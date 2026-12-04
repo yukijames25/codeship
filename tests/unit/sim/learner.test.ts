@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,9 +7,12 @@ import { buildClaudeArgs, learnerEnv, wrapperScript } from "../../../scripts/sim
 import {
   canContinue,
   checkWorkDir,
+  groupAlive,
+  killGroup,
   nudgeRecord,
   parseArgs,
   pendingMentorQuestion,
+  waitGroupGone,
 } from "../../../scripts/sim/learner/run-learner";
 import { checkInit, scanTranscript } from "../../../scripts/sim/learner/transcript";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
@@ -107,6 +110,7 @@ describe("checkInit", () => {
     mcp_servers: [],
     additional_directories: [],
     model: "claude-sonnet-5-5",
+    apiKeySource: "none",
   };
   const repo = "/home/user/codeship-sim";
 
@@ -131,6 +135,15 @@ describe("checkInit", () => {
     expect(checkInit({ ...ok, cwd: `${repo}/x` }, repo)).toHaveLength(1);
     expect(checkInit({ ...ok, cwd: repo }, repo)).toHaveLength(1);
     expect(checkInit({ ...ok, cwd: "/home/user" }, repo)).toHaveLength(1);
+  });
+  it("apiKeySource が none か OAuth でなければ問題（有料の API キーを使わない）", () => {
+    expect(checkInit({ ...ok, apiKeySource: "oauth" }, repo)).toEqual([]);
+    const p = checkInit({ ...ok, apiKeySource: "ANTHROPIC_API_KEY" }, repo);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toContain("ANTHROPIC_API_KEY");
+    const { apiKeySource: _drop, ...noField } = ok;
+    void _drop;
+    expect(checkInit(noField, repo)).toHaveLength(1);
   });
   it("init でなければ問題", () => {
     expect(checkInit({ type: "assistant" }, repo).length).toBeGreaterThan(0);
@@ -166,6 +179,36 @@ describe("scanTranscript", () => {
     for (const c of ["sim course && cat x", "sim course; cat x", "sim course | cat", "sim `x`", "sim $(x)", "simx"]) {
       expect(scan(use("Bash", { command: c })).violations).toHaveLength(1);
     }
+  });
+  it("sim だけを ; && || 改行 でつないだものは ok", () => {
+    for (const c of ["sim a; sim b", "sim a && sim b\nsim c", "sim a || sim b", "sim a;  sim b ;", "sim run x y; sim submit x y"]) {
+      expect(scan(use("Bash", { command: c })).violations).toEqual([]);
+    }
+  });
+  it("sim 以外が1つでも混ざるか、パイプ・` ・$( なら違反", () => {
+    for (const c of ["sim a; ls", "sim a || cat x", "sim a | cat", "sim a\ncd ..", "sim a && sim `b`", "sim a; sim $(b)"]) {
+      expect(scan(use("Bash", { command: c })).violations).toHaveLength(1);
+    }
+  });
+  it("リダイレクト・& ・環境変数の前置きは違反", () => {
+    const cases = [
+      "sim course > /home/user/codeship-sim/x",
+      "sim course >> ../../x",
+      "sim course 2>/tmp/e",
+      "sim course 2>&1",
+      "sim course < in.txt",
+      "sim run a b &",
+      "sim a & sim b",
+      "NODE_OPTIONS=--require=/x sim course",
+      "SIM_WORK_DIR=/home/user/codeship-sim sim run x y",
+      "sim a; FOO=1 sim b",
+    ];
+    for (const c of cases) {
+      const r = scan(use("Bash", { command: c }));
+      expect(r.violations, c).toHaveLength(1);
+    }
+    expect(scan(use("Bash", { command: "sim course > x" })).violations[0].reason).toContain("リダイレクト");
+    expect(scan(use("Bash", { command: "FOO=1 sim course" })).violations[0].reason).toContain("環境変数");
   });
   it("作業フォルダの中のファイルは ok、外は違反", () => {
     expect(scan(use("Read", { file_path: `${work}/notes.md` })).violations).toEqual([]);
@@ -227,6 +270,9 @@ describe("pendingMentorQuestion", () => {
     expect(pendingMentorQuestion(notes, 2)).toBeNull();
     expect(pendingMentorQuestion("", 0)).toBeNull();
   });
+  it("全角の：でも数える", () => {
+    expect(pendingMentorQuestion("## 色\n- メンターに聞く：どっち", 0)).toEqual({ question: "どっち", itemId: "色" });
+  });
   it("見出しが無ければ itemId は無い", () => {
     expect(pendingMentorQuestion("- メンターに聞く: なに", 0)).toEqual({ question: "なに" });
   });
@@ -266,5 +312,28 @@ describe("continue", () => {
     const o = parseArgs(["continue", "--run", "r1", "--persona", "literal"]);
     expect(o).toMatchObject({ command: "continue", run: "r1", persona: "literal" });
     expect(typeof parseArgs(["continue", "--run", "r1"])).toBe("string");
+  });
+});
+
+describe("プロセスのグループを止める", () => {
+  it("SIGTERM で孫プロセスまで止まり、グループが無くなるのを待てる", async () => {
+    const child = spawn("sh", ["-c", "sleep 30 & sleep 30 & wait"], { detached: true, stdio: "ignore" });
+    const pid = child.pid!;
+    await new Promise((r) => setTimeout(r, 200));
+    expect(groupAlive(pid)).toBe(true);
+    killGroup(pid, "SIGTERM");
+    expect(await waitGroupGone(pid, 5_000)).toBe(true);
+    expect(groupAlive(pid)).toBe(false);
+  });
+  it("時間内に消えなければ false", async () => {
+    const child = spawn("sh", ["-c", "trap '' TERM; sleep 30"], { detached: true, stdio: "ignore" });
+    const pid = child.pid!;
+    await new Promise((r) => setTimeout(r, 200));
+    expect(await waitGroupGone(pid, 300)).toBe(false);
+    killGroup(pid, "SIGKILL");
+    expect(await waitGroupGone(pid, 5_000)).toBe(true);
+  });
+  it("もう無いグループに送っても投げない", () => {
+    expect(() => killGroup(999_999_999, "SIGTERM")).not.toThrow();
   });
 });

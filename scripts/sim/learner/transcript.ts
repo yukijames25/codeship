@@ -35,6 +35,10 @@ export function checkInit(event: unknown, repo: string = REPO_ROOT): string[] {
   if (!Array.isArray(event.additional_directories) || event.additional_directories.length > 0) {
     problems.push(`追加のフォルダがあります: ${JSON.stringify(event.additional_directories)}`);
   }
+  // 有料の API キーで動くと ¥0 でなくなる。Max プランの OAuth では "none"（2.1.336 で確認）。
+  if (typeof event.apiKeySource !== "string" || !["none", "oauth"].includes(event.apiKeySource.toLowerCase())) {
+    problems.push(`apiKeySource が none / OAuth ではありません: ${String(event.apiKeySource)}`);
+  }
   if (typeof event.cwd !== "string") problems.push("cwd がありません");
   else if (isInside(event.cwd, repo) || isInside(repo, event.cwd)) {
     problems.push(`cwd がリポジトリと重なっています: ${event.cwd}`);
@@ -49,7 +53,30 @@ export interface Violation {
 }
 
 const SIM_COMMAND = /^sim(\s|$)/;
-const CHAINING = [";", "&&", "|", "`", "$(", "\n"];
+const ENV_PREFIX = /^[A-Za-z_][A-Za-z0-9_]*=/;
+
+/**
+ * Bash の命令を調べ、違反の理由を返す（ok なら null）。
+ * sim だけを ; && || 改行 でつないだものは ok。パイプ・` ・$( ・リダイレクト・& ・環境変数の前置きは違反。
+ * 引用符の中も区別しない（sim の引数にこれらの記号は要らないので、厳しめに見る）。
+ */
+export function checkBashCommand(command: string): string | null {
+  if (command.includes("`") || command.includes("$(")) return "命令の中で命令を動かしている（` か $(）";
+  if (/[<>]/.test(command)) return "リダイレクト（> >> <）を使っている";
+  const rest = command.replaceAll("||", "").replaceAll("&&", "");
+  if (rest.includes("|")) return "パイプ（|）を使っている";
+  if (rest.includes("&")) return "& で後ろで動かしている";
+  const parts = command
+    .split(/;|&&|\|\||\n/)
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
+  if (parts.length === 0) return "sim 以外の命令";
+  for (const part of parts) {
+    if (ENV_PREFIX.test(part)) return "環境変数を前に付けている";
+    if (!SIM_COMMAND.test(part)) return "sim 以外の命令";
+  }
+  return null;
+}
 // 実際の文（2.1.336）: "Permission to use Bash has been denied because ... don't ask mode."
 // と "<path> is outside <cwd>; --restricted confines the file tools to the working directory."
 const DENIED_TEXT = /permission|denied|haven't granted|not allowed|--restricted confines/i;
@@ -67,10 +94,8 @@ function checkToolUse(name: string, input: Record<string, unknown>, workDir: str
   const v = (reason: string): Violation => ({ tool: name, input: inputText, reason });
   if (!ALLOWED_TOOLS.has(name)) return v("許していない道具");
   if (name === "Bash") {
-    if (!SIM_COMMAND.test(inputText)) return v("sim 以外の命令");
-    const bad = CHAINING.find((c) => inputText.includes(c));
-    if (bad !== undefined) return v(`命令をつなげている（${JSON.stringify(bad)}）`);
-    return null;
+    const reason = checkBashCommand(inputText);
+    return reason === null ? null : v(reason);
   }
   const paths: string[] = [];
   if (name === "Glob") {

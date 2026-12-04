@@ -52,12 +52,41 @@ export function nudgeRecord(now: Date): NudgeRecord {
   return { ts: now.toISOString(), kind: "continue" };
 }
 
+/** グループの誰かがまだ生きているか */
+export function groupAlive(pid: number): boolean {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/** プロセスグループ全体に送る。もう無ければ何もしない。 */
+export function killGroup(pid: number, sig: NodeJS.Signals): void {
+  try {
+    process.kill(-pid, sig);
+  } catch {
+    // ESRCH: もう無い
+  }
+}
+
+/** グループが無くなるまで待つ。ms 以内に無くなれば true。 */
+export async function waitGroupGone(pid: number, ms: number): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (groupAlive(pid)) {
+    if (Date.now() >= end) return false;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return true;
+}
+
 /** continue は、途中で止まったとき（stopped / timeout）だけ */
 export function canContinue(state: LearnerState): boolean {
   return state === "stopped" || state === "timeout";
 }
 
-const MENTOR_LINE = /^\s*- メンターに聞く:\s*(.*)$/;
+const MENTOR_LINE = /^\s*- メンターに聞く[:：]\s*(.*)$/;
 
 /** notes.md の「- メンターに聞く:」が返事より多ければ、最後の質問と、その上の一番近い ## 見出し。 */
 export function pendingMentorQuestion(notes: string, mentorCount: number): { question: string; itemId?: string } | null {
@@ -118,11 +147,17 @@ async function launch(o: Launch): Promise<LearnerStatus> {
     resume: o.resume,
     systemPrompt: learnerSystemPrompt(session.persona),
   });
+  // detached: claude を新しいプロセスグループの頭にし、sim → npm → node → Chromium までまとめて止める
   const child = spawn("claude", args, {
     cwd: session.workDir,
     env: learnerEnv(process.env, path.join(runDir, "bin")),
     stdio: ["pipe", "pipe", "pipe"],
+    detached: true,
   });
+  const pid = child.pid;
+  const stop = (sig: NodeJS.Signals) => {
+    if (pid !== undefined) killGroup(pid, sig);
+  };
 
   let initSeen = false;
   let problems: string[] = [];
@@ -142,7 +177,7 @@ async function launch(o: Launch): Promise<LearnerStatus> {
     if (e.type !== "system" || e.subtype !== "init") return;
     initSeen = true;
     problems = checkInit(event, REPO_ROOT);
-    if (problems.length) child.kill("SIGKILL");
+    if (problems.length) stop("SIGKILL");
   };
 
   child.stdout.setEncoding("utf8");
@@ -160,24 +195,43 @@ async function launch(o: Launch): Promise<LearnerStatus> {
   const timer = setTimeout(
     () => {
       timedOut = true;
-      child.kill("SIGTERM");
-      killTimer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+      stop("SIGTERM");
+      killTimer = setTimeout(() => stop("SIGKILL"), 10_000);
     },
     o.timeoutMin * 60_000,
   );
 
+  // 別グループなので端末の Ctrl-C は届かない。こちらで受けて、グループに送る
+  const forward = () => stop("SIGTERM");
+  process.on("SIGINT", forward);
+  process.on("SIGTERM", forward);
+
   child.stdin.on("error", () => {}); // すぐ殺したときの EPIPE
   child.stdin.end(o.prompt);
 
+  const closed = new Promise<void>((resolve) => {
+    child.on("close", () => resolve());
+    child.on("error", () => resolve());
+  });
   const exitCode = await new Promise<number | null>((resolve) => {
     child.on("error", (err) => {
       fs.appendFileSync(stderrFile, `spawn error: ${err.message}\n`);
       resolve(null);
     });
-    child.on("close", (code) => resolve(code));
+    child.on("exit", (code) => resolve(code));
   });
+
+  // status.json は、グループが全部いなくなってから書く
+  if (pid !== undefined && !(await waitGroupGone(pid, 10_000))) {
+    fs.appendFileSync(stderrFile, "runner: claude の終了後も残ったプロセスを SIGKILL しました\n");
+    stop("SIGKILL");
+    await waitGroupGone(pid, 5_000);
+  }
+  await closed;
   clearTimeout(timer);
   clearTimeout(killTimer);
+  process.off("SIGINT", forward);
+  process.off("SIGTERM", forward);
   if (buf !== "") onLine(buf);
 
   // 作業用のフォルダの写しを取り直す
