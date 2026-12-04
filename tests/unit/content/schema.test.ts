@@ -84,6 +84,19 @@ describe("css_has の property", () => {
   });
 });
 
+describe("js_uses / js_not_uses の node", () => {
+  test("文字列でも、空でない配列でもよい", () => {
+    expect(valid({ type: "js_uses", node: "ForStatement" })).toBe(true);
+    expect(valid({ type: "js_not_uses", node: ["WhileStatement", "DoWhileStatement"] })).toBe(true);
+    expect(valid({ type: "js_uses", node: ["ForStatement"] })).toBe(true);
+  });
+  test("空の配列や、ノード名の形でないものは落とす", () => {
+    expect(valid({ type: "js_not_uses", node: [] })).toBe(false);
+    expect(valid({ type: "js_not_uses", node: ["while"] })).toBe(false);
+    expect(valid({ type: "js_uses", node: "for" })).toBe(false);
+  });
+});
+
 describe("write_in と lesson", () => {
   const base: Record<string, unknown> = fileWith({ type: "ai" });
   delete base.write_in;

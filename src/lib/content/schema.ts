@@ -4,8 +4,9 @@ import { z } from "zod";
 
 export type FileKind = "html" | "css" | "js";
 export type Check =
-  | { type: "js_uses"; node: string }
-  | { type: "js_not_uses"; node: string }
+  /** node が配列なら「どれか1つ」 */
+  | { type: "js_uses"; node: string | string[] }
+  | { type: "js_not_uses"; node: string | string[] }
   | { type: "console_equals"; lines: string[] }
   | { type: "text_includes"; text: string }
   | { type: "html_has"; selector: string; min?: number; max?: number }
@@ -42,6 +43,7 @@ export interface Assignment {
 }
 
 const NODE_NAME = /^[A-Z][A-Za-z]+$/;
+const nodeSchema = z.union([z.string().regex(NODE_NAME), z.array(z.string().regex(NODE_NAME)).min(1)]);
 
 /**
  * html_has のセレクタが、採点で使う node-html-parser で使えるか。
@@ -72,8 +74,8 @@ function cssSelectorError(selector: string): string | null {
 }
 
 const checkSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("js_uses"), node: z.string().regex(NODE_NAME) }).strict(),
-  z.object({ type: z.literal("js_not_uses"), node: z.string().regex(NODE_NAME) }).strict(),
+  z.object({ type: z.literal("js_uses"), node: nodeSchema }).strict(),
+  z.object({ type: z.literal("js_not_uses"), node: nodeSchema }).strict(),
   z.object({ type: z.literal("console_equals"), lines: z.array(z.string()) }).strict(),
   z.object({ type: z.literal("text_includes"), text: z.string().min(1) }).strict(),
   z
