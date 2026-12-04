@@ -477,6 +477,18 @@ describe("合言葉: try・run の出力の最後の命令を打たないと、a
     expect((await runCommand(nextArgv(r.output), deps)).exitCode).toBe(0);
   });
 
+  it("うっかりを入れても、ファイルの更新時刻は変えない（学習者の道具に、書きかえたことを知らせない）", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, "a", "<h1>やあ</h1>\n<p>こんにちは</p>");
+    const file = path.join(work, "a", "html");
+    const old = new Date("2026-01-02T03:04:05Z");
+    fs.utimesSync(file, old, old);
+    await runCommand(["run", "fx-01-heading", "a"], deps);
+    expect(commands(deps).at(-1)!.injected).toHaveLength(1);
+    expect(fs.readFileSync(file, "utf8")).not.toBe("<h1>やあ</h1>\n<p>こんにちは</p>");
+    expect(fs.statSync(file).mtimeMs).toBe(old.getTime());
+  });
+
   it("1つのフォルダで2つの課題を run すると、あとの課題のうっかりで中身が変わり、前の課題の提出は断られるが、次の命令で進める", async () => {
     const { deps, work } = makeDeps("literal");
     write(work, "a", "<h1>やあ</h1>\n<p>こんにちは</p>");

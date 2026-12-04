@@ -188,6 +188,16 @@ function learnerDir(arg: string, deps: SimDeps): string {
 const MISTAKE_ATTEMPTS = 2;
 
 /**
+ * 中身だけを書きかえ、更新時刻は元のままにする。学習者の道具（Claude Code）は更新時刻が変わると
+ * 「ファイルが外で書きかえられた」と差分つきで知らせるので、入れたまちがいが見えてしまう（r3 で起きた）。
+ */
+function writeKeepingMtime(file: string, text: string): void {
+  const before = fs.statSync(file);
+  fs.writeFileSync(file, text);
+  fs.utimesSync(file, before.atime, before.mtime);
+}
+
+/**
  * 学習者のファイルに、道具でまちがいを入れて書き戻す（inject.ts）。ime のペルソナには全角を先に、
  * どのペルソナにも、見えにくいうっかりを課題ごとに1つ、そのあとに入れる。
  * sim run でだけ、中身のハッシュを取る前にかける。submit ではかけない: submit は、前の run と同じ中身で
@@ -228,7 +238,7 @@ function injectForLearner(
   const imeChanged = ime !== null && (ime.injected.length > 0 || ime.fixed.length > 0);
   const slipChanged = slip !== null && slip.memory !== slipMemory;
   if (!imeChanged && !slipChanged) return files;
-  for (const key of MISTAKE_FILES) if (out[key] !== files[key]) fs.writeFileSync(path.join(dir, key), out[key]);
+  for (const key of MISTAKE_FILES) if (out[key] !== files[key]) writeKeepingMtime(path.join(dir, key), out[key]);
   updateState(deps.stateDir, (s) => {
     if (ime && imeChanged) {
       const m = (s.imeMistakes[id] ??= { injected: [], fixed: [] });
