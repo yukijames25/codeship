@@ -54,6 +54,16 @@ describe("noticeSuspicions", () => {
     expect(noticeSuspicions(stale, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);
   });
 
+  it("エラーになった Edit は、自分の前の中身に当てない。replace_all の Edit は全部に当てる", () => {
+    const failed = [tool("Edit", { file_path: FILE, old_string: "はると", new_string: "ゆうき" }, "m0b", "t0b"), result("t0b", "String not found", true)];
+    const same = [...priorWrite(), ...failed, ...ran(), tool("Write", { file_path: FILE, content: A }, "m2", "t2")];
+    expect(noticeSuspicions(same, [runRec], "/w")).toEqual([]);
+    const two = "<h1>はると</h1><p>はると</p>";
+    const all = tool("Edit", { file_path: FILE, old_string: "はると", new_string: "ゆうき", replace_all: true }, "m0b", "t0b");
+    const lines = [tool("Write", { file_path: FILE, content: two }, "m0", "t0"), all, ...ran(), tool("Write", { file_path: FILE, content: "<h1>ゆうき</h1><p>ゆうき</p>" }, "m2", "t2")];
+    expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([]);
+  });
+
   it("Write が A とも A′ ともちがう中身（to を含まない）なら write-symptom", () => {
     const lines = [...priorWrite(), ...ran(), tool("Write", { file_path: FILE, content: "<h1>はると!</h1>" }, "m2", "t2")];
     expect(noticeSuspicions(lines, [runRec], "/w")).toEqual([{ assignmentId: "a1", key: SLIP_KEY, by: "write-symptom" }]);

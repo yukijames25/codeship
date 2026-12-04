@@ -315,6 +315,25 @@ describe("injectSlip", () => {
     }
   });
 
+  it("js: コメントの中は候補にしない。console.log( の ) と for の見出しの <= だけを変える", () => {
+    const cands = (js: string) => {
+      const keys = new Set<string>();
+      const outs = new Set<string>();
+      for (let n = 1; n <= 40; n++) {
+        const r = injectSlip(files({ js }), mistakeSeed("literal", "c", n), null);
+        if (r.injected) keys.add(r.injected.key);
+        outs.add(r.files.js);
+      }
+      return { keys, outs };
+    };
+    expect(cands("// console.log(i) で表示\nlet a = 1;\n").keys.size).toBe(0);
+    expect([...cands("console.log(x); // 出力(確認)\n").outs]).toEqual(["console.log(x; // 出力(確認)\n"]);
+    expect([...cands("for (let i = 1; i <= 3; i++) { if (a <= b) {} }\n").outs]).toEqual([
+      "for (let i = 1; i < 3; i++) { if (a <= b) {} }\n",
+    ]);
+    expect(cands("for (let i = 1; i < 3; i++) {} // i <= 3 まで\n").keys.size).toBe(0);
+  });
+
   it("js: 同じ種なら同じ結果。starter の行には入れない。変えたあとの行がほかの行と同じなら入れない", () => {
     const js = "// ここに書きます\nfor (let i = 1; i <= 10; i++) {\n  console.log(i);\n}\n";
     const a = injectSlip(files({ js }), mistakeSeed("literal", "j", 1), null);

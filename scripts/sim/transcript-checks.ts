@@ -100,19 +100,21 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
 }
 
 /**
- * その run より前の、学習者自身のファイルの中身。最後の Write に、あとの（断られていない）Edit を順に当てたもの
+ * その run より前の、学習者自身のファイルの中身。最後の Write に、あとの（断られていない・エラーでない）Edit を順に当てたもの
  * （old_string → new_string、最初の1か所）。中身が分からなければ（Write が無い・Edit が当たらない）null。
  */
 function lastOwnWrite(before: TranscriptItem[], file: string, workDir: string): string | null {
   let content: string | null = null;
   for (const item of before) {
-    if (item.kind !== "tool" || item.call.denied || targetPath(item.call, workDir) !== file) continue;
+    if (item.kind !== "tool" || item.call.denied || item.call.isError || targetPath(item.call, workDir) !== file) continue;
     const { call } = item;
     if (call.name === "Write") content = str(call.input.content);
     else if (call.name === "Edit" && content !== null) {
       const old = str(call.input.old_string);
       const at: number = content.indexOf(old);
-      content = old === "" || at < 0 ? null : content.slice(0, at) + str(call.input.new_string) + content.slice(at + old.length);
+      if (old === "" || at < 0) content = null;
+      else if (call.input.replace_all === true) content = content.split(old).join(str(call.input.new_string));
+      else content = content.slice(0, at) + str(call.input.new_string) + content.slice(at + old.length);
     }
   }
   return content;

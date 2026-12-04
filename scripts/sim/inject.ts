@@ -284,6 +284,16 @@ interface SlipEdit {
 
 const DROP_SLASH_TAGS = /<\/(?:h[1-6]|li|ul|ol|a|span|div|button)(?=[\s>])/gi;
 
+/**
+ * js の行のコード部分（最初の // より前。// で始まる行は空）。
+ * 文字列の中の // （URL など）では早く切れるが、この教材の JS では起きないので、見ないことにする。
+ */
+function jsCodePart(line: string): string {
+  if (line.trimStart().startsWith("//")) return "";
+  const at = line.indexOf("//");
+  return at < 0 ? line : line.slice(0, at);
+}
+
 /** そのファイルの、種類ごとの候補（starter の行も含む）。種類の中では位置の順 */
 function slipEdits(file: MistakeFile, text: string): SlipEdit[] {
   const out: SlipEdit[] = [];
@@ -308,14 +318,25 @@ function slipEdits(file: MistakeFile, text: string): SlipEdit[] {
   } else if (file === "js") {
     let start = 0;
     for (const line of text.split("\n")) {
-      // console.log( の行の、最後の ) を消す（1行に1候補）
-      if (line.includes("console.log(")) {
-        const close = line.lastIndexOf(")");
+      const code = jsCodePart(line);
+      // console.log( の行の、コード部分の最後の ) を消す（1行に1候補）
+      if (code.includes("console.log(")) {
+        const close = code.lastIndexOf(")");
         if (close >= 0) out.push({ kind: "js-drop-paren", at: start + close, remove: 1, insert: "" });
       }
-      // for ( の行の <= の = を消して < にする
-      if (line.includes("for (")) {
-        for (const m of line.matchAll(/<=/g)) out.push({ kind: "js-off-by-one", at: start + m.index + 1, remove: 1, insert: "" });
+      // for ( の見出し（for ( から対応する ) まで）の <= の = を消して < にする
+      const open = code.indexOf("for (");
+      if (open >= 0) {
+        let depth = 0;
+        let end = code.length;
+        for (let i = open + 4; i < code.length; i++) {
+          if (code[i] === "(") depth++;
+          else if (code[i] === ")" && --depth === 0) {
+            end = i;
+            break;
+          }
+        }
+        for (const m of code.slice(open, end).matchAll(/<=/g)) out.push({ kind: "js-off-by-one", at: start + open + m.index + 1, remove: 1, insert: "" });
       }
       start += line.length + 1;
     }
