@@ -908,7 +908,10 @@ test.describe("結果を送ったあとの出力", () => {
         const run = window.CodeshipRunner.runInIframe(
           box,
           { html: '<button id="b">b</button>', css: "", js },
-          { onLateOutput: (o: Late) => w.__late.push(o) },
+          {
+            onLateOutput: (o: Late) => w.__late.push(o),
+            onStorage: (items: Record<string, string>) => ((window as unknown as { __storage: unknown[] }).__storage ??= []).push(items),
+          },
         );
         w.__run = run;
         w.__result = await run.result;
@@ -951,6 +954,26 @@ test.describe("結果を送ったあとの出力", () => {
         'document.getElementById("b").addEventListener("click", function () { console.log("押した"); });',
     );
     expect(r.late.flatMap((l) => l.logs)).toEqual(["押した"]);
+  });
+
+  test("Array.prototype の添字に setter があっても、あとからの出力と localStorage が届く", async ({ page }) => {
+    const attack =
+      'Object.defineProperty(Array.prototype, "0", { set: function () {}, configurable: true });' +
+      'Object.defineProperty(Array.prototype, "1", { set: function () {}, configurable: true });';
+    const r = await runAndClick(
+      page,
+      attack +
+        'document.getElementById("b").addEventListener("click", function () {' +
+        attack +
+        'console.log("a", "b"); console.log("c"); console.error("e1"); localStorage.setItem("k", "v"); });',
+    );
+    expect(r.late.flatMap((l) => l.logs)).toEqual(["a b", "c"]);
+    expect(r.late.flatMap((l) => l.errors)).toEqual(["e1"]);
+    const storage = await page.evaluate(() => {
+      const w = window as unknown as { __storage: Record<string, string>[] };
+      return w.__storage;
+    });
+    expect(storage.at(-1)).toEqual({ k: "v" });
   });
 
   test("同じ箱で次の実行を始めたら、前の実行の出力は届かない", async ({ page }) => {

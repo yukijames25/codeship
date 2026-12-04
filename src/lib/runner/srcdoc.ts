@@ -104,6 +104,13 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var TypeErr = TypeError;
   var microtask = window.queueMicrotask.bind(window);
 
+  // 配列への追加。Array.prototype の添字に学習者が setter や書き込み禁止を付けても壊れないよう、
+  // 自分の添字として defineProperty で書く（添字への代入は prototype の setter を通る）。
+  function append(arr, value) {
+    var d = create(null);
+    d.value = value; d.writable = true; d.enumerable = true; d.configurable = true;
+    defineProperty(arr, arr.length, d);
+  }
   function clip(s, max) { return s.length > max ? apply(strSlice, s, [0, max]) : s; }
   // 最初の結果を送ったあとだけ、増えた分を予定して親に送る（件数の上限は logs / errors それぞれ MAX_ENTRIES のまま）。
   var sent = false;
@@ -119,8 +126,8 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
       var newLogs = [];
       var newErrors = [];
       var i;
-      for (i = sentLogs; i < logs.length; i++) newLogs[newLogs.length] = logs[i];
-      for (i = sentErrors; i < errors.length; i++) newErrors[newErrors.length] = errors[i];
+      for (i = sentLogs; i < logs.length; i++) append(newLogs, logs[i]);
+      for (i = sentErrors; i < errors.length; i++) append(newErrors, errors[i]);
       sentLogs = logs.length;
       sentErrors = errors.length;
       flushStorage();
@@ -129,7 +136,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   }
   function push(list, s) {
     if (list.length < MAX_ENTRIES) {
-      list[list.length] = clip(String(s), MAX_ENTRY_CHARS);
+      append(list, clip(toStr(s), MAX_ENTRY_CHARS));
       if (sent && !lateScheduled) { lateScheduled = true; schedule(flushLate, RUN_LOG_FLUSH_MS); }
     }
   }
@@ -144,7 +151,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   }
   function join(args) {
     var out = [];
-    for (var i = 0; i < args.length; i++) out[out.length] = fmt(args[i]);
+    for (var i = 0; i < args.length; i++) append(out, fmt(args[i]));
     return apply(arrJoin, out, [" "]);
   }
 
@@ -200,7 +207,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
     for (i = 0; i < initial.length; i++) {
       var ik = toStr(initial[i][0]);
       var iv = toStr(initial[i][1]);
-      if (!(ik in map)) order[order.length] = ik;
+      if (!(ik in map)) append(order, ik);
       map[ik] = iv;
     }
     for (i = 0; i < order.length; i++) chars += order[i].length + map[order[i]].length;
@@ -233,7 +240,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
         if ((!had && order.length >= STORAGE_MAX_KEYS) || next > STORAGE_MAX_CHARS) {
           throw new DOMExc("Failed to execute 'setItem' on 'Storage': Setting the value of '" + k + "' exceeded the quota.", "QuotaExceededError");
         }
-        if (!had) order[order.length] = k;
+        if (!had) append(order, k);
         map[k] = v;
         chars = next;
         changed();
@@ -245,7 +252,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
         chars -= k.length + map[k].length;
         delete map[k];
         var rest = [];
-        for (var j = 0; j < order.length; j++) if (order[j] !== k) rest[rest.length] = order[j];
+        for (var j = 0; j < order.length; j++) if (order[j] !== k) append(rest, order[j]);
         order = rest;
         changed();
       },
@@ -414,7 +421,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
       var sel = PROBES.selectors[i];
       try {
         var n = apply(querySelectorAll, document, [sel]).length;
-        dom.selectorCounts[dom.selectorCounts.length] = { selector: sel, count: n };
+        append(dom.selectorCounts, { selector: sel, count: n });
       } catch (e) {}
     }
     // 一番外側の規則だけを見る。CSS の style が無い（HTML に飲み込まれた）ときは、すべて ""。
@@ -431,7 +438,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
         if (typeof r.selectorText !== "string" || !r.style) continue;
         var parts = apply(split, r.selectorText, [","]);
         for (j = 0; j < parts.length; j++) parts[j] = normSelector(parts[j]);
-        rules[rules.length] = { selectors: parts, style: r.style };
+        append(rules, { selectors: parts, style: r.style });
       }
     } catch (e) { rules = []; }
     for (i = 0; i < PROBES.css.length; i++) {
@@ -448,7 +455,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
         try { v = rules[j].style.getPropertyValue(probe.property); } catch (e) {}
         if (typeof v === "string" && v !== "") value = v;
       }
-      dom.cssDecls[dom.cssDecls.length] = { selector: probe.selector, property: probe.property, value: clip(value, MAX_DOM_VALUE_CHARS) };
+      append(dom.cssDecls, { selector: probe.selector, property: probe.property, value: clip(value, MAX_DOM_VALUE_CHARS) });
     }
   }
 
