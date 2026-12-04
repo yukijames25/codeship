@@ -2984,3 +2984,68 @@ entries:
       時間が変わったら、JS の配列を直せば全部変わります。表は直さなくても大丈夫です。
     hits: [reflection]
     explain: "時間は HTML の表にも書いてあるので、JS の配列だけ直すと表と出力がずれます。2か所を直す必要があることと、来週の予想を書きましょう。"
+
+  # 出どころ: sim r8（literal。道具が入れた全角スペース）
+  - id: fullwidth-space-in-tr-open
+    type: fullwidth
+    html: |
+      <!-- ここに書きます -->
+      <h1>12月のシフト</h1>
+      <table>
+        <tr　>
+          <th>日付</th>
+          <th>時間</th>
+        </tr>
+        <tr>
+          <td>12/6</td>
+          <td>5時間</td>
+        </tr>
+        <tr>
+          <td>12/7</td>
+          <td>7時間</td>
+        </tr>
+        <tr>
+          <td>12/8</td>
+          <td>4時間</td>
+        </tr>
+        <tr>
+          <td>12/9</td>
+          <td>9時間</td>
+        </tr>
+      </table>
+      <div class="row">
+        <label for="jikan">時間</label>
+        <input type="number" id="jikan">
+        <button type="button" id="add">追加</button>
+      </div>
+    css: |
+      /* ここに書きます */
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      table, th, td {
+        border: 1px solid green;
+      }
+    js: |
+      // 1週間のシフトの時間（初期コードのまま使います）
+      let hours = [5, 7, 4, 9];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < hours.length; i++) {
+        if (hours[i] > 8) {
+          console.log(hours[i] + "時間は休憩1時間");
+        } else if (hours[i] > 6) {
+          console.log(hours[i] + "時間は休憩45分");
+        } else {
+          console.log(hours[i] + "時間は休憩なし");
+        }
+        total = total + hours[i];
+      }
+      console.log("合計" + total + "時間");
+    reflection: |
+      時間が変わったら、HTML の表の時間と、JS の配列 [5, 7, 4, 9] の、2か所を直す必要があります。どちらか1か所だけ直すと、ページの表と出力の欄で、時間がちがってしまいます。来週は、この2か所を直す手間が楽になるのではないかと予想します。まだ教材で習っていないので、どうやるかはわかりません。
+    hits: [no-fullwidth-space-in-tag]
+    explain: >-
+      1行目の `<tr　>` に全角スペースがあります。この形では、ブラウザが行を補うので表の見え方は正しい形と同じですが、タグの中の空白は半角だけ、という決まりで減点されます。全角スペースを消して `<tr>` と書きます。

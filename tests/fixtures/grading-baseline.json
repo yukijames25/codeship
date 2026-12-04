@@ -4736,6 +4736,31 @@
     },
     "run": "ef7af5daa8bfd8b6"
   },
+  "html-03-form/fullwidth-space-in-label-open": {
+    "score": 9,
+    "status": "partial",
+    "judgments": {
+      "has-item": {
+        "status": "ok"
+      },
+      "has-price-number": {
+        "status": "ok"
+      },
+      "has-button": {
+        "status": "ok"
+      },
+      "label-item": {
+        "status": "ok"
+      },
+      "label-price": {
+        "status": "violated"
+      },
+      "reflection": {
+        "status": "pending"
+      }
+    },
+    "run": "860cf315d108ea19"
+  },
   "html-03-form/incomplete-no-button": {
     "score": 8,
     "status": "partial",
@@ -5658,6 +5683,28 @@
       }
     },
     "run": "1b6ce95e40cbff17"
+  },
+  "html-04-table/correct-tr-open-fullwidth-space": {
+    "score": 10,
+    "status": "partial",
+    "judgments": {
+      "has-table": {
+        "status": "ok"
+      },
+      "has-th": {
+        "status": "ok"
+      },
+      "rows": {
+        "status": "ok"
+      },
+      "td-count": {
+        "status": "ok"
+      },
+      "reflection": {
+        "status": "pending"
+      }
+    },
+    "run": "bb1ee522cce5999f"
   },
   "html-04-table/correct-uneven-columns": {
     "score": 10,
@@ -13708,6 +13755,55 @@
       }
     },
     "run": "b842e2f2e7cc7f22"
+  },
+  "mini-02-shift/fullwidth-space-in-tr-open": {
+    "score": 18,
+    "status": "partial",
+    "judgments": {
+      "has-rows": {
+        "status": "ok"
+      },
+      "has-th": {
+        "status": "ok"
+      },
+      "td-count": {
+        "status": "ok"
+      },
+      "no-fullwidth-space-in-tag": {
+        "status": "violated"
+      },
+      "row-input": {
+        "status": "ok"
+      },
+      "row-button": {
+        "status": "ok"
+      },
+      "row-display": {
+        "status": "ok"
+      },
+      "row-flex": {
+        "status": "ok"
+      },
+      "border": {
+        "status": "ok"
+      },
+      "output": {
+        "status": "ok"
+      },
+      "uses-if": {
+        "status": "ok"
+      },
+      "uses-loop": {
+        "status": "ok"
+      },
+      "no-hardcode": {
+        "status": "ok"
+      },
+      "reflection": {
+        "status": "pending"
+      }
+    },
+    "run": "5c295a306eda7a06"
   },
   "mini-02-shift/incomplete-no-css-yet": {
     "score": 16,

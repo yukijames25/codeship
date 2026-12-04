@@ -3,7 +3,7 @@ import { OPERATE_BUDGET_MS, formatOperations, operateAfter, type OperationFacts 
 import type { RunResult } from "../../../src/lib/runner/srcdoc";
 
 const HEAD = "■ 操作の結果（道具が、同じコードをもう一度動かして試しました。採点には入りません）";
-const empty: OperationFacts = { labels: [], numbers: [], buttons: [] };
+const empty: OperationFacts = { labels: [], unlabeled: [], numbers: [], buttons: [] };
 const btn = (o: Partial<OperationFacts["buttons"][number]>) => ({
   text: "追加",
   pressed: true,
@@ -26,6 +26,13 @@ describe("formatOperations", () => {
   it("名札: どこにも入らない", () => {
     expect(fmt({ labels: [{ text: "品名", control: null }] })).toBe(
       `${HEAD}\n名札『品名』を押すと: どの入力欄にもカーソルは入りません`,
+    );
+  });
+  it("名札のつながっていない入力欄（r8 skimmer html-03 #1）", () => {
+    expect(
+      fmt({ labels: [{ text: "品名", control: '入力欄（id="item"）' }], unlabeled: ['入力欄（id="price"）'] }),
+    ).toBe(
+      `${HEAD}\n名札『品名』を押すと: 入力欄（id="item"）にカーソルが入ります\n入力欄（id="price"）には、押すとカーソルが入る名札がありません`,
     );
   });
   it("数の入力欄: 何も入らない", () => {
@@ -92,7 +99,7 @@ describe("operateAfter", () => {
     const seen: OperationFacts[] = [];
     const out = await operateAfter(pageOf(emptyFrame), async () => ({ timedOut: false }) as RunResult, graded, (f) => seen.push(f));
     expect(out).toBe(graded);
-    expect(seen).toEqual([{ labels: [], numbers: [], buttons: [] }]);
+    expect(seen).toEqual([{ labels: [], unlabeled: [], numbers: [], buttons: [] }]);
   });
   it("再実行が時間切れなら、onOperations を呼ばず graded は同じ", async () => {
     const onOps = vi.fn();

@@ -129,11 +129,29 @@ test("名札・数の入力欄・ボタンを、使い捨ての iframe で試す
     { text: "金額", control: '入力欄（id="p"）' },
     { text: "品名", control: null },
   ]);
+  expect(facts!.unlabeled).toEqual(['入力欄（id="i"）']);
   expect(facts!.numbers).toEqual([{ name: '入力欄（id="p"）', value: "" }]);
   expect(facts!.buttons).toEqual([{ text: "追加", pressed: true, logs: ["押した"], errors: [], pageChanged: false }]);
   // 試しは画像を撮りなおさない: 採点の結果と同じ大きさの画像が1枚だけ
   const png = fs.readFileSync(out);
   expect({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }).toEqual(RESULT_PANE);
+});
+
+test("全角スペースで名札が切れた入力欄を、名札が無いと言う（r8 skimmer html-03 #1）", async () => {
+  let facts: OperationFacts | null = null;
+  await withSimBrowser((run) =>
+    run(
+      {
+        html: '<h1>出費メモ</h1>\n<p>\n  <label for="item">品名</label>\n  <input type="text" id="item">\n</p>\n<p>\n  <label\u3000for="price">金額</label>\n  <input type="number" id="price">\n</p>\n<button type="button" id="add">追加</button>',
+        css: "",
+        js: "",
+      },
+      null,
+      { onOperations: (x) => { facts = x; } },
+    ),
+  );
+  expect(facts!.labels).toEqual([{ text: "品名", control: '入力欄（id="item"）' }]);
+  expect(facts!.unlabeled).toEqual(['入力欄（id="price"）']);
 });
 
 test("押すと止まらないループのボタン、押すと自分を消すボタン、隠れたボタンでも終わる", async () => {
