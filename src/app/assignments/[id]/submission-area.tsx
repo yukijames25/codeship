@@ -7,8 +7,9 @@ import { hasUnsavedEdits } from "@/lib/pending-saves";
 import { markRenderSeen } from "@/lib/render-once";
 import { HISTORY_LIMIT, type SubmissionSummary } from "@/lib/submissions/history";
 import type { DomProbes } from "@/lib/runner/dom";
+import type { RunStep } from "@/lib/runner/steps";
 import type { EditorLanguage } from "@/app/_components/code-editor";
-import { ResultView, scoreLabel } from "./result-view";
+import { ResultView, RunStepsNotice, scoreLabel } from "./result-view";
 import { Workspace, type Files, type SubmissionInput, type SubmitOutcome } from "./workspace";
 
 const RESULT_HEADING_ID = "result-score";
@@ -17,24 +18,30 @@ const RESULT_HEADING_ID = "result-score";
 export function SubmissionArea({
   renderId,
   assignmentId,
+  userId,
   reflectionPrompt,
   initialFiles,
   initialReflection,
   initialSavedAt,
   initialTab,
   probes,
+  runSteps,
   initialHistory,
   historyError,
 }: {
   /** サーバーが描画のたびに作る ID。戻る・進むで古い描画が使い回されたかを見分ける */
   renderId: string;
   assignmentId: string;
+  /** ログイン中のユーザー（「実行」の保存したデータを、ユーザーごとに分けて残す） */
+  userId: string;
   reflectionPrompt: string;
   initialFiles: Files;
   initialReflection: string;
   initialSavedAt: string | null;
   initialTab: EditorLanguage;
   probes: DomProbes | null;
+  /** 提出のときに自動で行う操作（課題の run_steps）。無ければ null */
+  runSteps: RunStep[] | null;
   initialHistory: SubmissionSummary[];
   historyError: boolean;
 }) {
@@ -110,12 +117,14 @@ export function SubmissionArea({
     <>
       <Workspace
         assignmentId={assignmentId}
+        userId={userId}
         reflectionPrompt={reflectionPrompt}
         initialFiles={initialFiles}
         initialReflection={initialReflection}
         initialSavedAt={initialSavedAt}
         initialTab={initialTab}
         probes={probes}
+        runSteps={runSteps}
         onSubmit={onSubmit}
       />
 
@@ -130,7 +139,10 @@ export function SubmissionArea({
             )}
           </h2>
           {selected ? (
-            <ResultView result={selected} headingId={RESULT_HEADING_ID} />
+            <div className="space-y-4">
+              {runSteps && runSteps.length > 0 && <RunStepsNotice steps={runSteps} />}
+              <ResultView result={selected} headingId={RESULT_HEADING_ID} />
+            </div>
           ) : (
             <p className="meta">
               {history.length > 0

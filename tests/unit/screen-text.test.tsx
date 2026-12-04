@@ -1,7 +1,24 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ResultView } from "@/app/assignments/[id]/result-view";
-import { dayHeading, judgmentText, progressLabel, runErrorText, scoreLabel } from "@/lib/screen-text";
+import { dayHeading, judgmentText, progressLabel, runErrorText, runStepsText, scoreLabel } from "@/lib/screen-text";
+import type { RunStep } from "@/lib/runner/steps";
+
+/** spec §5.3 の mini-03 の台本（12手・reload 2回） */
+const MINI_03_STEPS: RunStep[] = [
+  { kind: "fill", selector: "#item", value: "ジュース" },
+  { kind: "fill", selector: "#price", value: "150" },
+  { kind: "click", selector: "#add" },
+  { kind: "fill", selector: "#item", value: "パン" },
+  { kind: "fill", selector: "#price", value: "200" },
+  { kind: "click", selector: "#add" },
+  { kind: "reload" },
+  { kind: "click", selector: "#clear" },
+  { kind: "fill", selector: "#item", value: "おにぎり" },
+  { kind: "fill", selector: "#price", value: "80" },
+  { kind: "click", selector: "#add" },
+  { kind: "reload" },
+];
 
 describe("screen-text", () => {
   it("scoreLabel", () => {
@@ -31,6 +48,14 @@ describe("screen-text", () => {
     expect(judgmentText({ status: "violated", condition: "c", label: "l" })).toBe("c");
     expect(judgmentText({ status: "ok", condition: "c" })).toBe("c");
     expect(judgmentText({ status: "pending", condition: "c" })).toBe("c");
+  });
+  it("runStepsText は台本の1手を1行の説明にする", () => {
+    const lines = runStepsText(MINI_03_STEPS);
+    expect(lines).toHaveLength(12);
+    expect(lines[0]).toBe("`#item` に「ジュース」と入力");
+    expect(lines[2]).toBe("`#add` を押す");
+    expect(lines[6]).toBe("もう一度［実行］する（保存したデータはそのまま）");
+    expect(lines[11]).toBe("もう一度［実行］する（保存したデータはそのまま）");
   });
   it("ResultView は共有ラベルを表示する", () => {
     const html = renderToStaticMarkup(

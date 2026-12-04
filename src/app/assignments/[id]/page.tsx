@@ -142,12 +142,14 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
         <SubmissionArea
           renderId={crypto.randomUUID()}
           assignmentId={assignment.id}
+          userId={userId}
           reflectionPrompt={assignment.reflectionPrompt}
           initialFiles={initialFiles}
           initialReflection={draft?.reflection ?? ""}
           initialSavedAt={draft?.updated_at ?? null}
           initialTab={assignment.writeIn}
           probes={probesFor(assignment)}
+          runSteps={assignment.runSteps ?? null}
           initialHistory={history}
           historyError={historyError !== null}
         />
