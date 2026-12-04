@@ -52,7 +52,7 @@ wish.appendChild(item);
 
 ## データから画面を作る
 
-11日目の配列と for 文を組み合わせると、データの数だけ部品を作れます。部品を作る手順は、ループの**中**に書きます。外に書くと、1つしか作られません。
+配列と for 文を組み合わせると、データの数だけ部品を作れます。部品を作る手順は、ループの**中**に書きます。外に書くと、1つしか作られません。
 
 ```try-html
 <h2>本棚</h2>
@@ -60,20 +60,16 @@ wish.appendChild(item);
 ```
 
 ```try-js
-let books = [
-  { title: "吾輩は猫である", pages: 400 },
-  { title: "坊っちゃん", pages: 250 },
-  { title: "走れメロス", pages: 40 },
-];
+let titles = ["吾輩は猫である", "坊っちゃん", "走れメロス"];
 let shelf = document.getElementById("shelf");
-for (let i = 0; i < books.length; i++) {
+for (let i = 0; i < titles.length; i++) {
   let p = document.createElement("p");
-  p.textContent = books[i].title + "は" + books[i].pages + "ページ";
+  p.textContent = titles[i];
   shelf.appendChild(p);
 }
 ```
 
-`books` に1冊足して動かすと、HTML を書きかえなくても、行が増えます。画面がデータから作られているからです。
+`titles` に1冊足して動かすと、HTML を書きかえなくても、行が増えます。画面がデータから作られているからです。
 
 ## 一度空にして作り直す
 
@@ -91,7 +87,7 @@ shelf.appendChild(p);
 
 ## やってみよう
 
-1. 「データから画面を作る」の例に、4冊目の本を足して動かし、行が1つ増えることを見ましょう。見たら元に戻します。
+1. 「データから画面を作る」の例の `titles` に、4冊目の本を足して動かし、行が1つ増えることを見ましょう。見たら元に戻します。
 2. 「textContent で文字を変える」の例で、`getElementById("note")` を `getElementById("#note")` に変えて、出力の欄に出るエラーを読みましょう。見たら元に戻します。
 3. 「createElement と appendChild」の例に、もう1冊足して、2冊を `wish` に入れましょう。
 
