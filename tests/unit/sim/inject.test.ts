@@ -192,13 +192,15 @@ const SLIPPY = files({
 });
 
 describe("injectSlip", () => {
-  it("種類は5つ", () => {
+  it("種類は7つ", () => {
     expect([...SLIP_KINDS]).toEqual([
       "css-drop-brace",
       "css-drop-semicolon",
       "html-drop-slash",
       "html-h1-hl",
       "html-ideographic-space",
+      "js-drop-paren",
+      "js-off-by-one",
     ]);
   });
 
@@ -208,12 +210,14 @@ describe("injectSlip", () => {
     ["html-drop-slash", { html: "<h1>ゆき</h1>\n" }, "<h1>ゆき<h1>\n"],
     ["html-h1-hl", { html: "<h1>ゆき</h1>\n" }, "<hl>ゆき</h1>\n"],
     ["html-ideographic-space", { html: "<p>やあ</p>\n" }, "<p\u3000>やあ</p>\n"],
+    ["js-drop-paren", { js: 'console.log("a");\n' }, 'console.log("a";\n'],
+    ["js-off-by-one", { js: "for (let i = 1; i <= 10; i++) {\n  x(i);\n}\n" }, "for (let i = 1; i < 10; i++) {\n  x(i);\n}\n"],
   ] as const)("%s だけが選ばれたら、決まった形に変える", (kind, p, expected) => {
     const src = files(p);
     const r = slipOfKind(src, kind);
-    const file = "css" in p ? "css" : "html";
+    const file = "css" in p ? "css" : "js" in p ? "js" : "html";
     expect(r.files[file]).toBe(expected);
-    expect(r.files.js).toBe("");
+    for (const other of ["html", "css", "js"] as const) if (other !== file) expect(r.files[other]).toBe("");
     const before = src[file].split("\n");
     const after = expected.split("\n");
     const line = before.findIndex((l, i) => l !== after[i]) + 1;
@@ -289,9 +293,56 @@ describe("injectSlip", () => {
     }
   });
 
-  it("js には入れない", () => {
-    const src = files({ js: 'document.body.innerHTML = "<h1>a</h1>"; const s = { a: 1; };' });
-    expect(injectSlip(src, mistakeSeed("literal", "x", 1), null)).toEqual({ files: src, injected: null, memory: null });
+  it("js-drop-paren: console.log( の行の、最後の ) を消す（1行に1候補。入れ子でも最後）", () => {
+    const js = 'console.log(f(1));\nconsole.log("b");\nlet a = f(2);\n';
+    const edits = new Set<string>();
+    for (let n = 1; n <= 80; n++) {
+      const r = injectSlip(files({ js }), mistakeSeed("literal", "p", n), null);
+      expect(r.injected?.key).toMatch(/^js:js-drop-paren#[01]$/);
+      edits.add(r.files.js);
+    }
+    expect([...edits].sort()).toEqual(
+      ['console.log(f(1);\nconsole.log("b");\nlet a = f(2);\n', 'console.log(f(1));\nconsole.log("b";\nlet a = f(2);\n'].sort(),
+    );
+  });
+
+  it("js-off-by-one: for ( の行の <= だけを < にする。for の行でなければ変えない", () => {
+    const js = "while (i <= 3) { i++; }\nfor (let i = 0; i <= n; i++) {\n  s += i <= 2 ? 1 : 0;\n}\n";
+    for (let n = 1; n <= 30; n++) {
+      const r = injectSlip(files({ js }), mistakeSeed("literal", "o", n), null);
+      expect(r.injected?.key).toBe("js:js-off-by-one#0");
+      expect(r.files.js).toBe(js.replace("i <= n", "i < n"));
+    }
+  });
+
+  it("js: 同じ種なら同じ結果。starter の行には入れない。変えたあとの行がほかの行と同じなら入れない", () => {
+    const js = "// ここに書きます\nfor (let i = 1; i <= 10; i++) {\n  console.log(i);\n}\n";
+    const a = injectSlip(files({ js }), mistakeSeed("literal", "j", 1), null);
+    expect(injectSlip(files({ js }), mistakeSeed("literal", "j", 1), null)).toEqual(a);
+    const starter = files({ js: "console.log(1);\nfor (let i = 1; i <= 10; i++) {\n}\n" });
+    expect(injectSlip(files({ js: "console.log(1);\nfor (let i = 1; i <= 10; i++) {\n}\n" }), "s", null, starter).injected).toBeNull();
+    // `for (...<...)` が別の行にもあるなら、<= を < にしても見分けられない
+    const dup = "for (let i = 1; i < 10; i++) {}\nfor (let i = 1; i <= 10; i++) {}\n";
+    expect(injectSlip(files({ js: dup }), "d", null).injected).toBeNull();
+  });
+
+  it("js: undoInjections で元に戻る。直したら fixed になる", () => {
+    const js = 'for (let i = 1; i <= 10; i++) {\n  console.log(i);\n}\nconsole.log("end");\n';
+    for (let n = 1; n <= 20; n++) {
+      const r = injectSlip(files({ js }), mistakeSeed("literal", "u", n), null);
+      expect(r.files.js).not.toBe(js);
+      expect(undoInjections(r.files.js, "js", [r.injected!])).toBe(js);
+      expect(injectSlip(files({ js }), mistakeSeed("literal", "u", 99), r.memory)).toEqual({
+        files: files({ js }),
+        injected: null,
+        memory: { ...r.memory!, fixed: true },
+      });
+    }
+  });
+
+  it("html と css のうっかりでは、js は変わらない", () => {
+    const src = files({ html: "<h1>a</h1>", js: 'document.body.innerHTML = "<h1>a</h1>"; const s = { a: 1; };' });
+    expect(injectSlip(src, mistakeSeed("literal", "x", 1), null).files.js).toBe(src.js);
   });
 
   it("直していなければ何もしない。直したら fixed になり、そのあとは入れない", () => {
@@ -326,8 +377,7 @@ describe("injectSlip", () => {
           if (!fx) continue;
           const sol = files({ html: fx.html, css: fx.css, js: fx.js });
           const r = injectSlip(sol, seed, null, starter);
-          expect(r.files.js).toBe(sol.js);
-          for (const key of ["html", "css"] as const) {
+          for (const key of ["html", "css", "js"] as const) {
             const starterLines = new Set(starter[key].split("\n"));
             const after = r.files[key].split("\n");
             sol[key].split("\n").forEach((line, i) => {

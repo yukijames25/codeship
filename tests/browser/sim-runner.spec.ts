@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runForSim, withSimBrowser } from "../../scripts/sim/browser";
 import { loadSimContent } from "../../scripts/sim/content";
-import { IME_PERSONA, injectImeMistakes, injectSlip, mistakeSeed } from "../../scripts/sim/inject";
+import { IME_PERSONA, injectImeMistakes, injectSlip, mistakeSeed, undoInjections } from "../../scripts/sim/inject";
 import type { OperationFacts } from "../../scripts/sim/operate";
 import { RESULT_PANE, screenshotRun } from "../../scripts/sim/render";
 import { loadAllAssignments } from "../../src/lib/content/load";
@@ -202,6 +202,40 @@ test("うっかりを模範解答に literal の種で入れて動かすと、�
     results.push({ id: a.id, score, points: a.points, key: r.injected?.key ?? null });
   }
   expect(results.filter((r) => r.score < r.points).length, JSON.stringify(results)).toBeGreaterThan(0);
+});
+
+test("js のうっかり: js-01-loop の模範解答に js-off-by-one を入れると満点でなく、直すと満点。js-drop-paren ではエラーの文が出る", async ({ page }) => {
+  test.setTimeout(60_000);
+  const a = loadAllAssignments().find((x) => x.id === "js-01-loop")!;
+  const fx = readSolution(a.id)!;
+  const model = { html: fx.html, css: fx.css, js: fx.js };
+  const starter = { html: a.starter.html, css: a.starter.css, js: a.starter.js };
+  const score = async (js: string) => {
+    const files = { ...model, js };
+    const run = await runForSim(page, files, a, { steps: true });
+    return { run, score: gradeSubmission(a, { ...files, reflection: fx.reflection, run }).score };
+  };
+  const slip = (kind: string) => {
+    for (let n = 1; n <= 200; n++) {
+      const r = injectSlip(model, mistakeSeed("literal", a.id, n), null, starter);
+      if (r.injected?.key === `js:${kind}#0`) return r;
+    }
+    throw new Error(`${kind} が選ばれる種がありません`);
+  };
+
+  const off = slip("js-off-by-one");
+  expect(off.files.js).toContain("i < 10");
+  const slipped = await score(off.files.js);
+  expect(slipped.run.logs).toHaveLength(9); // 出力が1行足りない
+  expect(slipped.score).toBeLessThan(a.points);
+  expect((await score(undoInjections(off.files.js, "js", [off.injected!]))).score).toBe(a.points);
+
+  const paren = slip("js-drop-paren");
+  const broken = await score(paren.files.js);
+  expect(broken.run.errors.length).toBeGreaterThan(0);
+  expect(broken.run.errors.join("\n")).toMatch(/SyntaxError|Unexpected|構文|文法/);
+  expect(broken.score).toBeLessThan(a.points);
+  expect((await score(undoInjections(paren.files.js, "js", [paren.injected!]))).score).toBe(a.points);
 });
 
 test("台本のある課題では、提出（steps: true）のときだけ台本どおりに動かす。実行のときは動かさない", async ({ page }) => {

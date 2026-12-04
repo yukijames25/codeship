@@ -809,9 +809,9 @@ describe("うっかり: 全ペルソナの sim run に、見えにくいまち�
 
   it("3回目の提出の前の run では入れない", async () => {
     const { deps, work } = makeDeps("literal");
-    // 候補の無い中身（js だけ）で2回提出する
+    // 候補の無い中身（js だけ。console.log( も for ( も無い）で2回提出する
     for (let i = 0; i < 2; i++) {
-      write(work, { js: `console.log(${i});` });
+      write(work, { js: `let a${i} = 1;` });
       const ran = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
       expect(commands(deps).at(-1)!.injected).toBeUndefined();
       expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);

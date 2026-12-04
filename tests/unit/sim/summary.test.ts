@@ -431,7 +431,7 @@ describe("supervisor.md", () => {
   it("道具が入れたまちがい（injected）を、学習者のものとして数えないと書いてある", () => {
     for (const w of ["injected", "injected: true", "学習者が自分で打ったものとして数えない", "`Write` と違う"]) expect(text).toContain(w);
   });
-  it("全ペルソナのうっかりの5種と、from → to が行ごとであることが書いてある", () => {
+  it("全ペルソナのうっかりの7種と、from → to が行ごとであることが書いてある", () => {
     expect(text).toContain("道具が入れたまちがい（全ペルソナ）");
     for (const k of SLIP_KINDS) expect(text).toContain(k);
     expect(text).toContain("行ごと");

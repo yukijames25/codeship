@@ -229,8 +229,8 @@ export function injectImeCss(
  * 全ペルソナの「うっかり」: 見えにくい打ちまちがいを、課題ごとに1つだけ入れる（r2 で学習者が強すぎたため）。
  *
  * 規則:
- * - 候補は html と css だけ（js には入れない）。課題の最初のコード（starter）と同じ行の候補は除く。
- * - 候補をファイル（html → css）と位置の順に並べ、種から決まる疑似乱数で1つ選ぶ。
+ * - 候補は html・css・js。課題の最初のコード（starter）と同じ行の候補は除く。
+ * - 候補をファイル（html → css → js）と位置の順に並べ、種から決まる疑似乱数で1つ選ぶ。
  * - 変えたあとの行が、ファイルのほかの行と同じになる候補は除く（直したかを見分けられないため）。
  * - 記憶（SlipMemory）があれば、もう入れない。変えた行（after）がファイルに無くなっていたら、
  *   学習者が直したとみなして fixed にする。
@@ -244,6 +244,8 @@ export const SLIP_KINDS = [
   "html-drop-slash",
   "html-h1-hl",
   "html-ideographic-space",
+  "js-drop-paren",
+  "js-off-by-one",
 ] as const;
 export type SlipKind = (typeof SLIP_KINDS)[number];
 
@@ -303,13 +305,27 @@ function slipEdits(file: MistakeFile, text: string): SlipEdit[] {
           : { kind: "html-ideographic-space", at, remove: 0, insert: "　" },
       );
     }
+  } else if (file === "js") {
+    let start = 0;
+    for (const line of text.split("\n")) {
+      // console.log( の行の、最後の ) を消す（1行に1候補）
+      if (line.includes("console.log(")) {
+        const close = line.lastIndexOf(")");
+        if (close >= 0) out.push({ kind: "js-drop-paren", at: start + close, remove: 1, insert: "" });
+      }
+      // for ( の行の <= の = を消して < にする
+      if (line.includes("for (")) {
+        for (const m of line.matchAll(/<=/g)) out.push({ kind: "js-off-by-one", at: start + m.index + 1, remove: 1, insert: "" });
+      }
+      start += line.length + 1;
+    }
   }
   return out;
 }
 
 const applySlip = (text: string, edit: SlipEdit) => text.slice(0, edit.at) + edit.insert + text.slice(edit.at + edit.remove);
 
-const SLIP_FILES = ["html", "css"] as const satisfies readonly MistakeFile[];
+const SLIP_FILES = ["html", "css", "js"] as const satisfies readonly MistakeFile[];
 
 /**
  * うっかりを1つ入れる。memory は、この課題で前に入れたうっかり（無ければ null）。
