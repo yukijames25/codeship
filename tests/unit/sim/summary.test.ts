@@ -1,0 +1,229 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+import { loadSimContent } from "../../../scripts/sim/content";
+import { parseRenderArgs } from "../../../scripts/sim/render";
+import { collectStats, renderSummary, writeSummary } from "../../../scripts/sim/summary";
+
+const FIXTURE_ROOT = fileURLToPath(new URL("./fixtures", import.meta.url));
+const content = loadSimContent(FIXTURE_ROOT);
+const ASSIGNMENTS = content.assignments.map((a) => a.id);
+
+const tmpDirs: string[] = [];
+function tmp(): string {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "sim-summary-"));
+  tmpDirs.push(d);
+  return d;
+}
+afterEach(() => {
+  for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
+});
+
+const none: { tags: string[]; cssProps: string[]; js: string[]; unparsed: string[] } = { tags: [], cssProps: [], js: [], unparsed: [] };
+function sub(assignmentId: string, attempt: number, full: boolean, off = none) {
+  return {
+    ts: "2026-12-04T00:00:00Z",
+    runId: "r1",
+    persona: "x",
+    assignmentId,
+    attempt,
+    result: { score: full ? 10 : 6, maxScore: 10, status: full ? "graded" : "partial" },
+    offSyllabus: off,
+  };
+}
+function jsonl(file: string, rows: unknown[]) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+}
+function persona(runDir: string, id: string, o: { subs: unknown[]; mentor?: unknown[]; nudges?: unknown[]; violations?: unknown[] }) {
+  const dir = path.join(runDir, id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "session.json"), "{}");
+  fs.writeFileSync(
+    path.join(dir, "status.json"),
+    JSON.stringify({ state: "finished", exitCode: 0, toolCalls: 5, violations: o.violations ?? [], denied: 0 }),
+  );
+  jsonl(path.join(dir, "submissions.jsonl"), o.subs);
+  if (o.mentor) jsonl(path.join(dir, "mentor.jsonl"), o.mentor);
+  if (o.nudges) jsonl(path.join(dir, "nudges.jsonl"), o.nudges);
+}
+
+function makeRun(): string {
+  const runDir = tmp();
+  persona(runDir, "a", {
+    subs: ASSIGNMENTS.flatMap((id) => [sub(id, 1, false), sub(id, 2, false), sub(id, 3, true)]),
+  });
+  persona(runDir, "b", {
+    subs: ASSIGNMENTS.flatMap((id) =>
+      id === "fx-01-heading"
+        ? [1, 2, 3, 4, 5].map((n) => sub(id, n, false)).concat(sub(id, 6, true))
+        : [sub(id, 1, true, { ...none, tags: ["marquee"] })],
+    ),
+    mentor: [
+      { ts: "t", itemId: "fx-01-heading", question: "q", hint: "h" },
+      { ts: "t", itemId: "day1-tags", question: "q", hint: "h" },
+    ],
+    nudges: [{ ts: "t", kind: "continue" }, { ts: "t", kind: "continue" }, { ts: "t", kind: "continue" }],
+    violations: [{ tool: "Bash", input: "ls", reason: "sim 以外の命令" }],
+  });
+  // session.json の無いフォルダは数えない
+  fs.mkdirSync(path.join(runDir, "work-copy"));
+  return runDir;
+}
+
+describe("collectStats", () => {
+  const stats = collectStats(makeRun(), content);
+  const a = stats.find((s) => s.persona === "a")!;
+  const b = stats.find((s) => s.persona === "b")!;
+
+  it("session.json のあるフォルダだけを、名前順に数える", () => {
+    expect(stats.map((s) => s.persona)).toEqual(["a", "b"]);
+  });
+  it("課題の一覧は教材から来る（fixture の3課題）", () => {
+    expect(a.perAssignment.map((p) => p.id)).toEqual(ASSIGNMENTS);
+    expect(a.perAssignment).toHaveLength(3);
+  });
+  it("A は全部3回目で満点、5回以内", () => {
+    expect(a.perAssignment.every((p) => p.fullAt === 3 && p.within5 && p.attempts === 3)).toBe(true);
+    expect(a.state).toBe("finished");
+  });
+  it("B は1つが6回目で満点、5回以内ではない", () => {
+    const row = b.perAssignment.find((p) => p.id === "fx-01-heading")!;
+    expect(row).toMatchObject({ attempts: 6, fullAt: 6, within5: false });
+    expect(b.perAssignment.filter((p) => !p.within5)).toHaveLength(1);
+  });
+  it("メンターは、項目の日ごとに数える", () => {
+    expect(b.mentorByDay[1]).toBe(2);
+    expect(a.mentorByDay).toEqual({});
+  });
+  it("教材に無い印のある提出、違反、続けるの回数を数える", () => {
+    expect(b.offSyllabusSubmissions).toBe(2);
+    expect(b.violations).toBe(1);
+    expect(b.nudges).toBe(3);
+    expect(a.offSyllabusSubmissions).toBe(0);
+    expect(a.nudges).toBe(0);
+  });
+  it("提出の無い課題は attempts 0・fullAt null", () => {
+    const runDir = tmp();
+    persona(runDir, "c", { subs: [] });
+    const [c] = collectStats(runDir, content);
+    expect(c.perAssignment.every((p) => p.attempts === 0 && p.fullAt === null && !p.within5)).toBe(true);
+  });
+});
+
+describe("renderSummary", () => {
+  const out = renderSummary(collectStats(makeRun(), content), "r1", "bank 件数: 12");
+  it("{{ が残らない", () => {
+    expect(out).not.toContain("{{");
+  });
+  it("基準1と基準3が未達と書く", () => {
+    expect(out).toMatch(/基準1[^\n]*未達/);
+    expect(out).toMatch(/基準3[^\n]*未達/);
+  });
+  it("表に課題の行・続ける回数があり、runId と mistakes:stats が入る", () => {
+    for (const id of ASSIGNMENTS) expect(out).toContain(id);
+    expect(out).toContain("r1");
+    expect(out).toContain("bank 件数: 12");
+    expect(out).toMatch(/続ける[^\n]*3/);
+  });
+  it("全員が5回以内・メンター0なら基準1と3は達成", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)) });
+    const ok = renderSummary(collectStats(runDir, content), "r2", "");
+    expect(ok).toMatch(/基準1[^\n]*達成/);
+    expect(ok).toMatch(/基準3[^\n]*達成/);
+    expect(ok).not.toContain("{{");
+  });
+  it("監督が埋める欄と、問題の種類（ペルソナ入り）がある", () => {
+    for (const w of ["基準2", "基準4", "基準5", "解説", "課題文", "採点", "画面", "道具", "ペルソナ", "直したもの", "保存庫に足した件数"]) {
+      expect(out).toContain(w);
+    }
+  });
+  it("メンターが1日に1回なら基準3は達成、同じ日に2回なら未達、別の日に1回ずつなら達成", () => {
+    const run = (mentor: { itemId: string }[]) => {
+      const runDir = tmp();
+      persona(runDir, "a", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)), mentor });
+      return renderSummary(collectStats(runDir, content), "r", "");
+    };
+    expect(run([{ itemId: "fx-01-heading" }])).toMatch(/基準3[^\n]*達成/);
+    expect(run([{ itemId: "fx-01-heading" }, { itemId: "fx-02-color" }])).toMatch(/基準3[^\n]*達成/);
+    expect(run([{ itemId: "fx-01-heading" }, { itemId: "fx-01-heading" }])).toMatch(/基準3[^\n]*未達/);
+  });
+  it("日の分からないメンター記録があれば、基準3は「未判定」で、件数を出す", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: ASSIGNMENTS.map((id) => sub(id, 1, true)),
+      mentor: [{ itemId: "全体" }, { itemId: "fx-01-heading" }, {}],
+    });
+    const stats = collectStats(runDir, content);
+    expect(stats[0].mentorUnknownDay).toBe(2);
+    expect(stats[0].mentorByDay).toEqual({ 1: 1 });
+    const out = renderSummary(stats, "r", "");
+    expect(out).toMatch(/基準3[^\n]*未判定[^\n]*2/);
+    expect(out).not.toMatch(/基準3[^\n]*達成/);
+    expect(out).toMatch(/メンターのヒント: 3 回[^\n]*日が不明 2/);
+  });
+  it("日が不明でも、同じ日に2回あれば未達", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: ASSIGNMENTS.map((id) => sub(id, 1, true)),
+      mentor: [{ itemId: "全体" }, { itemId: "fx-01-heading" }, { itemId: "fx-01-heading" }],
+    });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toMatch(/基準3[^\n]*未達/);
+  });
+  it("メンター記録の itemId が名前（タイトル）でも日を引ける", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [], mentor: [{ itemId: "見出しを書く" }] });
+    const [a] = collectStats(runDir, content);
+    expect(a.mentorByDay).toEqual({ 1: 1 });
+    expect(a.mentorUnknownDay).toBe(0);
+  });
+  it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
+    expect(ASSIGNMENTS).toContain("fx-09-extra");
+    expect(out).toContain("fx-09-extra");
+  });
+});
+
+describe("writeSummary", () => {
+  it("summary.md を書き、--force なしでは上書きしない", () => {
+    const root = tmp();
+    const runDir = path.join(root, "sim-runs", "r1");
+    persona(runDir, "a", { subs: [] });
+    expect(writeSummary(root, "r1", content, "", false)).toEqual({ ok: true, file: path.join(runDir, "summary.md") });
+    expect(fs.readFileSync(path.join(runDir, "summary.md"), "utf8")).toContain("r1");
+    const again = writeSummary(root, "r1", content, "", false);
+    expect(again.ok).toBe(false);
+    expect(writeSummary(root, "r1", content, "", true).ok).toBe(true);
+  });
+  it("存在しない run や変な runId は断る", () => {
+    const root = tmp();
+    expect(writeSummary(root, "nope", content, "", false).ok).toBe(false);
+    expect(writeSummary(root, "../x", content, "", false).ok).toBe(false);
+  });
+});
+
+describe("parseRenderArgs", () => {
+  it("フォルダ・png・課題の名前を、cwd から解く", () => {
+    expect(parseRenderArgs(["d", "out/a.png", "css-01"], "/w")).toEqual({ dir: "/w/d", out: "/w/out/a.png", assignmentId: "css-01" });
+    expect(parseRenderArgs(["/x", "/y.png"], "/w")).toEqual({ dir: "/x", out: "/y.png", assignmentId: null });
+  });
+  it("引数の数が違う・png でないときは文を返す", () => {
+    expect(typeof parseRenderArgs(["d"], "/w")).toBe("string");
+    expect(typeof parseRenderArgs(["a", "b.png", "c", "d"], "/w")).toBe("string");
+    expect(typeof parseRenderArgs(["d", "o.txt"], "/w")).toBe("string");
+  });
+});
+
+describe("supervisor.md", () => {
+  const text = fs.readFileSync(path.join(FIXTURE_ROOT, "../../../../scripts/sim/prompts/supervisor.md"), "utf8");
+  it("必要な語を含む", () => {
+    for (const w of ["メンター役", "洗い出し", "transcript.jsonl", "origin: sim", "grader-blind-spots", "{{runId}}", "{{runDir}}", "現実味", "ペルソナ", "81", "nudges.jsonl", "SIM_STATE_DIR", "実在の見出し", "tests/fixtures/solutions", "content/mistakes", "答えを言葉", "sim:render", "10文字以内", "commands.jsonl"]) {
+      expect(text).toContain(w);
+    }
+  });
+  it("content/ src/ tests/ を直すよう言わない（直さないと言う）", () => {
+    expect(text).toMatch(/content\/[^\n]*src\/[^\n]*tests\/[^\n]*(編集|直)しない/);
+  });
+});

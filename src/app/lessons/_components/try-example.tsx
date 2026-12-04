@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { EditorLanguage } from "@/app/_components/code-editor";
 import type { TryFiles } from "@/lib/content/try-block";
 import { hasVisiblePreview, runTryExample } from "@/lib/runner/run-try-example";
-import { LOOP_LIMIT_ERROR } from "@/lib/runner/srcdoc";
+import { TRY_TEXT, runErrorText } from "@/lib/screen-text";
 
 // CodeMirror はブラウザだけで動かす
 const CodeEditor = dynamic(() => import("@/app/_components/code-editor"), {
@@ -25,9 +25,6 @@ interface Output {
   timedOut: boolean;
 }
 
-function errorText(error: string): string {
-  return error === LOOP_LIMIT_ERROR ? "ループが長すぎたので止めました（無限ループになっていませんか？）" : error;
-}
 
 /** 解説の中で書き換えて動かせる例。編集内容はこの画面の中だけで、どこにも保存しない。 */
 export function TryExample({ initial }: { initial: TryFiles }) {
@@ -109,17 +106,17 @@ export function TryExample({ initial }: { initial: TryFiles }) {
           <p className="text-fg-muted">「動かしてみる」を押すと、ここに結果が出ます。</p>
         ) : (
           <>
-            {output.timedOut && <p role="alert">時間がかかりすぎたので止めました。</p>}
+            {output.timedOut && <p role="alert">{TRY_TEXT.timedOut}</p>}
             {output.errors.map((e, i) => (
               <p key={`e${i}`} role="alert" className="text-ng">
-                {errorText(e)}
+                {runErrorText(e)}
               </p>
             ))}
             {output.logs.length > 0 && (
               <pre className="overflow-auto rounded border border-line bg-surface p-3 leading-relaxed">{output.logs.join("\n")}</pre>
             )}
             {output.logs.length === 0 && output.errors.length === 0 && !output.timedOut && !showPreview && (
-              <p className="text-fg-muted">表示するものはありませんでした。</p>
+              <p className="text-fg-muted">{TRY_TEXT.empty}</p>
             )}
           </>
         )}

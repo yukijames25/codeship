@@ -1,0 +1,64 @@
+import fs from "node:fs";
+import path from "node:path";
+import { chromium, type Page } from "@playwright/test";
+import type { TryFiles } from "../../src/lib/content/try-block";
+import type { Assignment } from "../../src/lib/content/schema";
+import { probesFor } from "../../src/lib/grading/probes";
+import type { RunResult } from "../../src/lib/runner/srcdoc";
+import { runFiles, setupRunnerPage } from "../../tests/helpers/browser-runner";
+import { SimUserError, type SimRun } from "./app";
+
+/**
+ * sim で学習者のコードを動かす、ただ1つの場所。課題があれば本番の提出と同じ probes で dom も集める
+ * （課題画面と同じ採点になるように）。解説の例（try）は課題なし。
+ */
+export function runForSim(page: Page, files: TryFiles, assignment: Assignment | null): Promise<RunResult> {
+  return runFiles(page, files, assignment ? probesFor(assignment) : null);
+}
+
+/** headless の Chromium を開き、ランナーを読み込んだページで fn を動かす。終わったら必ず閉じる */
+export async function withSimBrowser<T>(fn: (run: SimRun, page: Page) => Promise<T>): Promise<T> {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await setupRunnerPage(page);
+    return await fn(
+      (files, assignment) => runForSim(page, { html: files.html, css: files.css, js: files.js }, assignment),
+      page,
+    );
+  } finally {
+    await browser.close();
+  }
+}
+
+function readOrEmpty(file: string): string {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return "";
+    throw e;
+  }
+}
+
+/**
+ * 学習者のフォルダ（タブ = ファイル）を読む。そのまま読み、何も削らない。無いファイルは空のタブ。
+ * フォルダが無ければ学習者向けのエラー。label は学習者が書いたフォルダの名前（メッセージ用）。
+ */
+export function readLearnerFiles(
+  dir: string,
+  label: string = dir,
+): { html: string; css: string; js: string; reflection: string } {
+  let isDir = false;
+  try {
+    isDir = fs.statSync(dir).isDirectory();
+  } catch {
+    isDir = false;
+  }
+  if (!isDir) throw new SimUserError(`フォルダ『${label}』が見つかりません`);
+  return {
+    html: readOrEmpty(path.join(dir, "html")),
+    css: readOrEmpty(path.join(dir, "css")),
+    js: readOrEmpty(path.join(dir, "js")),
+    reflection: readOrEmpty(path.join(dir, "reflection.txt")),
+  };
+}

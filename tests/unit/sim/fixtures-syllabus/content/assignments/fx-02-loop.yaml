@@ -1,0 +1,17 @@
+id: fx-02-loop
+title: 色を付ける
+day: 2
+order: 1
+points: 10
+statement: 色を付ける をしましょう。
+reflection_prompt: "何をしたか書いてください。"
+write_in: js
+lesson: day2-loop
+starter:
+  html: ""
+criteria:
+  - id: c1
+    condition: "h1 がない"
+    deduct: 4
+    explain: "h1 を書きます。"
+    check: { type: html_has, selector: h1 }
