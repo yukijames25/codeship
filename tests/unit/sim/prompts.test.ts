@@ -28,6 +28,22 @@ describe("learnerSystemPrompt", () => {
     expect(learnerSystemPrompt("literal")).toContain("そのまま");
   });
 
+  it("教材に無い知識を使わない決まりと、詰まりの数がある", () => {
+    const t = learnerSystemPrompt("literal");
+    expect(t).toContain("どこに出ていたか");
+    expect(t).toContain("自分の知識でコードを直してはいけません");
+    expect(t).toContain("3回続けて提出");
+  });
+
+  it("流し読みは「飛ばさない」より優先と書いてある", () => {
+    expect(learnerSystemPrompt("skimmer")).toContain("より優先します");
+  });
+
+  it("ime は全角の文字を挙げている", () => {
+    const t = learnerSystemPrompt("ime");
+    for (const w of ["（）", "；", "U+3000"]) expect(t).toContain(w);
+  });
+
   it("知らないペルソナは例外", () => {
     expect(() => learnerSystemPrompt("x" as PersonaId)).toThrow();
   });
