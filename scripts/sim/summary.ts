@@ -155,7 +155,9 @@ function main(argv: string[]): number {
     return 2;
   }
   const stats = spawnSync("npm", ["run", "--silent", "mistakes:stats"], { cwd: REPO_ROOT, encoding: "utf8" });
-  const mistakeStats = `${stats.stdout ?? ""}${stats.stderr ?? ""}`;
+  const raw = `${stats.stdout ?? ""}${stats.stderr ?? ""}`;
+  // 失敗したときは、エラーの文を件数として埋め込まない
+  const mistakeStats = stats.status === 0 ? raw : `（mistakes:stats が失敗しました: 終了コード ${String(stats.status)}）\n${raw}`;
   const result = writeSummary(REPO_ROOT, args[0], loadSimContent(REPO_ROOT), mistakeStats, force);
   if (!result.ok) {
     process.stderr.write(result.message + "\n");

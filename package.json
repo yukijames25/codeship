@@ -17,6 +17,7 @@
     "sim": "tsx scripts/sim/cli.ts",
     "sim:syllabus": "tsx scripts/sim/syllabus-cli.ts",
     "sim:learner": "tsx scripts/sim/learner/run-learner.ts",
+    "sim:render": "tsx scripts/sim/render.ts",
     "sim:summary": "tsx scripts/sim/summary.ts"
   },
   "dependencies": {

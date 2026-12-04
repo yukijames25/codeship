@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadSimContent } from "../../../scripts/sim/content";
+import { parseRenderArgs } from "../../../scripts/sim/render";
 import { collectStats, renderSummary, writeSummary } from "../../../scripts/sim/summary";
 
 const FIXTURE_ROOT = fileURLToPath(new URL("./fixtures", import.meta.url));
@@ -140,6 +141,16 @@ describe("renderSummary", () => {
       expect(out).toContain(w);
     }
   });
+  it("メンターが1日に1回なら基準3は達成、同じ日に2回なら未達、別の日に1回ずつなら達成", () => {
+    const run = (mentor: { itemId: string }[]) => {
+      const runDir = tmp();
+      persona(runDir, "a", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)), mentor });
+      return renderSummary(collectStats(runDir, content), "r", "");
+    };
+    expect(run([{ itemId: "fx-01-heading" }])).toMatch(/基準3[^\n]*達成/);
+    expect(run([{ itemId: "fx-01-heading" }, { itemId: "fx-02-color" }])).toMatch(/基準3[^\n]*達成/);
+    expect(run([{ itemId: "fx-01-heading" }, { itemId: "fx-01-heading" }])).toMatch(/基準3[^\n]*未達/);
+  });
   it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
     expect(ASSIGNMENTS).toContain("fx-09-extra");
     expect(out).toContain("fx-09-extra");
@@ -164,10 +175,22 @@ describe("writeSummary", () => {
   });
 });
 
+describe("parseRenderArgs", () => {
+  it("フォルダ・png・課題の名前を、cwd から解く", () => {
+    expect(parseRenderArgs(["d", "out/a.png", "css-01"], "/w")).toEqual({ dir: "/w/d", out: "/w/out/a.png", assignmentId: "css-01" });
+    expect(parseRenderArgs(["/x", "/y.png"], "/w")).toEqual({ dir: "/x", out: "/y.png", assignmentId: null });
+  });
+  it("引数の数が違う・png でないときは文を返す", () => {
+    expect(typeof parseRenderArgs(["d"], "/w")).toBe("string");
+    expect(typeof parseRenderArgs(["a", "b.png", "c", "d"], "/w")).toBe("string");
+    expect(typeof parseRenderArgs(["d", "o.txt"], "/w")).toBe("string");
+  });
+});
+
 describe("supervisor.md", () => {
   const text = fs.readFileSync(path.join(FIXTURE_ROOT, "../../../../scripts/sim/prompts/supervisor.md"), "utf8");
   it("必要な語を含む", () => {
-    for (const w of ["メンター役", "洗い出し", "transcript.jsonl", "origin: sim", "grader-blind-spots", "{{runId}}", "{{runDir}}", "現実味", "ペルソナ", "81", "nudges.jsonl"]) {
+    for (const w of ["メンター役", "洗い出し", "transcript.jsonl", "origin: sim", "grader-blind-spots", "{{runId}}", "{{runDir}}", "現実味", "ペルソナ", "81", "nudges.jsonl", "SIM_STATE_DIR", "実在の見出し", "tests/fixtures/solutions", "content/mistakes", "答えを言葉", "sim:render", "10文字以内", "commands.jsonl"]) {
       expect(text).toContain(w);
     }
   });

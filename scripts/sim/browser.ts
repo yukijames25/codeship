@@ -17,13 +17,14 @@ export function runForSim(page: Page, files: TryFiles, assignment: Assignment | 
 }
 
 /** headless の Chromium を開き、ランナーを読み込んだページで fn を動かす。終わったら必ず閉じる */
-export async function withSimBrowser<T>(fn: (run: SimRun) => Promise<T>): Promise<T> {
+export async function withSimBrowser<T>(fn: (run: SimRun, page: Page) => Promise<T>): Promise<T> {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
     await setupRunnerPage(page);
-    return await fn((files, assignment) =>
-      runForSim(page, { html: files.html, css: files.css, js: files.js }, assignment),
+    return await fn(
+      (files, assignment) => runForSim(page, { html: files.html, css: files.css, js: files.js }, assignment),
+      page,
     );
   } finally {
     await browser.close();
