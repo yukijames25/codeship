@@ -1,11 +1,14 @@
+import fs from "node:fs";
 import path from "node:path";
 import type { Assignment } from "../../src/lib/content/schema";
 import type { TryFiles } from "../../src/lib/content/try-block";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
+import { readLearnerFiles, withSimBrowser } from "./browser";
 import { loadSimContent, type SimContent } from "./content";
 import { formatCourse } from "./course-text";
-import { formatLesson } from "./lesson-text";
-import { REPO_ROOT } from "./paths";
+import { extractTryExamples, formatLesson } from "./lesson-text";
+import { REPO_ROOT, resolveLearnerDir } from "./paths";
+import { formatRunOutput, formatTryOutput } from "./run-text";
 import { appendJsonl, markRead, readJsonl, readState, type SubmissionRecord } from "./state";
 
 export type SimRun = (files: TryFiles, assignment: Assignment | null) => Promise<RunResult>;
@@ -47,6 +50,58 @@ export function submissionsFile(stateDir: string): string {
   return path.join(stateDir, "submissions.jsonl");
 }
 
+/** 学習者が渡したフォルダを解決する。作業用のフォルダの外なら学習者向けのエラー */
+function learnerDir(arg: string, deps: SimDeps): string {
+  const r = resolveLearnerDir(arg, deps);
+  if (!r.ok) throw new SimUserError(r.message);
+  return r.dir;
+}
+
+/** 番号は半角の数字だけ（全角の数字は読まない） */
+function exampleIndex(raw: string | undefined, count: number): number {
+  const n = raw !== undefined && /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
+  if (!(n >= 1 && n <= count)) throw new SimUserError(`この解説の「動かしてみる」は 1〜${count} 番です`);
+  return n;
+}
+
+const tryCommand: SimCommand = async (args, deps) => {
+  const [id, rawN, dirArg] = args;
+  if (!id) throw new SimUserError("解説の名前と番号を付けてください。例: sim try <解説の名前> <番号>（一覧は sim course）");
+  const lesson = deps.content.lessons.find((l) => l.id === id);
+  if (!lesson) throw new SimUserError(`解説「${id}」は見つかりません。sim course で名前を確かめてください。`);
+  const examples = extractTryExamples(lesson.body);
+  if (examples.length === 0) throw new SimUserError(`解説「${id}」に「動かしてみる」はありません`);
+  const n = exampleIndex(rawN, examples.length);
+  const example = examples[n - 1];
+
+  let notice = "";
+  let files: TryFiles = example;
+  if (dirArg !== undefined) {
+    const dir = learnerDir(dirArg, deps);
+    if (!fs.existsSync(dir)) {
+      // 画面の「元に戻す」のかわり: フォルダを消して、もう一度この命令を使う
+      fs.mkdirSync(dir, { recursive: true });
+      for (const key of ["html", "css", "js"] as const) fs.writeFileSync(path.join(dir, key), example[key]);
+      notice = `フォルダ『${dirArg}』に例をコピーしました。書きかえてから、もう一度同じ命令で動かせます。\n`;
+    }
+    const { html, css, js } = readLearnerFiles(dir, dirArg);
+    files = { html, css, js };
+  }
+  const result = await deps.withRunner((run) => run(files, null));
+  return notice + formatTryOutput(n, files, result);
+};
+
+const runAssignment: SimCommand = async (args, deps) => {
+  const [id, dirArg] = args;
+  if (!id || dirArg === undefined) {
+    throw new SimUserError("課題の名前とフォルダを付けてください。例: sim run <課題の名前> <フォルダ>");
+  }
+  const assignment = deps.content.assignments.find((a) => a.id === id);
+  if (!assignment) throw new SimUserError(`課題「${id}」は見つかりません`);
+  const { html, css, js } = readLearnerFiles(learnerDir(dirArg, deps), dirArg);
+  return formatRunOutput(await deps.withRunner((run) => run({ html, css, js }, assignment)));
+};
+
 /** 命令の表。あとの命令はここに足す */
 export const COMMANDS: Record<string, SimCommand> = {
   help: async () => HELP_TEXT,
@@ -65,6 +120,8 @@ export const COMMANDS: Record<string, SimCommand> = {
     markRead(deps.stateDir, lesson.id);
     return formatLesson(lesson, deps.content);
   },
+  try: tryCommand,
+  run: runAssignment,
 };
 
 async function dispatch(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {
@@ -100,7 +157,6 @@ export function depsFromEnv(env: NodeJS.ProcessEnv): SimDeps {
     callerCwd: env.INIT_CWD || process.cwd(),
     workDir: env.SIM_WORK_DIR || null,
     now: () => new Date(),
-    // 実行（ブラウザ）は Task 4 でつなぐ
-    withRunner: () => Promise.reject(new Error("実行の仕組みはまだつないでいません（Task 4）")),
+    withRunner: withSimBrowser,
   };
 }
