@@ -22,6 +22,7 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - Seen in: js-01 (7 bank entries), js-03 (7 bank entries).
 - Fix idea: when parsing fails, AST checks return `pending` or "ok with note", and let `output` carry the deduction. Or add one explicit 「構文エラー」 judgment.
 - Sources: Task 5 #4, Task 6.
+- 計画3の結果: 直した（計画3 Task 5）。構文エラーのときは、acorn-loose で読み取れたところを判定し、「構文エラーがあるので、読み取れたところで判定しました」という注を付ける。減点は `output` だけになる。
 
 **A2 ⚠FP. One CSS parse error fails every `css_has` check in the file.**
 - Cause: postcss throws on things Chromium recovers from, such as a missing final `}` or an extra trailing `}`.
@@ -33,6 +34,7 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - Seen in: css-01 and css-02 (3 bank entries kept by ruling), plus mini probes (dropped).
 - Fix idea: use a tolerant parse (postcss-safe-parser, already common) or match per rule. Even better, read computed styles from the runner's iframe.
 - Sources: Task 4 #4/#5, Task 6 dropped 1–3.
+- 計画3の結果: 直した（計画3 Task 4）。ブラウザが読んだ CSS（CSSOM）の値を見るので、最後の `}` が無くても、`}` が余っていても、ブラウザと同じ結果になる。ブラウザが捨てた宣言（`padding：10px;` など）は、「`…` はブラウザに読まれませんでした」と注を付けて減点する。
 
 **A3 ⚠FP. Regex checks read comments, but lessons teach learners to write memos.**
 - False positives:
@@ -44,6 +46,7 @@ Priority is how often beginners will hit it, times how misleading the feedback i
   - js-02 `uses-variable` is satisfied by `// let total = …`.
 - Fix idea: strip comments (`<!-- -->`, `/* */`, `//`) before every regex check.
 - Sources: Task 3 #5, Task 4 #7, Task 5 #7, Task 6 js-1 and mini-4.
+- 計画3の結果: 直した（HTML は計画3 Task 3、CSS は Task 4、JS は Task 6）。正規表現の判定は、コメントを取りのぞいてから読む。`reflection` は、学習者の文なので取りのぞかない。
 
 **A4 ⚠FN. CSS values are never checked for validity.**
 - Examples:
@@ -55,6 +58,7 @@ Priority is how often beginners will hit it, times how misleading the feedback i
   - `padding: 0;` passes.
 - Fix idea: computed-style checks in the runner (the iframe already exists), or an allowlist of taught values and units.
 - Sources: Task 4 #1/#8/#10, Task 6 mini-6/7/8.
+- 計画3の結果: 直した（計画3 Task 4）。ブラウザが捨てた値（`rad`、`黄色`、単位の無い `10`、全角の `；`、`;` の抜け）は、値が空として扱われて減点される。残る点: `padding: 0;` のようにブラウザが受け入れる値は、そのまま通る（ブラウザの表示と同じなので、直さない）。
 
 ### P2: Japanese-IME specific (full-width space U+3000)
 
@@ -65,6 +69,7 @@ Priority is how often beginners will hit it, times how misleading the feedback i
   - `</h1　>` satisfies `closes-h1`, while in Chromium the h1 stays open and swallows the `<p>`.
 - html-01 and html-02 partly cover this with `no-fullwidth-space-in-tag`. mini-01-profile has no such criterion, so there `<h1　>` should score full marks. That last point is inferred from the criteria and not probed.
 - Sources: Task 3 #9 and fix-round 1.
+- 計画3の結果: 直した（計画3 Task 3）。要素の数は、ブラウザが読んだ結果（`dom.selectorCounts`）を使う。`<h1　>` は要素として数えず、`closes-h1` も `</h1[ \t\r\n]*>` にした。mini-01-profile も、同じ仕組みで直った。
 
 **B2 ⚠FN/⚠FP. The grader treats U+3000 as whitespace in CSS; Chromium does not.**
 - ⚠FN: css-02 `padding:　20px` passes `padding-has-unit` (`\s`), but Chromium drops it.
@@ -72,10 +77,12 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - ⚠FP: css-01 `h1 { color: red;　}` fails `has-color`, although Chromium renders red.
 - Note: css-01's own regex avoids this by using `[^\x00-\x7F]`. Use the same approach elsewhere.
 - Sources: Task 4 #4/#6, Task 6.
+- 計画3の結果: 直した（計画3 Task 4）。CSS は、ブラウザが適用した値で判定する。`padding:　20px` は捨てられて減点され、`h1 { color: red;　}` は読まれて減点されない。
 
 **B3 ⚠FN (minor). `console_equals` uses `trim()`, which strips U+3000.**
 - `console.log(i + "　")` (js-01) and a trailing `"歳です　"` (js-03) pass, although the statement says to print only the value.
 - Sources: Task 5 #3, Task 6 js-2.
+- 計画3の結果: 直した（計画3 Task 6）。`console_equals` の前後を削るのは、半角の空白・タブ・改行だけにした。
 
 ### P3: HTML structure (the parser's error recovery and missing checks)
 
@@ -83,6 +90,7 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - An unclosed `<h1>` followed by an unclosed `<p>` at the end of the input makes `has-p` fire, although Chromium keeps the `<p>` nested in the h1.
 - A learner who forgets every closing tag loses 3+1 points instead of 1.
 - Sources: Task 3 (dropped entry).
+- 計画3の結果: 直した（計画3 Task 3）。要素の数をブラウザの読み方で数えるので、閉じていない `<h1>` の中の `<p>` も、ブラウザと同じに数える。
 
 **C2 ⚠FN. Some HTML structure mistakes are not caught.**
 - html-01:
@@ -95,35 +103,55 @@ Priority is how often beginners will hit it, times how misleading the feedback i
   - `href="https：//…"` (only the prefix is checked),
   - one `<ul>` per item. This last one is arguably (ok).
 - Sources: Task 3 #1–4, #7, #8, #10.
+- 計画3の結果: 一部を直した、残りは残した。
+  - 直した（計画3 Task 3）: html-01 の `<p>` が `<h1>` の中に入っているもの（`p-inside-h1`、1点）と、html-02 の `https：//`（`a[href^="https://"]`）。
+  - 残した: 名前とあいさつの入れかえ、名前の前に `</h1>` を書くもの、空の `<h1></h1><p></p>`（初心者がまず作らず、基準が増えると画面が長くなるので、基準は足さない）、`<a href="https://x>` の `"` 抜け、項目ごとに `<ul>` を分けるもの（計画3の対象外）。
 
 **C3 ⚠FP. `has-color` compares the selector as an exact string.** `H1 { color: red; }` loses 5 points. mini's `correct-uppercase-tags` shows that the same idea is accepted there for HTML and properties, so the behavior is inconsistent between checks. Source: Task 4 #3.
+- 計画3の結果: 直した（計画3 Task 4）。セレクタをブラウザに渡して判定するので、`H1 { color: red; }` も満点になる。
 
 ### P4: wording and edge cases
 
 **D1 ⚠FP. css-01 `color-value-english` scans the whole CSS.** It flags a `background-color: 黄色` in another rule, and `color: red /* 赤 */;`. Source: Task 4 #2.
+- 計画3の結果: 直した（計画3 Task 4）。`color-value-english` の基準を消し、`has-color` が、ブラウザの読んだ値で判定する。
 
 **D2 ⚠FN. js-02 hard-coded subtotals pass.** `let total = 360 + 300;` scores 10/10, because only `660` is banned. Source: Task 5 #1.
+- 計画3の結果: 直した（計画3 Task 6）。`no-answer-number` が 660 だけでなく 360 と 300 も見る。`let total = 360 + 300;` は減点される。
 
 **D3 ⚠FP (message only). The js-03 `uses-let` and js-02 `uses-variable` messages don't match the real mistake.**
 - `let age = "4"` and `let 名前 = "ミケ"` are told 「let で作った変数に入れていない」. The real issue is the type, or the half-width name rule.
 - The deduction is intended. The condition and explain text should name the real rule.
 - Source: Task 5 #5.
+- 計画3の結果: 直した（計画3 Task 6）。js-03 `uses-let` と js-02 `uses-variable` の条件と解説に、「半角英字の名前」と「年齢は数で入れる」を書いた。
 
 **D4 ⚠FN. `no-while` misses `do { } while`.** The check looks only for `WhileStatement`. Source: Task 6 js-3.
+- 計画3の結果: 直した（計画3 Task 5）。`no-while` は `WhileStatement` と `DoWhileStatement` の両方を見る。
 
 **D5 ⚠FP (rare). The runner returns output after 300ms.** A `setInterval` loop that prints 1..10 is cut off at 3 lines. This is off-syllabus. Source: Task 6 js-4.
+- 計画3の結果: 残した: 範囲外（教える内容にない書き方）。
 
 **D6 ⚠FN (low). `uses-plus` accepts any `BinaryExpression`.** A template literal plus one stray `+` passes. Source: Task 5 #6.
+- 計画3の結果: 残した: 範囲外（まれで、影響が小さい）。
 
 **D7 ⚠FP (low). `has-space` and `padding-has-unit` allow only the listed longhands and units.** They reject `margin-block`, `pt` and `calc()`. That is acceptable for the syllabus. Source: Task 4 #7, Task 6 mini-5.
+- 計画3の結果: 残した: 範囲外（教える内容では十分）。
 
 ### Listed as (ok), so nobody "fixes" them
 
 - U+3000 between JS tokens is legal JS whitespace (js-01 `correct-fullwidth-space-in-code`). The grader is right, and only the explain needs work (I-3).
 - Uppercase HTML tags and uppercase CSS property names pass (mini `correct-uppercase-tags`).
-- The `background:` shorthand is rejected by css-02. This is intended, because the statement asks for `background-color`.
 - A `<style>` tag in the CSS tab: the grader and Chromium agree.
 - Japanese variable names fail `uses-let` and `uses-variable`. The rule is intended, and only the wording needs work (D3).
 
 ---
 
+### (ok) から外したもの
+
+- css-02 の `background:` の短縮形は、いまは受け入れる（計画3 Task 4）。`background-color` と同じ色がつくので、ブラウザの表示と合わせた。
+
+### 採点の見直しで消したエントリ（relabel の決まり）
+
+ラベルをブラウザの結果に合わせたとき、「違反する基準が1つも残らない」のに `correct` ではないものは、保存庫に置けないので消した。
+
+- mini-01-profile `fullwidth-space-in-selector`（`h1　{ color: teal; }`）: 計画3 Task 4 で消した。ブラウザはこの規則を受け入れる（セレクタ `h1　` はどの要素にも合わないだけ）ので、`has-color` は通る。mini の `has-color` には、「色を、どの要素にも合わないセレクタに書いている」という見落としが残る。
+- ほかに、`hits` が空になったエントリは、消さずに `correct` に型を変えて id を残した（css-01 `typo-missing-close-brace`・`typo-extra-close-brace`、css-02 `typo-missing-close-brace`・`copied-background-shorthand`、ほか）。
