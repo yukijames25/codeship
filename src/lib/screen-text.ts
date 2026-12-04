@@ -1,3 +1,4 @@
+import type { CheckStatus } from "@/lib/grading/checks";
 import { LOOP_LIMIT_ERROR } from "@/lib/runner/srcdoc";
 
 /** 画面と学習者シミュレータ（npm run sim）で共有する文言。純粋関数と定数だけ（React なし） */
@@ -13,6 +14,11 @@ export const JUDGMENT_LABEL = {
   pending: "保留",
   violated: "✗ できていません",
 } as const;
+
+/** 判定の行の本文。減点の行は条件（否定の文）、ok・保留の行は肯定の label（無い古い判定は条件） */
+export function judgmentText(j: { status: CheckStatus; condition: string; label?: string }): string {
+  return j.status === "violated" ? j.condition : (j.label ?? j.condition);
+}
 
 export function runErrorText(error: string): string {
   return error === LOOP_LIMIT_ERROR ? "ループが長すぎたので止めました（無限ループになっていませんか？）" : error;

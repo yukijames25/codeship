@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadSimContent } from "../../../scripts/sim/content";
+import { SLIP_KINDS } from "../../../scripts/sim/inject";
 import { parseRenderArgs } from "../../../scripts/sim/render";
 import { collectStats, renderSummary, writeSummary } from "../../../scripts/sim/summary";
 
@@ -40,7 +41,15 @@ function jsonl(file: string, rows: unknown[]) {
 function persona(
   runDir: string,
   id: string,
-  o: { subs: unknown[]; mentor?: unknown[]; nudges?: unknown[]; violations?: unknown[]; valid?: boolean | null },
+  o: {
+    subs: unknown[];
+    mentor?: unknown[];
+    nudges?: unknown[];
+    violations?: unknown[];
+    valid?: boolean | null;
+    /** status.json の残りの欄。省くと今の形（deniedAttempts: []） */
+    status?: Record<string, unknown>;
+  },
 ) {
   const dir = path.join(runDir, id);
   fs.mkdirSync(dir, { recursive: true });
@@ -50,7 +59,14 @@ function persona(
   const valid = o.valid === undefined ? violations.length === 0 : o.valid;
   fs.writeFileSync(
     path.join(dir, "status.json"),
-    JSON.stringify({ state: "finished", exitCode: 0, toolCalls: 5, violations, denied: 0, ...(valid === null ? {} : { valid }) }),
+    JSON.stringify({
+      state: "finished",
+      exitCode: 0,
+      toolCalls: 5,
+      violations,
+      ...(o.status ?? { deniedAttempts: [] }),
+      ...(valid === null ? {} : { valid }),
+    }),
   );
   jsonl(path.join(dir, "submissions.jsonl"), o.subs);
   if (o.mentor) jsonl(path.join(dir, "mentor.jsonl"), o.mentor);
@@ -79,6 +95,10 @@ function makeRun(): string {
     { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
     { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-before-run" },
     { ts: "t", argv: ["assignment", "x"], exitCode: 1, refused: "assignment-before-try" },
+    { ts: "t", argv: ["assignment", "x", "abc"], exitCode: 1, refused: "assignment-pass" },
+    { ts: "t", argv: ["submit", "x", "a"], exitCode: 1, refused: "submit-pass" },
+    { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
+    { ts: "t", argv: ["course"], exitCode: 1, refused: "same-shell" },
     { ts: "t", argv: ["course"], exitCode: 0 },
     {
       ts: "t",
@@ -90,10 +110,28 @@ function makeRun(): string {
       ],
     },
     { ts: "t", argv: ["run", "x", "x"], exitCode: 0, injected: [{ file: "js", line: 1, key: "js:こ;#0", from: ";", to: "；" }] },
+    {
+      ts: "t",
+      argv: ["run", "y", "y"],
+      exitCode: 0,
+      injected: [{ file: "css", line: 1, key: "css:css-drop-brace#0", from: "h1 { color: red; }", to: "h1 { color: red; " }],
+    },
+    {
+      ts: "t",
+      argv: ["run", "z", "z"],
+      exitCode: 0,
+      injected: [{ file: "html", line: 2, key: "html:html-h1-hl#1", from: "<h1>a</h1>", to: "<hl>a</h1>" }],
+    },
   ]);
   fs.writeFileSync(
     path.join(runDir, "b", "state.json"),
-    JSON.stringify({ imeMistakes: { x: { injected: ["html:ん<#0", "css:色:#0", "js:こ;#0"], fixed: ["html:ん<#0"] } } }),
+    JSON.stringify({
+      imeMistakes: { x: { injected: ["html:ん<#0", "css:色:#0", "js:こ;#0"], fixed: ["html:ん<#0"] } },
+      slips: {
+        y: { kind: "css-drop-brace", file: "css", key: "css:css-drop-brace#0", after: "h1 { color: red; ", fixed: true },
+        z: { kind: "html-h1-hl", file: "html", key: "html:html-h1-hl#1", after: "<hl>a</h1>", fixed: false },
+      },
+    }),
   );
   // session.json の無いフォルダは数えない
   fs.mkdirSync(path.join(runDir, "work-copy"));
@@ -133,14 +171,32 @@ describe("collectStats", () => {
     expect(a.nudges).toBe(0);
   });
   it("sim に断られた回数を、種類ごとに commands.jsonl から数える", () => {
-    expect(b.refusals).toEqual({ "submit-before-run": 2, "assignment-before-try": 1, "skim-limit": 0 });
-    expect(a.refusals).toEqual({ "submit-before-run": 0, "assignment-before-try": 0, "skim-limit": 0 });
+    expect(b.refusals).toEqual({
+      "submit-before-run": 2,
+      "assignment-before-try": 1,
+      "skim-limit": 0,
+      "assignment-pass": 1,
+      "submit-pass": 1,
+      "same-shell": 2,
+    });
+    expect(a.refusals).toEqual({
+      "submit-before-run": 0,
+      "assignment-before-try": 0,
+      "skim-limit": 0,
+      "assignment-pass": 0,
+      "submit-pass": 0,
+      "same-shell": 0,
+    });
   });
-  it("道具が入れた ime のまちがいの数を commands.jsonl から、学習者が直した数を state.json から数える", () => {
+  it("道具が入れたまちがいの数を commands.jsonl から、学習者が直した数を state.json から、全角とうっかりに分けて数える", () => {
     expect(b.imeInjected).toBe(3);
     expect(b.imeFixed).toBe(1);
+    expect(b.slipsInjected).toBe(2);
+    expect(b.slipsFixed).toBe(1);
     expect(a.imeInjected).toBe(0);
     expect(a.imeFixed).toBe(0);
+    expect(a.slipsInjected).toBe(0);
+    expect(a.slipsFixed).toBe(0);
   });
   it("提出の無い課題は attempts 0・fullAt null", () => {
     const runDir = tmp();
@@ -164,9 +220,12 @@ describe("renderSummary", () => {
     expect(out).toContain("r1");
     expect(out).toContain("bank 件数: 12");
     expect(out).toMatch(/続ける[^\n]*3/);
-    expect(out).toContain("- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回");
-    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 3 か所、学習者が半角に直した 1 か所");
-    expect(out).toContain("- 道具が入れた全角（ime のまちがい）: 0 か所、学習者が半角に直した 0 か所");
+    expect(out).toContain(
+      "- sim に断られた命令: 提出の前の実行 2 回、課題の前の「動かしてみる」 1 回、流し読みの上限 0 回、" +
+        "課題の合言葉 1 回、提出の合言葉 1 回、同じシェルの2回目 2 回\n",
+    );
+    expect(out).toContain("- 道具が入れたまちがい: 全角 3 か所（直した 1）、うっかり 2 件（直した 1）\n");
+    expect(out).toContain("- 道具が入れたまちがい: 全角 0 か所（直した 0）、うっかり 0 件（直した 0）\n");
   });
   it("全員が5回以内・メンター0なら基準1と3は達成", () => {
     const runDir = tmp();
@@ -251,6 +310,52 @@ describe("renderSummary", () => {
     persona(runDir, "b", { subs: [], valid: null, violations: [{ tool: "Bash", input: "ls", reason: "x" }] });
     expect(collectStats(runDir, content).map((s) => s.valid)).toEqual([true, false]);
   });
+  it("断られた試みは、status.json の deniedAttempts の数。古い denied だけなら、その数。どちらも無ければ 0", () => {
+    const runDir = tmp();
+    const attempt = { tool: "Bash", input: "cat x", reason: "sim 以外の命令" };
+    persona(runDir, "a", { subs: [], status: { deniedAttempts: [attempt, attempt] } });
+    persona(runDir, "b", { subs: [], status: { denied: 3 } });
+    persona(runDir, "c", { subs: [], status: {} });
+    expect(collectStats(runDir, content).map((s) => s.deniedAttempts)).toEqual([2, 3, 0]);
+  });
+  it("valid は violations だけで決まる（断られた試みは効かない）", () => {
+    const runDir = tmp();
+    const attempt = { tool: "Bash", input: "cat x", reason: "sim 以外の命令" };
+    persona(runDir, "a", { subs: [], valid: false, status: { deniedAttempts: [attempt] } });
+    persona(runDir, "b", { subs: [], valid: true, violations: [attempt], status: { deniedAttempts: [] } });
+    expect(collectStats(runDir, content).map((s) => s.valid)).toEqual([true, false]);
+  });
+  it("表に、断られた試みの件数を、違反とは別に出す", () => {
+    const runDir = tmp();
+    const attempt = { tool: "Bash", input: "cat x", reason: "sim 以外の命令" };
+    persona(runDir, "a", { subs: [], status: { deniedAttempts: [attempt, attempt] } });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toContain(
+      "- 断られた試み（許可で止まった。違反には数えない）: 2 件",
+    );
+  });
+  it("出どころの印のある提出を、表に件数と1行ずつで出す。印が無ければ 0 提出だけ", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: [{ ...sub("x", 1, false), ts: "2026-12-04T00:00:02.000Z", html: "<h1>見出し</h1><section>本文</section>", reflection: "" }],
+    });
+    jsonl(path.join(runDir, "a", "commands.jsonl"), [
+      { ts: "2026-12-04T00:00:01.000Z", argv: ["lesson", "x"], exitCode: 0, output: "見出しは <h1> で書きます" },
+    ]);
+    persona(runDir, "b", { subs: [] });
+    const stats = collectStats(runDir, content);
+    expect(stats[0].provenance).toEqual([{ assignmentId: "x", attempt: 1, code: ["section"], reflection: [] }]);
+    expect(stats[1].provenance).toEqual([]);
+    const text = renderSummary(stats, "r", "");
+    expect(text).toContain("- 出どころの印（それまでの sim の出力に無かった語）: 1 提出\n  - x #1: コード section\n");
+    expect(text).toMatch(/- 出どころの印（それまでの sim の出力に無かった語）: 0 提出\n(?! {2}- )/);
+  });
+  it("出どころの印の行は、コードと考察の語を分けて出す", () => {
+    const runDir = tmp();
+    persona(runDir, "a", {
+      subs: [{ ...sub("x", 2, false), html: "<footer>f</footer>", reflection: "パディングを使いました" }],
+    });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toContain("  - x #2: コード footer、考察 パディング\n");
+  });
   it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
     expect(ASSIGNMENTS).toContain("fx-09-extra");
     expect(out).toContain("fx-09-extra");
@@ -294,11 +399,19 @@ describe("supervisor.md", () => {
       expect(text).toContain(w);
     }
   });
-  it("ime の道具が入れた全角（injected）を、学習者のものとして数えないと書いてある", () => {
+  it("道具が入れたまちがい（injected）を、学習者のものとして数えないと書いてある", () => {
     for (const w of ["injected", "injected: true", "学習者が自分で打ったものとして数えない", "`Write` と違う"]) expect(text).toContain(w);
+  });
+  it("全ペルソナのうっかりの5種と、from → to が行ごとであることが書いてある", () => {
+    expect(text).toContain("道具が入れたまちがい（全ペルソナ）");
+    for (const k of SLIP_KINDS) expect(text).toContain(k);
+    expect(text).toContain("行ごと");
   });
   it("skimmer には、節を指さず、必要な文かコードを引用すると書いてある", () => {
     for (const w of ["skimmer のペルソナのときは、節を指さない", "skim-limit", "そのまま引用"]) expect(text).toContain(w);
+  });
+  it("現実味で、summary.md の出どころの印を1つずつ見ると書いてある", () => {
+    for (const w of ["出どころの印", "1つずつ見る", "自分の情報", "基準2の候補"]) expect(text).toContain(w);
   });
   it("content/ src/ tests/ を直すよう言わない（直さないと言う）", () => {
     expect(text).toMatch(/content\/[^\n]*src\/[^\n]*tests\/[^\n]*(編集|直)しない/);

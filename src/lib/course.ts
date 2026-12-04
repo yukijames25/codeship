@@ -78,7 +78,21 @@ const WRITE_IN_LABELS: Record<FileKind, string> = {
   js: "JS タブ（JavaScript）",
 };
 
-/** 課題でどのタブに書くかを、学習者向けの言葉で返す。 */
-export function writeInLabel(k: FileKind): string {
-  return WRITE_IN_LABELS[k];
+const TAB_NAMES: Record<FileKind, string> = { html: "HTML タブ", css: "CSS タブ", js: "JS タブ" };
+
+/** 課題で書くタブのすべて（writeTabs が無ければ writeIn だけ）。 */
+export function writeTabsOf(a: { writeIn: FileKind; writeTabs?: FileKind[] }): FileKind[] {
+  return a.writeTabs ?? [a.writeIn];
+}
+
+/** 名前を、「と」の前は空けず、あとに空白を入れてつなぐ。2つなら「Aと B」、3つなら「A、Bと C」（タブの名前はかなで終わる）。 */
+function joinTabNames(names: readonly string[]): string {
+  return `${names.slice(0, -1).join("、")}と ${names[names.length - 1]}`;
+}
+
+/** 課題でどのタブに書くかを、学習者向けの言葉で返す。1つなら言語名も添え、2つ以上はタブの名前をつなぐ。 */
+export function writeInLabel(k: FileKind | readonly FileKind[]): string {
+  const kinds: readonly FileKind[] = typeof k === "string" ? [k] : k;
+  if (kinds.length === 1) return WRITE_IN_LABELS[kinds[0]];
+  return joinTabNames(kinds.map((x) => TAB_NAMES[x]));
 }

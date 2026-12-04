@@ -21,31 +21,37 @@ starter:
 criteria:
   - id: has-h1
     condition: "見出し（h1）が書かれていない"
+    label: "見出し（h1）が書かれている"
     deduct: 2
     explain: "名前は `<h1>` タグで書く指示です。`<h1>ゆき</h1>` のように、開始タグと終了タグではさみます。`ゆき` のところに、あなたの名前を書きます。終了タグの `/` も確かめましょう。"
     check: { type: html_has, selector: h1 }
   - id: closes-h1
     condition: "見出しの終了タグ `</h1>` がない"
+    label: "見出しの終了タグ `</h1>` がある"
     deduct: 1
     explain: "見出しの終わりには `</h1>` を書きます。`/` を忘れて `<h1>` と書くと、下の文章まで大きな字になります。"
     check: { type: regex, target: html, pattern: "</h1[ \\t\\r\\n]*>", flags: "i", violated_when: no_match }
   - id: has-p
     condition: "段落（p）が書かれていない"
+    label: "段落（p）が書かれている"
     deduct: 2
     explain: "一言あいさつは `<p>` タグで書く指示です。`<p>こんにちは</p>` のように書きます。"
     check: { type: html_has, selector: p }
   - id: p-inside-h1
     condition: "あいさつの段落（p）が、見出し（h1）の中に入っている"
+    label: "見出し（h1）の中に、段落（p）は入っていない"
     deduct: 1
     explain: "`</h1>` で見出しを閉じてから、`<p>` を書きます。`</h1>` が無かったり、`/` が抜けていたりすると、あいさつまで見出しの大きな字になります。"
     check: { type: html_has, selector: "h1 p", max: 0 }
   - id: no-fullwidth-space-in-tag
     condition: "タグの中に全角スペースがある"
+    label: "タグの中に、全角スペースは入っていない"
     deduct: 2
     explain: "タグの中のスペースは半角で打ちます。全角スペースがあると、ブラウザはタグとして読めません。0日目の「全角と半角」を見返しましょう。"
     check: { type: regex, target: html, pattern: "<(?!!--)[^>]*　", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
     deduct: 2
     explain: "考察では、`<h1>` と `<p>` の役割を自分の言葉で説明してください。"
     check: { type: ai }

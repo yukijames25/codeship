@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildClaudeArgs, findExecutable, learnerEnv, wrapperScript } from "../../../scripts/sim/learner/claude-args";
+import { buildClaudeArgs, findExecutable, learnerEnv, sessionModel, wrapperScript } from "../../../scripts/sim/learner/claude-args";
 import { loadSimContent } from "../../../scripts/sim/content";
 import {
   TESTED_CLAUDE_VERSION,
@@ -18,17 +18,42 @@ import {
   learnerBinDir,
   nudgeRecord,
   parseArgs,
+  type Options,
   pendingMentorQuestion,
   waitGroupGone,
 } from "../../../scripts/sim/learner/run-learner";
 import { checkInit, hasInit, isInside, scanTranscript } from "../../../scripts/sim/learner/transcript";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
+import { shellKeyOf } from "../../../scripts/sim/app";
 
 const SID = "11111111-2222-3333-4444-555555555555";
 
+describe("sim:learner --model", () => {
+  const base = ["start", "--run", "r3", "--persona", "ime"];
+  it("start は --model を受け、既定は sonnet", () => {
+    expect((parseArgs(base) as Options).model).toBe("sonnet");
+    expect((parseArgs([...base, "--model", "haiku"]) as Options).model).toBe("haiku");
+    expect(typeof parseArgs([...base, "--model", "gpt"])).toBe("string");
+  });
+  it("resume・continue は --model を受けない", () => {
+    expect(typeof parseArgs(["continue", "--run", "r3", "--persona", "ime", "--model", "haiku"])).toBe("string");
+    expect(typeof parseArgs(["resume", "--run", "r3", "--persona", "ime", "--hint", "h", "--model", "haiku"])).toBe(
+      "string",
+    );
+  });
+});
+
+describe("sessionModel", () => {
+  it("無い・知らないモデルは sonnet、haiku は haiku", () => {
+    expect(sessionModel({})).toBe("sonnet");
+    expect(sessionModel({ model: "gpt" })).toBe("sonnet");
+    expect(sessionModel({ model: "haiku" })).toBe("haiku");
+  });
+});
+
 describe("buildClaudeArgs", () => {
-  const start = buildClaudeArgs({ sessionId: SID, resume: false, systemPrompt: "SYS" });
-  const resume = buildClaudeArgs({ sessionId: SID, resume: true, systemPrompt: "SYS" });
+  const start = buildClaudeArgs({ sessionId: SID, resume: false, systemPrompt: "SYS", model: "sonnet" });
+  const resume = buildClaudeArgs({ sessionId: SID, resume: true, systemPrompt: "SYS", model: "sonnet" });
 
   function hasSeq(args: string[], seq: string[]): boolean {
     return args.some((_, i) => seq.every((s, j) => args[i + j] === s));
@@ -39,6 +64,15 @@ describe("buildClaudeArgs", () => {
     expect(hasSeq(start, ["--model", "sonnet"])).toBe(true);
     expect(hasSeq(start, ["--output-format", "stream-json", "--verbose"])).toBe(true);
     expect(hasSeq(start, ["--system-prompt", "SYS"])).toBe(true);
+  });
+
+  it("--model は引数のモデルになる（haiku でも、他の制限は同じ）", () => {
+    const haiku = buildClaudeArgs({ sessionId: SID, resume: false, systemPrompt: "SYS", model: "haiku" });
+    expect(haiku).toEqual(expect.arrayContaining(["--model", "haiku"]));
+    expect(haiku).not.toContain("sonnet");
+    expect(haiku.filter((a) => a === "--model")).toHaveLength(1);
+    expect(haiku).toContain("--safe-mode");
+    expect(haiku).not.toContain("--bare");
   });
 
   it("道具と許可は1つの引数にまとめる", () => {
@@ -172,9 +206,51 @@ describe("wrapperScript", () => {
     expect(out).toBe("/s t/x'y\n/w $HOME/`z`\n/usr/bin:/b'in\n");
   });
 
+  it("sim を呼んだシェルの PID を SIM_SHELL_PID で sim に渡す", () => {
+    const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
+    expect(script).toContain('export SIM_SHELL_PID="$PPID"\n');
+  });
+
   it("ペルソナを SIM_PERSONA で sim に渡す", () => {
     const script = wrapperScript({ repo: "/r", stateDir: "/s", workDir: "/w", npm: "/n", hostPath: "/p", persona: "skimmer" });
     expect(script).toContain("export SIM_PERSONA='skimmer'\n");
+  });
+});
+
+describe("shellKeyOf", () => {
+  const statOf = (name: string) => `123 (${name}) S 1 ` + "0 ".repeat(17) + "4567 8 9";
+  const stat = statOf("bash");
+  it("PID と /proc/<pid>/stat の22番目の欄（開始時刻）を組にする", () => {
+    expect(shellKeyOf("123", () => "123 (bash) S 1 " + "0 ".repeat(17) + "4567 8 9")).toBe("123:4567");
+  });
+  it("親がシェル（bash・sh・dash・zsh）のときだけ。それ以外（exec されて node や claude が親）なら null", () => {
+    for (const name of ["bash", "sh", "dash", "zsh"]) expect(shellKeyOf("123", () => statOf(name)), name).toBe("123:4567");
+    // 名前の欄に空白や ) があっても読みちがえない（シェルではないので null）
+    for (const name of ["node", "claude", "ba sh)", "MainThread"]) expect(shellKeyOf("123", () => statOf(name)), name).toBeNull();
+  });
+  it("exec された命令の親（bash -c の最後の命令）はシェルでないので null。シェルが親なら key になる", async () => {
+    if (!fs.existsSync("/proc/self/stat")) return;
+    // bash -c は最後の命令を exec するので、sh の $PPID はこのテスト（node）になる
+    const ppid = execFileSync("bash", ["-c", "sh -c 'echo $PPID'"], { encoding: "utf8" }).trim();
+    expect(ppid).toBe(String(process.pid));
+    expect(shellKeyOf(ppid)).toBeNull();
+    const shell = spawn("bash", ["-c", "sleep 5; true"], { stdio: "ignore" });
+    try {
+      await new Promise((r) => setTimeout(r, 100));
+      expect(shellKeyOf(String(shell.pid))).toMatch(new RegExp(`^${shell.pid}:[0-9]+$`));
+    } finally {
+      shell.kill();
+    }
+  });
+  it("読めない・PID が無い・数字でないなら null", () => {
+    expect(shellKeyOf("123", () => null)).toBeNull();
+    expect(shellKeyOf("123", () => "garbage")).toBeNull();
+    expect(shellKeyOf(undefined, () => stat)).toBeNull();
+    expect(shellKeyOf("", () => stat)).toBeNull();
+    expect(shellKeyOf("../1", () => stat)).toBeNull();
+  });
+  it("既定では /proc から読む。無い PID なら null", () => {
+    expect(shellKeyOf("999999999")).toBeNull();
   });
 });
 
@@ -221,6 +297,15 @@ describe("checkInit", () => {
   it("問題が無ければ空", () => {
     expect(checkInit(ok, repo)).toEqual([]);
   });
+
+  it("モデルは引数のものを見る（既定は sonnet）", () => {
+    expect(checkInit({ ...ok, model: "claude-haiku-5-5" }, repo, "haiku")).toEqual([]);
+    const p = checkInit({ ...ok, model: "claude-haiku-5-5" }, repo);
+    expect(p).toContainEqual(expect.stringContaining("sonnet"));
+    expect(checkInit({ ...ok, model: "claude-sonnet-5-5" }, repo, "haiku")).toContainEqual(
+      expect.stringContaining("haiku"),
+    );
+  });
   it("余計な道具の名前を出す", () => {
     const p = checkInit({ ...ok, tools: ["Bash", "Read", "Task"] }, repo);
     expect(p).toHaveLength(1);
@@ -258,11 +343,20 @@ describe("checkInit", () => {
 describe("scanTranscript", () => {
   const work = "/tmp/codeship-sim/r/literal";
   let n = 0;
-  function use(name: string, input: Record<string, unknown>): string {
+  /** messageId を省くと、呼び出しごとに別の発言（message.id）になる */
+  function use(name: string, input: Record<string, unknown>, messageId?: string): string {
     n += 1;
     return JSON.stringify({
       type: "assistant",
-      message: { content: [{ type: "tool_use", id: `t${n}`, name, input }] },
+      message: { id: messageId ?? `m-auto-${n}`, content: [{ type: "tool_use", id: `t${n}`, name, input }] },
+    });
+  }
+  /** id が "t-last" なら、直前の use の呼び出しへの結果 */
+  function result(id: string, text: string, isError: boolean): string {
+    const toolUseId = id === "t-last" ? `t${n}` : id;
+    return JSON.stringify({
+      type: "user",
+      message: { content: [{ type: "tool_result", tool_use_id: toolUseId, content: text, ...(isError ? { is_error: true } : {}) }] },
     });
   }
   function scan(...lines: string[]) {
@@ -393,29 +487,87 @@ describe("scanTranscript", () => {
   it("許していない道具は違反", () => {
     expect(scan(use("WebFetch", { url: "https://x" })).violations).toHaveLength(1);
   });
-  it("許可で断られた tool_result を数える", () => {
-    const denied = JSON.stringify({
+  it("許可で断られた tool_result を、呼び出しと対にして deniedAttempts に入れる", () => {
+    const bash = use("Bash", { command: "cat x" }, "m1");
+    const bashId = `t${n}`;
+    const read = use("Read", { file_path: "/x" }, "m2");
+    const readId = `t${n}`;
+    const missing = use("Read", { file_path: "nope.txt" }, "m3");
+    const missingId = `t${n}`;
+    const ok = use("Bash", { command: "sim course" }, "m4");
+    const okId = `t${n}`;
+    const results = JSON.stringify({
       type: "user",
       message: {
         content: [
+          { type: "tool_result", tool_use_id: bashId, is_error: true, content: "Permission to use Bash with command cat x has been denied." },
           {
             type: "tool_result",
-            tool_use_id: "t1",
-            is_error: true,
-            content: "Permission to use Bash with command cat x has been denied.",
-          },
-          {
-            type: "tool_result",
-            tool_use_id: "t4",
+            tool_use_id: readId,
             is_error: true,
             content: "/x is outside /w; --restricted confines the file tools to the working directory.",
           },
-          { type: "tool_result", tool_use_id: "t2", is_error: true, content: "File does not exist." },
-          { type: "tool_result", tool_use_id: "t3", content: "ok" },
+          { type: "tool_result", tool_use_id: missingId, is_error: true, content: "File does not exist." },
+          { type: "tool_result", tool_use_id: okId, content: "ok" },
         ],
       },
     });
-    expect(scan(denied, "not json", "").denied).toBe(2);
+    const r = scan(bash, read, missing, ok, results, "not json", "");
+    expect(r.toolCalls).toBe(4);
+    expect(r.deniedAttempts).toEqual([
+      { tool: "Bash", input: "cat x", reason: "sim 以外の命令" },
+      { tool: "Read", input: JSON.stringify({ file_path: "/x" }), reason: "作業用のフォルダの外: /x" },
+    ]);
+    expect(r.violations).toEqual([]);
+    expect(r.valid).toBe(true);
+  });
+  it("違反の理由が無い呼び出しが断られたら、理由は「許可で断られた」", () => {
+    const r = scan(use("Bash", { command: "sim course" }, "m1"), result("t-last", "Permission to use Bash has been denied", true));
+    expect(r.deniedAttempts).toEqual([{ tool: "Bash", input: "sim course", reason: "許可で断られた" }]);
+    expect(r.violations).toEqual([]);
+  });
+  it("is_error でも許可の文でなければ、実行されたものとして見る", () => {
+    const r = scan(use("Bash", { command: "ls" }, "m1"), result("t-last", "exit code 1", true));
+    expect(r.deniedAttempts).toEqual([]);
+    expect(r.violations).toHaveLength(1);
+  });
+  it("同じ message.id に Bash が2つ以上なら、違反1件（sim どうしでも）", () => {
+    const r = scan(use("Bash", { command: "sim try day1-html 1" }, "m1"), use("Bash", { command: "sim assignment html-01-heading" }, "m1"));
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].reason).toContain("同じ発言");
+    expect(r.valid).toBe(false);
+  });
+  it("並列の違反は、命令を改行でつないだ input で、3つでも1件だけ", () => {
+    const r = scan(
+      use("Bash", { command: "sim a" }, "m1"),
+      use("Bash", { command: "sim b" }, "m1"),
+      use("Bash", { command: "sim c" }, "m1"),
+    );
+    expect(r.violations).toEqual([
+      { tool: "Bash", input: "sim a\nsim b\nsim c", reason: "同じ発言で Bash を2つ以上出した（結果を読む前に次を打った）" },
+    ]);
+  });
+  it("同じ発言の Bash のうち、断られたものは並列に数えない", () => {
+    const first = use("Bash", { command: "sim course" }, "m1");
+    const second = use("Bash", { command: "cat x" }, "m1");
+    const r = scan(first, second, result("t-last", "Permission to use Bash has been denied", true));
+    expect(r.violations).toEqual([]);
+    expect(r.deniedAttempts).toHaveLength(1);
+  });
+  it("同じ発言の Bash と Read は、並列の違反ではない", () => {
+    expect(scan(use("Bash", { command: "sim course" }, "m1"), use("Read", { file_path: "notes.md" }, "m1")).violations).toEqual([]);
+  });
+  it("別の message.id なら、並列の違反ではない", () => {
+    expect(scan(use("Bash", { command: "sim course" }, "m1"), use("Bash", { command: "sim course" }, "m2")).violations).toEqual([]);
+  });
+  it("許可で断られた呼び出しは deniedAttempts に入り、violations と valid には効かない", () => {
+    const r = scan(use("Bash", { command: "cat x" }, "m1"), result("t-last", "Permission to use Bash has been denied", true));
+    expect(r.violations).toEqual([]);
+    expect(r.deniedAttempts).toHaveLength(1);
+    expect(r.valid).toBe(true);
+  });
+  it("結果の無い（途中で止まった）呼び出しは、実行されたものとして見る", () => {
+    expect(scan(use("Bash", { command: "ls" }, "m1")).violations).toHaveLength(1);
   });
 });
 

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ResultView } from "@/app/assignments/[id]/result-view";
-import { dayHeading, progressLabel, runErrorText, scoreLabel } from "@/lib/screen-text";
+import { dayHeading, judgmentText, progressLabel, runErrorText, scoreLabel } from "@/lib/screen-text";
 
 describe("screen-text", () => {
   it("scoreLabel", () => {
@@ -22,6 +22,15 @@ describe("screen-text", () => {
     expect(progressLabel({ bestScore: null, maxScore: 10, latestStatus: null })).toBe("未提出");
     expect(progressLabel({ bestScore: 7, maxScore: 10, latestStatus: "partial" })).toBe("最高点 7/10（暫定）");
     expect(progressLabel({ bestScore: 10, maxScore: 10, latestStatus: "graded" })).toBe("最高点 10/10");
+  });
+  it("judgmentText は ok・保留なら label、減点なら condition を返す", () => {
+    expect(
+      judgmentText({ status: "ok", condition: "見出し（h1）が書かれていない", label: "見出し（h1）が書かれている" }),
+    ).toBe("見出し（h1）が書かれている");
+    expect(judgmentText({ status: "pending", condition: "c", label: "l" })).toBe("l");
+    expect(judgmentText({ status: "violated", condition: "c", label: "l" })).toBe("c");
+    expect(judgmentText({ status: "ok", condition: "c" })).toBe("c");
+    expect(judgmentText({ status: "pending", condition: "c" })).toBe("c");
   });
   it("ResultView は共有ラベルを表示する", () => {
     const html = renderToStaticMarkup(
