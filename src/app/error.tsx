@@ -9,7 +9,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
       <button
         type="button"
         onClick={() => reset()}
-        className="rounded border border-gray-400 px-3 py-1 hover:bg-gray-100"
+        className="rounded border border-line-strong px-3 py-1 hover:bg-surface-line"
       >
         もう一度試す
       </button>

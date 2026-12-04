@@ -71,13 +71,13 @@ export default async function StumblesPage() {
             これまでの記録
           </h2>
           {error ? (
-            <p role="alert" className="text-red-700">
+            <p role="alert" className="text-ng">
               記録を読み込めませんでした。時間をおいてもう一度お試しください
             </p>
           ) : stumbles.length === 0 ? (
-            <p className="text-gray-700">まだ記録がありません。</p>
+            <p className="text-fg-muted">まだ記録がありません。</p>
           ) : (
-            <ul className="divide-y divide-gray-200 rounded border border-gray-300">
+            <ul className="divide-y divide-line rounded border border-line bg-surface-raised">
               {stumbles.map((s) => (
                 <StumbleItem key={s.id} stumble={s} />
               ))}

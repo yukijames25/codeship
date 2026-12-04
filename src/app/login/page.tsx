@@ -30,12 +30,12 @@ export default async function LoginPage({
     <main className="mx-auto w-full max-w-sm p-8">
       <h1 className="mb-6 text-2xl font-bold">ログイン</h1>
       {profileMissing && (
-        <p role="alert" className="mb-4 text-red-700">
+        <p role="alert" className="mb-4 text-ng">
           {PROFILE_MISSING_MESSAGE}
         </p>
       )}
       <LoginForm />
-      <p className="mt-6 text-sm text-gray-600">
+      <p className="mt-6 text-sm text-fg-muted">
         codeship は招待制です。アカウントはメンターから届く招待リンクで作成します。
       </p>
     </main>

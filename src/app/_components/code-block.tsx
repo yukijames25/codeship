@@ -107,7 +107,7 @@ export function CodeBlock({ lang, code }: { lang?: string; code: string }) {
     nodes.push(text);
   }
   return (
-    <pre style={boxStyle} className="overflow-auto rounded p-3 text-sm">
+    <pre style={boxStyle} className="overflow-auto rounded border border-line p-3 text-sm leading-normal">
       <code className={lang ? `language-${lang}` : undefined} style={{ background: "transparent", padding: 0 }}>
         {nodes}
       </code>

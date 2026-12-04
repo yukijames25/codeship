@@ -36,7 +36,7 @@ interface DraftRow {
 
 // 課題文の Markdown 用。生の HTML は描画しない（react-markdown の既定どおりエスケープ。rehype-raw は使わない）
 const markdownClass =
-  "space-y-3 [&_code]:rounded [&_:not(pre)>code]:bg-gray-100 [&_:not(pre)>code]:px-1 [&_code]:font-mono [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:underline";
+  "space-y-3 [&_code]:rounded [&_:not(pre)>code]:bg-surface-line [&_:not(pre)>code]:text-fg [&_:not(pre)>code]:px-1 [&_code]:font-mono [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:text-link [&_a]:underline";
 
 export default async function AssignmentPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
@@ -79,19 +79,19 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
       <main className="mx-auto w-full max-w-7xl space-y-8 p-4 sm:p-8">
         <div>
           <p className="mb-1 text-sm">
-            <Link href="/assignments" className="underline">
+            <Link href="/assignments" className="text-link underline">
               課題の一覧へ戻る
             </Link>
           </p>
-          <p className="text-sm text-gray-600">{assignment.day}日目の目安</p>
+          <p className="text-sm text-fg-muted">{assignment.day}日目の目安</p>
           <h1 className="text-2xl font-bold">{assignment.title}</h1>
         </div>
 
         {/* 解説 day0-how-to-use の「画面の上に『書く場所…』が出ます」と合わせて、タイトルのすぐ下に出す */}
-        <p className="rounded border border-gray-300 bg-gray-50 p-3">
-          <span className="block font-bold">書く場所: {writeInLabel(assignment.writeIn)}</span>
+        <p className="rounded border border-line border-l-4 border-l-highlight bg-surface-raised p-3">
+          <span className="block font-bold text-highlight">書く場所: {writeInLabel(assignment.writeIn)}</span>
           {lesson && (
-            <Link href={`/lessons/${lesson.id}`} className="underline">
+            <Link href={`/lessons/${lesson.id}`} className="text-link underline">
               わからなくなったら → 解説『{lesson.title}』を読み直す
             </Link>
           )}
@@ -127,7 +127,7 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
             <h2 id="criteria-heading" className="mb-2 text-lg font-bold">
               採点基準（{assignment.points}点満点）
             </h2>
-            <ul className="divide-y divide-gray-200 rounded border border-gray-300">
+            <ul className="divide-y divide-line rounded border border-line bg-surface-raised">
               {assignment.criteria.map((c) => (
                 <li key={c.id} className="px-3 py-2">
                   {c.condition}　-{c.deduct}点

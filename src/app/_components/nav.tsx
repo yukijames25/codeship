@@ -11,11 +11,11 @@ async function logout() {
   redirect("/login");
 }
 
-const linkClass = "rounded px-2 py-1 hover:bg-gray-100 focus-visible:outline-2";
+const linkClass = "rounded px-2 py-1 hover:bg-surface-line";
 
 export function Nav({ profile }: { profile: Profile }) {
   return (
-    <nav aria-label="メインメニュー" className="border-b border-gray-200 bg-white">
+    <nav aria-label="メインメニュー" className="border-b border-line bg-surface-raised">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <Link href="/" className={linkClass}>
           ホーム
@@ -27,8 +27,8 @@ export function Nav({ profile }: { profile: Profile }) {
           つまずき
         </Link>
         {profile.role === "mentor" && (
-          <span className="flex items-center gap-2 border-l border-gray-300 pl-4">
-            <span className="text-sm text-gray-600">メンター:</span>
+          <span className="flex items-center gap-2 border-l border-line pl-4">
+            <span className="text-sm text-fg-muted">メンター:</span>
             <Link href="/mentor/invite" className={linkClass}>
               招待
             </Link>

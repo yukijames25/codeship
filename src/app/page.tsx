@@ -56,7 +56,7 @@ export default async function HomePage() {
             </p>
           )}
           <p className="mt-4">
-            <Link href="/assignments" className="underline">
+            <Link href="/assignments" className="text-link underline">
               課題の一覧を見る
             </Link>
           </p>

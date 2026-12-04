@@ -1,22 +1,83 @@
 @import "tailwindcss";
 
 /*
- * R1 は明るい配色だけで作っている（各部品が白・薄い灰色の背景を前提にしている）。
- * OS がダークモードでも文字が読めなくならないように、ライト表示に固定する。
+ * 配色は Dracula に合わせる（エディタとコード表示が Dracula なので、ページ全体もそろえる）。
+ * OS の設定（ライト／ダーク）に関係なく、いつも暗い配色で表示する。
+ * フォーム部品やスクロールバーも暗い見た目になるように color-scheme を dark に固定する。
+ *
+ * 色はここで一度だけ決めて、部品では bg-surface / text-fg-muted / border-line のような
+ * 意味の名前で使う（bg-white や text-gray-600 のような色の名前は使わない）。
+ * 主な組み合わせのコントラスト比（WCAG AA: 文字 4.5:1、大きな文字と部品の枠 3:1）は各行のコメントのとおり。
  */
-:root {
-  color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* 面 */
+  --color-surface: #282a36; /* ページの背景 */
+  --color-surface-raised: #343746; /* ナビ・一覧・入力欄など一段上の面 */
+  --color-surface-line: #44475a; /* Dracula の current line。ホバー・選択中・インラインコード */
+
+  /* 文字 */
+  --color-fg: #f8f8f2; /* surface 13.4 / raised 11.1 / line 8.6 */
+  /* Dracula の comment (#6272a4) は背景との比が 3.0 で本文に足りないので、前景色と混ぜて明るくした色 */
+  --color-fg-muted: #b0b8cd; /* surface 7.2 / raised 5.9 / line 4.6 */
+
+  /* 線 */
+  --color-line: #44475a; /* 区切り線・表の罫線（飾り） */
+  --color-line-strong: #808db4; /* 入力欄やボタンの枠: surface 4.3 / raised 3.6 */
+
+  /* 強調 */
+  --color-accent: #bd93f9; /* purple: 主なボタン（上の文字 on-accent 5.9） */
+  --color-accent-hover: #ff79c6; /* pink（上の文字 on-accent 6.0） */
+  --color-on-accent: #282a36; /* 色付きの面の上の文字 */
+  --color-link: #8be9fd; /* cyan: surface 10.3 / raised 8.5 / line 6.6 */
+  --color-focus: #ff79c6; /* pink: フォーカスの枠 surface 6.0 / raised 4.9 */
+  --color-highlight: #f1fa8c; /* yellow: surface 12.7 / raised 10.6 */
+
+  /* 状態 */
+  --color-ok: #50fa7b; /* green: surface 10.4 / raised 8.6 */
+  --color-ok-hover: #8bfba4;
+  --color-ng: #fd7e7c; /* red を少し明るくした色: surface 5.7 / raised 4.8 / ng-soft 4.8（#ff5555 は raised で 3.8） */
+  --color-ng-strong: #ff5555; /* red: 枠線（surface 4.5） */
+  --color-ng-soft: #48303b; /* できていない行・エラーのお知らせの背景（red 15%）。fg 11.2 */
+  --color-warn: #ffb86c; /* orange: 暫定・保留・未解決 surface 8.4 / raised 6.9（上の文字 on-accent 8.4） */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
+@layer base {
+  :root {
+    color-scheme: only dark;
+    accent-color: var(--color-accent);
+    scrollbar-color: var(--color-surface-line) var(--color-surface);
+  }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  html,
+  body {
+    background: var(--color-surface);
+    color: var(--color-fg);
+  }
+
+  body {
+    font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+
+  ::selection {
+    background: var(--color-surface-line);
+    color: var(--color-fg);
+  }
+
+  /* キーボード操作の位置がどの面の上でもはっきり見えるように、すべての部品で同じ枠を出す */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    background-color: var(--color-surface-raised);
+    color: var(--color-fg);
+  }
+
+  ::placeholder {
+    color: var(--color-fg-muted);
+    opacity: 1;
+  }
 }

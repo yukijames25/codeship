@@ -12,7 +12,7 @@ export default async function MentorInvitePage() {
   return (
     <main className="mx-auto w-full max-w-xl p-8">
       <h1 className="mb-2 text-2xl font-bold">招待リンクの作成</h1>
-      <p className="mb-6 text-gray-700">
+      <p className="mb-6 text-fg-muted">
         学習者の情報を入力すると招待リンクができます。メールは送られないので、リンクをコピーして LINE で渡してください。
       </p>
       <InviteForm />

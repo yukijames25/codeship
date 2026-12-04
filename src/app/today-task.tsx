@@ -26,17 +26,17 @@ export function TodayTask({ userId, assignment, lesson, earlierLessons }: TodayT
     <div className="space-y-2">
       {unread && (
         <p>
-          <Link href={`/lessons/${unread.id}`} className="font-bold underline">
+          <Link href={`/lessons/${unread.id}`} className="font-bold text-link underline">
             まず解説を読もう: 『{unread.title}』
           </Link>
         </p>
       )}
       <Link
         href={`/assignments/${assignment.id}`}
-        className="block rounded border border-gray-300 p-4 hover:bg-gray-50"
+        className="block rounded border border-line bg-surface-raised p-4 hover:bg-surface-line"
       >
-        <span className="block text-sm text-gray-600">{assignment.day}日目の目安</span>
-        <span className="text-lg font-bold underline">{assignment.title}</span>
+        <span className="block text-sm text-fg-muted">{assignment.day}日目の目安</span>
+        <span className="text-lg font-bold text-link underline">{assignment.title}</span>
       </Link>
     </div>
   );

@@ -31,7 +31,7 @@ export function LogoutForm({ logout }: { logout: () => Promise<void> }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded border border-gray-400 px-3 py-1 text-sm hover:bg-gray-100 disabled:opacity-60"
+        className="rounded border border-line-strong px-3 py-1 text-sm hover:bg-surface-line disabled:opacity-60"
       >
         {pending ? "ログアウト中…" : "ログアウト"}
       </button>

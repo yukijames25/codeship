@@ -23,7 +23,7 @@ export default async function AssignmentsPage() {
             <h2 id={`day-${day}`} className="mb-2 text-lg font-bold">
               {day === 0 ? "はじめに" : `${day}日目の目安`}
             </h2>
-            <ul className="divide-y divide-gray-200 rounded border border-gray-300">
+            <ul className="divide-y divide-line rounded border border-line bg-surface-raised">
               {items.map((item) => {
                 if (item.kind === "lesson") {
                   const l = item.lesson;
@@ -31,10 +31,10 @@ export default async function AssignmentsPage() {
                     <li key={`lesson-${l.id}`}>
                       <Link
                         href={`/lessons/${l.id}`}
-                        className="flex flex-col gap-1 p-4 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-1 p-4 hover:bg-surface-line sm:flex-row sm:items-center sm:justify-between"
                       >
-                        <span className="font-bold underline">解説『{l.title}』</span>
-                        <span className="text-sm text-gray-700">
+                        <span className="font-bold text-link underline">解説『{l.title}』</span>
+                        <span className="text-sm text-fg-muted">
                           解説 <LessonReadBadge userId={userId} lessonId={l.id} />
                         </span>
                       </Link>
@@ -47,10 +47,10 @@ export default async function AssignmentsPage() {
                   <li key={`assignment-${a.id}`}>
                     <Link
                       href={`/assignments/${a.id}`}
-                      className="flex flex-col gap-1 p-4 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-1 p-4 hover:bg-surface-line sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <span className="font-bold underline">{a.title}</span>
-                      <span className="text-sm text-gray-700">
+                      <span className="font-bold text-link underline">{a.title}</span>
+                      <span className="text-sm text-fg-muted">
                         {p.bestScore === null
                           ? "未提出"
                           : `最高点 ${p.bestScore}/${p.maxScore}${p.latestStatus === "partial" ? "（暫定）" : ""}`}

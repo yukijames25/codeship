@@ -14,7 +14,7 @@ interface Props {
   onCancel?: () => void;
 }
 
-const inputClass = "rounded border border-gray-400 px-3 py-2";
+const inputClass = "rounded border border-line-strong px-3 py-2";
 
 export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
   const uid = useId();
@@ -107,18 +107,18 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
         解決した
       </label>
       {message && (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-ng">
           {message}
         </p>
       )}
-      <p aria-live="polite" className="text-green-800">
+      <p aria-live="polite" className="text-ok">
         {done}
       </p>
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={pending}
-          className="rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+          className="rounded bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
         >
           {pending ? "保存中…" : stumbleId ? "保存する" : "記録する"}
         </button>
@@ -126,7 +126,7 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-gray-500 px-4 py-2 font-medium hover:bg-gray-100"
+            className="rounded border border-line-strong px-4 py-2 font-medium hover:bg-surface-line"
           >
             キャンセル
           </button>

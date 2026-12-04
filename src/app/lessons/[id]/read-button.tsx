@@ -10,7 +10,7 @@ export function ReadButton({ userId, lessonId }: { userId: string; lessonId: str
       type="button"
       onClick={markRead}
       disabled={read}
-      className="rounded border border-gray-400 px-4 py-2 disabled:opacity-70"
+      className="rounded border border-line-strong px-4 py-2 disabled:opacity-70"
     >
       {read ? "読みました ✓" : "読んだ ✓"}
     </button>
@@ -31,7 +31,7 @@ export function NextLink({
 }) {
   const { markRead } = useLessonRead(userId, lessonId);
   return (
-    <Link href={href} onClick={markRead} className="underline">
+    <Link href={href} onClick={markRead} className="text-link underline">
       {label}
     </Link>
   );
