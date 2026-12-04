@@ -50,7 +50,9 @@ export async function withSimBrowser<T>(fn: (run: SimRun, page: Page) => Promise
     return await fn((files, assignment, o) => {
       const f = { html: files.html, css: files.css, js: files.js };
       const graded = o?.screenshot ? screenshotRun(page, f, assignment, o.screenshot) : runForSim(page, f, assignment);
-      return o?.onOperations ? graded.then((r) => operateAfter(page, () => runForSim(page, f, null), r, o.onOperations!)) : graded;
+      return o?.onOperations
+        ? graded.then((r) => operateAfter(page, () => runForSim(page, f, null), r, o.onOperations!, o.onOperateError))
+        : graded;
     }, page);
   } finally {
     await browser.close();

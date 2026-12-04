@@ -47,7 +47,12 @@ import {
 export type SimRun = (
   files: TryFiles,
   assignment: Assignment | null,
-  o?: { screenshot?: string; onOperations?: (f: OperationFacts) => void },
+  o?: {
+    screenshot?: string;
+    onOperations?: (f: OperationFacts) => void;
+    /** 操作の試しが失敗したときのエラーの文。学習者には見せず、commands.jsonl に残す */
+    onOperateError?: (message: string) => void;
+  },
 ) => Promise<RunResult>;
 
 export interface SimDeps {
@@ -175,6 +180,7 @@ function contentHash(files: { html: string; css: string; js: string }): string {
 /** 命令が commands.jsonl に足して残すもの。命令が断られても残す */
 export interface CommandLog {
   injected?: InjectedMistake[];
+  operateError?: string;
 }
 
 export type SimCommand = (args: string[], deps: SimDeps, log: CommandLog) => Promise<string>;
@@ -344,6 +350,9 @@ const runAssignment: SimCommand = async (args, deps, log) => {
       screenshot: path.join(dir, "screen.png"),
       onOperations: (f) => {
         facts = f;
+      },
+      onOperateError: (message) => {
+        log.operateError = message;
       },
     }),
   );
@@ -668,6 +677,8 @@ export async function runCommand(argv: string[], deps: SimDeps): Promise<{ exitC
       ...(refused ? { refused } : {}),
       // 学習者のペルソナで、道具がファイルに入れたまちがい（ime の全角とうっかり）。監督が読む
       ...(log.injected ? { injected: log.injected } : {}),
+      // sim run の操作の試しが失敗したときのエラー（学習者には見せない）。監督が読む
+      ...(log.operateError !== undefined ? { operateError: log.operateError } : {}),
       // 学習者の、前の sim が終わってから呼ばれるまで（ms）
       ...(gapMs !== undefined ? { gapMs } : {}),
     });

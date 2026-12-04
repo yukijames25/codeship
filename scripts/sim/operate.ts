@@ -28,6 +28,43 @@ const DESCRIBE_SRC = `function describeControl(el) {
   return kind;
 }`;
 
+/**
+ * frame の中で console.log・console.info・console.error とエラーを window.__simOps に記録する本体
+ * （引数 limitError。new Function で作る）。evaluate に渡す関数の中に名前付きの関数を書くと、tsx（esbuild）が
+ * __name(...) で包み、iframe の中には __name が無いので投げる（Playwright の変換では起きない）。そのため文字列にする
+ */
+const RECORD_SRC = `var rec = (window.__simOps = { logs: [], errors: [] });
+function fmt(v) {
+  if (typeof v === "string") return v;
+  if (v !== null && typeof v === "object" && typeof v.name === "string" && typeof v.message === "string") {
+    return v.name + ": " + v.message;
+  }
+  try {
+    var j = JSON.stringify(v);
+    if (j !== undefined) return j;
+  } catch (e) {}
+  try {
+    return String(v);
+  } catch (e) {
+    return Object.prototype.toString.call(v);
+  }
+}
+function join(args) {
+  return Array.prototype.map.call(args, fmt).join(" ");
+}
+console.log = function () { rec.logs.push(join(arguments)); };
+console.info = function () { rec.logs.push(join(arguments)); };
+console.error = function () { rec.errors.push(join(arguments)); };
+window.addEventListener("error", function (e) {
+  var err = e.error;
+  var isErr = err !== null && typeof err === "object" && typeof err.message === "string";
+  if (isErr && err.message === limitError) rec.errors.push(limitError);
+  else rec.errors.push(isErr ? err.name + ": " + err.message : String(e.message || "Error"));
+});`;
+
+// 注意: frame.evaluate / evaluateHandle に渡すコールバックの中で、名前付きの内部関数や関数を入れた const を作らないこと。
+// tsx（esbuild の keep-names）が `__name` で包み、iframe の中には `__name` が無いので落ちる。
+// そういう処理は RECORD_SRC / DESCRIBE_SRC のように文字列の本体にする。
 async function probe(frame: Frame): Promise<OperationFacts> {
   const labels: OperationFacts["labels"] = await frame.evaluate(
     ({ src, limit }) => {
@@ -43,35 +80,12 @@ async function probe(frame: Frame): Promise<OperationFacts> {
   );
 
   // 記録だけする関数に置きかえる（ランナーと同じ書き方）
-  await frame.evaluate((limitError) => {
-    const w = window as unknown as { __simOps: { logs: string[]; errors: string[] } };
-    const rec: { logs: string[]; errors: string[] } = (w.__simOps = { logs: [], errors: [] });
-    const fmt = (v: unknown): string => {
-      if (typeof v === "string") return v;
-      if (v !== null && typeof v === "object" && typeof (v as Error).name === "string" && typeof (v as Error).message === "string") {
-        return `${(v as Error).name}: ${(v as Error).message}`;
-      }
-      try {
-        const j = JSON.stringify(v);
-        if (j !== undefined) return j;
-      } catch {}
-      try {
-        return String(v);
-      } catch {
-        return Object.prototype.toString.call(v);
-      }
-    };
-    const join = (args: unknown[]) => args.map(fmt).join(" ");
-    console.log = (...a: unknown[]) => void rec.logs.push(join(a));
-    console.info = (...a: unknown[]) => void rec.logs.push(join(a));
-    console.error = (...a: unknown[]) => void rec.errors.push(join(a));
-    window.addEventListener("error", (e) => {
-      const err = e.error as unknown;
-      const isErr = err !== null && typeof err === "object" && typeof (err as Error).message === "string";
-      if (isErr && (err as Error).message === limitError) rec.errors.push(limitError);
-      else rec.errors.push(isErr ? `${(err as Error).name}: ${(err as Error).message}` : String(e.message || "Error"));
-    });
-  }, LOOP_LIMIT_ERROR);
+  await frame.evaluate(
+    ({ src, limitError }) => {
+      new Function("limitError", src)(limitError);
+    },
+    { src: RECORD_SRC, limitError: LOOP_LIMIT_ERROR },
+  );
 
   const numbers: OperationFacts["numbers"] = [];
   // type の値（プロパティ）が number の input の、input 全体の中での位置
@@ -193,12 +207,14 @@ export function formatOperations(f: OperationFacts): string {
 /**
  * 採点の結果（graded）が決まったあとに、同じコードを使い捨ての iframe でもう一度動かして試す。
  * graded は変えずに返す。再実行が時間切れ・試しが失敗・上限超えのときは、onOperations を呼ばない（節を省く）。
+ * 試しが失敗・上限超えのときは、そのエラーの文を onError に渡す（記録用。学習者には見せない）。
  */
 export async function operateAfter(
   page: Page,
   rerun: () => Promise<RunResult>,
   graded: RunResult,
   onOperations: (f: OperationFacts) => void,
+  onError?: (message: string) => void,
 ): Promise<RunResult> {
   try {
     const again = await rerun();
@@ -206,8 +222,9 @@ export async function operateAfter(
     const handle = await page.locator("#box iframe").elementHandle();
     const frame = await handle?.contentFrame();
     if (frame) onOperations(await probeOperations(frame));
-  } catch {
-    // 試しは補助。失敗しても採点の結果は変えず、節を出さない
+  } catch (e) {
+    // 試しは補助。失敗しても採点の結果は変えず、節を出さない。黙って捨てずに記録側へ渡す
+    onError?.(e instanceof Error ? `${e.name}: ${e.message}` : String(e));
   }
   return graded;
 }
