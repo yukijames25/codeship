@@ -1,14 +1,21 @@
 import fs from "node:fs";
 import path from "node:path";
+import { DAILY_SUBMISSION_LIMIT } from "../../src/config/limits";
 import type { Assignment } from "../../src/lib/content/schema";
+import { todayInTokyo } from "../../src/lib/dates";
+import { gradeSubmission } from "../../src/lib/grading/grade";
+import { BAD_REQUEST_MESSAGE, LIMIT_MESSAGE, NOT_FOUND_MESSAGE } from "../../src/lib/submissions/messages";
+import { submissionRequestSchema } from "../../src/lib/submissions/request";
 import type { TryFiles } from "../../src/lib/content/try-block";
 import type { RunResult } from "../../src/lib/runner/srcdoc";
 import { readLearnerFiles, withSimBrowser } from "./browser";
+import { formatAssignment, formatResult } from "./assignment-text";
 import { loadSimContent, type SimContent } from "./content";
 import { formatCourse } from "./course-text";
 import { extractTryExamples, formatLesson } from "./lesson-text";
 import { REPO_ROOT, resolveLearnerDir } from "./paths";
 import { formatRunOutput, formatTryOutput } from "./run-text";
+import { buildSyllabus, checkOffSyllabus } from "./syllabus";
 import { appendJsonl, markRead, readJsonl, readState, type SubmissionRecord } from "./state";
 
 export type SimRun = (files: TryFiles, assignment: Assignment | null) => Promise<RunResult>;
@@ -102,6 +109,67 @@ const runAssignment: SimCommand = async (args, deps) => {
   return formatRunOutput(await deps.withRunner((run) => run({ html, css, js }, assignment)));
 };
 
+const assignmentCommand: SimCommand = async (args, deps) => {
+  const [id] = args;
+  if (!id) throw new SimUserError("課題の名前を付けてください。例: sim assignment <課題の名前>（一覧は sim course）");
+  const assignment = deps.content.assignments.find((a) => a.id === id);
+  if (!assignment) throw new SimUserError(`課題「${id}」は見つかりません。sim course で名前を確かめてください。`);
+  const dir = learnerDir(id, deps);
+  let notice: string;
+  if (fs.existsSync(dir)) {
+    notice = `フォルダ ${id} には、前に書いた内容が残っています\n`;
+  } else {
+    // 画面では最初のコードが入った状態で開く。下書きがあればそれが残る、のと同じ
+    fs.mkdirSync(dir, { recursive: true });
+    for (const key of ["html", "css", "js"] as const) fs.writeFileSync(path.join(dir, key), assignment.starter[key]);
+    fs.writeFileSync(path.join(dir, "reflection.txt"), "");
+    notice = `フォルダ ${id} を用意しました（最初のコードが入っています）\n`;
+  }
+  return formatAssignment(assignment, deps.content) + "\n" + notice;
+};
+
+const submitCommand: SimCommand = async (args, deps) => {
+  const [id, dirArg] = args;
+  if (!id || dirArg === undefined) {
+    throw new SimUserError("課題の名前とフォルダを付けてください。例: sim submit <課題の名前> <フォルダ>");
+  }
+  // handleSubmission と同じ順: 形 → 課題 → 回数 → 採点 → 保存
+  const assignment = deps.content.assignments.find((a) => a.id === id);
+  if (!assignment) throw new SimUserError(NOT_FOUND_MESSAGE);
+  const files = readLearnerFiles(learnerDir(dirArg, deps), dirArg);
+  const run = await deps.withRunner((r) => r({ html: files.html, css: files.css, js: files.js }, assignment));
+  const parsed = submissionRequestSchema.safeParse({ assignmentId: id, ...files, run });
+  if (!parsed.success) throw new SimUserError(`${BAD_REQUEST_MESSAGE}\n書いた内容はフォルダに残っています`);
+  const req = parsed.data;
+
+  const file = submissionsFile(deps.stateDir);
+  const past = readJsonl<SubmissionRecord>(file);
+  const today = todayInTokyo(deps.now());
+  if (past.filter((s) => todayInTokyo(new Date(s.ts)) === today).length >= DAILY_SUBMISSION_LIMIT) {
+    throw new SimUserError(LIMIT_MESSAGE);
+  }
+
+  const result = gradeSubmission(assignment, req);
+  const [runId, persona] = deps.stateDir.split(path.sep).filter((s) => s !== "").slice(-2);
+  appendJsonl(file, {
+    ts: deps.now().toISOString(),
+    runId,
+    persona,
+    assignmentId: id,
+    attempt: past.filter((s) => s.assignmentId === id).length + 1,
+    contentVersion: assignment.contentVersion,
+    html: req.html,
+    css: req.css,
+    js: req.js,
+    reflection: req.reflection,
+    run: req.run,
+    result,
+    // 画面には出さない。supervisor が読む
+    offSyllabus: checkOffSyllabus(buildSyllabus(deps.content), id, req),
+  } satisfies SubmissionRecord);
+  return formatResult(result);
+};
+
 /** 命令の表。あとの命令はここに足す */
 export const COMMANDS: Record<string, SimCommand> = {
   help: async () => HELP_TEXT,
@@ -121,7 +189,9 @@ export const COMMANDS: Record<string, SimCommand> = {
     return formatLesson(lesson, deps.content);
   },
   try: tryCommand,
+  assignment: assignmentCommand,
   run: runAssignment,
+  submit: submitCommand,
 };
 
 async function dispatch(argv: string[], deps: SimDeps): Promise<{ exitCode: number; output: string }> {

@@ -6,7 +6,7 @@ import type { SubmissionRecord } from "./state";
 export function formatCourse(
   content: SimContent,
   readLessons: string[],
-  submissions: Pick<SubmissionRecord, "assignmentId" | "result">[],
+  submissions: { assignmentId: string; result: Pick<SubmissionRecord["result"], "score" | "status"> }[],
 ): string {
   const read = new Set(readLessons);
   const blocks = content.course.map(({ day, items }) => {

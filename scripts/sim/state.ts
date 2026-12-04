@@ -1,13 +1,25 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { GradeResult } from "../../src/lib/grading/grade";
+import type { RunResult } from "../../src/lib/runner/srcdoc";
+import type { OffSyllabus } from "./syllabus";
 
-/**
- * submissions.jsonl の1行。ここでは course が読む項目だけを決める（Task 6 で項目を足す）。
- */
+/** submissions.jsonl の1行 */
 export interface SubmissionRecord {
+  ts: string;
+  runId: string;
+  persona: string;
   assignmentId: string;
-  result: Pick<GradeResult, "score" | "maxScore" | "status">;
+  /** その課題の何回目の提出か（1 から） */
+  attempt: number;
+  contentVersion: string;
+  html: string;
+  css: string;
+  js: string;
+  reflection: string;
+  run: RunResult;
+  result: GradeResult;
+  offSyllabus: OffSyllabus;
 }
 
 export interface SimState {

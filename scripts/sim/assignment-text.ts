@@ -1,0 +1,40 @@
+import type { Assignment } from "../../src/lib/content/schema";
+import { writeInLabel } from "../../src/lib/course";
+import type { GradeResult } from "../../src/lib/grading/grade";
+import { JUDGMENT_LABEL, dayHeading, scoreLabel } from "../../src/lib/screen-text";
+import type { SimContent } from "./content";
+import { codeFrame, markdownToText } from "./lesson-text";
+
+const FILE_NAMES = { html: "html", css: "css", js: "js" } as const;
+
+/** 課題の画面（/assignments/<id>）を、画面と同じ順で文字にする */
+export function formatAssignment(a: Assignment, content: SimContent): string {
+  const lesson = content.lessons.find((l) => l.id === a.lesson);
+  const lines: string[] = [
+    dayHeading(a.day, "course"),
+    a.title,
+    "",
+    `書く場所: ${writeInLabel(a.writeIn)}　→ フォルダ ${a.id} の中の ${FILE_NAMES[a.writeIn]} に書きます`,
+  ];
+  if (lesson) lines.push(`わからなくなったら → 解説『${lesson.title}』を読み直す（sim lesson ${lesson.id}）`);
+  lines.push("", "■ 課題", markdownToText(a.statement), "", `■ 採点基準（${a.points}点満点）`);
+  for (const c of a.criteria) lines.push(`・${c.condition}　-${c.deduct}点`);
+  lines.push("", `■ 考察：${a.reflectionPrompt}　→ フォルダ ${a.id} の中の reflection.txt に書きます`);
+  const starters = (["html", "css", "js"] as const).filter((k) => a.starter[k] !== "");
+  if (starters.length > 0) {
+    lines.push("", "■ 最初のコード");
+    for (const k of starters) lines.push(`▼ ${k}`, codeFrame(a.starter[k]));
+  }
+  return lines.join("\n") + "\n";
+}
+
+/** 提出の結果。1行目は点数、そのあとに判定を1つずつ */
+export function formatResult(r: GradeResult): string {
+  const lines = [scoreLabel(r)];
+  for (const j of r.judgments) {
+    lines.push(`${JUDGMENT_LABEL[j.status]}　${j.condition}${j.status === "violated" ? `　-${j.deduct}点` : ""}`);
+    if (j.status === "violated") lines.push(`    ${j.explain}`);
+    if (j.note !== undefined) lines.push(`    ${j.note}`);
+  }
+  return lines.join("\n") + "\n";
+}
