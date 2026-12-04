@@ -4,7 +4,7 @@ day: 4
 order: 2
 points: 10
 statement: |
-  CSS で、文章（`<p>`）に背景の色をつけ、文字のまわりに内側の余白（すきま）をつけなさい。
+  CSS で、文章（`<p>`）に背景の色をつけ、文字のまわりに内側の余白（すきま）をつけましょう。
 
   - **書く場所**: CSS タブに CSS で書きます。HTML タブには、見出しと文章がもう書いてあります。HTML は書きかえなくて大丈夫です。
   - **使う書き方**: セレクタ（どのタグに注文するか）は `p` にします。背景の色は `background-color`、内側の余白は `padding` で指定します。`padding` の値は `20px` のように、数と `px` で書きます。解説『余白と背景（ボックスの考え方）』の「背景の色: background-color」と「内側の余白: padding」を見ましょう。
@@ -35,7 +35,7 @@ criteria:
     condition: "padding の値に px が付いていない（または全角で書いている）"
     deduct: 2
     explain: "`padding` の値は `20px` のように、半角の数と `px` を、間をあけずに書きます。`20` だけや `20 px` では、すきまができません。"
-    check: { type: regex, target: css, pattern: "padding\\s*:(?!\\s*\\d+(?:\\.\\d+)?(?:px|em|rem|%|vw|vh))", flags: "i", violated_when: match }
+    check: { type: regex, target: css, pattern: "padding\\s*:(?!\\s*(?:0(?![\\d.])|\\d*\\.?\\d+(?:px|em|rem|%|vw|vh)))", flags: "i", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 2

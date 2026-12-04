@@ -21,9 +21,14 @@ starter:
 criteria:
   - id: has-h1
     condition: "見出し（h1）が書かれていない"
-    deduct: 3
+    deduct: 2
     explain: "名前は `<h1>` タグで書く指示です。`<h1>名前</h1>` のように、開始タグと終了タグではさみます。終了タグの `/` も確かめましょう。"
     check: { type: html_has, selector: h1 }
+  - id: closes-h1
+    condition: "見出しの終了タグ `</h1>` がない"
+    deduct: 1
+    explain: "見出しの終わりには `</h1>` を書きます。`/` を忘れて `<h1>` と書くと、下の文章まで大きな字になります。"
+    check: { type: regex, target: html, pattern: "</h1\\s*>", flags: "i", violated_when: no_match }
   - id: has-p
     condition: "段落（p）が書かれていない"
     deduct: 3
@@ -33,7 +38,7 @@ criteria:
     condition: "タグの中に全角スペースがある"
     deduct: 2
     explain: "タグの中のスペースは半角で打ちます。全角スペースがあると、ブラウザはタグとして読めません。0日目の「全角と半角」を見返しましょう。"
-    check: { type: regex, target: html, pattern: "<[^>]*　", violated_when: match }
+    check: { type: regex, target: html, pattern: "<(?!!--)[^>]*　", violated_when: match }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"
     deduct: 2
