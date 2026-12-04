@@ -45,7 +45,7 @@ criteria:
     check: { type: js_uses, node: BinaryExpression }
   - id: no-direct-name
     condition: "「ミケ」や「4」を、変数のほかにも直接書いている"
-    label: "「ミケ」や「4」を、変数の中だけに書いている"
+    label: "「ミケ」と「4」は、それぞれ1回までにしている"
     deduct: 2
     explain: "「ミケ」と 4 は、`let` の行に1回ずつだけ書きます。表示するときは、変数の名前を `+` でつないでください。`\"は4歳です\"` のように、文字列の中に 4 を書くのもやめましょう。"
     check: { type: regex, target: js, pattern: "ミケ[\\s\\S]*ミケ|(?<![\\w$.])4(?![\\w$.])[\\s\\S]*(?<![\\w$.])4(?![\\w$.])", violated_when: match }

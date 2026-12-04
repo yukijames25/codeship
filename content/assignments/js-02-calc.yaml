@@ -38,7 +38,7 @@ criteria:
     check: { type: regex, target: js, pattern: "\\blet\\s+([A-Za-z_$][\\w$]*)\\s*=[\\s\\S]*console\\.log\\(\\s*\\1\\s*\\)", violated_when: no_match }
   - id: no-answer-number
     condition: "答えや小計の数（660・360・300）を、式にせずそのまま書いている"
-    label: "答えや小計の数（660・360・300）を、そのまま書かずに式で出している"
+    label: "答えや小計の数（660・360・300）を、そのまま書いていない"
     deduct: 2
     explain: "`120 * 3 + 150 * 2` のような式を書いて、コンピューターに計算させてください。自分で計算した 360 や 300、660 を書くと、値段や個数が変わったときに直すのが大変です。"
     check: { type: regex, target: js, pattern: "(?<![\\w.])(?:660|360|300)(?![\\w.])", violated_when: match }

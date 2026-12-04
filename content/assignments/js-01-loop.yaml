@@ -32,7 +32,7 @@ criteria:
     check: { type: js_uses, node: ForStatement }
   - id: no-while
     condition: "while 文を使っている"
-    label: "while 文を使わずに書けている"
+    label: "while 文は使っていない"
     deduct: 2
     explain: "while 文（`do { } while` も）は使わない指示です。for 文で書きなおしてください。"
     check: { type: js_not_uses, node: [WhileStatement, DoWhileStatement] }
@@ -44,7 +44,7 @@ criteria:
     check: { type: console_equals, lines: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] }
   - id: one-log
     condition: "`console.log` を何回も書いている"
-    label: "`console.log` を1回だけ書いている"
+    label: "`console.log` は1回までにしている"
     deduct: 3
     explain: "`console.log` は for 文の `{ }` の中に1回だけ書きます。"
     check: { type: regex, target: js, pattern: "console\\.log[\\s\\S]*console\\.log", violated_when: match }

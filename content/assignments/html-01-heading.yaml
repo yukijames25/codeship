@@ -39,13 +39,13 @@ criteria:
     check: { type: html_has, selector: p }
   - id: p-inside-h1
     condition: "あいさつの段落（p）が、見出し（h1）の中に入っている"
-    label: "あいさつの段落（p）が、見出し（h1）の外にある"
+    label: "見出し（h1）の中に、段落（p）は入っていない"
     deduct: 1
     explain: "`</h1>` で見出しを閉じてから、`<p>` を書きます。`</h1>` が無かったり、`/` が抜けていたりすると、あいさつまで見出しの大きな字になります。"
     check: { type: html_has, selector: "h1 p", max: 0 }
   - id: no-fullwidth-space-in-tag
     condition: "タグの中に全角スペースがある"
-    label: "タグの中の空白が、半角になっている"
+    label: "タグの中に、全角スペースは入っていない"
     deduct: 2
     explain: "タグの中のスペースは半角で打ちます。全角スペースがあると、ブラウザはタグとして読めません。0日目の「全角と半角」を見返しましょう。"
     check: { type: regex, target: html, pattern: "<(?!!--)[^>]*　", violated_when: match }

@@ -34,7 +34,7 @@ criteria:
     check: { type: html_has, selector: "a[href^=\"https://\"]" }
   - id: no-fullwidth-space-in-tag
     condition: "タグの中に全角スペースがある"
-    label: "タグの中の空白が、半角になっている"
+    label: "タグの中に、全角スペースは入っていない"
     deduct: 2
     explain: "`<a` と `href` の間など、タグの中のスペースは半角で打ちます。全角スペースがあると、ブラウザはタグとして読めず、リンクになりません。0日目の「全角と半角」を見返しましょう。"
     check: { type: regex, target: html, pattern: "<(?!!--)[^>]*　", violated_when: match }
