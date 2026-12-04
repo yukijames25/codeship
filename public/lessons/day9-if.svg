@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <style>
+    text { font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; font-size: 24px; fill: #f8f8f2; }
+    .code { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace; }
+    .b { font-weight: 700; }
+    .s { font-size: 22px; }
+    .mute { fill: #b0b8cd; }
+    .mid { text-anchor: middle; }
+    .end { text-anchor: end; }
+    .bg { fill: #21222c; stroke: #44475a; stroke-width: 2; }
+    .box { fill: #343746; stroke: #808db4; stroke-width: 2; }
+    .line { fill: none; stroke: #b0b8cd; stroke-width: 2.5; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8cd"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="1" y="1" width="638" height="358" rx="12"/>
+  <!-- 条件 -->
+  <path d="M150,60 L176,24 L464,24 L490,60 L464,96 L176,96 Z" fill="#343746" stroke="#f1fa8c" stroke-width="2.5"/>
+  <text class="code mid" x="320" y="69" style="font-size:26px">pages &gt; 300 ？</text>
+  <!-- 分かれ道 -->
+  <path class="line" d="M320,96 L320,132"/>
+  <path class="line" d="M320,132 L164,132 L164,182" marker-end="url(#arrow)"/>
+  <path class="line" d="M320,132 L476,132 L476,182" marker-end="url(#arrow)"/>
+  <text class="b" x="178" y="166" style="fill:#50fa7b">はい</text>
+  <text class="b" x="490" y="166" style="fill:#ff79c6">いいえ</text>
+  <!-- if の { } -->
+  <rect x="24" y="184" width="280" height="88" rx="8" fill="#343746" stroke="#50fa7b" stroke-width="2.5"/>
+  <text class="s mute" x="44" y="218"><tspan class="code" style="fill:#f8f8f2">if</tspan> の <tspan class="code" style="fill:#f8f8f2">{ }</tspan> の中</text>
+  <text x="44" y="254">「厚い本です」</text>
+  <!-- else の { } -->
+  <rect x="336" y="184" width="280" height="88" rx="8" fill="#343746" stroke="#ff79c6" stroke-width="2.5"/>
+  <text class="s mute" x="356" y="218"><tspan class="code" style="fill:#f8f8f2">else</tspan> の <tspan class="code" style="fill:#f8f8f2">{ }</tspan> の中</text>
+  <text x="356" y="254">「厚くない本です」</text>
+  <text class="s mute mid" x="320" y="320">動くのは、どちらか1つだけ</text>
+</svg>

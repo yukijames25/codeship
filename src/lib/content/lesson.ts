@@ -118,6 +118,63 @@ export function checkLessonRefs(assignments: Assignment[], lessons: Lesson[]): s
     .map((a) => `課題「${a.id}」が指す解説「${a.lesson}」が content/lessons にありません`);
 }
 
+export interface LessonFigure {
+  alt: string;
+  src: string;
+}
+
+/** 本文の画像 `![説明](パス)` をすべて取り出す。 */
+export function lessonFigures(body: string): LessonFigure[] {
+  const image = /!\[([^\]]*)\]\(\s*([^)\s]*)(?:\s+"[^"]*")?\s*\)/g;
+  return [...body.matchAll(image)].map((m) => ({ alt: m[1], src: m[2] }));
+}
+
+/** 図は public/lessons/<名前>.svg だけ（外の画像・ほかの形式は使わない） */
+const FIGURE_SRC = /^\/lessons\/([a-z0-9][a-z0-9-]*)\.svg$/;
+
+/** 静的な絵だけにする: script・イベント属性・外への参照は使わない。viewBox は縮めて出すために要る */
+const SVG_RULES: { bad: RegExp; message: string }[] = [
+  { bad: /<script/i, message: "script が入っています" },
+  { bad: /\son[a-z]+\s*=/i, message: "on〜= のイベント属性が入っています" },
+  { bad: /(?:^|\s)(?:xlink:)?href\s*=\s*["']\s*(?:https?:|\/\/)/i, message: "外への参照（href=\"http…\"）が入っています" },
+];
+
+/**
+ * 解説が指す図を調べる。エラーメッセージの配列を返す（空なら問題なし）。
+ * 図が public にあるか、説明（alt）が2文字以上で「図」だけでないか、SVG が静的な絵だけか。
+ */
+export function checkLessonFigures(
+  lessons: Lesson[],
+  publicDir: string = path.join(/*turbopackIgnore: true*/ process.cwd(), "public"),
+): string[] {
+  const errors: string[] = [];
+  for (const l of lessons) {
+    for (const { alt, src } of lessonFigures(l.body)) {
+      const where = `解説「${l.id}」の図 ${src}`;
+      const text = alt.trim();
+      if (text.length < 2 || text.replace(/[\s。、]/g, "") === "図") {
+        errors.push(`${where}: 説明（alt）を、図の中身がわかる文で書いてください`);
+      }
+      const m = FIGURE_SRC.exec(src);
+      if (!m) {
+        errors.push(`${where}: 図は /lessons/<名前>.svg（public/lessons の SVG）を指してください`);
+        continue;
+      }
+      let svg: string;
+      try {
+        svg = fs.readFileSync(path.join(publicDir, "lessons", `${m[1]}.svg`), "utf8");
+      } catch {
+        errors.push(`${where}: public/lessons/${m[1]}.svg がありません`);
+        continue;
+      }
+      const problems = SVG_RULES.filter((r) => r.bad.test(svg)).map((r) => r.message);
+      if (!/\sviewBox\s*=/.test(svg)) problems.push("viewBox がありません");
+      if (problems.length > 0) errors.push(`${where}: ${problems.join(" / ")}`);
+    }
+  }
+  return errors;
+}
+
 export function lessonLengthWarnings(lessons: Lesson[], max = 4000): string[] {
   return lessons
     .filter((l) => l.body.length > max)
