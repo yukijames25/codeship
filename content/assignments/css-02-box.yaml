@@ -24,7 +24,7 @@ criteria:
   - id: has-background-color
     condition: "p に、ブラウザが読める背景の色（background-color）を指定していない"
     deduct: 3
-    explain: "背景の色は `background-color` で指定します。色の名前は `lightyellow` のように英語で書きます。"
+    explain: "背景の色は `background-color` で指定します。CSS タブに `p { background-color: lightyellow; }` のように、セレクタを `p` にして書きます。色の名前は英語で書きます。"
     check: { type: css_has, property: background-color, selector: p }
   - id: has-padding
     condition: "p に、ブラウザが読める内側の余白（padding）を指定していない"
