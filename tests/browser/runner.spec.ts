@@ -947,7 +947,7 @@ test.describe("結果を送ったあとの出力", () => {
   test("学習者が setTimeout・postMessage・Array.prototype を上書きしても届く", async ({ page }) => {
     const r = await runAndClick(
       page,
-      'window.setTimeout = function () {}; try { parent.postMessage = function () {}; } catch (e) {} window.postMessage = function () {}; Array.prototype.slice = function () { return ["x"]; }; Array.prototype.map = function () { return ["y"]; };' +
+      'window.setTimeout = function () {}; try { parent.postMessage = function () {}; } catch (e) {} window.postMessage = function () {}; Array.prototype.slice = function () { return ["x"]; }; Array.prototype.constructor = 0; Array.prototype.push = function () {}; try { Object.defineProperty(Array, Symbol.species, { value: function () { throw new Error("species"); } }); } catch (e) {} Array.prototype.map = function () { return ["y"]; };' +
         'document.getElementById("b").addEventListener("click", function () { console.log("押した"); });',
     );
     expect(r.late.flatMap((l) => l.logs)).toEqual(["押した"]);

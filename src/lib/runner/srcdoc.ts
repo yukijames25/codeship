@@ -90,7 +90,8 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var schedule = window.setTimeout.bind(window);
   var post = parent.postMessage.bind(parent);
   var apply = Reflect.apply;
-  var slice = Array.prototype.slice;
+  var arrJoin = Array.prototype.join;
+  var strSlice = String.prototype.slice;
   var querySelectorAll = Document.prototype.querySelectorAll;
   var matches = Element.prototype.matches;
   var split = String.prototype.split;
@@ -103,7 +104,7 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   var TypeErr = TypeError;
   var microtask = window.queueMicrotask.bind(window);
 
-  function clip(s, max) { return s.length > max ? s.slice(0, max) : s; }
+  function clip(s, max) { return s.length > max ? apply(strSlice, s, [0, max]) : s; }
   // 最初の結果を送ったあとだけ、増えた分を予定して親に送る（件数の上限は logs / errors それぞれ MAX_ENTRIES のまま）。
   var sent = false;
   var sentLogs = 0;
@@ -112,18 +113,23 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   function flushLate() {
     lateScheduled = false;
     if (logs.length === sentLogs && errors.length === sentErrors) return;
-    var message = {
-      type: RUN_LOG_TYPE, runId: RUN_ID,
-      logs: apply(slice, logs, [sentLogs]), errors: apply(slice, errors, [sentErrors])
-    };
-    sentLogs = logs.length;
-    sentErrors = errors.length;
-    flushStorage();
-    post(message, "*");
+    // 学習者が Array.prototype を変えても壊れないよう、新しい配列に添字で写す（slice や species は使わない）。
+    // 失敗しても何も報告しない（エラーを記録すると、また送る予定が増えてしまう）。
+    try {
+      var newLogs = [];
+      var newErrors = [];
+      var i;
+      for (i = sentLogs; i < logs.length; i++) newLogs[newLogs.length] = logs[i];
+      for (i = sentErrors; i < errors.length; i++) newErrors[newErrors.length] = errors[i];
+      sentLogs = logs.length;
+      sentErrors = errors.length;
+      flushStorage();
+      post({ type: RUN_LOG_TYPE, runId: RUN_ID, logs: newLogs, errors: newErrors }, "*");
+    } catch (e) {}
   }
   function push(list, s) {
     if (list.length < MAX_ENTRIES) {
-      list.push(clip(String(s), MAX_ENTRY_CHARS));
+      list[list.length] = clip(String(s), MAX_ENTRY_CHARS);
       if (sent && !lateScheduled) { lateScheduled = true; schedule(flushLate, RUN_LOG_FLUSH_MS); }
     }
   }
@@ -138,8 +144,8 @@ function collectorScript(runId: string, probes: DomProbes | null, storage: Sandb
   }
   function join(args) {
     var out = [];
-    for (var i = 0; i < args.length; i++) out.push(fmt(args[i]));
-    return out.join(" ");
+    for (var i = 0; i < args.length; i++) out[out.length] = fmt(args[i]);
+    return apply(arrJoin, out, [" "]);
   }
 
   console.log = function () { push(logs, join(arguments)); };
