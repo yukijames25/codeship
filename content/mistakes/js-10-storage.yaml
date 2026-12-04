@@ -250,7 +250,7 @@ entries:
     reflection: |
       実行を押し直しても、うまく残りませんでした。
     hits: [restores-first, restores-second, total]
-    explain: "本物のブラウザでは、`localStorage[\"expenses\"]` でも読めます。でも、この画面の保存では `getItem` しか使えず、`undefined` になって読み込みが止まります。`getItem(\"expenses\")` と書きましょう。"
+    explain: "本物のブラウザでは、保存があれば `localStorage[\"expenses\"]` でも読めますが、無いときは `null` ではなく `undefined` になり、この `if` では守れません。この画面では、`[ ]` の書き方はいつも `undefined` で、読み込みが止まります。`getItem(\"expenses\")` と書きましょう。"
 
   - id: correct-named-save
     type: correct

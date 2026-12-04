@@ -19,12 +19,11 @@ summary: getElementById と textContent で文字を変え、createElement と a
 
 取り出した部品の `.textContent` に文字を入れると、部品の中の文字が変わります。
 
-```try-html
+```try
+--- html
 <h1 id="title">読書ノート</h1>
 <p id="note">まだ読んでいません</p>
-```
-
-```try-js
+--- js
 let note = document.getElementById("note");
 note.textContent = "吾輩は猫である を読み終わりました";
 console.log(note.textContent);
@@ -36,12 +35,11 @@ HTML には「まだ読んでいません」と書いてありますが、JS が
 
 新しい部品は、`document.createElement("li")` で作ります。作っただけでは、ページに出ません。`appendChild` で、入れたい部品の中に入れて、はじめて出ます。
 
-```try-html
+```try
+--- html
 <h2>読みたい本</h2>
 <ol id="wish"></ol>
-```
-
-```try-js
+--- js
 let wish = document.getElementById("wish");
 let item = document.createElement("li");
 item.textContent = "星の王子さま";
@@ -54,12 +52,11 @@ wish.appendChild(item);
 
 配列と for 文を組み合わせると、データの数だけ部品を作れます。部品を作る手順は、ループの**中**に書きます。外に書くと、1つしか作られません。
 
-```try-html
+```try
+--- html
 <h2>本棚</h2>
 <div id="shelf"></div>
-```
-
-```try-js
+--- js
 let titles = ["吾輩は猫である", "坊っちゃん", "走れメロス"];
 let shelf = document.getElementById("shelf");
 for (let i = 0; i < titles.length; i++) {
@@ -75,13 +72,22 @@ for (let i = 0; i < titles.length; i++) {
 
 `appendChild` は、足すだけです。もう一度動かすと、前の部品が残ったまま、また増えます。作り直したいときは、先に `shelf.textContent = "";` で中身を空にします。
 
-```try-js
+```try
+--- html
+<h2>本棚</h2>
+<div id="shelf">
+  <p>前からあった本</p>
+  <p>もう1冊</p>
+</div>
+--- js
 let shelf = document.getElementById("shelf");
 shelf.textContent = "";
 let p = document.createElement("p");
 p.textContent = "本棚を作り直しました";
 shelf.appendChild(p);
 ```
+
+HTML に書いてあった2行は消えて、「本棚を作り直しました」の1行だけになります。
 
 ほかの人のコードで、`innerHTML` を使った書き方を見かけることがあります。やりたいことは同じようなものです。このコースでは、`textContent` で書きます。
 

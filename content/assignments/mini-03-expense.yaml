@@ -8,7 +8,7 @@ statement: |
 
   基礎期のまとめとして、出費メモを、空のページから自分で作りましょう。品名と金額を入れて「追加」を押すと、一覧に1行足され、合計が出ます。足した出費はブラウザに保存され、ページを開き直しても残ります。「全部消す」を押すと、画面と保存の両方が空になります。
 
-  台本が使うため、次の `id` は、そのとおりに付けます。
+  提出のときの自動の操作が使うため、次の `id` は、そのとおりに付けます。
 
   | 部品 | id |
   |---|---|
@@ -73,6 +73,7 @@ run_steps:
   - click: "#add"
   - reload: true
   - click: "#clear"
+  - reload: true
   - fill: { selector: "#item", value: "おにぎり" }
   - fill: { selector: "#price", value: "80" }
   - click: "#add"
@@ -118,7 +119,7 @@ criteria:
     condition: "最後に、画面に「合計80円」が出ていない"
     label: "最後に、画面に「合計80円」が出ている"
     deduct: 5
-    explain: "「全部消す」は、画面と保存の両方を空にします。`expenses = [];` で配列を空にし、`localStorage.removeItem(\"expenses\");` で保存も消し、`render()` を呼んでください。画面だけ消して保存が残っていると、読み込み直したときに前の2件が戻り、`合計430円` になります。配列を空にし忘れても、同じことが起きます。"
+    explain: "「全部消す」は、画面と保存の両方を空にします。`expenses = [];` で配列を空にし、`localStorage.removeItem(\"expenses\");` で保存も消し、`render()` を呼んでください。画面だけ消して保存が残っていると、読み込み直したときに前の2件が戻り、`合計430円` になります。`removeItem` に渡す名前が、保存の名前 `\"expenses\"` と同じかも見直しましょう。"
     check: { type: text_includes, text: "合計80円" }
   - id: reflection
     condition: "考察が、課題の内容と合っていない"

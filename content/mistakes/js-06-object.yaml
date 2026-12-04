@@ -791,7 +791,7 @@ entries:
       console.log("合計" + total + "円");
     reflection: |
       おやつの行が undefined になりました。
-    hits: [output, uses-push]
+    hits: [output]
     explain: "足すのは `[ ]` ではなく、`{ item: \"おやつ\", price: 130 }` のオブジェクトです。名前をつけて持たせましょう。"
 
   - id: misconception-push-two-args
@@ -812,11 +812,11 @@ entries:
       console.log("合計" + total + "円");
     reflection: |
       おやつの行が undefined になりました。
-    hits: [output, uses-push]
+    hits: [output]
     explain: "`push` に品名と金額を別々に渡すと、2つの文字や数が配列に入ります。1つのオブジェクト `{ item: \"おやつ\", price: 130 }` にまとめて渡しましょう。"
 
-  - id: misconception-push-variable
-    type: misconception
+  - id: correct-push-variable
+    type: correct
     js: |
       let expenses = [
         { item: "昼ごはん", price: 600 },
@@ -834,8 +834,7 @@ entries:
       console.log("合計" + total + "円");
     reflection: |
       5行が出ました。
-    hits: [uses-push]
-    explain: "動きは正しいのですが、課題の約束は `expenses.push({ item: \"おやつ\", price: 130 });` のように、`push` の `( )` の中にオブジェクトを直接書く形です。"
+    explain: "正解です。オブジェクトを箱 `snack` に入れてから `expenses.push(snack);` で足しても、同じように後ろに足せます。"
 
   - id: off-by-one-lte-length
     type: off-by-one

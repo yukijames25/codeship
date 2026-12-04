@@ -22,8 +22,9 @@ statement: |
   - **確かめ方**: 次の順に、かならずやりましょう。提出のときは、足す → 読み込み直す → 足す → 読み込み直す、を自動で行って確かめます。
     1. 「実行」を押し、品名に `ジュース`、金額に `150` を入れて「追加」を押します。
     2. もう一度「実行」を押します（ページを開き直したのと同じです）。「ジュースに150円」が残っていれば成功です。
-    3. `JSON.stringify(…)` を外して `localStorage.setItem("expenses", expenses);` にし、1. と 2. をやり直して、どうなるか見ます。見たら、`JSON.stringify(…)` を元に戻します。
-    4. 最初に戻したくなったら、実行結果の下の「保存したデータを消す」ボタンを押します。
+    3. `JSON.stringify(…)` を外して `localStorage.setItem("expenses", expenses);` にし、1. と 2. をやり直して、どうなるか見ます。見たら、`JSON.stringify(…)` を元に戻し、実行結果の下の「保存したデータを消す」ボタンを押してから、もう一度 1. と 2. をやります。3. で保存された中身が残っていると、正しいコードに戻してもエラーが出続けるからです。
+
+  ほかのときも、最初に戻したくなったら、「保存したデータを消す」ボタンを押します。
 write_in: js
 lesson: day15-storage
 reflection_prompt: "確かめ方の 3. で、何が起きましたか。`localStorage` には何を入れられて、なぜ `JSON.stringify` が要るのですか。"
@@ -45,7 +46,7 @@ criteria:
     condition: "読み込み直したあと、画面に「ジュースに150円」が残っていない"
     label: "読み込み直したあと、画面に「ジュースに150円」が残っている"
     deduct: 3
-    explain: "「追加」の中で `localStorage.setItem(\"expenses\", JSON.stringify(expenses));` と保存し、ページを開いたときに `localStorage.getItem(\"expenses\")` で読んで `JSON.parse` で戻し、`render()` を呼んでください。保存と読むキーの名前は、同じ `\"expenses\"` にします。`localStorage` は `L` だけ大文字で、`JSON.stringify` を忘れると `[object Object]` という文字が入ってしまいます。"
+    explain: "「追加」の中で `localStorage.setItem(\"expenses\", JSON.stringify(expenses));` と保存し、ページを開いたときに `localStorage.getItem(\"expenses\")` で読んで `JSON.parse` で戻し、`render()` を呼んでください。保存と読むキーの名前は、同じ `\"expenses\"` にします。この画面では、`setItem`・`getItem`・`removeItem` の書き方だけが保存に使えます。`localStorage.expenses = …` や `localStorage[\"expenses\"]`、`sessionStorage` の書き方では、読み込み直すと残りません。`localStorage` は `L` だけ大文字で、`JSON.stringify` を忘れると `[object Object]` という文字が入ってしまいます。"
     check: { type: text_includes, text: "ジュースに150円" }
   - id: restores-second
     condition: "2回目に読み込み直したあと、画面に「パンに200円」が残っていない"

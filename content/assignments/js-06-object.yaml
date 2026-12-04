@@ -19,7 +19,7 @@ statement: |
   - **書く場所**: JS タブに、JavaScript で書きます。最初から入っている行（`let expenses = [` から `];` までと、`// ここに書きます`）は、1文字も変えずに残して、その下に書きましょう。
   - **使う書き方**:
     - `expenses.push({ item: "おやつ", price: 130 });` のように、`push` でオブジェクトを配列の後ろに足します。初期コードの配列に、自分で書き足すのはやめましょう（解説「名前つきの引き出し（オブジェクト）」の「オブジェクトの配列」と「push で足す」）。
-    - `for` 文で1つずつ取り出し、`expenses[i].item` と `expenses[i].price` のように、`.名前` で品名と金額を取り出します。`"に"` や `"円"` は `+` でつなぎます（解説の「.名前で取り出す」）。
+    - `for` 文で1つずつ取り出し、`expenses[i].item` と `expenses[i].price` のように、`.名前` で品名と金額を取り出します。`"に"` や `"円"` は `+` でつなぎます（解説の「.名前 で取り出す」）。
     - 合計は、for 文の前に `let total = 0;` のような箱を作り、for 文の中で金額を足します。最後に、`"合計"` と合計の箱と `"円"` を `+` でつないで表示します。
     - 合計の 1100 を自分で計算して、そのまま書くのはやめましょう。計算はコンピューターにまかせます。
   - **確かめ方**: 「実行」を押すと、「実行結果」の下にある「出力」の欄に、表示が出ます。次の順に、かならず両方やりましょう。
@@ -37,14 +37,14 @@ criteria:
     condition: "5行が、この形と順番で表示されない"
     label: "5行が、この形と順番で表示される"
     deduct: 4
-    explain: "`昼ごはんに600円` から `合計1100円` までの5行を、課題文の形と順番のとおりに出してください。確かめ方の 2. で足した `console.log(expenses[0].price);` が残っていると、行が1つ増えます。消して元に戻しましょう。`expenses.price` ではなく `expenses[i].price` と書かないと `undefined` になります。`expenses[i]` をそのまま表示すると `{\"item\":…}` の形が出ます。品名は `\"` で囲みます。金額は `\"130\"` ではなく数の `130` で書きます。"
+    explain: "`昼ごはんに600円` から `合計1100円` までの5行を、課題文の形と順番のとおりに出してください。確かめ方の 2. で足した `console.log(expenses[0].price);` が残っていると、行が1つ増えるので、消して元に戻しましょう。`expenses.price` ではなく `expenses[i].price` と書かないと `undefined` になり、`expenses[i]` をそのまま出すと `{\"item\":…}` の形が出ます。"
     check: { type: console_equals, lines: ["昼ごはんに600円", "電車に220円", "ノートに150円", "おやつに130円", "合計1100円"] }
   - id: uses-push
     condition: "push でおやつを足していない"
     label: "push でおやつを足している"
     deduct: 1
     explain: "おやつは、初期コードの配列に書き足さずに、`expenses.push({ item: \"おやつ\", price: 130 });` で後ろに足します。"
-    check: { type: regex, target: js, pattern: "\\.push\\(\\s*\\{", violated_when: no_match }
+    check: { type: regex, target: js, pattern: "\\.push\\(", violated_when: no_match }
   - id: uses-dot
     condition: "品名や金額を .item / .price で取り出していない"
     label: "品名や金額を .item / .price で取り出している"

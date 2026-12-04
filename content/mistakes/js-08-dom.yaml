@@ -1355,7 +1355,7 @@ entries:
     hits: [shows-items, shows-total]
     explain: "`createElement` には、タグの名前だけを書きます。`\"<li>\"` だとエラーになります。`\"li\"` にしましょう。"
 
-  - id: misconception-let-redeclare
+  - id: misread-let-redeclare
     type: misread
     html: |
       <h1>出費メモ</h1>
@@ -1668,7 +1668,7 @@ entries:
     hits: [shows-items, shows-total]
     explain: "データは `expenses` に入っています。ほかから取りにいかなくても、`expenses` を for 文で回して作れます。"
 
-  - id: correct-document-write
+  - id: blind-document-write
     type: correct
     html: |
       <h1>出費メモ</h1>
@@ -1689,7 +1689,7 @@ entries:
       document.write("合計" + total + "円");
     reflection: |
       HTML は書きかえていないのに行が増えたのは、画面の li を expenses のデータから for 文で作っているからです。データが増えると for 文の回数も増えます。console.log は出力の欄に出ますが、今日の書き方は実行結果のページに出ます。
-    explain: "正解です（Chromium で確かめました）。`document.write` は、ページの文字を足す古い書き方で、`#list` や `#total` は使っていません。この講座では、`getElementById` と `textContent`・`appendChild` で書きます。"
+    explain: "確かめでは見えませんが、`document.write` は `#list` や `#total` を使わず、ページの終わりに文字を足すだけです。`li` は `ul` の外に出て、`#total` は空のままです。`getElementById` で部品を取り出し、`createElement`・`appendChild`・`textContent` で書きましょう。"
 
   - id: incomplete-empty
     type: incomplete

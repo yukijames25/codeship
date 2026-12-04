@@ -17,7 +17,7 @@ statement: |
   - **書く場所**: JS タブに、JavaScript で書きます。HTML タブは書きかえません。最初から入っている `let expenses = [];` と `// ここに書きます` は、1文字も変えずに残して、その下に書きましょう。
   - **使う書き方**:
     - 一覧と合計を作り直す手順は、`function render() { … }` として、関数にまとめます。中で、`#list` を `textContent = ""` で一度空にして、`expenses` の全部を `for` で `li` にして入れ、`#total` の `textContent` に `"合計" + total + "円"` のような文字を入れます（解説の「押すたびに作り直す」）。
-    - 「追加」ボタンには、`document.getElementById("add").addEventListener("click", function () { … })` で、押したときの動きを決めます。`click` は小文字で、`on` は付けません。`render` は `()` を付けずに渡すか、関数の中で `render();` と呼びます（解説の「addEventListener で「起きたら動く」を決める」）。
+    - 「追加」ボタンには、`document.getElementById("add").addEventListener("click", function () { … })` で、押したときの動きを決めます。`click` は小文字で、`on` は付けません。押したときの関数の中で、`render();` と呼びます。`addEventListener("click", render())` のように `()` を付けて渡すと、押す前に動いてしまいます（解説の「addEventListener で「起きたら動く」を決める」）。
     - 押されたときの関数の中で、`document.getElementById("item").value` と `document.getElementById("price").value` で、入力欄の文字を読みます。金額は `Number(…)` で数にして、`expenses.push({ item: …, price: … })` で足し、そのあと `render()` を呼びます（解説の「入力欄の値は .value で読む」）。
     - 合計は、`render` の中で、`let total = 0;` の箱に for 文で金額を足して作ります。
   - **確かめ方**: 次の順に、かならずやりましょう。提出のときは、1. と 2. と同じことを、自動で入力してボタンを押して確かめます。
@@ -43,7 +43,7 @@ criteria:
     condition: "押したあと、画面に「ジュースに150円」が出ていない"
     label: "押したあと、画面に「ジュースに150円」が出ている"
     deduct: 3
-    explain: "「追加」を押したときの関数の中で、`.value` を読んで `expenses` に `push` し、`render()` で画面を作り直してください。`addEventListener` の最初は `\"click\"`（`on` は付けません）、`.value` の `v` は小文字で `()` は付けません。`addEventListener(\"click\", render())` のように `()` を付けると、押す前に1回だけ動いてしまいます。入力欄を読むのも、押したときの関数の中です。外で読むと、いつも空です。"
+    explain: "「追加」を押したときの関数の中で、`.value` を読んで `expenses` に `push` し、`render()` で画面を作り直してください。`addEventListener` の最初は小文字の `\"click\"` で、`on` は付けません。`addEventListener(\"click\", render())` のように `()` を付けると押す前に1回だけ動き、入力欄を関数の外で読むといつも空なので、どちらも押したときの関数の中に書きます。"
     check: { type: text_includes, text: "ジュースに150円" }
   - id: adds-second
     condition: "2回目に押したあと、画面に「パンに200円」が出ていない"

@@ -1112,8 +1112,8 @@ entries:
     hits: [clear-and-total]
     explain: "「全部消す」が画面だけ消して、保存を消していません。読み込み直すと前の2件が戻り、`合計430円` になります。`localStorage.removeItem(\"expenses\");` も呼びましょう。"
 
-  - id: blind-clear-array-only
-    type: correct
+  - id: clear-array-only
+    type: misconception
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -1179,10 +1179,11 @@ entries:
       render();
     reflection: |
       expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
-    explain: "確かめでは見えませんが、「全部消す」が配列を空にしただけで、保存を消していません。このあと足すと保存が上書きされるので、この台本では通ります。足す前に読み込み直すと、消したはずの出費が戻ります。`localStorage.removeItem(\"expenses\");` も呼びましょう。"
+    hits: [clear-and-total]
+    explain: "「全部消す」で配列を空にしただけで、保存を消していません。読み込み直すと、消したはずの2件が保存から戻り、`合計430円` になります。`localStorage.removeItem(\"expenses\");` も呼びましょう。"
 
-  - id: clear-forgot-empty-array
-    type: misconception
+  - id: blind-clear-forgot-empty-array
+    type: correct
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -1248,11 +1249,10 @@ entries:
       render();
     reflection: |
       動かしてみましたが、うまく残りませんでした。
-    hits: [clear-and-total]
-    explain: "保存は消していますが、`expenses` を空にし忘れています。次に足すと、前の2件ごと保存し直して、`合計430円` になります。`expenses = [];` も書きましょう。"
+    explain: "確かめでは見えませんが、保存は消していても、`expenses` を空にし忘れています。「全部消す」のあと読み込み直す前に足すと、前の2件ごと保存し直して `合計430円` になります。この台本は消したあとに読み込み直すので通ります。`expenses = [];` も書きましょう。"
 
-  - id: blind-clear-remove-wrong-key
-    type: correct
+  - id: clear-remove-wrong-key
+    type: misconception
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -1319,7 +1319,8 @@ entries:
       render();
     reflection: |
       expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
-    explain: "確かめでは見えませんが、`removeItem` の名前が `\"expense\"` で、保存の名前 `\"expenses\"` とちがいます。別の名前を消しても、保存は残ります。このあと足すと上書きされるので、この台本では通ります。"
+    hits: [clear-and-total]
+    explain: "`removeItem` の名前が `\"expense\"` で、保存の名前 `\"expenses\"` とちがいます。別の名前を消しても保存は残るので、読み込み直すと前の2件が戻ります。"
 
   - id: blind-clear-no-render
     type: correct
@@ -1462,8 +1463,8 @@ entries:
     hits: [restores, clear-and-total]
     explain: "`addEventListener(\"click\", clear…)` のように、関数を呼ぶ `()` を付けると、ページを開いた瞬間に実行され、開くたびに全部消えます。押したときに動かすなら、`function () { … }` を渡します。"
 
-  - id: clear-sets-null
-    type: misconception
+  - id: blind-clear-sets-null
+    type: correct
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -1530,8 +1531,7 @@ entries:
       render();
     reflection: |
       動かしてみましたが、うまく残りませんでした。
-    hits: [restores, clear-and-total]
-    explain: "`expenses = null;` では、配列ではなくなり、次の `push` や `render` でエラーになります。空にするなら `expenses = [];` と、空の配列を入れます。"
+    explain: "確かめでは見えませんが、`expenses = null;` では配列ではなくなり、「全部消す」のすぐあとの `render` や、次の `push` でエラーになります。この台本は消したあとに読み込み直すので通ります。空にするなら `expenses = [];` と、空の配列を入れます。"
 
   - id: clear-all-at-load
     type: misconception
@@ -2764,8 +2764,8 @@ entries:
     hits: [restores, clear-and-total]
     explain: "`expenses` をそのまま入れると、`[object Object]` という文字が保存されます。`JSON.stringify(expenses)` で文字にして入れましょう。"
 
-  - id: blind-no-null-guard
-    type: correct
+  - id: no-null-guard
+    type: misconception
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -2830,7 +2830,8 @@ entries:
       render();
     reflection: |
       expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
-    explain: "確かめでは見えませんが、最初は `getItem` が `null` を返し、`null` を `expenses` に入れるとエラーになります。この台本では、「全部消す」の `expenses = [];` が直してくれるので通ります。`if (saved !== null)` で守りましょう。"
+    hits: [restores, clear-and-total]
+    explain: "最初は何も保存されていないので、`getItem` は `null` を返します。`null` を `expenses` に入れると、次の `push` や `render` でエラーになります。`if (saved !== null)` で守りましょう。"
 
   - id: no-render-at-load
     type: misconception
@@ -3398,8 +3399,8 @@ entries:
     hits: [restores, clear-and-total]
     explain: "`localStorage` は、`S` が大文字です。`localstorage` と書くと、そんな名前は無い、というエラーになります。"
 
-  - id: blind-typo-removeitem-case
-    type: correct
+  - id: typo-removeitem-case
+    type: typo
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -3466,7 +3467,8 @@ entries:
       render();
     reflection: |
       expenses が配列で、画面に出すのは render 関数です。追加を押すと、.value で読んだ品名と金額を expenses に push し、save 関数が JSON.stringify で文字にして localStorage に保存し、render で配列から一覧を作り直します（配列から画面、配列から保存）。ページを開いたときは、getItem で読んだ saved が null でなければ JSON.parse で expenses に戻し、render で画面に出します（保存から配列）。全部消すは、expenses を空にして removeItem で保存も消します。開発期では、日付を入れて月ごとの合計を出せるアプリを作りたいです。
-    explain: "確かめでは見えませんが、`removeItem` の `I` が小文字で、`removeitem` ではエラーになります。この台本では、そのあと足すと保存が上書きされるので通ります。"
+    hits: [clear-and-total]
+    explain: "`removeItem` の `I` が小文字の `removeitem` になっていて、エラーで止まります。保存が消えないので、読み込み直すと前の2件が戻ります。"
 
   - id: typo-addeventlistener
     type: typo

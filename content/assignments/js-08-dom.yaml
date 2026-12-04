@@ -36,7 +36,7 @@ criteria:
     condition: "画面に「電車に220円」が出ていない"
     label: "画面に「電車に220円」が出ている"
     deduct: 3
-    explain: "実行結果のページに、`li` で「品名に金額円」の行を出してください。`console.log` だけでは、出力の欄にしか出ません。`getElementById(\"list\")` には `#` を付けません。`textContent` の `C` は大文字です。`appendChild` で `#list` に入れ忘れても出ません。`createElement` を for 文の外に書くと、最後の1件しか出ません。確かめ方の 2. で足した1件が残っていても、行が増えます。消して元に戻しましょう。"
+    explain: "実行結果のページに、`li` で「品名に金額円」の行を出してください。`console.log` だけでは、出力の欄にしか出ません。`getElementById(\"list\")` に `#` を付けていないか、`textContent` の `C` が大文字か、`createElement` と `appendChild` が for 文の中にあるかも見直しましょう。"
     check: { type: text_includes, text: "電車に220円" }
   - id: shows-total
     condition: "画面に「合計970円」が出ていない"
@@ -46,13 +46,13 @@ criteria:
     check: { type: text_includes, text: "合計970円" }
   - id: no-hand-li
     condition: "HTML タブに li を手で書いている"
-    label: "li は JS で作り、HTML タブには手で書かず済ませている"
+    label: "li は JS で作っている（HTML タブに手で書いていない）"
     deduct: 1
     explain: "`li` は、HTML タブに手で書かずに、JS の `createElement(\"li\")` で作ってください。HTML タブは、最初の形のまま使います。"
     check: { type: html_has, selector: "#list li", max: 0 }
   - id: no-hand-total
     condition: "HTML タブに合計の 970 を手で書いている"
-    label: "合計は JS で入れ、HTML タブには手で書かず済ませている"
+    label: "合計は JS で入れている（HTML タブに手で書いていない）"
     deduct: 1
     explain: "合計は、HTML タブに書かずに、JS で計算して `#total` に入れてください。HTML タブは、最初の形のまま使います。"
     check: { type: regex, target: html, pattern: "(?<![\\w.])970(?![\\w.])", violated_when: match }

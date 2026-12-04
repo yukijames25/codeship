@@ -15,12 +15,11 @@ summary: ボタンを押したときに動く addEventListener と、入力欄�
 
 `addEventListener` は、「このイベントが起きたら、この関数を動かして」とお願いする書き方です。呼び鈴に例えると、押されるまでは何もせず、押されたときだけ鳴ります。
 
-```try-html
+```try
+--- html
 <button type="button" id="next">次の本</button>
 <p id="title">ここに本の名前が出ます</p>
-```
-
-```try-js
+--- js
 let titles = ["吾輩は猫である", "坊っちゃん", "走れメロス"];
 let index = 0;
 
@@ -33,7 +32,7 @@ function show() {
 document.getElementById("next").addEventListener("click", show);
 ```
 
-「実行」を押しただけでは、何も出ません。「次の本」を押すたびに、`show` が動いて、本の名前が変わります。押したあとの `console.log` も、出力の欄に出ます。
+「動かしてみる」を押しただけでは、本の名前は出ません。「次の本」を押すたびに、`show` が動いて、本の名前が変わります。押したあとの `console.log` も、出力の欄に出ます。
 
 `addEventListener("click", show)` の `show` には `()` を付けません。付けると、お願いするのではなく、その場で動かしてしまいます。「click」も、`onclick` と書くと何も起きません。
 
@@ -41,12 +40,11 @@ document.getElementById("next").addEventListener("click", show);
 
 入力欄に打たれた文字は、`.value` で読めます。注意は、**`.value` はいつも文字**だということです。数字を打っても、文字の `"250"` です。文字のまま足すと、つながってしまいます。
 
-```try-html
+```try
+--- html
 <input type="number" id="pages">
 <button type="button" id="check">確かめる</button>
-```
-
-```try-js
+--- js
 document.getElementById("check").addEventListener("click", function () {
   let text = document.getElementById("pages").value;
   console.log(text + 10);
@@ -62,11 +60,10 @@ document.getElementById("check").addEventListener("click", function () {
 
 前の日のとおり、`appendChild` は足すだけです。押すたびに足すと、同じ行が何度も出ます。そこで、画面を作る手順を関数 `render` にして、**先に空にしてから、全部を作り直します**。
 
-```try-html
+```try
+--- html
 <ul id="shelf"></ul>
-```
-
-```try-js
+--- js
 let books = ["吾輩は猫である"];
 
 function render() {
@@ -92,7 +89,7 @@ render();
 
 ## やってみよう
 
-1. 「次の本」の例で、ボタンを4回押して、出力の欄に出る文字を読みましょう。3回を過ぎると、何が出るでしょう。
+1. 「次の本」の例で、ボタンを4回押して、出力の欄に出る文字を読みましょう。3回を過ぎると、何が出るでしょう。ページの文字がどうなるかも見ましょう。`undefined` が出たら、それは「まだ決まっていない」という意味でした（10日目）。配列の外を取り出していないか、考えてみましょう。
 2. 「入力欄の値」の例で、`Number(text)` を `text` に変えて、`250` を入れて押し、結果の差を見ましょう。見たら元に戻します。
 3. 「押すたびに作り直す」の例で、`shelf.textContent = "";` の行を消して動かし、行がどうなるか見ましょう。見たら元に戻します。
 
