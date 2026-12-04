@@ -14,6 +14,8 @@
 - 仕様: [docs/superpowers/specs/2026-12-03-codeship-design.md](docs/superpowers/specs/2026-12-03-codeship-design.md)
 - R1 の実装計画: [docs/superpowers/plans/2026-12-03-codeship-r1.md](docs/superpowers/plans/2026-12-03-codeship-r1.md)
 
+解説（レッスン）は `content/lessons/` に Markdown で置く。
+
 ## 本番の準備
 
 Supabase・Vercel の準備、メンターのアカウント作成、学習者の招待、本番での通し確認、ログインできなくなった学習者への対応（パスワード再設定リンク）の手順は [docs/setup.md](docs/setup.md) を参照してください。
