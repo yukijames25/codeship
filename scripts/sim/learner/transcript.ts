@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { REPO_ROOT } from "../paths";
 import { LEARNER_TOOLS } from "./claude-args";
@@ -85,6 +86,25 @@ function resultText(content: unknown): string {
   return "";
 }
 
+/**
+ * リンクをたどった本当の場所（できるだけ）。存在する一番近い祖先を realpath し、残りをつなげる。
+ * 作業用のフォルダの中のリンクが外を指していれば、外として見えるように。
+ */
+export function realpathLoose(p: string): string {
+  const rest: string[] = [];
+  let cur = path.resolve(p);
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(cur), ...rest);
+    } catch {
+      const parent = path.dirname(cur);
+      if (parent === cur) return path.resolve(p);
+      rest.unshift(path.basename(cur));
+      cur = parent;
+    }
+  }
+}
+
 function checkToolUse(name: string, input: Record<string, unknown>, workDir: string): Violation | null {
   const inputText = name === "Bash" ? String(input.command ?? "") : JSON.stringify(input);
   const v = (reason: string): Violation => ({ tool: name, input: inputText, reason });
@@ -102,7 +122,7 @@ function checkToolUse(name: string, input: Record<string, unknown>, workDir: str
   } else {
     return v("file_path がありません");
   }
-  const outside = paths.find((p) => !isInside(path.resolve(workDir, p), workDir));
+  const outside = paths.find((p) => !isInside(realpathLoose(path.resolve(workDir, p)), realpathLoose(workDir)));
   return outside === undefined ? null : v(`作業用のフォルダの外: ${outside}`);
 }
 

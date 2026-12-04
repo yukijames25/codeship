@@ -9,8 +9,8 @@ import type { CourseDay } from "../../../src/lib/course";
 import { REPO_ROOT } from "../paths";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT, PERSONAS, learnerSystemPrompt, resumePrompt, type PersonaId } from "../prompts";
 import { appendJsonl, readJsonl, type SubmissionRecord } from "../state";
-import { buildClaudeArgs, learnerEnv, wrapperScript } from "./claude-args";
-import { checkInit, hasInit, isInside, scanTranscript, type Violation } from "./transcript";
+import { buildClaudeArgs, findExecutable, learnerEnv, wrapperScript } from "./claude-args";
+import { checkInit, hasInit, isInside, realpathLoose, scanTranscript, type Violation } from "./transcript";
 
 // supervisor だけが使う。学習者（AI）には見せない。
 
@@ -41,6 +41,8 @@ interface SessionInfo {
   startedAt: string;
   /** start のときの claude --version（取れなければ null） */
   claudeVersion?: string | null;
+  /** 学習者の bin（sim だけ）。無い古い session.json は、resume・continue のときに作り直して足す */
+  binDir?: string;
 }
 
 /** 逃げ道の試験（10 通りすべて拒否）を通した Claude Code の版 */
@@ -59,8 +61,13 @@ export function claudeVersionWarning(version: string | null): string | null {
   );
 }
 
+/** claude の絶対パス（学習者の PATH には無いので、ここで引く） */
+function claudeBin(): string {
+  return findExecutable("claude", process.env.PATH) ?? "claude";
+}
+
 function currentClaudeVersion(): string | null {
-  const r = spawnSync("claude", ["--version"], { encoding: "utf8", env: learnerEnv(process.env, "/nonexistent") });
+  const r = spawnSync(claudeBin(), ["--version"], { encoding: "utf8", env: learnerEnv(process.env, "/nonexistent") });
   return r.status === 0 ? parseClaudeVersion(r.stdout ?? "") : null;
 }
 
@@ -166,17 +173,28 @@ export function checkWorkDir(workDir: string, repo: string): string | null {
   return null;
 }
 
-/** 存在する一番近い祖先を realpath し、残りをつなげる */
-function realpathLoose(p: string): string {
-  const rest: string[] = [];
-  let cur = path.resolve(p);
-  while (!fs.existsSync(cur)) {
-    rest.unshift(path.basename(cur));
-    const parent = path.dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
-  }
-  return path.join(fs.realpathSync(cur), ...rest);
+/**
+ * 学習者の bin（sim だけ）。作業用のフォルダの隣に置き、リポジトリの中には置かない
+ * （PATH に出るので、リポジトリの場所を教えないように）。
+ */
+export function learnerBinDir(workDir: string): string {
+  return `${workDir}-bin`;
+}
+
+/** binDir に sim の wrapper を書く。失敗の理由（できれば null） */
+function installSimWrapper(o: { binDir: string; repo: string; runDir: string; workDir: string }): string | null {
+  const overlap = checkWorkDir(o.binDir, o.repo);
+  if (overlap) return overlap;
+  const npm = findExecutable("npm", process.env.PATH);
+  if (!npm) return "npm が PATH にありません";
+  fs.mkdirSync(o.binDir, { recursive: true });
+  const sim = path.join(o.binDir, "sim");
+  fs.writeFileSync(
+    sim,
+    wrapperScript({ repo: o.repo, stateDir: o.runDir, workDir: o.workDir, npm, hostPath: process.env.PATH ?? "" }),
+  );
+  fs.chmodSync(sim, 0o755);
+  return null;
 }
 
 function allAssignmentsPerfect(stateDir: string): boolean {
@@ -206,9 +224,9 @@ async function launch(o: Launch): Promise<LearnerStatus> {
     systemPrompt: learnerSystemPrompt(session.persona),
   });
   // detached: claude を新しいプロセスグループの頭にし、sim → npm → node → Chromium までまとめて止める
-  const child = spawn("claude", args, {
+  const child = spawn(claudeBin(), args, {
     cwd: session.workDir,
-    env: learnerEnv(process.env, path.join(runDir, "bin")),
+    env: learnerEnv(process.env, session.binDir ?? learnerBinDir(session.workDir)),
     stdio: ["pipe", "pipe", "pipe"],
     detached: true,
   });
@@ -406,8 +424,11 @@ export async function main(argv: string[]): Promise<number> {
     if (fs.existsSync(workDir) && fs.readdirSync(workDir).length > 0) {
       return fail(`作業用のフォルダが空ではありません: ${workDir}`);
     }
+    const binDir = learnerBinDir(workDir);
     fs.mkdirSync(workDir, { recursive: true });
-    fs.mkdirSync(path.join(runDir, "bin"), { recursive: true });
+    fs.mkdirSync(runDir, { recursive: true });
+    const installError = installSimWrapper({ binDir, repo, runDir, workDir });
+    if (installError) return fail(installError);
     session = {
       sessionId: randomUUID(),
       persona: opts.persona,
@@ -415,11 +436,9 @@ export async function main(argv: string[]): Promise<number> {
       model: "sonnet",
       startedAt: new Date().toISOString(),
       claudeVersion: currentClaudeVersion(),
+      binDir,
     };
     writeJson(sessionFile, session);
-    const sim = path.join(runDir, "bin", "sim");
-    fs.writeFileSync(sim, wrapperScript({ repo, stateDir: runDir, workDir }));
-    fs.chmodSync(sim, 0o755);
     prompt = KICKOFF_PROMPT;
   } else {
     if (!fs.existsSync(sessionFile)) return fail(`まだ始まっていません: ${runDir}`);
@@ -436,6 +455,14 @@ export async function main(argv: string[]): Promise<number> {
     }
     const overlap = checkWorkDir(realpathLoose(session.workDir), repo);
     if (overlap) return fail(overlap);
+    if (!session.binDir) {
+      // 計画5より前の session.json: bin がリポジトリの中で、PATH が bin だけだと npm が見つからない。隣に作り直す
+      const binDir = learnerBinDir(session.workDir);
+      const installError = installSimWrapper({ binDir, repo, runDir, workDir: session.workDir });
+      if (installError) return fail(installError);
+      session = { ...session, binDir };
+      writeJson(sessionFile, session);
+    }
     if (opts.command === "resume") {
       const record: MentorRecord = {
         ts: new Date().toISOString(),

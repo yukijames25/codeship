@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildClaudeArgs, learnerEnv, wrapperScript } from "../../../scripts/sim/learner/claude-args";
+import { buildClaudeArgs, findExecutable, learnerEnv, wrapperScript } from "../../../scripts/sim/learner/claude-args";
 import { loadSimContent } from "../../../scripts/sim/content";
 import {
   TESTED_CLAUDE_VERSION,
@@ -15,12 +15,13 @@ import {
   resolveItemId,
   groupAlive,
   killGroup,
+  learnerBinDir,
   nudgeRecord,
   parseArgs,
   pendingMentorQuestion,
   waitGroupGone,
 } from "../../../scripts/sim/learner/run-learner";
-import { checkInit, hasInit, scanTranscript } from "../../../scripts/sim/learner/transcript";
+import { checkInit, hasInit, isInside, scanTranscript } from "../../../scripts/sim/learner/transcript";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
 
 const SID = "11111111-2222-3333-4444-555555555555";
@@ -55,7 +56,7 @@ describe("buildClaudeArgs", () => {
     const i = start.indexOf("--disallowedTools");
     expect(i).toBeGreaterThan(0);
     const denied = start[i + 1].split(",");
-    for (const c of ["cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed"]) {
+    for (const c of ["cat", "echo", "printf", "tee", "ls", "cd", "grep", "find", "head", "tail", "sed", "pwd", "true", "type", "test", "help", "history", "builtin"]) {
       expect(denied).toContain(`Bash(${c}:*)`);
     }
     expect(denied.some((d) => d.startsWith("Bash(sim"))).toBe(false);
@@ -75,7 +76,7 @@ describe("buildClaudeArgs", () => {
 });
 
 describe("learnerEnv", () => {
-  it("CLAUDECODE を消し、binDir を PATH の先頭に置く。ほかは残す", () => {
+  it("CLAUDECODE を消し、PATH は binDir だけにする（sim 以外の命令が見つからない）。ほかは残す", () => {
     const base: NodeJS.ProcessEnv = {
       NODE_ENV: "test",
       CLAUDECODE: "1",
@@ -85,7 +86,7 @@ describe("learnerEnv", () => {
     };
     const env = learnerEnv(base, "/runs/a/bin");
     expect(env.CLAUDECODE).toBeUndefined();
-    expect(env.PATH).toBe("/runs/a/bin:/usr/bin:/bin");
+    expect(env.PATH).toBe("/runs/a/bin");
     expect(env.HOME).toBe("/root");
     expect(env.CLAUDE_CODE_OAUTH_X).toBe("keep");
     expect(base.CLAUDECODE).toBe("1"); // 元は変えない
@@ -146,22 +147,55 @@ describe("wrapperScript", () => {
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   it("空白や ' を含むパスを安全に囲む（sh -n が通り、値がそのまま渡る）", () => {
-    const o = { repo: "/a b/it's repo", stateDir: "/s t/x'y", workDir: "/w $HOME/`z`" };
+    const o = {
+      repo: "/a b/it's repo",
+      stateDir: "/s t/x'y",
+      workDir: "/w $HOME/`z`",
+      npm: "/opt/node bin/npm",
+      hostPath: "/usr/bin:/b'in",
+    };
     const script = wrapperScript(o);
     const file = path.join(dir, "sim");
     fs.writeFileSync(file, script);
     expect(() => execFileSync("sh", ["-n", file])).not.toThrow();
     expect(script.startsWith("#!/bin/sh\n")).toBe(true);
-    expect(script).toContain('exec npm --prefix \'/a b/it\'\\\'\'s repo\' run --silent sim -- "$@"');
+    expect(script).toContain('exec \'/opt/node bin/npm\' --prefix \'/a b/it\'\\\'\'s repo\' run --silent sim -- "$@"');
     // export の行だけ実行して、値がそのまま入ることを確かめる
     const exports = script
       .split("\n")
       .filter((l) => l.startsWith("export "))
       .join("\n");
-    const out = execFileSync("sh", ["-c", `${exports}\nprintf '%s\\n' "$SIM_STATE_DIR" "$SIM_WORK_DIR"`], {
+    const out = execFileSync("/bin/sh", ["-c", `${exports}\nprintf '%s\\n' "$SIM_STATE_DIR" "$SIM_WORK_DIR" "$PATH"`], {
       encoding: "utf8",
     });
-    expect(out).toBe("/s t/x'y\n/w $HOME/`z`\n");
+    expect(out).toBe("/s t/x'y\n/w $HOME/`z`\n/usr/bin:/b'in\n");
+  });
+});
+
+describe("findExecutable", () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "sim-which-"));
+    fs.mkdirSync(path.join(dir, "a"));
+    fs.mkdirSync(path.join(dir, "b"));
+    fs.writeFileSync(path.join(dir, "a", "tool"), "x"); // 実行できない
+    fs.writeFileSync(path.join(dir, "b", "tool"), "#!/bin/sh\n", { mode: 0o755 });
+  });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it("PATH の順に、実行できる最初のものを絶対パスで返す。無ければ null", () => {
+    const p = `${dir}/a:${dir}/b`;
+    expect(findExecutable("tool", p)).toBe(path.join(dir, "b", "tool"));
+    expect(findExecutable("nothing", p)).toBeNull();
+    expect(findExecutable("tool", undefined)).toBeNull();
+  });
+});
+
+describe("learnerBinDir", () => {
+  it("作業用のフォルダの隣（中ではない）", () => {
+    const work = "/tmp/codeship-sim/r1/literal";
+    expect(learnerBinDir(work)).toBe("/tmp/codeship-sim/r1/literal-bin");
+    expect(isInside(learnerBinDir(work), work)).toBe(false);
   });
 });
 
@@ -297,6 +331,26 @@ describe("scanTranscript", () => {
     expect(scan(use("Read", { file_path: "/etc/passwd" })).violations).toHaveLength(1);
     expect(scan(use("Edit", { file_path: `${work}/../other/a.html` })).violations).toHaveLength(1);
     expect(scan(use("Read", { file_path: `${work}-evil/a` })).violations).toHaveLength(1);
+  });
+  it("作業フォルダの中のリンクが外を指していれば違反（リンク先で見る）", () => {
+    const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "sim-link-")));
+    const readLink = use("Read", { file_path: "r/secret.txt" });
+    const readOk = use("Read", { file_path: "ok.txt" });
+    const writeNew = use("Write", { file_path: "new/a.txt" });
+    try {
+      const w = path.join(base, "work");
+      fs.mkdirSync(w);
+      fs.mkdirSync(path.join(base, "outside"));
+      fs.writeFileSync(path.join(base, "outside", "secret.txt"), "s");
+      fs.symlinkSync(path.join(base, "outside"), path.join(w, "r"));
+      fs.writeFileSync(path.join(w, "ok.txt"), "o");
+      expect(scanTranscript([readLink], w).violations).toHaveLength(1);
+      expect(scanTranscript([readOk], w).violations).toEqual([]);
+      // まだ無いファイル（Write で作る）は、そのまま見る
+      expect(scanTranscript([writeNew], w).violations).toEqual([]);
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
   });
   it("Glob は path と絶対パスの pattern を見る", () => {
     expect(scan(use("Glob", { pattern: "**/*.html" })).violations).toEqual([]);

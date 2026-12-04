@@ -206,6 +206,12 @@ describe("renderSummary", () => {
     persona(runDir, "b", { subs: ASSIGNMENTS.map((id) => sub(id, 1, true)), violations: [{ tool: "Bash", input: "ls", reason: "x" }] });
     expect(renderSummary(collectStats(runDir, content), "r", "")).toMatch(/基準1[^\n]*未達/);
   });
+  it("status.json が無いペルソナは valid でない", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [] });
+    fs.rmSync(path.join(runDir, "a", "status.json"));
+    expect(collectStats(runDir, content)[0].valid).toBe(false);
+  });
   it("valid の無い古い status.json は、違反の数で決める", () => {
     const runDir = tmp();
     persona(runDir, "a", { subs: [], valid: null });

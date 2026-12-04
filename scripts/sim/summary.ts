@@ -21,7 +21,7 @@ export interface PersonaStats {
   mentorUnknownDay: number;
   offSyllabusSubmissions: number;
   violations: number;
-  /** status.json の valid（違反が1件も無い）。valid の無い古い status.json は violations が 0 か。false なら基準1は判定しない */
+  /** status.json の valid（違反が1件も無い）。valid の無い古い status.json は violations が 0 か。status.json が無ければ false。false なら基準1は判定しない */
   valid: boolean;
   /** nudges.jsonl の行数（「続ける」の回数）。メンターのヒントとは別で、基準3には数えない */
   nudges: number;
@@ -76,7 +76,8 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       mentorUnknownDay,
       offSyllabusSubmissions: subs.filter(hasOffSyllabus).length,
       violations: status?.violations?.length ?? 0,
-      valid: status?.valid ?? (status?.violations?.length ?? 0) === 0,
+      // status.json が無ければ、違反を調べられていないので valid ではない
+      valid: status === null ? false : (status.valid ?? (status.violations?.length ?? 0) === 0),
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
     };
   });
