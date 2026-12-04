@@ -136,7 +136,7 @@ entries:
     reflection: |
       変数に入れておくと、計算は1回だけで、結果を何度でも使えるところが便利です。
     hits: [output]
-    explain: '1行目の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。'
+    explain: '`let total` の行の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。'
 
   - id: fullwidth-digits
     type: fullwidth
@@ -372,7 +372,7 @@ entries:
       const calcTotal = (list) => list.reduce((sum, item) => sum + item.price * item.qty, 0);
       console.log(calcTotal(items));
     reflection: |
-      ネットで調べたら、品物をまとめて計算する書き方がありました。品物がふえても使えるので便利だと思います。
+      ネットで調べたら、品物をまとめて計算する書き方がありました。品物がふえても使えるので便利だと思います。計算の結果を変数に入れておけば、あとで割引を引くときなどにも、その名前で何度も使えます。
     hits: [uses-variable]
     explain: 'まだ習っていない書き方がたくさん使われています。課題では、`let` で作った変数に `*` と `+` の式の結果を入れて、その変数を表示しましょう。'
 

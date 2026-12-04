@@ -72,7 +72,7 @@ entries:
     reflection: |
       "ミケ" は文字なので " を付けます。4 は数なので付けません。
     hits: [output, uses-let, uses-plus]
-    explain: '1行目の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。'
+    explain: '`Let name` の行の `Let` の L が大文字になっています。`let` はすべて小文字で書きます。'
 
   - id: typo-missing-plus
     type: typo
@@ -97,7 +97,7 @@ entries:
     reflection: |
       "ミケ" は文字列なので " で囲みました。4 は数なので囲みません。
     hits: [output, uses-let, uses-plus]
-    explain: '1行目の「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。'
+    explain: '`let name` の行で「ミケ」を囲む記号が、全角の ” になっています。文字列は半角の `"` で囲みます。'
 
   - id: fullwidth-plus
     type: fullwidth
@@ -145,7 +145,7 @@ entries:
     reflection: |
       "ミケ" には " を付けて文字列にしました。4 は数なので、" を付けないで書きました。
     hits: [output, uses-plus]
-    explain: '1行目の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。'
+    explain: '`let name` の行の最後の `;` が全角になっています。セミコロンも半角で打ちましょう。'
 
   # ---------- misconception ----------
   - id: misconception-comma-args
@@ -192,7 +192,7 @@ entries:
       let age = 4;
       console.log(name + "は" + age + "歳です");
     reflection: |
-      ミケも 4 も、どちらも " を付けずに書きました。変数に入れるだけなら " はいらないと思いました。
+      " で囲んだものは文字列で、囲まないものは数です。4 は数なので " を付けません。ミケにも " を付け忘れてしまいましたが、名前は文字なので、本当は "ミケ" と囲んで文字列にするべきでした。
     hits: [output, uses-let]
     explain: '「ミケ」を `"` で囲んでいないので、文字列ではなく変数の名前だと思われてエラーになっています。文字は `"ミケ"` のように囲みます。'
 
