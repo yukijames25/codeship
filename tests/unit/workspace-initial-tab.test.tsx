@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/assignments/[id]/actions", () => ({ saveDraft: vi.fn() }));
 
+import type { DomProbes } from "@/lib/runner/dom";
 import { Workspace } from "@/app/assignments/[id]/workspace";
 
 const files = { html: "<p>h</p>", css: "p{}", js: "x" };
 
-function render(initialTab: "html" | "css" | "js") {
+function render(initialTab: "html" | "css" | "js", probes: DomProbes | null = null) {
   return renderToStaticMarkup(
     <Workspace
       assignmentId="a"
@@ -16,6 +17,7 @@ function render(initialTab: "html" | "css" | "js") {
       initialReflection=""
       initialSavedAt={null}
       initialTab={initialTab}
+      probes={probes}
     />,
   );
 }
@@ -37,5 +39,10 @@ describe("Workspace initialTab", () => {
   it("opens the matching tab for html and js", () => {
     expect(selected(render("html"))).toEqual(["html"]);
     expect(selected(render("js"))).toEqual(["js"]);
+  });
+
+  it("renders with probes and with null probes", () => {
+    expect(render("html", { selectors: ["h1"], css: [] })).toContain('id="tab-html"');
+    expect(render("html", null)).toContain('id="tab-html"');
   });
 });
