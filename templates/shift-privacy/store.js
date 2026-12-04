@@ -4,6 +4,7 @@
 
 import {
   DEFAULT_ITERATIONS,
+  DecryptError,
   checkPassphrase,
   decryptText,
   deriveKey,
@@ -55,6 +56,9 @@ export async function setupWorkspace(backend, passphrase, iterations = DEFAULT_I
  * @returns {Promise<CryptoKey | null>}
  */
 export async function unlock(backend, passphrase) {
+  if (!passphrase || !passphrase.trim()) {
+    return null;
+  }
   const workspace = await backend.getWorkspace();
   if (!workspace) {
     return null;
@@ -93,7 +97,10 @@ export async function listStaffNames(backend, key) {
   for (const row of rows) {
     try {
       result.push({ id: row.id, name: await decryptText(key, row.nameEnc) });
-    } catch {
+    } catch (error) {
+      if (!(error instanceof DecryptError)) {
+        throw error;
+      }
       result.push({ id: row.id, name: null });
     }
   }
@@ -119,6 +126,9 @@ export async function addShift(backend, row) {
 /**
  * 合言葉を変える。全員の名前を新しい鍵で作り直してから、replaceAll を1回だけ呼ぶ。
  * 途中で失敗したら、バックエンドは何も変わらない。
+ * 読めない行があるときは、その id を並べた Error を投げる（何も変えない）。
+ * oldKey がいまの合言葉の鍵でなければ Error。
+ * 注意: 変更の最中に addStaff すると、その行は失われることがある（1 タブでの利用が前提）。
  * @param {Backend} backend
  * @param {CryptoKey} oldKey いまの鍵
  * @param {string} newPassphrase あたらしい合言葉
@@ -126,11 +136,20 @@ export async function addShift(backend, row) {
  * @returns {Promise<CryptoKey>}
  */
 export async function changePassphrase(backend, oldKey, newPassphrase, iterations = DEFAULT_ITERATIONS) {
+  const workspace = await backend.getWorkspace();
+  if (!workspace || !(await checkPassphrase(oldKey, workspace.verifier))) {
+    throw new Error("いまの鍵がまちがっています");
+  }
   const salt = newSalt();
   const newKey = await deriveKey(newPassphrase, salt, iterations);
   const verifier = await makeVerifier(newKey);
+  const oldRows = await backend.listStaff();
+  const unreadable = (await listStaffNames(backend, oldKey)).filter((n) => n.name === null);
+  if (unreadable.length > 0) {
+    throw new Error(`読めない行があります: ${unreadable.map((n) => n.id).join(", ")}`);
+  }
   const newRows = [];
-  for (const row of await backend.listStaff()) {
+  for (const row of oldRows) {
     const name = await decryptText(oldKey, row.nameEnc);
     newRows.push({ id: row.id, nameEnc: await encryptText(newKey, name) });
   }

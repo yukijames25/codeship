@@ -23,9 +23,18 @@ function readJson(storage, name, fallback) {
  * @returns {Backend}
  */
 export function createLocalBackend(storage, prefix = "shift-privacy:") {
-  const keyWorkspace = `${prefix}workspace`;
-  const keyStaff = `${prefix}staff`;
+  // workspace と staff は 1 つのキーにまとめる。
+  // こうすると replaceAll が setItem 1 回で済み、途中で失敗しても半端にならない。
+  const keyCore = `${prefix}core`;
   const keyShifts = `${prefix}shifts`;
+
+  /**
+   * workspace と staff をまとめて読む。
+   * @returns {{ workspace: import("./store.js").Workspace | null, staff: import("./store.js").StaffRow[] }}
+   */
+  function readCore() {
+    return readJson(storage, keyCore, { workspace: null, staff: [] });
+  }
 
   /** @param {string} name @param {unknown} value */
   function write(name, value) {
@@ -34,26 +43,25 @@ export function createLocalBackend(storage, prefix = "shift-privacy:") {
 
   return {
     async getWorkspace() {
-      return readJson(storage, keyWorkspace, null);
+      return readCore().workspace;
     },
     async putWorkspace(w) {
-      write(keyWorkspace, w);
+      write(keyCore, { ...readCore(), workspace: w });
     },
     async listStaff() {
-      return readJson(storage, keyStaff, []);
+      return readCore().staff;
     },
     async putStaff(rows) {
-      /** @type {import("./store.js").StaffRow[]} */
-      const current = readJson(storage, keyStaff, []);
+      const core = readCore();
       for (const row of rows) {
-        const index = current.findIndex((s) => s.id === row.id);
+        const index = core.staff.findIndex((s) => s.id === row.id);
         if (index >= 0) {
-          current[index] = row;
+          core.staff[index] = row;
         } else {
-          current.push(row);
+          core.staff.push(row);
         }
       }
-      write(keyStaff, current);
+      write(keyCore, core);
     },
     async listShifts() {
       return readJson(storage, keyShifts, []);
@@ -64,8 +72,7 @@ export function createLocalBackend(storage, prefix = "shift-privacy:") {
       write(keyShifts, current);
     },
     async replaceAll(w, rows) {
-      write(keyWorkspace, w);
-      write(keyStaff, rows);
+      write(keyCore, { workspace: w, staff: rows });
     },
   };
 }

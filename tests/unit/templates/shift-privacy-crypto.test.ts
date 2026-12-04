@@ -127,3 +127,15 @@ describe("deriveKey の入力チェック", () => {
     await expect(deriveKey("a", salt, 1000)).resolves.toBeDefined();
   });
 });
+
+describe("deriveKey の上限と salt", () => {
+  it("iterations が 10000000 を超えたら Error", async () => {
+    await expect(deriveKey("a", newSalt(), 10000001)).rejects.toThrow(Error);
+  });
+
+  it("base64 でない salt は DecryptError ではなく普通の Error", async () => {
+    const error = await deriveKey("a", "!!!", FAST).catch((e) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(DecryptError);
+  });
+});

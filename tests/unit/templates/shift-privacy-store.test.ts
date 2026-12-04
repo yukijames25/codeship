@@ -128,4 +128,54 @@ describe("shift-privacy store", () => {
     expect(key2).not.toBeNull();
     expect((await listStaffNames(again, key2 as CryptoKey)).map((n) => n.name)).toEqual(["山田"]);
   });
+
+  it("unlock は空・空白だけの合言葉と、未設定のワークスペースで null", async () => {
+    const empty = createMemoryBackend();
+    expect(await unlock(empty, PASS)).toBeNull();
+    const backend = createMemoryBackend();
+    await setupWorkspace(backend, PASS, FAST);
+    expect(await unlock(backend, "")).toBeNull();
+    expect(await unlock(backend, "   ")).toBeNull();
+  });
+
+  it("読めない行があると changePassphrase は id つきの Error で断り、何も変えない", async () => {
+    const backend = createMemoryBackend();
+    const key = await setupWorkspace(backend, PASS, FAST);
+    await addStaff(backend, key, "山田");
+    await backend.putStaff([{ id: "bad-row", nameEnc: "こわれた" }]);
+    const replaceSpy = vi.spyOn(backend, "replaceAll");
+    await expect(changePassphrase(backend, key, "あたらしい", FAST)).rejects.toThrow(/bad-row/);
+    expect(replaceSpy).not.toHaveBeenCalled();
+    expect(await unlock(backend, PASS)).not.toBeNull();
+    expect((await listStaffNames(backend, key))[0].name).toBe("山田");
+  });
+
+  it("まちがった oldKey では changePassphrase は Error", async () => {
+    const backend = createMemoryBackend();
+    await setupWorkspace(backend, PASS, FAST);
+    const other = await crypto_.deriveKey("べつ", crypto_.newSalt(), FAST);
+    await expect(changePassphrase(backend, other, "あたらしい", FAST)).rejects.toThrow(Error);
+  });
+
+  it("Storage への書きこみが replaceAll で失敗しても、古い合言葉で全員読める", async () => {
+    const { storage } = fakeStorage();
+    const backend = createLocalBackend(storage);
+    const key = await setupWorkspace(backend, PASS, FAST);
+    await addStaff(backend, key, "山田");
+    await addStaff(backend, key, "佐藤");
+    // 書きこみはすべて容量いっぱいで失敗する、という想定（replaceAll は 1 回の setItem のはず）
+    const realSet = storage.setItem.bind(storage);
+    let attempts = 0;
+    storage.setItem = () => {
+      attempts += 1;
+      throw new Error("QuotaExceeded");
+    };
+    await expect(changePassphrase(backend, key, "あたらしい", FAST)).rejects.toThrow("QuotaExceeded");
+    expect(attempts).toBe(1); // 書きこみは 1 回だけ。半端な状態にならない
+    storage.setItem = realSet;
+    const again = await unlock(createLocalBackend(storage), PASS);
+    expect(again).not.toBeNull();
+    const names = await listStaffNames(createLocalBackend(storage), again as CryptoKey);
+    expect(names.map((n) => n.name)).toEqual(["山田", "佐藤"]);
+  });
 });

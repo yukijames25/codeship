@@ -10,6 +10,7 @@ export const VERIFIER_TEXT = "codeship-shift-ok";
 
 const SALT_BYTES = 16;
 const MIN_ITERATIONS = 1000;
+const MAX_ITERATIONS = 10000000;
 const IV_BYTES = 12;
 const VERSION = "v1";
 
@@ -66,7 +67,7 @@ export function newSalt() {
 /**
  * 合言葉と salt から、暗号用の鍵（AES-GCM）をつくる。
  * 合言葉は NFC に正規化してから使う。鍵は取り出せない（extractable: false）。
- * 合言葉が空、salt が 16 バイトでない、回数が 1000 以上の整数でない場合は Error。
+ * 合言葉が空、salt が 16 バイトでない、回数が 1000 以上 10000000 以下の整数でない場合は Error。
  * @param {string} passphrase 合言葉
  * @param {string} saltB64 base64 の salt
  * @param {number} [iterations] くり返し回数（既定は 600000）
@@ -76,11 +77,17 @@ export async function deriveKey(passphrase, saltB64, iterations = DEFAULT_ITERAT
   if (!passphrase) {
     throw new Error("合言葉が空です");
   }
-  if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS) {
-    throw new Error(`くり返し回数は ${MIN_ITERATIONS} 以上の整数にしてください`);
+  if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
+    throw new Error(`くり返し回数は ${MIN_ITERATIONS} 以上 ${MAX_ITERATIONS} 以下の整数にしてください`);
   }
-  const salt = base64ToBytes(saltB64);
-  if (salt.length !== SALT_BYTES) {
+  /** @type {Uint8Array<ArrayBuffer> | null} */
+  let salt = null;
+  try {
+    salt = base64ToBytes(saltB64);
+  } catch {
+    salt = null;
+  }
+  if (!salt || salt.length !== SALT_BYTES) {
     throw new Error("salt は 16 バイトにしてください");
   }
   const material = await crypto.subtle.importKey(
