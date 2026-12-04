@@ -137,6 +137,7 @@ interface CommandRecord {
   exitCode: number;
   refused?: string;
   injected?: InjectedMistake[];
+  fixed?: string[];
   gapMs?: number;
   operateError?: string;
 }
@@ -803,6 +804,10 @@ describe("うっかり: 全ペルソナの sim run に、見えにくいまち�
     write(work, { html: HTML, css: CSS });
     await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
     expect(commands(deps).at(-1)!.injected).toBeUndefined();
+    // 直ったと分かった run の行に、その key が残る（入れた run の行には無い）
+    const key = readState(deps.stateDir).slips["fx-01-heading"].key;
+    expect(commands(deps).at(-1)!.fixed).toEqual([key]);
+    expect(commands(deps).at(-2)!.fixed).toBeUndefined();
     expect(readState(deps.stateDir).slips["fx-01-heading"].fixed).toBe(true);
     expect(read(work, "html") + read(work, "css")).toBe(HTML + CSS);
   });

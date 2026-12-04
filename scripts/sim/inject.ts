@@ -230,7 +230,8 @@ export function injectImeCss(
  *
  * 規則:
  * - 候補は html・css・js。課題の最初のコード（starter）と同じ行の候補は除く。
- * - 候補をファイル（html → css → js）と位置の順に並べ、種から決まる疑似乱数で1つ選ぶ。
+ * - js の候補があるときは js の候補だけから選ぶ。種から決まる疑似乱数を2つ取り、1つ目で種類を等しい確率で選び、
+ *   2つ目でその種類の候補（ファイルと位置の順）の中から位置を選ぶ。
  * - 変えたあとの行が、ファイルのほかの行と同じになる候補は除く（直したかを見分けられないため）。
  * - 記憶（SlipMemory）があれば、もう入れない。変えた行（after）がファイルに無くなっていたら、
  *   学習者が直したとみなして fixed にする。
@@ -384,7 +385,14 @@ export function injectSlip(
     }
   }
   if (candidates.length === 0) return { files, injected: null, memory: null };
-  const pick = candidates[Math.floor(mulberry32(xmur3(seed)())() * candidates.length)];
+  // js の候補があるときは js の種類だけから、種類を等しい確率で1つ選び、その種類の中で位置を選ぶ
+  // （行の数が多い種類に偏らない。乱数は種から2つ取る）
+  const pool = candidates.some((c) => c.file === "js") ? candidates.filter((c) => c.file === "js") : candidates;
+  const kinds = SLIP_KINDS.filter((k) => pool.some((c) => c.edit.kind === k));
+  const rand = mulberry32(xmur3(seed)());
+  const kind = kinds[Math.floor(rand() * kinds.length)];
+  const ofKind = pool.filter((c) => c.edit.kind === kind);
+  const pick = ofKind[Math.floor(rand() * ofKind.length)];
   const { file, key, edit, line } = pick;
   const text = files[file];
   const changed = applySlip(text, edit);
