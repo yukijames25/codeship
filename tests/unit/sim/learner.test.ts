@@ -26,6 +26,7 @@ import { checkInit, hasInit, isInside, scanTranscript, transcriptItems } from ".
 import { SAME_SHELL_MESSAGE, SAME_TURN_MESSAGE } from "../../../scripts/sim/same-turn";
 import { CONTINUE_PROMPT, KICKOFF_PROMPT } from "../../../scripts/sim/prompts";
 import { shellKeyOf } from "../../../scripts/sim/app";
+import { transcriptLines } from "./helpers/transcript-lines";
 
 const SID = "11111111-2222-3333-4444-555555555555";
 
@@ -352,23 +353,7 @@ describe("checkInit", () => {
 
 describe("scanTranscript", () => {
   const work = "/tmp/codeship-sim/r/literal";
-  let n = 0;
-  /** messageId を省くと、呼び出しごとに別の発言（message.id）になる */
-  function use(name: string, input: Record<string, unknown>, messageId?: string, id?: string): string {
-    n += 1;
-    return JSON.stringify({
-      type: "assistant",
-      message: { id: messageId ?? `m-auto-${n}`, content: [{ type: "tool_use", id: id ?? `t${n}`, name, input }] },
-    });
-  }
-  /** id が "t-last" なら、直前の use の呼び出しへの結果 */
-  function result(id: string, text: string, isError: boolean): string {
-    const toolUseId = id === "t-last" ? `t${n}` : id;
-    return JSON.stringify({
-      type: "user",
-      message: { content: [{ type: "tool_result", tool_use_id: toolUseId, content: text, ...(isError ? { is_error: true } : {}) }] },
-    });
-  }
+  const { use, result, lastId } = transcriptLines();
   function scan(...lines: string[]) {
     return scanTranscript(lines, work);
   }
@@ -499,13 +484,13 @@ describe("scanTranscript", () => {
   });
   it("許可で断られた tool_result を、呼び出しと対にして deniedAttempts に入れる", () => {
     const bash = use("Bash", { command: "cat x" }, "m1");
-    const bashId = `t${n}`;
+    const bashId = lastId();
     const read = use("Read", { file_path: "/x" }, "m2");
-    const readId = `t${n}`;
+    const readId = lastId();
     const missing = use("Read", { file_path: "nope.txt" }, "m3");
-    const missingId = `t${n}`;
+    const missingId = lastId();
     const ok = use("Bash", { command: "sim course" }, "m4");
-    const okId = `t${n}`;
+    const okId = lastId();
     const results = JSON.stringify({
       type: "user",
       message: {

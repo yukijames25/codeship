@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadSimContent } from "../../../scripts/sim/content";
 import { SLIP_KINDS } from "../../../scripts/sim/inject";
 import { parseRenderArgs } from "../../../scripts/sim/render";
-import { collectStats, renderSummary, writeSummary } from "../../../scripts/sim/summary";
+import { collectStats, notesHeadingMarks, renderSummary, writeSummary } from "../../../scripts/sim/summary";
 
 const FIXTURE_ROOT = fileURLToPath(new URL("./fixtures", import.meta.url));
 const content = loadSimContent(FIXTURE_ROOT);
@@ -425,5 +425,68 @@ describe("supervisor.md", () => {
   });
   it("content/ src/ tests/ を直すよう言わない（直さないと言う）", () => {
     expect(text).toMatch(/content\/[^\n]*src\/[^\n]*tests\/[^\n]*(編集|直)しない/);
+  });
+});
+
+describe("notesHeadingMarks", () => {
+  it("一覧の名前（id・名前・解説付き）でない ## の見出しを、出た順に、重ねずに返す", () => {
+    const notes = "## 全体\n- x\n## fx-01-heading\n## 解説『タグの話』\n## 全体\n### 小さい見出し\n## まとめ\n";
+    expect(notesHeadingMarks(notes, content)).toEqual(["全体", "まとめ"]);
+  });
+  it("見出しが無ければ空", () => {
+    expect(notesHeadingMarks("- x\n", content)).toEqual([]);
+  });
+});
+
+describe("監督の前の印（通知で知った疑い・run の前の考察・notes の見出し）", () => {
+  const INJ = { file: "html", line: 1, key: "html:html-drop-slash#0", from: "<h1>a</h1>", to: "<h1>a<h1>" };
+  const OUT = "…\n提出するには、次の命令を打ちます: sim submit fx-01-heading fx-01-heading ws2\n";
+  function line(o: unknown) {
+    return JSON.stringify(o);
+  }
+  function addTranscript(dir: string) {
+    fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify({ workDir: "/w" }));
+    fs.writeFileSync(
+      path.join(dir, "transcript.jsonl"),
+      [
+        line({ type: "assistant", message: { id: "m0", content: [{ type: "tool_use", id: "w0", name: "Write", input: { file_path: "fx-01-heading/reflection.txt", content: "押すと…" } }] } }),
+        line({ type: "assistant", message: { id: "m1", content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "sim run fx-01-heading fx-01-heading" } }] } }),
+        line({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: OUT }] } }),
+        line({ type: "assistant", message: { id: "m2", content: [{ type: "tool_use", id: "t2", name: "Edit", input: { file_path: "/w/fx-01-heading/html", old_string: "<h1>a<h1>", new_string: "<h1>a</h1>" } }] } }),
+      ].join("\n") + "\n",
+    );
+    fs.mkdirSync(path.join(dir, "work"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "work", "notes.md"), "## 全体\n- x\n## まとめ\n## fx-01-heading\n");
+    jsonl(path.join(dir, "commands.jsonl"), [
+      { ts: "t", argv: ["run", "fx-01-heading", "fx-01-heading"], exitCode: 0, output: OUT, injected: [INJ] },
+    ]);
+  }
+
+  it("collectStats が3つの印を数え、表に出る", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [] });
+    addTranscript(path.join(runDir, "a"));
+    const s = collectStats(runDir, content)[0];
+    expect(s.noticeSuspicions).toEqual([{ assignmentId: "fx-01-heading", key: INJ.key, by: "edit" }]);
+    expect(s.reflectionsBeforeRun).toEqual(["fx-01-heading"]);
+    expect(s.notesHeadingMarks).toEqual(["全体", "まとめ"]);
+    const md = renderSummary([s], "r1", "");
+    expect(md).toContain("- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: 1 件");
+    expect(md).toContain(`  - fx-01-heading ${INJ.key}（edit）`);
+    expect(md).toContain("- run の前に書いた考察: 1 課題（fx-01-heading）");
+    expect(md).toContain("- notes の見出しで、一覧の名前でないもの: 2（「全体」、「まとめ」）");
+  });
+
+  it("transcript.jsonl・notes.md の無いペルソナは、3つとも 0 で、表が書ける", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [] });
+    const s = collectStats(runDir, content)[0];
+    expect(s.noticeSuspicions).toEqual([]);
+    expect(s.reflectionsBeforeRun).toEqual([]);
+    expect(s.notesHeadingMarks).toEqual([]);
+    const md = renderSummary([s], "r1", "");
+    expect(md).toContain("通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: 0 件");
+    expect(md).toContain("- run の前に書いた考察: 0 課題\n");
+    expect(md).toContain("- notes の見出しで、一覧の名前でないもの: 0\n");
   });
 });
