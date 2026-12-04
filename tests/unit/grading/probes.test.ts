@@ -1,0 +1,76 @@
+import { describe, expect, test } from "vitest";
+import {
+  MAX_DOM_CSS_DECLS,
+  MAX_DOM_PROPERTY_CHARS,
+  MAX_DOM_SELECTOR_CHARS,
+  MAX_DOM_SELECTORS,
+} from "@/config/limits";
+import { getAssignment, loadAllAssignments } from "@/lib/content/load";
+import { probesFor } from "@/lib/grading/probes";
+
+const byId = (id: string) => {
+  const a = getAssignment(id);
+  if (!a) throw new Error(`課題 ${id} がありません`);
+  return a;
+};
+
+describe("probesFor", () => {
+  test("html-01: html_has のセレクタだけ", () => {
+    expect(probesFor(byId("html-01-heading"))).toEqual({ selectors: ["h1", "p"], css: [] });
+  });
+
+  test("css-01: css_has はセレクタ付きと null の2つ", () => {
+    expect(probesFor(byId("css-01-color"))).toEqual({
+      selectors: [],
+      css: [
+        { selector: "h1", property: "color" },
+        { selector: null, property: "color" },
+      ],
+    });
+  });
+
+  test("mini: セレクタの無い has-color は null の probe が1回だけ", () => {
+    const p = probesFor(byId("mini-01-profile"));
+    expect(p?.css).toEqual([{ selector: null, property: "color" }]);
+    expect(p?.selectors).toEqual(["h1", "p", "ul > li"]);
+  });
+
+  test("js-01: 調べるものが無ければ null", () => {
+    expect(probesFor(byId("js-01-loop"))).toBeNull();
+  });
+
+  test("プロパティは小文字にし、重複は最初の順で1つにする", () => {
+    const base = byId("css-01-color");
+    const p = probesFor({
+      ...base,
+      criteria: [
+        { id: "a", condition: "c", deduct: 1, explain: "e", check: { type: "css_has", property: "COLOR", selector: "h1" } },
+        { id: "b", condition: "c", deduct: 1, explain: "e", check: { type: "css_has", property: "color", selector: "h1" } },
+        { id: "c", condition: "c", deduct: 1, explain: "e", check: { type: "html_has", selector: "p" } },
+        { id: "d", condition: "c", deduct: 1, explain: "e", check: { type: "html_has", selector: "p", min: 2 } },
+      ],
+    });
+    expect(p).toEqual({
+      selectors: ["p"],
+      css: [
+        { selector: "h1", property: "color" },
+        { selector: null, property: "color" },
+      ],
+    });
+  });
+
+  test("すべての課題で上限の中に収まり、JSON にしても同じ値になる", () => {
+    for (const a of loadAllAssignments()) {
+      const p = probesFor(a);
+      if (p === null) continue;
+      expect(p.selectors.length, a.id).toBeLessThanOrEqual(MAX_DOM_SELECTORS);
+      expect(p.css.length, a.id).toBeLessThanOrEqual(MAX_DOM_CSS_DECLS);
+      for (const s of p.selectors) expect(s.length, a.id).toBeLessThanOrEqual(MAX_DOM_SELECTOR_CHARS);
+      for (const c of p.css) {
+        expect((c.selector ?? "").length, a.id).toBeLessThanOrEqual(MAX_DOM_SELECTOR_CHARS);
+        expect(c.property.length, a.id).toBeLessThanOrEqual(MAX_DOM_PROPERTY_CHARS);
+      }
+      expect(JSON.parse(JSON.stringify(p)), a.id).toEqual(p);
+    }
+  });
+});

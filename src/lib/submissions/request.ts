@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { MAX_FILE_CHARS, MAX_REFLECTION_CHARS } from "@/config/limits";
+import {
+  MAX_DOM_CSS_DECLS,
+  MAX_DOM_PROPERTY_CHARS,
+  MAX_DOM_SELECTOR_CHARS,
+  MAX_DOM_SELECTORS,
+  MAX_DOM_VALUE_CHARS,
+  MAX_FILE_CHARS,
+  MAX_REFLECTION_CHARS,
+} from "@/config/limits";
 import type { RunResult } from "@/lib/runner/srcdoc";
 
 export interface SubmissionRequest {
@@ -22,11 +30,31 @@ const runLines = z.preprocess(
   z.array(z.string().transform((s) => s.slice(0, MAX_RUN_ENTRY_CHARS))),
 );
 
+/** 配列の件数を先に切ってから、各要素を検証する */
+const firstN = <T extends z.ZodType>(max: number, item: T) =>
+  z.preprocess((v) => (Array.isArray(v) ? v.slice(0, max) : v), z.array(item));
+
+const domSelector = z.string().max(MAX_DOM_SELECTOR_CHARS);
+
+/** ブラウザが読んだ HTML と CSS の事実。古い画面からの提出には無いので任意 */
+const domSchema = z.object({
+  selectorCounts: firstN(MAX_DOM_SELECTORS, z.object({ selector: domSelector, count: z.number().int().nonnegative() })),
+  cssDecls: firstN(
+    MAX_DOM_CSS_DECLS,
+    z.object({
+      selector: domSelector.nullable(),
+      property: z.string().max(MAX_DOM_PROPERTY_CHARS),
+      value: z.string().transform((s) => s.slice(0, MAX_DOM_VALUE_CHARS)),
+    }),
+  ),
+});
+
 const runResultSchema = z.object({
   logs: runLines,
   errors: runLines,
   bodyText: z.string().transform((s) => s.slice(0, MAX_BODY_TEXT_CHARS)),
   timedOut: z.boolean(),
+  dom: domSchema.optional(),
 });
 
 const fileSchema = z.string().max(MAX_FILE_CHARS);

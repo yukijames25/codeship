@@ -7,6 +7,29 @@
     "logs": [],
     "errors": [],
     "bodyText": "やまだ はなこ はじめまして。プログラミングを始めたばかりです。 ねこ カレーライス 散歩",
-    "timedOut": false
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [
+        {
+          "selector": "h1",
+          "count": 1
+        },
+        {
+          "selector": "p",
+          "count": 1
+        },
+        {
+          "selector": "ul > li",
+          "count": 3
+        }
+      ],
+      "cssDecls": [
+        {
+          "selector": null,
+          "property": "color",
+          "value": "teal"
+        }
+      ]
+    }
   }
 }

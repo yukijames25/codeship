@@ -3,5 +3,25 @@
   "css": "/* ここに書きます */\nh1 {\n  color: red;\n}\n",
   "js": "",
   "reflection": "セレクタは h1 で、どのタグに注文するかを表しています。プロパティは color で、文字の色を変えることを表しています。値は red で、赤にすることを表しています。",
-  "run": { "logs": [], "errors": [], "bodyText": "今日のごはん カレーライスを作りました。", "timedOut": false }
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "今日のごはん カレーライスを作りました。",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [],
+      "cssDecls": [
+        {
+          "selector": "h1",
+          "property": "color",
+          "value": "red"
+        },
+        {
+          "selector": null,
+          "property": "color",
+          "value": "red"
+        }
+      ]
+    }
+  }
 }

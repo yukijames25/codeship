@@ -108,3 +108,25 @@ describe("EMPTY_RUN_RESULT", () => {
     expect(EMPTY_RUN_RESULT).toEqual({ logs: [], errors: [], bodyText: "", timedOut: false });
   });
 });
+
+describe("buildSrcdoc: DOM の事実を集める probes", () => {
+  test("probes が無ければ probe の JSON は入らず、CSS の style に data-codeship-css が付く", () => {
+    const doc = buildSrcdoc(files({ css: "p{color:red}" }), "r1");
+    expect(doc).toContain("var PROBES = null;");
+    expect(doc).not.toContain('"selectors"');
+    expect(doc).toContain("<style data-codeship-css>p{color:red}</style>");
+    expect(buildSrcdoc(files(), "r1", null)).toContain("var PROBES = null;");
+  });
+
+  test("probes の JSON が収集スクリプトに入り、< はエスケープされる", () => {
+    const probes = {
+      selectors: ["h1", "a</script><b>"],
+      css: [{ selector: null, property: "color" }],
+    };
+    const doc = buildSrcdoc(files({ html: "<p id=marker-html>x</p>" }), "r1", probes);
+    const json = JSON.stringify(probes).replace(/</g, "\\u003c");
+    expect(doc).toContain(`var PROBES = ${json};`);
+    expect(doc).not.toContain("a</script><b>");
+    expect(doc.indexOf(json)).toBeLessThan(doc.indexOf("marker-html"));
+  });
+});

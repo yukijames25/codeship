@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readdirSync } from "node:fs";
 import { loadAllAssignments } from "../../src/lib/content/load";
+import { probesFor } from "../../src/lib/grading/probes";
 import { runFiles, setupRunnerPage } from "../helpers/browser-runner";
 import { normalizeBodyText, readSolution, SOLUTIONS_DIR } from "../helpers/solutions";
 
@@ -22,11 +23,12 @@ for (const a of assignments) {
     if (!fx) return;
 
     await setupRunnerPage(page);
-    const r = await runFiles(page, { html: fx.html, css: fx.css, js: fx.js });
+    const r = await runFiles(page, { html: fx.html, css: fx.css, js: fx.js }, probesFor(a));
 
     expect(r.timedOut).toBe(false);
     expect(r.logs).toEqual(fx.run.logs);
     expect(r.errors).toEqual(fx.run.errors);
     expect(normalizeBodyText(r.bodyText)).toBe(normalizeBodyText(fx.run.bodyText));
+    expect(r.dom).toEqual(fx.run.dom);
   });
 }

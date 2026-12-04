@@ -10,3 +10,13 @@ export const RUN_TIMEOUT_MS = 3_000;
 export const LOOP_MAX_ITERATIONS = 100_000;
 /** ループガードの経過時間の上限（ミリ秒） */
 export const LOOP_MAX_MS = 2_000;
+/** 実行のときに数えるセレクタの数の上限（RunResult.dom.selectorCounts） */
+export const MAX_DOM_SELECTORS = 32;
+/** 実行のときに調べる CSS の（セレクタ, プロパティ）の数の上限（RunResult.dom.cssDecls） */
+export const MAX_DOM_CSS_DECLS = 64;
+/** RunResult.dom のセレクタの最大文字数 */
+export const MAX_DOM_SELECTOR_CHARS = 200;
+/** RunResult.dom のプロパティ名の最大文字数 */
+export const MAX_DOM_PROPERTY_CHARS = 64;
+/** RunResult.dom の CSS の値の最大文字数（超えた分は切り捨てる） */
+export const MAX_DOM_VALUE_CHARS = 200;
