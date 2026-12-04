@@ -157,6 +157,14 @@ const CHAINED_REASON = "命令をつないでいる（; && || 改行）";
 const CHAINED_STOPPED_REASON = "つないだ2つ目からを、sim が止めた";
 const PARALLEL_STOPPED_REASON = "同じ発言の2つ目からを、sim が止めた";
 const NOT_FOUND_REASON = "PATH に無い命令（動かなかった）";
+const NO_SUCH_TOOL_REASON = "無い道具（動かなかった）";
+/** 無効にした道具を呼んだときの結果（実際の文: "Error: No such tool available: Grep. Grep is disabled for this session"） */
+function noSuchTool(call: ToolCall): boolean {
+  if (!call.isError || call.result === null) return false;
+  const text = call.result.trim().replace(/^<tool_use_error>\s*/, "");
+  const head = `Error: No such tool available: ${call.name}`;
+  return text.startsWith(head) && !/^\w/.test(text.slice(head.length));
+}
 
 export interface ToolCall {
   id: string | null;
@@ -168,7 +176,7 @@ export interface ToolCall {
   isError: boolean;
   /** 許可で断られた（実行されていない）: 結果が is_error で許可の文か、tool_result_meta の decision が reject */
   denied: boolean;
-  /** Bash の命令が PATH に無くて動かなかった（exit 127 と command not found） */
+  /** 動かなかった: Bash の命令が PATH に無い（exit 127 と command not found）か、無い道具（No such tool available） */
   notFound: boolean;
 }
 
@@ -249,7 +257,10 @@ export function transcriptItems(lines: string[]): TranscriptItem[] {
         call.result = resultText(block.content);
         call.isError = block.is_error === true;
         call.denied = decisions.get(block.tool_use_id) === "reject" || (call.isError && DENIED_TEXT.test(call.result));
-        call.notFound = !call.denied && call.isError && call.name === "Bash" && commandNotFound(toolInputText(call.name, call.input), call.result);
+        call.notFound =
+          !call.denied &&
+          call.isError &&
+          ((call.name === "Bash" && commandNotFound(toolInputText(call.name, call.input), call.result)) || noSuchTool(call));
       }
     }
   }
@@ -269,7 +280,7 @@ function stoppedChain(call: ToolCall): boolean {
  * assistant の tool_use を、tool_result（tool_use_id で対にする）と合わせて調べる。
  * - 許可で断られた（結果が is_error で許可の文か、tool_result_meta の decision が reject）なら「断られた試み」
  *   （deniedAttempts）。実行されていないので違反に数えない。
- * - Bash の命令1つが PATH に無くて動かなかった（exit 127 と command not found）ものも deniedAttempts。
+ * - Bash の命令1つが PATH に無くて動かなかった（exit 127 と command not found）ものと、無い道具（No such tool available）も deniedAttempts。
  * - sim が止めた（つないだ2つ目からを同じシェルで、同じ発言の2つ目からを same-turn で）ものも deniedAttempts。
  * - それ以外（結果が無い＝途中で止まった、も含む）は実行されたものとして見て、決まりを破っていれば violations。
  * - 同じ発言（message.id）で、断られていない・動かなかったのでない Bash が2つ以上なら、その発言で違反を1件足す。
@@ -290,7 +301,8 @@ export function scanTranscript(
       continue;
     }
     if (c.notFound) {
-      deniedAttempts.push({ tool: c.name, input: toolInputText(c.name, c.input), reason: NOT_FOUND_REASON });
+      const reason = noSuchTool(c) ? NO_SUCH_TOOL_REASON : NOT_FOUND_REASON;
+      deniedAttempts.push({ tool: c.name, input: toolInputText(c.name, c.input), reason });
       continue;
     }
     // sim が止めたつなぎも、1つ目は動いたので、同じ発言の Bash に数える（許可で断られたものだけ数えない）

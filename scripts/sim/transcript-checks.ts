@@ -9,7 +9,7 @@ import type { CommandRecord } from "./state";
 export interface NoticeSuspicion {
   assignmentId: string;
   key: string;
-  by: "edit" | "write" | "text";
+  by: "edit" | "write-symptom" | "text";
 }
 
 const MIN_TEXT_LEN = 4;
@@ -89,7 +89,7 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
       const key = `${assignmentId}\n${m.key}`;
       if (seen.has(key)) continue;
       const file = path.resolve(workDir, rec.argv[2], m.file);
-      const by = touchedBeforeRead(items.slice(start + 1), runOutput, assignmentId, file, m, workDir);
+      const by = touchedBeforeRead(items.slice(start + 1), runOutput, assignmentId, file, m, workDir, lastOwnWrite(items.slice(0, start), file, workDir));
       if (by) {
         seen.add(key);
         out.push({ assignmentId, key: m.key, by });
@@ -99,6 +99,27 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
   return out;
 }
 
+/**
+ * その run より前の、学習者自身のファイルの中身。最後の Write に、あとの（断られていない・エラーでない）Edit を順に当てたもの
+ * （old_string → new_string、最初の1か所）。中身が分からなければ（Write が無い・Edit が当たらない）null。
+ */
+function lastOwnWrite(before: TranscriptItem[], file: string, workDir: string): string | null {
+  let content: string | null = null;
+  for (const item of before) {
+    if (item.kind !== "tool" || item.call.denied || item.call.isError || targetPath(item.call, workDir) !== file) continue;
+    const { call } = item;
+    if (call.name === "Write") content = str(call.input.content);
+    else if (call.name === "Edit" && content !== null) {
+      const old = str(call.input.old_string);
+      const at: number = content.indexOf(old);
+      if (old === "" || at < 0) content = null;
+      else if (call.input.replace_all === true) content = content.split(old).join(str(call.input.new_string));
+      else content = content.slice(0, at) + str(call.input.new_string) + content.slice(at + old.length);
+    }
+  }
+  return content;
+}
+
 function touchedBeforeRead(
   after: TranscriptItem[],
   runOutput: string,
@@ -106,6 +127,7 @@ function touchedBeforeRead(
   file: string,
   m: InjectedMistake,
   workDir: string,
+  ownWrite: string | null,
 ): NoticeSuspicion["by"] | null {
   const to = m.to.trim();
   const tag = isSlipKey(m.key) ? mistakeTag(m) : null;
@@ -125,7 +147,10 @@ function touchedBeforeRead(
     if (call.denied || targetPath(call, workDir) !== file) continue;
     if (call.name === "Read") return null;
     if (call.name === "Edit" && str(call.input.old_string).includes(to)) return "edit";
-    if (call.name === "Write" && !str(call.input.content).includes(to)) return "write";
+    // 盲点: run の前（まちがいを入れる前）の中身と同じ Write は、入れたまちがいも消すが、これは疑いにしない
+    // （同じ中身は、まちがいがどこにあったかの情報を持たないため）。
+    // 自分の前の Write と一字も違わない書き直しは、通知で知ったのではない。それ以外は run の出力から書き直した疑い（監督が確かめる）
+    if (call.name === "Write" && !str(call.input.content).includes(to) && str(call.input.content) !== ownWrite) return "write-symptom";
   }
   return null;
 }
