@@ -1,0 +1,618 @@
+assignment: js-01-loop
+entries:
+  # ---------- correct ----------
+  - id: correct-less-than-11
+    type: correct
+    js: |
+      // ここに書きます
+      for (let n = 1; n < 11; n++) {
+        console.log(n);
+      }
+    reflection: |
+      初期化の let n = 1 で、数え始める数を 1 にしました。条件の n < 11 は、n が 11 より小さいあいだ続けるという決まりです。更新の n++ で、1回ごとに n が 1 ずつ増えます。
+    explain: >-
+      正解です。`n < 11` と `n <= 10` は、どちらも 10 まで続けるという意味になります。
+  - id: correct-start-zero-plus-one
+    type: correct
+    js: |
+      // ここに書きます
+      for (let i = 0; i < 10; i++) {
+        console.log(i + 1);
+      }
+    reflection: |
+      初期化で i を 0 にして、条件の i < 10 で 10 回くり返します。更新の i++ で i を 1 ずつ増やし、表示するときに 1 を足しています。
+    explain: >-
+      正解です。0 から数えて、表示するときに 1 を足しているので、出力は 1 から 10 になります。
+  - id: correct-plus-equals
+    type: correct
+    js: |
+      // ここに書きます
+      for (let count = 1; count <= 10; count = count + 1) {
+        console.log(count);
+      }
+    reflection: |
+      はじめに count を 1 にします。count が 10 以下なら中身をやり、そのあと count = count + 1 で 1 を足します。count が 11 になったら終わります。
+    explain: >-
+      正解です。`count = count + 1` は `count++` と同じく、1 を足す書き方です。
+  - id: correct-fullwidth-space-in-code
+    type: correct
+    js: |
+      // ここに書きます
+      for (let i = 1;　i <= 10;　i++) {
+        console.log(i);
+      }
+    reflection: |
+      let i = 1 で数え始める数を決め、i <= 10 でいつまで続けるかを決めています。i++ は1回ごとに i を 1 増やします。
+    explain: >-
+      正しく動きます。`;` のあとに全角の空白が入っていますが、JavaScript では空白として読まれます。半角の空白にそろえると、ほかの人にも読みやすくなります。
+
+  # ---------- typo ----------
+  - id: typo-consle
+    type: typo
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        consle.log(i);
+      }
+    reflection: |
+      初期化の let i = 1 で 1 から数え始めます。条件の i <= 10 で 10 までくり返し、更新の i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      `consle` のつづりがちがうので、エラーになり何も出力されません。`console` と書きます。
+  - id: typo-capital-console
+    type: typo
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        Console.log(i);
+      }
+    reflection: |
+      初期化は i を 1 にすること、条件は i が 10 以下かを毎回確かめること、更新は i を 1 増やすことです。
+    hits: [output]
+    explain: >-
+      JavaScript は大文字と小文字を区別します。`Console` ではなく、小文字の `console` で書きます。
+  - id: typo-capital-i-in-log
+    type: typo
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(I);
+      }
+    reflection: |
+      i を 1 から始めて、10 以下のあいだくり返し、1回ごとに i++ で 1 増やしています。
+    hits: [output]
+    explain: >-
+      `console.log` の中が大文字の `I` になっています。数える変数と同じ、小文字の `i` を書きます。
+  - id: typo-missing-close-brace
+    type: typo
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i);
+    reflection: |
+      初期化の let i = 1 で 1 から始め、条件の i <= 10 で 10 までくり返し、更新の i++ で 1 ずつ増やします。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      for 文の最後の `}` がありません。`{` と `}` はいつもペアなので、中身のあとに `}` を書きます。
+  - id: typo-commas-in-for
+    type: typo
+    js: |
+      // ここに書きます
+      for (let i = 1, i <= 10, i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 1 にし、条件で i が 10 以下かを確かめ、更新で i を 1 増やします。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      for のかっこの中は `,` ではなく `;` で区切ります。そのため構文エラーになっています。
+  - id: typo-fro
+    type: typo
+    js: |
+      // ここに書きます
+      fro (let i = 1; i <= 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      let i = 1 が初期化、i <= 10 が続ける条件、i++ が更新です。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      `fro` のつづりがちがうので、for 文として読まれず構文エラーになっています。`for` と書きます。
+  - id: typo-decrement-never-ends
+    type: typo
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i--) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 1 にして、i が 10 以下のあいだくり返します。更新で i を変えて、次の数にします。
+    hits: [output]
+    explain: >-
+      更新が `i--` なので、i が 1 ずつ減り、いつまでも 10 以下のままで止まりません。1 ずつ増やす `i++` にします。
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-brace
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) ｛
+        console.log(i);
+      ｝
+    reflection: |
+      初期化で i を 1 にして、条件で 10 以下のあいだ続け、更新で i を 1 増やします。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      `｛` と `｝` が全角になっています。日本語入力をオフにして、半角の `{` と `}` で書きます。
+  - id: fullwidth-parens-in-log
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log（i）;
+      }
+    reflection: |
+      i = 1 から始めて、i <= 10 のあいだくり返し、i++ で 1 つずつ進めます。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      `console.log` のかっこが全角の `（ ）` になっています。半角の `( )` に直します。
+  - id: fullwidth-semicolons
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1； i <= 10； i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化は let i = 1、条件は i <= 10、更新は i++ です。それぞれ始まり、続けるかどうか、1回ごとの変化を決めています。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      for のかっこの中の区切りが全角の `；` になっています。半角の `;` で区切ります。
+  - id: fullwidth-less-than
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1; i ＜= 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      i を 1 から始めて、10 以下のあいだくり返し、毎回 1 ずつ増やしています。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      続ける条件の `＜` が全角です。半角の `<=` で書きます。
+  - id: fullwidth-i-in-update
+    type: fullwidth
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; ｉ++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 1 にし、条件で i が 10 以下かを確かめ、更新で i を 1 増やします。
+    hits: [output]
+    explain: >-
+      更新の `ｉ` が全角なので、半角の `i` とは別の名前として読まれ、1 を出力したあとエラーで止まります。半角の `i++` に直します。
+
+  # ---------- misconception ----------
+  - id: misconception-quoted-i
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log("i");
+      }
+    reflection: |
+      初期化で i を 1 にして、10 以下のあいだくり返し、i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      `"i"` と `"` で囲むと、i という文字がそのまま出力されます。変数の中の数を出すときは、`"` を付けずに `i` と書きます。
+  - id: misconception-log-after-loop
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+      }
+      console.log(i);
+    reflection: |
+      for 文で i を 1 から 10 まで増やしてから、最後に表示しました。初期化は始まり、条件は終わり、更新は 1 ずつ増やすところです。
+    hits: [output]
+    explain: >-
+      `console.log` が for 文の `{ }` の外にあるので、くり返されません。くり返したい指示は `{ }` の中に書きます。
+  - id: misconception-condition-equals-ten
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let i = 1; i == 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      i = 1 から始めて、i == 10 で 10 になるまでくり返すようにしました。i++ で 1 ずつ増えます。
+    hits: [output]
+    explain: >-
+      続ける条件は「終わる条件」ではなく「続けるあいだの条件」です。`i == 10` だと最初から合わないので、何も出力されません。
+  - id: misconception-log-one
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(1);
+      }
+    reflection: |
+      初期化で 1 から始め、条件で 10 回くり返し、更新で i を 1 ずつ増やしています。
+    hits: [output]
+    explain: >-
+      `console.log(1)` だと、毎回 1 が出力されます。毎回ちがう数を出すには、変数の `i` を表示します。
+  - id: misconception-assign-in-condition
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let i = 1; i = 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      i を 1 から始めて、i = 10 になるまで続けるようにしました。i++ で 1 ずつ増えます。
+    hits: [output]
+    explain: >-
+      条件の `i = 10` は「i に 10 を入れる」という意味なので、くり返しが止まりません。「10 以下のあいだ」は `i <= 10` と書きます。
+  - id: misconception-alert
+    type: misconception
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        alert(i);
+      }
+    reflection: |
+      初期化の let i = 1 で始め、i <= 10 のあいだくり返し、i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      この課題では、数を出力の欄に出します。`alert` ではなく `console.log(i)` を使います。
+
+  # ---------- off-by-one ----------
+  - id: off-by-one-less-than-ten
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let i = 1; i < 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 1 にして、条件の i < 10 で 10 までくり返します。更新の i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      `i < 10` は「10 より小さい」なので、10 が出力されません。10 も入れるには `<=` を使います。
+  - id: off-by-one-start-zero
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let i = 0; i <= 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 0 にして、10 以下のあいだくり返し、i++ で 1 つずつ増やしています。
+    hits: [output]
+    explain: >-
+      初期化が `let i = 0` なので、0 から出力されます。1 から数え始めるようにします。
+  - id: off-by-one-zero-to-nine
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let i = 0; i < 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      i を 0 から始めて、10 より小さいあいだくり返すので、ちょうど 10 回になります。i++ で 1 ずつ増えます。
+    hits: [output]
+    explain: >-
+      10 回くり返していますが、出力は 0 から 9 になっています。表示する数が 1 から 10 になるようにします。
+  - id: off-by-one-to-eleven
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 11; i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で 1 から始め、条件で 11 以下のあいだ続け、更新で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      条件が `i <= 11` なので、11 まで出力されます。10 で終わるように条件を見直します。
+  - id: off-by-one-log-plus-one
+    type: off-by-one
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i + 1);
+      }
+    reflection: |
+      i を 1 から 10 まで増やしてくり返しています。初期化、条件、更新の3つで回数を決めています。
+    hits: [output]
+    explain: >-
+      i が 1 から始まっているのに、表示で 1 を足しているので、2 から 11 になります。`console.log(i)` だけで足ります。
+
+  # ---------- incomplete ----------
+  - id: incomplete-starter-only
+    type: incomplete
+    js: |
+      // ここに書きます
+    hits: [uses-for, output, reflection]
+    explain: >-
+      まだ何も書かれていません。`// ここに書きます` の下に for 文を書き、考察も書きましょう。
+  - id: incomplete-empty-body
+    type: incomplete
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+      }
+    reflection: |
+      初期化で i を 1 にして、i が 10 以下のあいだくり返し、i++ で 1 ずつ増やします。
+    hits: [output]
+    explain: >-
+      for 文の形はできていますが、`{ }` の中が空なので何も出力されません。中に `console.log(i);` を書きます。
+  - id: incomplete-only-first-log
+    type: incomplete
+    js: |
+      // ここに書きます
+      console.log(1);
+    reflection: |
+      for 文は、初期化で始まりの数、条件で続けるあいだ、更新で1回ごとの変化を決めます。
+    hits: [uses-for, output]
+    explain: >-
+      1 だけを出力したところで止まっています。for 文を使って、1 から 10 まで出力します。
+  - id: incomplete-missing-update-never-ends
+    type: incomplete
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; ) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 1 にして、i が 10 以下のあいだ表示をくり返します。
+    hits: [output]
+    explain: >-
+      更新の `i++` が書かれていないので、i はずっと 1 のままで止まりません。2つ目の `;` のあとに `i++` を書きます。
+
+  # ---------- misread ----------
+  - id: misread-ten-logs
+    type: misread
+    js: |
+      // ここに書きます
+      console.log(1);
+      console.log(2);
+      console.log(3);
+      console.log(4);
+      console.log(5);
+      console.log(6);
+      console.log(7);
+      console.log(8);
+      console.log(9);
+      console.log(10);
+    reflection: |
+      for 文の初期化は始まりの数、条件は続けるあいだの決まり、更新は1回ごとに数を変えるところです。
+    hits: [uses-for, one-log]
+    explain: >-
+      出力は合っていますが、`console.log` を10行書いています。for 文を使い、`console.log` は1回だけ書きます。
+  - id: misread-while-loop
+    type: misread
+    js: |
+      // ここに書きます
+      let i = 1;
+      while (i <= 10) {
+        console.log(i);
+        i++;
+      }
+    reflection: |
+      i を 1 から始めて、10 以下のあいだくり返し、1回ごとに i++ で 1 増やします。
+    hits: [uses-for, no-while]
+    explain: >-
+      出力は合っていますが、使わない指示の while 文で書いています。for 文で書きなおします。
+  - id: misread-while-true-never-ends
+    type: misread
+    js: |
+      // ここに書きます
+      let i = 1;
+      while (true) {
+        console.log(i);
+        i++;
+      }
+    reflection: |
+      i を 1 にしておき、くり返すたびに i++ で 1 増やしています。
+    hits: [uses-for, no-while, output]
+    explain: >-
+      `while (true)` は止まる条件がないので、くり返しが終わりません。while 文は使わず、for 文の条件で 10 までにします。
+  - id: misread-with-unit
+    type: misread
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i + "回目");
+      }
+    reflection: |
+      初期化で 1 から数え始め、条件で 10 回目まで続け、更新で 1 ずつ増やしています。
+    hits: [output]
+    explain: >-
+      数のうしろに「回目」が付いています。この課題では数だけを出力します。
+  - id: misread-one-line
+    type: misread
+    js: |
+      // ここに書きます
+      let text = "";
+      for (let i = 1; i <= 10; i++) {
+        text = text + i + " ";
+      }
+      console.log(text);
+    reflection: |
+      初期化の let i = 1 で始め、i <= 10 で 10 まで続け、i++ で 1 ずつ増やして、文字をつなげました。
+    hits: [output]
+    explain: >-
+      数を全部つなげて、1行にまとめて出力しています。1行に1つずつ出すには、`console.log(i)` を for 文の中に書きます。
+  - id: misread-count-down
+    type: misread
+    js: |
+      // ここに書きます
+      for (let i = 10; i >= 1; i--) {
+        console.log(i);
+      }
+    reflection: |
+      初期化で i を 10 にして、1 以上のあいだくり返し、i-- で 1 ずつ減らしています。
+    hits: [output]
+    explain: >-
+      10 から 1 へ、逆の順番で出力されています。1 から順番に出すように、初期化と条件と更新を見直します。
+  - id: misread-log-all-args
+    type: misread
+    js: |
+      // ここに書きます
+      console.log(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+    reflection: |
+      for 文の3つの部分は、始まりの数、続ける条件、1回ごとの変化です。
+    hits: [uses-for, output]
+    explain: >-
+      for 文を使わずに、1行にまとめて出力しています。for 文で、1行に1つずつ出力します。
+  - id: misread-extra-done-log
+    type: misread
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i);
+      }
+      console.log("おわり");
+    reflection: |
+      初期化で i を 1 にして、10 以下のあいだくり返し、更新で 1 ずつ増やします。最後におわりと出しました。
+    hits: [output, one-log]
+    explain: >-
+      最後に「おわり」も出力されています。この課題では 1 から 10 の数だけを出し、`console.log` は1回だけ書きます。
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-for-of
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+        console.log(n);
+      }
+    reflection: |
+      配列の数を1つずつ n に入れて、順番に表示しています。
+    hits: [uses-for]
+    explain: >-
+      `for...of` はまだ習っていない書き方です。初期化・条件・更新の3つの部分がある for 文で書きます。
+  - id: off-syllabus-recursion
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      function show(n) {
+        if (n > 10) return;
+        console.log(n);
+        show(n + 1);
+      }
+      show(1);
+    reflection: |
+      show の中で自分をもう一度よぶことで、1 から 10 までをくり返しました。
+    hits: [uses-for]
+    explain: >-
+      関数を使ったくり返しは、まだ習っていません。この課題では for 文を使います。
+  - id: off-syllabus-document-write
+    type: off-syllabus
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        document.write(i + "<br>");
+      }
+    reflection: |
+      初期化で i を 1 にして、10 以下のあいだくり返し、i++ で 1 ずつ増やしました。
+    hits: [output]
+    explain: >-
+      `document.write` は実行結果のページに書くので、出力の欄には何も出ません。`console.log(i)` を使います。
+
+  # ---------- copied ----------
+  - id: copied-array-from-foreach
+    type: copied
+    js: |
+      // ここに書きます
+      Array.from({ length: 10 }, (_, i) => i + 1).forEach((n) => console.log(n));
+    reflection: |
+      1 から 10 の配列を作って、forEach で1つずつ表示しました。
+    hits: [uses-for]
+    explain: >-
+      出力は合っていますが、まだ習っていない書き方で、for 文を使っていません。`for (let i = 1; ...; i++)` の形で書きます。
+  - id: copied-join-newlines
+    type: copied
+    js: |
+      // ここに書きます
+      const nums = [...Array(10).keys()].map((i) => i + 1);
+      console.log(nums.join("\n"));
+    reflection: |
+      keys で 0 から 9 を作り、1 を足して 1 から 10 にしてから表示しました。
+    hits: [uses-for, output]
+    explain: >-
+      ネットで見つけたような書き方で、for 文を使っていません。また、全部を1回の `console.log` でまとめて出しています。
+  - id: copied-lesson-jump-example
+    type: copied
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log("ジャンプ " + i + "回目");
+      }
+    reflection: |
+      解説の例と同じように、初期化で 1 から始め、条件で 10 回まで続け、更新で 1 ずつ増やしました。
+    hits: [output]
+    explain: >-
+      解説の例の「ジャンプ」と「回目」が残っています。この課題では数だけを出力します。
+  - id: copied-spread-one-line
+    type: copied
+    js: |
+      // ここに書きます
+      console.log(...Array.from({ length: 10 }, (_, i) => i + 1));
+    reflection: |
+      1 から 10 の数を作って、まとめて表示しました。
+    hits: [uses-for, output]
+    explain: >-
+      for 文を使わず、1行にまとめて出力しています。for 文で、1行に1つずつ出力します。
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-swapped-roles
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      for (let i = 1; i <= 10; i++) {
+        console.log(i);
+      }
+    reflection: |
+      let i = 1 はくり返しを続ける条件で、i <= 10 は最初に1回だけ行う初期化です。i++ は i を 0 にもどす部分です。
+    hits: [reflection]
+    explain: >-
+      コードは合っていますが、考察で3つの部分の役割が入れかわっています。初期化・条件・更新が、それぞれどの部分か見直しましょう。
+  - id: reflection-about-html-css
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      for (let k = 1; k <= 10; k++) {
+        console.log(k);
+      }
+    reflection: |
+      HTML でページの中身を書き、CSS で文字の色を変えました。見た目がきれいになりました。
+    hits: [reflection]
+    explain: >-
+      コードは合っていますが、考察が HTML と CSS の話になっています。for 文の初期化・条件・更新の役割を説明しましょう。
+  - id: reflection-wrong-condition
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      for (let i = 1; i < 11; i++) {
+        console.log(i);
+      }
+    reflection: |
+      初期化は let i = 0 で 0 から数え始めます。条件の i <= 5 で 5 回くり返し、更新の i++ で 2 ずつ増やします。
+    hits: [reflection]
+    explain: >-
+      コードは合っていますが、考察に書いた初期化・条件・更新が、コードとちがいます。自分のコードを見ながら説明しましょう。
+  - id: reflection-only-feeling
+    type: reflection-mismatch
+    js: |
+      // ここに書きます
+      for (let num = 1; num <= 10; num++) {
+        console.log(num);
+      }
+    reflection: |
+      むずかしかったけど、できてうれしかったです。
+    hits: [reflection]
+    explain: >-
+      コードは合っていますが、考察が感想だけになっています。初期化・条件・更新が、それぞれ何をしているか書きましょう。
