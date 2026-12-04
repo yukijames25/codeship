@@ -8,7 +8,11 @@ import { loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
 import { isUuid } from "@/lib/mentor";
-import { sortAssignments, summarizeProgress, type SubmissionSummaryRow } from "@/lib/progress";
+import {
+  sortAssignments,
+  summarizeProgress,
+  type SubmissionSummaryRow,
+} from "@/lib/progress";
 import { dayHeading, progressLabel, scoreLabel } from "@/lib/screen-text";
 import {
   HISTORY_COLUMNS,
@@ -32,7 +36,12 @@ interface LearnerRow {
 }
 
 type SubmissionRow = SubmissionHistoryRow &
-  SubmissionSummaryRow & { reflection: string; html: string; css: string; js: string };
+  SubmissionSummaryRow & {
+    reflection: string;
+    html: string;
+    css: string;
+    js: string;
+  };
 
 interface StumbleRow {
   id: string;
@@ -57,7 +66,9 @@ function ymd(s: string | null): string {
   return s ? s.replaceAll("-", "/") : "未設定";
 }
 
-export default async function LearnerPage(props: { params: Promise<{ id: string }> }) {
+export default async function LearnerPage(props: {
+  params: Promise<{ id: string }>;
+}) {
   const { profile } = await requireMentor();
   const { id } = await props.params;
   if (!isUuid(id)) notFound();
@@ -68,7 +79,8 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
     .select("display_name, role, start_date, target_end_date")
     .eq("id", id)
     .maybeSingle<LearnerRow>();
-  if (learnerError) throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
+  if (learnerError)
+    throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
   if (!learner || learner.role !== "learner") notFound();
 
   const [subsRes, stumblesRes] = await Promise.all([
@@ -80,14 +92,22 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
       .returns<SubmissionRow[]>(),
     supabase
       .from("stumbles")
-      .select("id, occurred_on, title, what_happened, what_tried, external_ai, resolution, resolved")
+      .select(
+        "id, occurred_on, title, what_happened, what_tried, external_ai, resolution, resolved",
+      )
       .eq("user_id", id)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .returns<StumbleRow[]>(),
   ]);
-  if (subsRes.error) throw new Error(`提出を読めませんでした: ${subsRes.error.message}`);
-  if (stumblesRes.error) console.error("load stumbles failed", stumblesRes.error.code, stumblesRes.error.message);
+  if (subsRes.error)
+    throw new Error(`提出を読めませんでした: ${subsRes.error.message}`);
+  if (stumblesRes.error)
+    console.error(
+      "load stumbles failed",
+      stumblesRes.error.code,
+      stumblesRes.error.message,
+    );
 
   const assignments = sortAssignments(loadAllAssignments());
   const course = buildCourse(assignments, loadAllLessons());
@@ -107,13 +127,19 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
       <main className="page max-w-page space-y-12">
         <header className="space-y-2">
           <p>
-            <Link href="/mentor" className="text-link underline underline-offset-4">
+            <Link
+              href="/mentor"
+              className="text-link underline underline-offset-4"
+            >
               一覧へ戻る
             </Link>
           </p>
-          <h1 className="page-title break-words">{learner.display_name}さんの進捗</h1>
+          <h1 className="page-title break-words">
+            {learner.display_name}さんの進捗
+          </h1>
           <p className="meta">
-            開始日 {ymd(learner.start_date)} ・ 目標の終了日 {ymd(learner.target_end_date)}
+            開始日 {ymd(learner.start_date)} ・ 目標の終了日{" "}
+            {ymd(learner.target_end_date)}
           </p>
         </header>
 
@@ -123,7 +149,9 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
           </h2>
           <div className="space-y-8">
             {course.map(({ day, items }) => {
-              const dayAssignments = items.flatMap((i) => (i.kind === "assignment" ? [i.assignment] : []));
+              const dayAssignments = items.flatMap((i) =>
+                i.kind === "assignment" ? [i.assignment] : [],
+              );
               if (dayAssignments.length === 0) return null;
               return (
                 <section key={day} aria-labelledby={`day-${day}`}>
@@ -132,37 +160,60 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
                   </h3>
                   <ul className="panel divide-y divide-line">
                     {dayAssignments.map((a) => {
-                      const subs = (subsByAssignment.get(a.id) ?? []).slice(0, HISTORY_LIMIT);
+                      const all = subsByAssignment.get(a.id) ?? [];
+                      const subs = all.slice(0, HISTORY_LIMIT);
                       return (
                         <li key={a.id} className="px-4 py-3">
                           <details>
                             <summary className="flex cursor-pointer flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                              <span className="font-bold break-words">{a.title}</span>
-                              <span className="meta shrink-0">{progressLabel(byId[a.id])}</span>
+                              <span className="font-bold break-words">
+                                {a.title}
+                              </span>
+                              <span className="meta shrink-0">
+                                {progressLabel(byId[a.id])}
+                              </span>
                             </summary>
                             {subs.length === 0 ? (
-                              <p className="mt-3 text-fg-muted">まだ提出がありません。</p>
+                              <p className="mt-3 text-fg-muted">
+                                まだ提出がありません。
+                              </p>
                             ) : (
-                              <ol className="mt-4 space-y-8">
-                                {subs.map((s) => {
-                                  const summary = toSubmissionSummary(s);
-                                  return (
-                                    <li key={s.id} className="space-y-3">
-                                      <p className="meta">
-                                        <time dateTime={s.created_at}>{dateTimeInTokyo(s.created_at)}</time>
-                                        {" ・ "}
-                                        {scoreLabel(summary)}
-                                      </p>
-                                      <ResultView result={summary} />
-                                      <div>
-                                        <h4 className="meta">考察</h4>
-                                        <p className="whitespace-pre-wrap break-words">{s.reflection || "（なし）"}</p>
-                                      </div>
-                                      <CodeShown html={s.html} css={s.css} js={s.js} />
-                                    </li>
-                                  );
-                                })}
-                              </ol>
+                              <>
+                                {all.length > subs.length && (
+                                  <p className="mt-3 text-warn">
+                                    新しい{HISTORY_LIMIT}
+                                    回だけを出しています（全{all.length}回）
+                                  </p>
+                                )}
+                                <ol className="mt-4 space-y-8">
+                                  {subs.map((s) => {
+                                    const summary = toSubmissionSummary(s);
+                                    return (
+                                      <li key={s.id} className="space-y-3">
+                                        <p className="meta">
+                                          <time dateTime={s.created_at}>
+                                            {dateTimeInTokyo(s.created_at)}
+                                          </time>
+                                          {" ・ "}
+                                          {scoreLabel(summary)}
+                                        </p>
+                                        <ResultView result={summary} />
+                                        <div>
+                                          <h4 className="meta">考察</h4>
+                                          <p className="whitespace-pre-wrap break-words">
+                                            {s.reflection || "（なし）"}
+                                          </p>
+                                        </div>
+                                        <CodeShown
+                                          html={s.html}
+                                          css={s.css}
+                                          js={s.js}
+                                        />
+                                      </li>
+                                    );
+                                  })}
+                                </ol>
+                              </>
                             )}
                           </details>
                         </li>
@@ -194,16 +245,22 @@ export default async function LearnerPage(props: { params: Promise<{ id: string 
                       <time dateTime={s.occurred_on} className="meta">
                         {s.occurred_on.replaceAll("-", "/")}
                       </time>
-                      <span className="font-bold break-words min-w-0">{s.title}</span>
+                      <span className="font-bold break-words min-w-0">
+                        {s.title}
+                      </span>
                       {!s.resolved && (
-                        <span className="rounded border border-warn px-1.5 text-sm text-warn">未解決</span>
+                        <span className="rounded border border-warn px-1.5 text-sm text-warn">
+                          未解決
+                        </span>
                       )}
                     </summary>
                     <dl className="mt-4 space-y-3">
                       {STUMBLE_DETAILS.map(({ key, label }) => (
                         <div key={key}>
                           <dt className="meta">{label}</dt>
-                          <dd className="whitespace-pre-wrap break-words">{String(s[key]) || "（なし）"}</dd>
+                          <dd className="whitespace-pre-wrap break-words">
+                            {String(s[key]) || "（なし）"}
+                          </dd>
                         </div>
                       ))}
                     </dl>

@@ -63,7 +63,7 @@ export default async function MentorPage() {
 
   return (
     <>
-      <Nav profile={profile} />
+      <Nav profile={profile} width="wide" />
       <main className="page max-w-wide space-y-8">
         <h1 className="page-title">進捗</h1>
         {error ? (
