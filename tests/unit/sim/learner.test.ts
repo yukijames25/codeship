@@ -258,11 +258,20 @@ describe("checkInit", () => {
 describe("scanTranscript", () => {
   const work = "/tmp/codeship-sim/r/literal";
   let n = 0;
-  function use(name: string, input: Record<string, unknown>): string {
+  /** messageId を省くと、呼び出しごとに別の発言（message.id）になる */
+  function use(name: string, input: Record<string, unknown>, messageId?: string): string {
     n += 1;
     return JSON.stringify({
       type: "assistant",
-      message: { content: [{ type: "tool_use", id: `t${n}`, name, input }] },
+      message: { id: messageId ?? `m-auto-${n}`, content: [{ type: "tool_use", id: `t${n}`, name, input }] },
+    });
+  }
+  /** id が "t-last" なら、直前の use の呼び出しへの結果 */
+  function result(id: string, text: string, isError: boolean): string {
+    const toolUseId = id === "t-last" ? `t${n}` : id;
+    return JSON.stringify({
+      type: "user",
+      message: { content: [{ type: "tool_result", tool_use_id: toolUseId, content: text, ...(isError ? { is_error: true } : {}) }] },
     });
   }
   function scan(...lines: string[]) {
@@ -393,29 +402,87 @@ describe("scanTranscript", () => {
   it("許していない道具は違反", () => {
     expect(scan(use("WebFetch", { url: "https://x" })).violations).toHaveLength(1);
   });
-  it("許可で断られた tool_result を数える", () => {
-    const denied = JSON.stringify({
+  it("許可で断られた tool_result を、呼び出しと対にして deniedAttempts に入れる", () => {
+    const bash = use("Bash", { command: "cat x" }, "m1");
+    const bashId = `t${n}`;
+    const read = use("Read", { file_path: "/x" }, "m2");
+    const readId = `t${n}`;
+    const missing = use("Read", { file_path: "nope.txt" }, "m3");
+    const missingId = `t${n}`;
+    const ok = use("Bash", { command: "sim course" }, "m4");
+    const okId = `t${n}`;
+    const results = JSON.stringify({
       type: "user",
       message: {
         content: [
+          { type: "tool_result", tool_use_id: bashId, is_error: true, content: "Permission to use Bash with command cat x has been denied." },
           {
             type: "tool_result",
-            tool_use_id: "t1",
-            is_error: true,
-            content: "Permission to use Bash with command cat x has been denied.",
-          },
-          {
-            type: "tool_result",
-            tool_use_id: "t4",
+            tool_use_id: readId,
             is_error: true,
             content: "/x is outside /w; --restricted confines the file tools to the working directory.",
           },
-          { type: "tool_result", tool_use_id: "t2", is_error: true, content: "File does not exist." },
-          { type: "tool_result", tool_use_id: "t3", content: "ok" },
+          { type: "tool_result", tool_use_id: missingId, is_error: true, content: "File does not exist." },
+          { type: "tool_result", tool_use_id: okId, content: "ok" },
         ],
       },
     });
-    expect(scan(denied, "not json", "").denied).toBe(2);
+    const r = scan(bash, read, missing, ok, results, "not json", "");
+    expect(r.toolCalls).toBe(4);
+    expect(r.deniedAttempts).toEqual([
+      { tool: "Bash", input: "cat x", reason: "sim 以外の命令" },
+      { tool: "Read", input: JSON.stringify({ file_path: "/x" }), reason: "作業用のフォルダの外: /x" },
+    ]);
+    expect(r.violations).toEqual([]);
+    expect(r.valid).toBe(true);
+  });
+  it("違反の理由が無い呼び出しが断られたら、理由は「許可で断られた」", () => {
+    const r = scan(use("Bash", { command: "sim course" }, "m1"), result("t-last", "Permission to use Bash has been denied", true));
+    expect(r.deniedAttempts).toEqual([{ tool: "Bash", input: "sim course", reason: "許可で断られた" }]);
+    expect(r.violations).toEqual([]);
+  });
+  it("is_error でも許可の文でなければ、実行されたものとして見る", () => {
+    const r = scan(use("Bash", { command: "ls" }, "m1"), result("t-last", "exit code 1", true));
+    expect(r.deniedAttempts).toEqual([]);
+    expect(r.violations).toHaveLength(1);
+  });
+  it("同じ message.id に Bash が2つ以上なら、違反1件（sim どうしでも）", () => {
+    const r = scan(use("Bash", { command: "sim try day1-html 1" }, "m1"), use("Bash", { command: "sim assignment html-01-heading" }, "m1"));
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].reason).toContain("同じ発言");
+    expect(r.valid).toBe(false);
+  });
+  it("並列の違反は、命令を改行でつないだ input で、3つでも1件だけ", () => {
+    const r = scan(
+      use("Bash", { command: "sim a" }, "m1"),
+      use("Bash", { command: "sim b" }, "m1"),
+      use("Bash", { command: "sim c" }, "m1"),
+    );
+    expect(r.violations).toEqual([
+      { tool: "Bash", input: "sim a\nsim b\nsim c", reason: "同じ発言で Bash を2つ以上出した（結果を読む前に次を打った）" },
+    ]);
+  });
+  it("同じ発言の Bash のうち、断られたものは並列に数えない", () => {
+    const first = use("Bash", { command: "sim course" }, "m1");
+    const second = use("Bash", { command: "cat x" }, "m1");
+    const r = scan(first, second, result("t-last", "Permission to use Bash has been denied", true));
+    expect(r.violations).toEqual([]);
+    expect(r.deniedAttempts).toHaveLength(1);
+  });
+  it("同じ発言の Bash と Read は、並列の違反ではない", () => {
+    expect(scan(use("Bash", { command: "sim course" }, "m1"), use("Read", { file_path: "notes.md" }, "m1")).violations).toEqual([]);
+  });
+  it("別の message.id なら、並列の違反ではない", () => {
+    expect(scan(use("Bash", { command: "sim course" }, "m1"), use("Bash", { command: "sim course" }, "m2")).violations).toEqual([]);
+  });
+  it("許可で断られた呼び出しは deniedAttempts に入り、violations と valid には効かない", () => {
+    const r = scan(use("Bash", { command: "cat x" }, "m1"), result("t-last", "Permission to use Bash has been denied", true));
+    expect(r.violations).toEqual([]);
+    expect(r.deniedAttempts).toHaveLength(1);
+    expect(r.valid).toBe(true);
+  });
+  it("結果の無い（途中で止まった）呼び出しは、実行されたものとして見る", () => {
+    expect(scan(use("Bash", { command: "ls" }, "m1")).violations).toHaveLength(1);
   });
 });
 

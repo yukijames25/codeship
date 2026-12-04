@@ -75,7 +75,7 @@ main のセッションが、あなたの出力を `npm run sim:learner -- resum
 - `commands.jsonl`（道具に出した命令とその出力）。ime のペルソナでは、行の `injected` に、道具が学習者のファイルに入れた全角の記号が、1つずつ残っている（`file`、`line`、`key`、`from` → `to`）。下の「道具が入れた全角」を読む。
 - `mentor.jsonl`（メンターに聞いた質問とヒント）
 - `nudges.jsonl`（「続ける」と促した回数。メンターのヒントとは別。詰まりには数えない）
-- `status.json`（終わり方、道具の回数、`violations`）
+- `status.json`（終わり方、道具の回数、`violations`（実行された違反。`valid` はこれだけで決まる）と `deniedAttempts`（許可で止まった試み））
 - `{{runDir}}/summary.md`（自動で埋まった表）
 - `docs/superpowers/notes/2026-12-04-grader-blind-spots.md`（既に分かっている採点の見落とし）。ここに載っていて、計画3のあとでもまだ再現するものだけ報告する。直っているものは報告しない。再現するかは、`transcript.jsonl` や `submissions.jsonl` の実際の提出で確かめる。
 

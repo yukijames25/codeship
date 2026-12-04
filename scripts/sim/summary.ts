@@ -21,7 +21,9 @@ export interface PersonaStats {
   mentorUnknownDay: number;
   offSyllabusSubmissions: number;
   violations: number;
-  /** status.json の valid（違反が1件も無い）。valid の無い古い status.json は violations が 0 か。status.json が無ければ false。false なら基準1は判定しない */
+  /** 許可で断られた試みの数（status.json の deniedAttempts。古い status.json は denied）。違反には数えない */
+  deniedAttempts: number;
+  /** 実行された違反（status.json の violations）が1件も無いか。status.json が無ければ false。false なら基準1は判定しない */
   valid: boolean;
   /** nudges.jsonl の行数（「続ける」の回数）。メンターのヒントとは別で、基準3には数えない */
   nudges: number;
@@ -60,7 +62,10 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
   return personas.map((persona) => {
     const dir = path.join(runDir, persona);
     const statusFile = path.join(dir, "status.json");
-    const status = fs.existsSync(statusFile) ? (JSON.parse(fs.readFileSync(statusFile, "utf8")) as Partial<LearnerStatus>) : null;
+    // denied は計画7より前の status.json（断られた数だけ）
+    const status = fs.existsSync(statusFile)
+      ? (JSON.parse(fs.readFileSync(statusFile, "utf8")) as Partial<LearnerStatus> & { denied?: number })
+      : null;
     const subs = readJsonl<SubmissionRecord>(path.join(dir, "submissions.jsonl"));
     const perAssignment = assignmentIds.map((id) => {
       const mine = subs.filter((s) => s.assignmentId === id);
@@ -89,8 +94,9 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       mentorUnknownDay,
       offSyllabusSubmissions: subs.filter(hasOffSyllabus).length,
       violations: status?.violations?.length ?? 0,
-      // status.json が無ければ、違反を調べられていないので valid ではない
-      valid: status === null ? false : (status.valid ?? (status.violations?.length ?? 0) === 0),
+      deniedAttempts: status?.deniedAttempts?.length ?? status?.denied ?? 0,
+      // status.json が無ければ、違反を調べられていないので valid ではない。断られた試みは効かない
+      valid: status === null ? false : (status.violations?.length ?? 0) === 0,
       nudges: readJsonl<unknown>(path.join(dir, "nudges.jsonl")).length,
       refusals: countRefusals(commands),
       imeInjected: commands.reduce((n, c) => n + (c.injected?.length ?? 0), 0),
@@ -152,6 +158,7 @@ function table(stats: PersonaStats[]): string {
         "",
         `- メンターのヒント: ${mentorTotal} 回${mentor ? `（${mentor}）` : ""}`,
         `- 続ける（continue）: ${s.nudges} 回（ヒントとは別。基準3には数えない）`,
+        `- 断られた試み（許可で止まった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
         `- 道具が入れた全角（ime のまちがい）: ${s.imeInjected} か所、学習者が半角に直した ${s.imeFixed} か所`,
       ].join("\n");

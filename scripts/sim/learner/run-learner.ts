@@ -17,7 +17,7 @@ import { checkInit, hasInit, isInside, realpathLoose, scanTranscript, type Viola
 export type LearnerState = "finished" | "waiting_mentor" | "stopped" | "timeout" | "isolation_failed" | "error";
 
 /**
- * status.json。toolCalls・violations・denied は transcript.jsonl 全体（start・resume・continue の合計）を数えたもの。
+ * status.json。toolCalls・violations・deniedAttempts は transcript.jsonl 全体（start・resume・continue の合計）を数えたもの。
  */
 export interface LearnerStatus {
   state: LearnerState;
@@ -25,9 +25,11 @@ export interface LearnerStatus {
   mentorQuestion?: string;
   itemId?: string;
   toolCalls: number;
+  /** 実行された違反（並列の Bash を含む）。valid はこれだけで決まる */
   violations: Violation[];
-  denied: number;
-  /** 違反が1件も無いか。false なら、この学習者の結果で基準1を判定しない */
+  /** 許可で断られた試み（実行されていない）。違反には数えない */
+  deniedAttempts: Violation[];
+  /** 実行された違反が1件も無いか。false なら、この学習者の結果で基準1を判定しない */
   valid: boolean;
   /** isolation_failed のときの checkInit の問題 */
   problems?: string[];
@@ -509,7 +511,7 @@ export async function main(argv: string[]): Promise<number> {
   writeJson(statusFile, status);
   refreshWorkCopy(runDir, session.workDir);
   process.stdout.write(
-    `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた ${status.denied}）\n`,
+    `${status.state}（道具 ${status.toolCalls} 回・違反 ${status.violations.length}・断られた試み ${status.deniedAttempts.length}）\n`,
   );
   if (status.mentorQuestion) process.stdout.write(`メンターに聞く（${status.itemId ?? "?"}）: ${status.mentorQuestion}\n`);
   if (status.problems) process.stdout.write(`${status.problems.join("\n")}\n`);

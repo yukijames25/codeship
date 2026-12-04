@@ -40,7 +40,15 @@ function jsonl(file: string, rows: unknown[]) {
 function persona(
   runDir: string,
   id: string,
-  o: { subs: unknown[]; mentor?: unknown[]; nudges?: unknown[]; violations?: unknown[]; valid?: boolean | null },
+  o: {
+    subs: unknown[];
+    mentor?: unknown[];
+    nudges?: unknown[];
+    violations?: unknown[];
+    valid?: boolean | null;
+    /** status.json の残りの欄。省くと今の形（deniedAttempts: []） */
+    status?: Record<string, unknown>;
+  },
 ) {
   const dir = path.join(runDir, id);
   fs.mkdirSync(dir, { recursive: true });
@@ -50,7 +58,14 @@ function persona(
   const valid = o.valid === undefined ? violations.length === 0 : o.valid;
   fs.writeFileSync(
     path.join(dir, "status.json"),
-    JSON.stringify({ state: "finished", exitCode: 0, toolCalls: 5, violations, denied: 0, ...(valid === null ? {} : { valid }) }),
+    JSON.stringify({
+      state: "finished",
+      exitCode: 0,
+      toolCalls: 5,
+      violations,
+      ...(o.status ?? { deniedAttempts: [] }),
+      ...(valid === null ? {} : { valid }),
+    }),
   );
   jsonl(path.join(dir, "submissions.jsonl"), o.subs);
   if (o.mentor) jsonl(path.join(dir, "mentor.jsonl"), o.mentor);
@@ -250,6 +265,29 @@ describe("renderSummary", () => {
     persona(runDir, "a", { subs: [], valid: null });
     persona(runDir, "b", { subs: [], valid: null, violations: [{ tool: "Bash", input: "ls", reason: "x" }] });
     expect(collectStats(runDir, content).map((s) => s.valid)).toEqual([true, false]);
+  });
+  it("断られた試みは、status.json の deniedAttempts の数。古い denied だけなら、その数。どちらも無ければ 0", () => {
+    const runDir = tmp();
+    const attempt = { tool: "Bash", input: "cat x", reason: "sim 以外の命令" };
+    persona(runDir, "a", { subs: [], status: { deniedAttempts: [attempt, attempt] } });
+    persona(runDir, "b", { subs: [], status: { denied: 3 } });
+    persona(runDir, "c", { subs: [], status: {} });
+    expect(collectStats(runDir, content).map((s) => s.deniedAttempts)).toEqual([2, 3, 0]);
+  });
+  it("valid は violations だけで決まる（断られた試みは効かない）", () => {
+    const runDir = tmp();
+    const attempt = { tool: "Bash", input: "cat x", reason: "sim 以外の命令" };
+    persona(runDir, "a", { subs: [], valid: false, status: { deniedAttempts: [attempt] } });
+    persona(runDir, "b", { subs: [], valid: true, violations: [attempt], status: { deniedAttempts: [] } });
+    expect(collectStats(runDir, content).map((s) => s.valid)).toEqual([true, false]);
+  });
+  it("表に、断られた試みの件数を、違反とは別に出す", () => {
+    const runDir = tmp();
+    const attempt = { tool: "Bash", input: "cat x", reason: "sim 以外の命令" };
+    persona(runDir, "a", { subs: [], status: { deniedAttempts: [attempt, attempt] } });
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toContain(
+      "- 断られた試み（許可で止まった。違反には数えない）: 2 件",
+    );
   });
   it("課題を増やしても（9日目）コードの変更なしで行が増える", () => {
     expect(ASSIGNMENTS).toContain("fx-09-extra");
