@@ -6,9 +6,9 @@ import { isTryLang, parseTryBlock } from "@/lib/content/try-block";
 import { TryExample } from "./try-example";
 
 // 解説の Markdown 用。生の HTML は描画しない（react-markdown の既定どおりエスケープ。rehype-raw は使わない）
-// 表（| a | b |）は remark-gfm で表にする。狭い画面では表だけを横にスクロールさせる
-const markdownClass =
-  "space-y-3 leading-relaxed [&_code]:rounded [&_:not(pre)>code]:bg-surface-line [&_:not(pre)>code]:text-fg [&_:not(pre)>code]:px-1 [&_code]:font-mono [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:text-link [&_a]:underline [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_th]:border [&_td]:border [&_th]:border-line [&_td]:border-line [&_th]:px-2 [&_td]:px-2 [&_th]:py-1 [&_td]:py-1 [&_th]:bg-surface-raised [&_th]:text-left";
+// 表（| a | b |）は remark-gfm で表にする。文字・行間・表の見た目は globals.css の prose-ja
+// （狭い画面では表だけを横にスクロールさせる）
+const markdownClass = "prose-ja";
 
 /**
  * content:check（src/lib/content/lesson.ts の checkTryBlocks）が検証する書き方と同じものだけを

@@ -13,9 +13,9 @@ export default async function SetPasswordPage() {
   if (!data.user) redirect("/login");
 
   return (
-    <main className="mx-auto w-full max-w-sm p-8">
-      <h1 className="mb-2 text-2xl font-bold">パスワードの設定</h1>
-      <p className="mb-6 text-fg-muted">ログインに使うパスワードを決めてください（パスワードを忘れて再設定するときも、ここで新しいパスワードを決めます）。</p>
+    <main className="page max-w-form">
+      <h1 className="page-title mb-3">パスワードの設定</h1>
+      <p className="mb-8 text-fg-muted">ログインに使うパスワードを決めてください（パスワードを忘れて再設定するときも、ここで新しいパスワードを決めます）。</p>
       <SetPasswordForm />
     </main>
   );

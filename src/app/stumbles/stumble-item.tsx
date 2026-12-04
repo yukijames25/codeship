@@ -21,7 +21,7 @@ export function StumbleItem({ stumble }: { stumble: StumbleView }) {
 
   if (editing) {
     return (
-      <li className="p-4">
+      <li className="px-4 py-3">
         <StumbleForm
           stumbleId={id}
           initial={input}
@@ -33,21 +33,21 @@ export function StumbleItem({ stumble }: { stumble: StumbleView }) {
   }
 
   return (
-    <li className="p-4">
+    <li className="px-4 py-3">
       <details>
-        <summary className="flex cursor-pointer flex-wrap items-center gap-2">
-          <time dateTime={stumble.occurredOn} className="text-sm text-fg-muted">
+        <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+          <time dateTime={stumble.occurredOn} className="meta">
             {stumble.occurredOn.replaceAll("-", "/")}
           </time>
           <span className="font-bold">{stumble.title}</span>
           {!stumble.resolved && (
-            <span className="rounded bg-warn px-2 py-0.5 text-sm font-bold text-on-accent">未解決</span>
+            <span className="rounded border border-warn px-1.5 text-sm text-warn">未解決</span>
           )}
         </summary>
-        <dl className="mt-3 space-y-3">
+        <dl className="mt-4 space-y-3">
           {DETAILS.map(({ key, label }) => (
             <div key={key}>
-              <dt className="text-sm font-medium text-fg-muted">{label}</dt>
+              <dt className="meta">{label}</dt>
               <dd className="whitespace-pre-wrap">{stumble[key] || "（なし）"}</dd>
             </div>
           ))}
@@ -55,7 +55,7 @@ export function StumbleItem({ stumble }: { stumble: StumbleView }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="mt-3 rounded border border-line-strong px-3 py-1 text-sm font-medium hover:bg-surface-line"
+          className="btn btn-sm btn-secondary mt-4"
         >
           編集
         </button>

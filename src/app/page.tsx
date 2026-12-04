@@ -24,11 +24,11 @@ export default async function HomePage() {
   return (
     <>
       <Nav profile={profile} />
-      <main className="mx-auto w-full max-w-3xl space-y-8 p-4 sm:p-8">
-        <h1 className="text-2xl font-bold">{profile.displayName}さん、こんにちは</h1>
+      <main className="page max-w-page space-y-12">
+        <h1 className="page-title">{profile.displayName}さん、こんにちは</h1>
 
         <section aria-labelledby="today">
-          <h2 id="today" className="mb-2 text-lg font-bold">
+          <h2 id="today" className="section-title">
             今日やること
           </h2>
           {next ? (
@@ -44,7 +44,7 @@ export default async function HomePage() {
         </section>
 
         <section aria-labelledby="progress">
-          <h2 id="progress" className="mb-2 text-lg font-bold">
+          <h2 id="progress" className="section-title">
             進み具合
           </h2>
           <p>
@@ -56,7 +56,7 @@ export default async function HomePage() {
             </p>
           )}
           <p className="mt-4">
-            <Link href="/assignments" className="text-link underline">
+            <Link href="/assignments" className="text-link underline underline-offset-4">
               課題の一覧を見る
             </Link>
           </p>

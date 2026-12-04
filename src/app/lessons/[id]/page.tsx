@@ -30,18 +30,18 @@ export default async function LessonPage(props: { params: Promise<{ id: string }
   return (
     <>
       <Nav profile={profile} />
-      <main className="mx-auto w-full max-w-3xl space-y-8 p-4 sm:p-8">
+      <main className="page max-w-page space-y-8">
         <div>
-          <p className="mb-1 text-sm">
-            <Link href="/assignments" className="text-link underline">
+          <p className="meta mb-4">
+            <Link href="/assignments" className="text-link underline underline-offset-4">
               課題の一覧へ戻る
             </Link>
           </p>
-          <p className="text-sm text-fg-muted">{lesson.day === 0 ? "はじめに" : `${lesson.day}日目の解説`}</p>
-          <h1 className="text-2xl font-bold">{lesson.title}</h1>
+          <p className="meta">{lesson.day === 0 ? "はじめに" : `${lesson.day}日目の解説`}</p>
+          <h1 className="page-title">{lesson.title}</h1>
         </div>
         <LessonMarkdown body={lesson.body} />
-        <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
+        <div className="flex flex-wrap items-center gap-6 border-t border-line pt-8">
           <ReadButton userId={userId} lessonId={lesson.id} />
           <NextLink userId={userId} lessonId={lesson.id} href={link.href} label={link.label} />
         </div>

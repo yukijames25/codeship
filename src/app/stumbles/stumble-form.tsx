@@ -14,7 +14,7 @@ interface Props {
   onCancel?: () => void;
 }
 
-const inputClass = "rounded border border-line-strong px-3 py-2";
+const inputClass = "field";
 
 export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
   const uid = useId();
@@ -54,8 +54,8 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
   }
 
   const textarea = (key: "whatHappened" | "whatTried" | "externalAi" | "resolution", label: string) => (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={`${uid}-${key}`} className="font-medium">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={`${uid}-${key}`} className="field-label">
         {label}
       </label>
       <textarea
@@ -70,9 +70,9 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
   );
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${uid}-date`} className="font-medium">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <label htmlFor={`${uid}-date`} className="field-label">
           いつ
         </label>
         <input
@@ -84,8 +84,8 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
           className={`${inputClass} self-start`}
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${uid}-title`} className="font-medium">
+      <div className="flex flex-col gap-2">
+        <label htmlFor={`${uid}-title`} className="field-label">
           何につまずいた？
         </label>
         <input
@@ -102,8 +102,8 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
       {textarea("whatTried", "何を試した？")}
       {textarea("externalAi", "ChatGPT など外部のAIに聞いたこと（あれば）")}
       {textarea("resolution", "どう解決した？（未解決でもOK）")}
-      <label className="flex items-center gap-2 font-medium">
-        <input type="checkbox" checked={values.resolved} onChange={(e) => set("resolved", e.target.checked)} />
+      <label className="field-label flex items-center gap-2">
+        <input type="checkbox" className="size-4" checked={values.resolved} onChange={(e) => set("resolved", e.target.checked)} />
         解決した
       </label>
       {message && (
@@ -111,14 +111,14 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
           {message}
         </p>
       )}
-      <p aria-live="polite" className="text-ok">
+      <p aria-live="polite" className="text-ok empty:-mb-6">
         {done}
       </p>
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={pending}
-          className="rounded bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+          className="btn btn-primary"
         >
           {pending ? "保存中…" : stumbleId ? "保存する" : "記録する"}
         </button>
@@ -126,7 +126,7 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-line-strong px-4 py-2 font-medium hover:bg-surface-line"
+            className="btn btn-secondary"
           >
             キャンセル
           </button>

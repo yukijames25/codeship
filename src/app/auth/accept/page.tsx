@@ -55,12 +55,12 @@ export default async function AcceptInvitePage({
 
   if (!tokenHash) {
     return (
-      <main className="mx-auto w-full max-w-sm p-8">
-        <h1 className="mb-2 text-2xl font-bold">{text.heading}</h1>
+      <main className="page max-w-form">
+        <h1 className="page-title mb-3">{text.heading}</h1>
         <p role="alert" className="mb-4 text-ng">
           {text.invalid}
         </p>
-        <Link href="/login" className="text-link underline">
+        <Link href="/login" className="text-link underline underline-offset-4">
           ログイン画面へ
         </Link>
       </main>
@@ -70,14 +70,14 @@ export default async function AcceptInvitePage({
   const signedInAs = await currentUserEmail();
 
   return (
-    <main className="mx-auto w-full max-w-sm p-8">
-      <h1 className="mb-2 text-2xl font-bold">{text.heading}</h1>
+    <main className="page max-w-form">
+      <h1 className="page-title mb-3">{text.heading}</h1>
       {signedInAs ? (
         <>
           <p role="alert" className="mb-4 text-ng">
             いま {signedInAs} でログイン中です。このリンクは、受け取った本人が開いてください。
           </p>
-          <p className="mb-6 text-fg-muted">
+          <p className="mb-8 text-fg-muted">
             本人の場合は、ログアウトしてから続けてください（このリンクはまだ使われていません）。
           </p>
           <form action={logoutBeforeAccept}>
@@ -85,7 +85,7 @@ export default async function AcceptInvitePage({
             <input type="hidden" name="type" value={type} />
             <button
               type="submit"
-              className="rounded border border-line-strong px-4 py-2 font-medium hover:bg-surface-line"
+              className="btn btn-secondary"
             >
               ログアウトして続ける
             </button>
@@ -93,7 +93,7 @@ export default async function AcceptInvitePage({
         </>
       ) : (
         <>
-          <p className="mb-6 text-fg-muted">{text.lead}</p>
+          <p className="mb-8 text-fg-muted">{text.lead}</p>
           <AcceptForm tokenHash={tokenHash} type={type} />
         </>
       )}

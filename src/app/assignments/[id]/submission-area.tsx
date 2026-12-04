@@ -115,12 +115,12 @@ export function SubmissionArea({
         onSubmit={onSubmit}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-8 lg:grid-cols-2">
         <section ref={resultRef} aria-labelledby="result-heading" className="min-w-0 scroll-mt-4">
-          <h2 id="result-heading" className="mb-2 text-lg font-bold">
+          <h2 id="result-heading" className="section-title">
             採点結果
             {selected && (
-              <span className="ml-2 text-sm font-normal text-fg-muted">
+              <span className="meta ml-3 font-normal">
                 {dateTimeInTokyo(selected.createdAt)} の提出
               </span>
             )}
@@ -128,7 +128,7 @@ export function SubmissionArea({
           {selected ? (
             <ResultView result={selected} headingId={RESULT_HEADING_ID} />
           ) : (
-            <p className="text-sm text-fg-muted">
+            <p className="meta">
               {history.length > 0
                 ? "提出履歴を押すと、その回の採点結果が出ます"
                 : "［提出］を押すと、ここに採点結果が出ます"}
@@ -137,23 +137,23 @@ export function SubmissionArea({
         </section>
 
         <section aria-labelledby="history-heading" className="min-w-0">
-          <h2 id="history-heading" className="mb-2 text-lg font-bold">
+          <h2 id="history-heading" className="section-title">
             提出履歴
           </h2>
           {historyError && (
             <p className="mb-2 text-sm text-ng">提出履歴を読めませんでした。ページを読み込み直してください</p>
           )}
           {history.length === 0 ? (
-            !historyError && <p className="text-sm text-fg-muted">まだ提出していません</p>
+            !historyError && <p className="meta">まだ提出していません</p>
           ) : (
-            <ul className="divide-y divide-line rounded border border-line bg-surface-raised">
+            <ul className="panel divide-y divide-line">
               {history.map((h) => (
                 <li key={h.id}>
                   <button
                     type="button"
                     onClick={() => setSelectedId(h.id)}
                     aria-pressed={h.id === selectedId}
-                    className={`flex w-full gap-4 px-3 py-2 text-left hover:bg-surface-line ${
+                    className={`flex w-full gap-4 px-4 py-2 text-left hover:bg-surface-line ${
                       h.id === selectedId ? "bg-surface-line font-bold" : ""
                     }`}
                   >
