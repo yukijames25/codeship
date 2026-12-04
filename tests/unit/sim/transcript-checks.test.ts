@@ -254,35 +254,49 @@ describe("reflectionsBeforeResult", () => {
 describe("fixedWithoutRead", () => {
   const { use: tool, result } = transcriptLines();
   const ran = () => [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), result("t1", runRec.output, false)];
+  const nextRun = () => [tool("Bash", { command: "sim run a1 a1" }, "m9", "t9"), result("t9", "次の出力\n", false)];
   const fix = (m: string, t: string) => tool("Write", { file_path: FILE, content: "<h1>はると</h1>" }, m, t);
+  const read = (m: string, t: string, file = FILE) => tool("Read", { file_path: file }, m, t);
   const key = { assignmentId: "a1", key: SLIP_KEY };
 
-  it("入れた run → Read → Write で消えた → 読んでいる（含まない）", () => {
-    const lines = [...ran(), tool("Read", { file_path: FILE }, "m2", "t2"), fix("m3", "t3")];
-    expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([]);
+  it("入れた run → Read → 直した → 次の run: 読んで直した（含まない）", () => {
+    expect(fixedWithoutRead([...ran(), read("m2", "t2"), fix("m3", "t3"), ...nextRun()], [runRec], "/w")).toEqual([]);
   });
 
-  it("入れた run → Read なしで Write（まちがいが消えた）→ 読まずに書き直した", () => {
-    expect(fixedWithoutRead([...ran(), fix("m2", "t2")], [runRec], "/w")).toEqual([key]);
+  it("入れた run → Read なしで直した → 次の run: 読まずに書き直した", () => {
+    expect(fixedWithoutRead([...ran(), fix("m2", "t2"), ...nextRun()], [runRec], "/w")).toEqual([key]);
   });
 
-  it("まちがいが残る Write は直しにならない。そのあとの Read のあとの直しは読んで直した", () => {
-    const still = tool("Write", { file_path: FILE, content: "<h1>はると<h1>" }, "m2", "t2");
-    const lines = [...ran(), still, tool("Read", { file_path: FILE }, "m3", "t3"), fix("m4", "t4")];
-    expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([]);
+  it("次の run が無ければ transcript の終わりまでを見る", () => {
+    expect(fixedWithoutRead([...ran(), read("m2", "t2"), fix("m3", "t3")], [runRec], "/w")).toEqual([]);
+    expect(fixedWithoutRead([...ran(), fix("m3", "t3")], [runRec], "/w")).toEqual([key]);
   });
 
-  it("入れた行を old_string に持つ Edit で消しても読まずに直した。別のファイルの Read は関係ない。拒まれた Write は数えない", () => {
-    const edit = tool("Edit", { file_path: FILE, old_string: "<h1>はると<h1>", new_string: "<h1>はると</h1>" }, "m3", "t3");
-    const lines = [...ran(), tool("Read", { file_path: "/w/a1/css" }, "m2", "t2"), edit];
+  it("次の run のあとの Read は数えない。別のファイルの Read・断られた Read・エラーの Read も数えない", () => {
+    expect(fixedWithoutRead([...ran(), fix("m2", "t2"), ...nextRun(), read("m10", "t10")], [runRec], "/w")).toEqual([key]);
+    expect(fixedWithoutRead([...ran(), read("m2", "t2", "/w/a1/css"), fix("m3", "t3")], [runRec], "/w")).toEqual([key]);
+    const denied = [...ran(), read("m2", "t2"), result("t2", "Permission denied", true), fix("m3", "t3")];
+    expect(fixedWithoutRead(denied, [runRec], "/w")).toEqual([key]);
+  });
+
+  it("Write・Edit が無くても（Bash で直した）、Read が無ければ読まずに直した。Bash の cat は読んだことにならない", () => {
+    const lines = [...ran(), tool("Bash", { command: "cat a1/html" }, "m2", "t2"), tool("Bash", { command: "sed -i s/x/y/ a1/html" }, "m3", "t3")];
     expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([key]);
-    const denied = [...ran(), fix("m2", "t2"), result("t2", "Permission denied", true), tool("Read", { file_path: FILE }, "m3", "t3")];
-    expect(fixedWithoutRead(denied, [runRec], "/w")).toEqual([]);
   });
 
-  it("入れた行が空（行を消した）なら、from を含む Write で直したとみなす", () => {
-    const rec: CommandRecord = { ...runRec, injected: [{ file: "css", line: 3, key: "css:css-drop-brace#0", from: "}", to: "" }] };
-    const w = tool("Write", { file_path: "/w/a1/css", content: "a{\n}\n" }, "m2", "t2");
-    expect(fixedWithoutRead([...ran(), w], [rec], "/w")).toEqual([{ assignmentId: "a1", key: "css:css-drop-brace#0" }]);
+  it("css-drop-semicolon: 行の前の部分だけの書き直し（to が from の前置き）でも、Read が無ければ読まずに書き直した。Read があれば読んだ", () => {
+    const rec: CommandRecord = {
+      ...runRec,
+      injected: [{ file: "css", line: 2, key: "css:css-drop-semicolon#0", from: "  color: red;", to: "  color: red" }],
+    };
+    const w = tool("Write", { file_path: "/w/a1/css", content: "h1 {\n  color: red;\n}\n" }, "m3", "t3");
+    expect(fixedWithoutRead([...ran(), w], [rec], "/w")).toEqual([{ assignmentId: "a1", key: "css:css-drop-semicolon#0" }]);
+    expect(fixedWithoutRead([...ran(), read("m2", "t2", "/w/a1/css"), w], [rec], "/w")).toEqual([]);
+  });
+
+  it("ime: 同じ全角の記号がほかにあっても、Read が無ければ読まずに直した", () => {
+    const rec: CommandRecord = { ...runRec, injected: [{ file: "html", line: 2, key: "html:ん<#0", from: "<", to: "＜" }] };
+    const w = tool("Write", { file_path: FILE, content: "ん<\n<p>＜</p>" }, "m2", "t2");
+    expect(fixedWithoutRead([...ran(), w], [rec], "/w")).toEqual([{ assignmentId: "a1", key: "html:ん<#0" }]);
   });
 });

@@ -63,6 +63,25 @@ function mentionsLine(text: string, line: number): boolean {
   return false;
 }
 
+/** 道具が入れたまちがいのある run を、transcript の中で見つける（commands.jsonl の injected のある行ごと）。入れた run は、結果が output の最後の行を含む最初の Bash */
+function injectingRuns(
+  items: TranscriptItem[],
+  commands: CommandRecord[],
+  keep: (m: InjectedMistake) => boolean,
+): { rec: CommandRecord; start: number; assignmentId: string; injected: InjectedMistake[] }[] {
+  const out: { rec: CommandRecord; start: number; assignmentId: string; injected: InjectedMistake[] }[] = [];
+  for (const rec of commands) {
+    const injected = (rec.injected ?? []).filter(keep);
+    if (injected.length === 0 || rec.argv.length < 3) continue;
+    const marker = lastNonEmptyLine(rec.output);
+    if (marker === "") continue;
+    const start = items.findIndex((i) => i.kind === "tool" && i.call.name === "Bash" && i.call.result !== null && i.call.result.includes(marker));
+    if (start < 0) continue;
+    out.push({ rec, start, assignmentId: rec.argv[1], injected });
+  }
+  return out;
+}
+
 /**
  * 道具が入れたまちがいのあるファイルを、学習者が Read する前に、入れた行に触れたか。
  * 入れた run は、transcript の Bash のうち、結果が commands.jsonl の output の最後の行を含む最初のもの。
@@ -73,16 +92,7 @@ export function noticeSuspicions(lines: string[], commands: CommandRecord[], wor
   const items = transcriptItems(lines);
   const out: NoticeSuspicion[] = [];
   const seen = new Set<string>();
-  for (const rec of commands) {
-    const injected = (rec.injected ?? []).filter((m) => m.to.trim() !== "");
-    if (injected.length === 0 || rec.argv.length < 3) continue;
-    const marker = lastNonEmptyLine(rec.output);
-    if (marker === "") continue;
-    const start = items.findIndex(
-      (i) => i.kind === "tool" && i.call.name === "Bash" && i.call.result !== null && i.call.result.includes(marker),
-    );
-    if (start < 0) continue;
-    const assignmentId = rec.argv[1];
+  for (const { rec, start, assignmentId, injected } of injectingRuns(items, commands, (m) => m.to.trim() !== "")) {
     const startItem = items[start];
     const runOutput = startItem.kind === "tool" ? (startItem.call.result ?? "") : "";
     for (const m of injected) {
@@ -211,46 +221,28 @@ export function reflectionsBeforeResult(lines: string[], workDir: string): strin
   return out;
 }
 
-/** その文字列（Write の中身、Edit の new_string）が、まちがいを直した形か。行を消したまちがい（to が空）は、from を含めば直した形 */
-function isRepaired(text: string, m: InjectedMistake): boolean {
-  return m.to.trim() !== "" ? !text.includes(m.to) : text.includes(m.from);
-}
-
 /**
- * 入れたまちがいごとに、学習者が Read する前に、書き直して（Write・Edit）消したもの。
- * 入れた run のあと、同じファイルを Read する前に、まちがいを含まない Write か、まちがいを old_string に持ち new_string に持たない Edit（行を消したまちがいは from を含む形）。
- * 読んで直したもの（Read のあとに消した）や、transcript に直しが見つからなかったものは含まない。
+ * 入れたまちがいごとに、学習者がそのファイルを Read せずに直したもの（state が直したと見るものと突き合わせるのは呼ぶ側）。
+ * 入れた run から、同じ課題の次の sim run（直したと分かった run。無ければ transcript の終わり）までの間に、
+ * そのファイルの Read（断られた・エラーでない）が無ければ、読まずに書き直した。
+ * 直し方（Write・Edit・Bash）や中身は見ない。Bash の `cat` などで見たことは、読んだことに数えない（学習者が使えるのは Read だけ）。
  */
 export function fixedWithoutRead(lines: string[], commands: CommandRecord[], workDir: string): { assignmentId: string; key: string }[] {
   const items = transcriptItems(lines);
   const out: { assignmentId: string; key: string }[] = [];
   const seen = new Set<string>();
-  for (const rec of commands) {
-    const injected = rec.injected ?? [];
-    if (injected.length === 0 || rec.argv.length < 3) continue;
-    const marker = lastNonEmptyLine(rec.output);
-    if (marker === "") continue;
-    const start = items.findIndex((i) => i.kind === "tool" && i.call.name === "Bash" && i.call.result !== null && i.call.result.includes(marker));
-    if (start < 0) continue;
-    const assignmentId = rec.argv[1];
+  for (const { rec, start, assignmentId, injected } of injectingRuns(items, commands, () => true)) {
+    let end = items.findIndex((item, i) => i > start && item.kind === "tool" && simRun(item.call)?.id === assignmentId);
+    if (end < 0) end = items.length;
     for (const m of injected) {
       const id = `${assignmentId}\n${m.key}`;
       if (seen.has(id)) continue;
       seen.add(id);
       const file = path.resolve(workDir, rec.argv[2], m.file);
-      for (const item of items.slice(start + 1)) {
-        if (item.kind !== "tool" || item.call.denied || item.call.isError) continue;
-        const { call } = item;
-        if (targetPath(call, workDir) !== file) continue;
-        if (call.name === "Read") break;
-        const removed =
-          (call.name === "Write" && isRepaired(str(call.input.content), m)) ||
-          (call.name === "Edit" && !isRepaired(str(call.input.old_string), m) && isRepaired(str(call.input.new_string), m));
-        if (removed) {
-          out.push({ assignmentId, key: m.key });
-          break;
-        }
-      }
+      const read = items
+        .slice(start + 1, end)
+        .some((item) => item.kind === "tool" && item.call.name === "Read" && !item.call.denied && !item.call.isError && targetPath(item.call, workDir) === file);
+      if (!read) out.push({ assignmentId, key: m.key });
     }
   }
   return out;
