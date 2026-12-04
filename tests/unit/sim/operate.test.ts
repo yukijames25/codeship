@@ -112,6 +112,27 @@ describe("operateAfter", () => {
     expect(onOps).not.toHaveBeenCalled();
     expect(out).toBe(graded);
   });
+  it("probe が投げたら、そのエラーの文を onError に渡す（学習者に見える節には出さない）", async () => {
+    const onOps = vi.fn();
+    const errors: string[] = [];
+    const frame = {
+      ...emptyFrame,
+      evaluate: async () => {
+        throw new ReferenceError("__name is not defined");
+      },
+    };
+    const out = await operateAfter(pageOf(frame), async () => ({ timedOut: false }) as RunResult, graded, onOps, (m) =>
+      errors.push(m),
+    );
+    expect(onOps).not.toHaveBeenCalled();
+    expect(out).toBe(graded);
+    expect(errors).toEqual(["ReferenceError: __name is not defined"]);
+  });
+  it("再実行が時間切れなのはエラーではない: onError を呼ばない", async () => {
+    const onError = vi.fn();
+    await operateAfter(pageOf(emptyFrame), async () => ({ timedOut: true }) as RunResult, graded, vi.fn(), onError);
+    expect(onError).not.toHaveBeenCalled();
+  });
   it("上限（OPERATE_BUDGET_MS）を超えたら、onOperations を呼ばず graded は同じ", async () => {
     vi.useFakeTimers();
     const onOps = vi.fn();

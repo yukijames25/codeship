@@ -49,6 +49,8 @@ export interface CommandRecord {
   injected?: InjectedMistake[];
   /** 学習者のとき、wrapper が呼ばれた時刻と、前の sim が終わった時刻の間（ms）。どちらかが無ければ書かない */
   gapMs?: number;
+  /** sim run の操作の試し（■ 操作の結果）が失敗したときのエラーの文。学習者の出力には出さない */
+  operateError?: string;
 }
 
 export interface SimState {

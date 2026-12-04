@@ -74,6 +74,8 @@ const shots: (string | undefined)[] = [];
 const ranFiles: { html: string; css: string; js: string }[] = [];
 /** 偽の runner が呼ぶ onOperations の事実（null なら呼ばない） */
 let fakeFacts: OperationFacts | null = null;
+/** 偽の runner が呼ぶ onOperateError の文（null なら呼ばない） */
+let fakeOperateError: string | null = null;
 /** 偽の runner に渡った onOperations があったか */
 const gotOnOperations: boolean[] = [];
 /** 合言葉は、この順に出る（足りなくなったら p9 など） */
@@ -90,6 +92,7 @@ function makeDeps(
     shots.push(o?.screenshot);
     gotOnOperations.push(o?.onOperations !== undefined);
     if (fakeFacts) o?.onOperations?.(fakeFacts);
+    if (fakeOperateError !== null) o?.onOperateError?.(fakeOperateError);
     ranFiles.push({ html: f.html, css: f.css, js: f.js });
     return { ...EMPTY_RUN_RESULT, logs: ["ok"] };
   };
@@ -124,6 +127,7 @@ afterEach(() => {
   shots.length = 0;
   gotOnOperations.length = 0;
   fakeFacts = null;
+  fakeOperateError = null;
   ranFiles.length = 0;
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
@@ -134,6 +138,7 @@ interface CommandRecord {
   refused?: string;
   injected?: InjectedMistake[];
   gapMs?: number;
+  operateError?: string;
 }
 const commands = (deps: SimDeps) => readJsonl<CommandRecord>(path.join(deps.stateDir, "commands.jsonl"));
 
@@ -675,6 +680,23 @@ describe("sim run は、操作の結果の節を出す", () => {
     fs.mkdirSync(path.join(work, "fx-01-heading"));
     const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
     expect(r.output).not.toContain("操作の結果");
+  });
+  it("操作の試しが失敗したら、節は出さず、エラーは commands.jsonl の operateError にだけ残す", async () => {
+    fakeOperateError = "ReferenceError: __name is not defined";
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(r.output).not.toContain("操作の結果");
+    expect(r.output).not.toContain("__name");
+    expect(commands(deps).at(-1)!.operateError).toBe("ReferenceError: __name is not defined");
+  });
+  it("操作の試しが失敗しなければ、commands.jsonl に operateError は無い", async () => {
+    fakeFacts = FACTS;
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(commands(deps).at(-1)).not.toHaveProperty("operateError");
   });
   it("sim try と sim submit では onOperations を渡さない", async () => {
     fakeFacts = FACTS;
