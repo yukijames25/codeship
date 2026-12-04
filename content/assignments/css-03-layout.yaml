@@ -1,0 +1,84 @@
+id: css-03-layout
+title: 入力欄を横一列に並べる
+day: 8
+order: 1
+points: 10
+statement: |
+  出費メモの入力欄とボタンを、横一列に並べましょう。その下の表には、枠線を付けます。
+
+  - **書く場所**: CSS タブに、CSS で書きます。HTML タブには、入力欄の行と表がもう書いてあります。HTML は書きかえなくて大丈夫です。CSS タブの `/* ここに書きます */` は消さずに、その下に書きましょう。
+  - **使う書き方**:
+    - 入力欄の行は、HTML で `<div class="row">` と書いてあります。セレクタは `.row` にします。`.`（ドット）は「class の名前で選ぶ」という印です（解説の「class と .名前 のセレクタ」）。
+    - `.row` の `{ }` の中に `display: flex;` を書いて、中の箱を横に並べます（解説の「display: flex で横に並べる」）。
+    - 同じ `{ }` の中に `gap: 8px;` を書いて、並んだ箱の間にすきまを作ります。数は自分で決めてかまいません。数と `px` の間はあけません（解説の「gap ですきまを作る」）。
+    - 表は、`table`・`th`・`td` の3つに `border` で枠線を付けます。値は、太さ・線の種類・色の3つを半角スペースで区切って書きます。線の種類（`solid` など）が無いと、線は出ません（解説の「表の枠線と border-collapse」）。
+  - **確かめ方**: 「実行」を押すと、「実行結果」にページが出ます。次の順に、3回実行します。
+    1. 何も書かずに実行します。品名の欄、金額の欄、`追加` のボタンが、縦に並んでいるか、横に並んでいるかを見ます。
+    2. `.row { display: flex; }` だけを書いて実行します。並び方がどう変わったか、となりとのすきまがあるかを見ます。
+    3. `{ }` の中に `gap: 8px;` を足して実行します。すきまがどう変わったかを見ます。
+
+    最後に、表の枠線を書いて実行します。表のマスのまわりに線が出れば成功です。
+write_in: css
+lesson: day8-layout
+reflection_prompt: "確かめ方の 1.・2.・3. で、並び方とすきまはどう変わりましたか。"
+starter:
+  html: |
+    <h1>出費メモ</h1>
+    <div class="row">
+      <div>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </div>
+      <div>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </div>
+      <button type="button" id="add">追加</button>
+    </div>
+    <table>
+      <tr>
+        <th>品名</th>
+        <th>金額</th>
+      </tr>
+      <tr>
+        <td>昼ごはん</td>
+        <td>600円</td>
+      </tr>
+      <tr>
+        <td>ノート</td>
+        <td>150円</td>
+      </tr>
+      <tr>
+        <td>電車</td>
+        <td>220円</td>
+      </tr>
+    </table>
+  css: |
+    /* ここに書きます */
+  js: ""
+criteria:
+  - id: row-display
+    condition: ".row に、ブラウザが読める display を指定していない"
+    deduct: 2
+    explain: "入力欄の行は `<div class=\"row\">` なので、セレクタは `.row` です。`.`（ドット）を忘れて `row` と書くと、`<row>` というタグをさがしてしまい、どこにも届きません。`.row { display: flex; }` のように書き、`:` と `;` は半角で打ちます。`flexbox` のような、ブラウザが知らない値は捨てられます。"
+    check: { type: css_has, property: display, selector: ".row" }
+  - id: row-flex
+    condition: "display の値が flex になっていない"
+    deduct: 2
+    explain: "横に並べるには、`display` の値を `flex` にします。`.row { display: flex; }` と書きましょう。`flex-direction` だけを書いても、`display: flex;` が無いと横には並びません。"
+    check: { type: regex, target: css, pattern: "display\\s*:\\s*(inline-)?flex\\b", violated_when: no_match }
+  - id: row-gap
+    condition: "ブラウザが読めるすきま（gap か margin）を指定していない"
+    deduct: 2
+    explain: "`.row` の `{ }` の中に `gap: 8px;` のように書きます。数と `px` の間はあけません。`gap: 8` のように `px` が無いと、ブラウザに捨てられて、すきまはできません。"
+    check: { type: css_has, property: [gap, column-gap, margin, margin-left, margin-right] }
+  - id: border
+    condition: "ブラウザが読める枠線（border）を指定していない"
+    deduct: 2
+    explain: "`table, th, td { border: 1px solid gray; }` のように、表の3つのタグに `border` を書きます。値は、太さ・線の種類・色の3つです。`border-collapse` は線を1本にまとめるだけなので、それだけでは線は出ません。"
+    check: { type: css_has, property: [border, border-width, border-style, border-top, border-bottom, border-left, border-right] }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    deduct: 2
+    explain: "考察では、確かめ方の 1.（何も書かない）、2.（`display: flex;` だけ）、3.（`gap` を足した）で、入力欄とボタンの並び方と、すきまがどう変わったかを書いてください。"
+    check: { type: ai }
