@@ -137,6 +137,9 @@ Priority is how often beginners will hit it, times how misleading the feedback i
 - mini-02 `border`: css-03 と同じく、`border: 1px;` は線が出ないのに満点（`blind-border-no-style`）。
 - mini-02 `output`: 条件を `>=` で書いても、配列 `[5, 7, 4, 9]` に境目の 6 と 8 が無いので、出力は同じで満点になる（`blind-gte-instead-of-gt`）。js-04 と違い、確かめ方に `>=` を試す手順が無いので、学習者は気づけない。直す案: 境目の数を入れた配列でも動かす（計画6b 以降の `run_steps` など）。
 - js-05・mini-02 `no-hardcode`: 合計を `let total = 480 + 1200 + 350 + 900;`（mini-02 は `5 + 7 + 4 + 9`）のように、配列の数を1つずつ書いて足すと、答えの数（2930・25）が出てこないので満点になる（`blind-hardcoded-parts-sum`）。D2 で js-02 だけ直した形と同じ。js-05 では確かめ方の 2.（`100` を足す）で合計が変わらないので、正直な考察なら `reflection` で気づける。直す案: 配列の数をそのまま足した式も見る。
+- mini-02 td-count・no-fullwidth-space-in-tag: r3 で `<td　>` の表が壊れても 20/20 だった（F3）。計画8 Task 6 で、html-04 と同じ `table tr td` の数（8以上）と、タグの中の全角の空白の検査を足した。保存庫は `fullwidth-space-in-td`。
+- mini-01 has-list: `<li>カレー<li>` は、ブラウザが空の `<li>` を1つ補うので、点が1つ増えて見えるのに満点（r3 の F4。`blind-li-missing-slash`）。基準は変えない。
+- mini-02 の deduct の合計は、いまは 23 点（配点は 20 点）。`td-count`（1）と `no-fullwidth-space-in-tag`（2）を足したため。すべてを同時に外すことはまれなので、このままにした。
 
 ### P4: wording and edge cases
 

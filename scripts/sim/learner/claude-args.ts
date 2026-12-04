@@ -143,6 +143,8 @@ export function wrapperScript(o: {
     `export SIM_PERSONA=${shQuote(o.persona)}`,
     // sim を呼んだシェル。同じシェル（1回の Bash）からの2回目の sim を、sim が断るのに使う
     'export SIM_SHELL_PID="$PPID"',
+    // 呼ばれた時刻（ms）。前の sim が終わってから短い間なら、同じ発言の並列の2つ目以降の疑い（same-turn.ts）
+    'export SIM_CALLED_AT="$(date +%s%3N)"',
     `exec ${shQuote(o.npm)} --prefix ${shQuote(o.repo)} run --silent sim -- "$@"`,
     "",
   ].join("\n");

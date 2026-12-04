@@ -3,13 +3,15 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { PASS_ALPHABET, randomPass, runCommand, type SimDeps, type SimRun } from "../../../scripts/sim/app";
+import { PASS_ALPHABET, depsFromEnv, randomPass, runCommand, submissionsFile, type SimDeps, type SimRun } from "../../../scripts/sim/app";
+import { BUSY_STALE_MS, SAME_TURN_MESSAGE, SAME_TURN_MS } from "../../../scripts/sim/same-turn";
 import { loadSimContent, type SimContent } from "../../../scripts/sim/content";
 import { formatLesson, lessonView } from "../../../scripts/sim/lesson-text";
-import { isSlipKey, type InjectedMistake } from "../../../scripts/sim/inject";
+import { IME_PERSONA, injectImeCss, isSlipKey, type InjectedMistake } from "../../../scripts/sim/inject";
 import { readJsonl, readState } from "../../../scripts/sim/state";
 import type { Lesson } from "../../../src/lib/content/lesson";
 import { buildCourse } from "../../../src/lib/course";
+import type { OperationFacts } from "../../../scripts/sim/operate";
 import { EMPTY_RUN_RESULT } from "../../../src/lib/runner/srcdoc";
 
 // 解説を節ごとに出すこと（目次・節・流し読みの上限）と、run・try を先にさせる関所
@@ -70,11 +72,17 @@ const tmpDirs: string[] = [];
 const shots: (string | undefined)[] = [];
 /** 偽の runner に渡った中身 */
 const ranFiles: { html: string; css: string; js: string }[] = [];
+/** 偽の runner が呼ぶ onOperations の事実（null なら呼ばない） */
+let fakeFacts: OperationFacts | null = null;
+/** 偽の runner が呼ぶ onOperateError の文（null なら呼ばない） */
+let fakeOperateError: string | null = null;
+/** 偽の runner に渡った onOperations があったか */
+const gotOnOperations: boolean[] = [];
 /** 合言葉は、この順に出る（足りなくなったら p9 など） */
 const PASSES = ["aaa", "bbb", "ccc", "ddd", "eee", "fff", "ggg", "hhh"];
 function makeDeps(
   persona: string | null,
-  opts: { shellKey?: string | null; content?: SimContent } = {},
+  opts: { shellKey?: string | null; content?: SimContent; calledAt?: number | null } = {},
 ): { deps: SimDeps; work: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "sim-gate-"));
   tmpDirs.push(root);
@@ -82,6 +90,9 @@ function makeDeps(
   fs.mkdirSync(work);
   const run: SimRun = async (f, _a, o) => {
     shots.push(o?.screenshot);
+    gotOnOperations.push(o?.onOperations !== undefined);
+    if (fakeFacts) o?.onOperations?.(fakeFacts);
+    if (fakeOperateError !== null) o?.onOperateError?.(fakeOperateError);
     ranFiles.push({ html: f.html, css: f.css, js: f.js });
     return { ...EMPTY_RUN_RESULT, logs: ["ok"] };
   };
@@ -98,9 +109,11 @@ function makeDeps(
       withRunner: (fn) => fn(run),
       newPass: () => PASSES[passIndex++] ?? `p${passIndex}`,
       shellKey: opts.shellKey ?? null,
+      calledAt: opts.calledAt ?? null,
     },
   };
 }
+const NOW = Date.parse("2026-12-04T03:00:00Z");
 const lastLine = (out: string) => out.trimEnd().split("\n").at(-1)!;
 /** 最後の行の「次の命令を打ちます: sim …」の、sim のあとの引数 */
 function nextArgv(out: string): string[] {
@@ -112,6 +125,9 @@ function nextArgv(out: string): string[] {
 const passOf = (out: string) => lastLine(out).split(" ").at(-1)!;
 afterEach(() => {
   shots.length = 0;
+  gotOnOperations.length = 0;
+  fakeFacts = null;
+  fakeOperateError = null;
   ranFiles.length = 0;
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
@@ -121,6 +137,8 @@ interface CommandRecord {
   exitCode: number;
   refused?: string;
   injected?: InjectedMistake[];
+  gapMs?: number;
+  operateError?: string;
 }
 const commands = (deps: SimDeps) => readJsonl<CommandRecord>(path.join(deps.stateDir, "commands.jsonl"));
 
@@ -477,6 +495,18 @@ describe("合言葉: try・run の出力の最後の命令を打たないと、a
     expect((await runCommand(nextArgv(r.output), deps)).exitCode).toBe(0);
   });
 
+  it("うっかりを入れても、ファイルの更新時刻は変えない（学習者の道具に、書きかえたことを知らせない）", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, "a", "<h1>やあ</h1>\n<p>こんにちは</p>");
+    const file = path.join(work, "a", "html");
+    const old = new Date("2026-01-02T03:04:05Z");
+    fs.utimesSync(file, old, old);
+    await runCommand(["run", "fx-01-heading", "a"], deps);
+    expect(commands(deps).at(-1)!.injected).toHaveLength(1);
+    expect(fs.readFileSync(file, "utf8")).not.toBe("<h1>やあ</h1>\n<p>こんにちは</p>");
+    expect(fs.statSync(file).mtimeMs).toBe(old.getTime());
+  });
+
   it("1つのフォルダで2つの課題を run すると、あとの課題のうっかりで中身が変わり、前の課題の提出は断られるが、次の命令で進める", async () => {
     const { deps, work } = makeDeps("literal");
     write(work, "a", "<h1>やあ</h1>\n<p>こんにちは</p>");
@@ -620,6 +650,75 @@ describe("sim run は、画面の画像を学習者のフォルダに書かせ�
   });
 });
 
+describe("sim run は、操作の結果の節を出す", () => {
+  const FACTS: OperationFacts = {
+    labels: [{ text: "金額", control: '入力欄（id="price"）' }],
+    numbers: [],
+    buttons: [],
+  };
+  it("節は ■ 出力 のあと、画面の画像の行の前にあり、最後の行は submit の命令のまま", async () => {
+    fakeFacts = FACTS;
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    const lines = r.output.trimEnd().split("\n");
+    const i = lines.findIndex((l) => l.startsWith("■ 操作の結果"));
+    expect(i).toBeGreaterThan(lines.indexOf("■ 出力"));
+    expect(i).toBeLessThan(lines.findIndex((l) => l.startsWith("画面の画像:")));
+    expect(lines[i + 1]).toBe('名札『金額』を押すと: 入力欄（id="price"）にカーソルが入ります');
+    expect(lines.at(-1)).toMatch(/^提出するには、次の命令を打ちます: sim submit fx-01-heading fx-01-heading \S+$/);
+  });
+  it("監督（persona なし）にも出す", async () => {
+    fakeFacts = FACTS;
+    const { deps, work } = makeDeps(null);
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(r.output).toContain("■ 操作の結果");
+  });
+  it("onOperations が呼ばれなければ節は無い", async () => {
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(r.output).not.toContain("操作の結果");
+  });
+  it("操作の試しが失敗したら、節は出さず、エラーは commands.jsonl の operateError にだけ残す", async () => {
+    fakeOperateError = "ReferenceError: __name is not defined";
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    const r = await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(r.output).not.toContain("操作の結果");
+    expect(r.output).not.toContain("__name");
+    expect(commands(deps).at(-1)!.operateError).toBe("ReferenceError: __name is not defined");
+  });
+  it("操作の試しが失敗しなければ、commands.jsonl に operateError は無い", async () => {
+    fakeFacts = FACTS;
+    const { deps, work } = makeDeps("literal");
+    fs.mkdirSync(path.join(work, "fx-01-heading"));
+    await runCommand(["run", "fx-01-heading", "fx-01-heading"], deps);
+    expect(commands(deps).at(-1)).not.toHaveProperty("operateError");
+  });
+  it("sim try と sim submit では onOperations を渡さない", async () => {
+    fakeFacts = FACTS;
+    const { deps, work } = makeDeps("literal");
+    const tried = await runCommand(["try", "day2-style", "1"], deps);
+    expect(tried.exitCode).toBe(0);
+    expect(gotOnOperations).toEqual([false]);
+    gotOnOperations.length = 0;
+    fs.mkdirSync(path.join(work, "fx-02-color"));
+    const run = await runCommand(nextArgv(tried.output), deps);
+    expect(run.exitCode).toBe(0);
+    const ran = await runCommand(["run", "fx-02-color", "fx-02-color"], deps);
+    expect(ran.exitCode).toBe(0);
+    expect(gotOnOperations).toEqual([true]);
+    gotOnOperations.length = 0;
+    const submitted = await runCommand(nextArgv(ran.output), deps);
+    expect(submitted.exitCode).toBe(0);
+    expect(gotOnOperations).toEqual([false]);
+    expect(submitted.output).not.toContain("操作の結果");
+  });
+});
+
 describe("学習者に出す課題への命令は、断られない", () => {
   it("course: その日に「動かしてみる」があれば try の命令を、無ければ assignment の命令を出し、どれもそのまま打てる", async () => {
     const { deps } = makeDeps("literal");
@@ -743,5 +842,230 @@ describe("うっかり: 全ペルソナの sim run に、見えにくいまち�
     expect(injected.filter((m) => isSlipKey(m.key))).toHaveLength(1);
     expect(injected.filter((m) => !isSlipKey(m.key)).length).toBeGreaterThan(0);
     expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+  });
+});
+
+describe("sim run（ime の CSS、道具のまちがいで読めない提出）", () => {
+  const ID = "fx-01-heading";
+  const FULLWIDTH_CSS = "h1 { color: red; margin: 0; }\np { padding: 4px; border: 0; }\n";
+  const write = (work: string, f: { html?: string; css?: string; js?: string }, id = ID) => {
+    const dir = path.join(work, id);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const k of ["html", "css", "js"] as const) fs.writeFileSync(path.join(dir, k), f[k] ?? "");
+  };
+  const readCss = (work: string, id = ID) => fs.readFileSync(path.join(work, id, "css"), "utf8");
+  const sample = { html: "", css: FULLWIDTH_CSS, js: "" };
+  /** ime の CSS が当たる課題の名前を、教材の課題から探す（当たりは課題の名前で決まる） */
+  const imeHit = content.assignments.map((a) => a.id).filter((id) => injectImeCss(sample, IME_PERSONA, id, 1, { injected: [], fixed: [] }).injected.length === 1);
+
+  it("ime: 当たりの課題で CSS の全角が入り、injected に css:ime-css#… が残る。state にも入る", async () => {
+    const hitId = imeHit[0];
+    expect(hitId).toBeDefined();
+    const { deps, work } = makeDeps("ime");
+    write(work, { css: FULLWIDTH_CSS }, hitId);
+    const ran = await runCommand(["run", hitId, hitId], deps);
+    expect(ran.exitCode).toBe(0);
+    const injected = commands(deps).at(-1)!.injected!;
+    const css = injected.filter((m) => m.key.startsWith("css:ime-css#"));
+    expect(css).toHaveLength(1);
+    expect(isSlipKey(css[0].key)).toBe(false);
+    expect(/[：；]/.test(readCss(work, hitId))).toBe(true);
+    expect(readCss(work, hitId).split("\n")[css[0].line - 1]).toContain(css[0].to);
+    // 画面の画像を撮る run にも、入れたあとの中身が渡る
+    expect(ranFiles.at(-1)!.css).toBe(readCss(work, hitId));
+    expect(readState(deps.stateDir).imeMistakes[hitId].injected).toContain(css[0].key);
+  });
+
+  it("ime の CSS を入れても、更新時刻は変わらない", async () => {
+    const hitId = imeHit[0];
+    const { deps, work } = makeDeps("ime");
+    write(work, { css: FULLWIDTH_CSS }, hitId);
+    const file = path.join(work, hitId, "css");
+    const old = new Date("2026-01-02T03:04:05Z");
+    fs.utimesSync(file, old, old);
+    await runCommand(["run", hitId, hitId], deps);
+    expect(/[：；]/.test(readCss(work, hitId))).toBe(true);
+    expect(fs.statSync(file).mtimeMs).toBe(old.getTime());
+  });
+
+  it("literal と SIM_PERSONA なしでは、CSS の全角は入らない", async () => {
+    for (const persona of ["literal", null]) {
+      const hitId = imeHit[0];
+      const { deps, work } = makeDeps(persona);
+      write(work, { css: FULLWIDTH_CSS }, hitId);
+      await runCommand(["run", hitId, hitId], deps);
+      expect(/[：；]/.test(readCss(work, hitId))).toBe(false);
+      expect((commands(deps).at(-1)!.injected ?? []).some((m) => m.key.includes("ime-css"))).toBe(false);
+    }
+  });
+
+  it("うっかりで css の } が消えた中身を提出すると、offSyllabus.unparsed は []、unparsedInjected は [css]", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, { css: "h1 { color: red }\np { margin: 0 }\n" });
+    const ran = await runCommand(["run", ID, ID], deps);
+    const [m] = commands(deps).at(-1)!.injected!;
+    expect(m.key).toBe("css:css-drop-brace#0");
+    expect(readCss(work)).toBe("h1 { color: red \np { margin: 0 }\n");
+    expect((await runCommand(nextArgv(ran.output), deps)).exitCode).toBe(0);
+    const [sub] = readJsonl<{ offSyllabus: { unparsed: string[]; unparsedInjected?: string[] } }>(submissionsFile(deps.stateDir));
+    expect(sub.offSyllabus.unparsed).toEqual([]);
+    expect(sub.offSyllabus.unparsedInjected).toEqual(["css"]);
+  });
+
+  it("学習者が自分で壊した css は unparsed のまま。何も壊れていなければ unparsedInjected は []", async () => {
+    const { deps, work } = makeDeps("literal");
+    write(work, { css: "h1 { color: red }\np { margin: 0 }\n" });
+    await runCommand(["run", ID, ID], deps);
+    // 学習者が、入れられた } とは別のところを壊して出す
+    write(work, { css: "h1 { color: red \np { margin: 0 \n" });
+    const again = await runCommand(["run", ID, ID], deps);
+    expect((await runCommand(nextArgv(again.output), deps)).exitCode).toBe(0);
+    const [sub] = readJsonl<{ offSyllabus: { unparsed: string[]; unparsedInjected?: string[] } }>(submissionsFile(deps.stateDir));
+    expect(sub.offSyllabus.unparsed).toEqual(["css"]);
+    expect(sub.offSyllabus.unparsedInjected).toEqual([]);
+  });
+});
+
+describe("前の sim との間（gapMs・lastEndedAt）", () => {
+  it("学習者の sim は、終わった時刻を lastEndedAt に残し、次の命令に gapMs を残す（断らない）", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+    deps.calledAt = NOW + 400;
+    const r = await runCommand(["course"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(commands(deps).map((c) => c.gapMs)).toEqual([undefined, 400]);
+  });
+  it("監督（persona なし）と、calledAt の無い命令は gapMs を残さず、監督は lastEndedAt も書かない", async () => {
+    const sup = makeDeps(null, { calledAt: NOW + 40 }).deps;
+    await runCommand(["course"], sup);
+    await runCommand(["course"], sup);
+    expect(readState(sup.stateDir).lastEndedAt).toBeNull();
+    expect(commands(sup).every((c) => c.gapMs === undefined)).toBe(true);
+
+    const { deps } = makeDeps("literal");
+    await runCommand(["course"], deps);
+    await runCommand(["course"], deps);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+    expect(commands(deps).every((c) => c.gapMs === undefined)).toBe(true);
+  });
+  it("断った命令（same-shell）にも gapMs を残し、lastEndedAt を書く", async () => {
+    const { deps } = makeDeps("literal", { shellKey: "1:2", calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + 10;
+    const r = await runCommand(["course"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-shell", gapMs: 10 });
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+  });
+  it("学習者で gapMs が SAME_TURN_MS 未満なら same-turn で断り、動かさない。次の行は、そのまま打てる命令", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + SAME_TURN_MS - 1;
+    const r = await runCommand(["lesson", "day3-multi"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(r.output).toContain(SAME_TURN_MESSAGE);
+    expect(lastLine(r.output)).toBe("次の命令を打ちます: sim lesson day3-multi");
+    expect(commands(deps).at(-1)?.refused).toBe("same-turn");
+    expect(readState(deps.stateDir).readLessons).not.toContain("day3-multi");
+  });
+  it("gapMs が負（calledAt が lastEndedAt より前）でも same-turn で断る", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW - 100;
+    const r = await runCommand(["lesson", "day3-multi"], deps);
+    expect(r.exitCode).toBe(1);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-turn", gapMs: -100 });
+    expect(readState(deps.stateDir).readLessons).not.toContain("day3-multi");
+  });
+  it("same-turn の断りでも、外を指す引数は出さない", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + 10;
+    const r = await runCommand(["lesson", "/home/user/codeship/AGENTS.md"], deps);
+    expect(r.output).not.toContain("codeship");
+    expect(commands(deps).at(-1)?.refused).toBe("same-turn");
+  });
+  it("gapMs がちょうど SAME_TURN_MS なら通る", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + SAME_TURN_MS;
+    const r = await runCommand(["lesson", "day3-multi"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(commands(deps).at(-1)?.refused).toBeUndefined();
+    expect(readState(deps.stateDir).readLessons).toContain("day3-multi");
+  });
+  it("時刻が読めないとき（calledAt null、lastEndedAt の無い古い state.json）と監督は断らない", async () => {
+    const noCalled = makeDeps("literal").deps;
+    expect((await runCommand(["course"], noCalled)).exitCode).toBe(0);
+    expect((await runCommand(["course"], noCalled)).exitCode).toBe(0);
+
+    const old = makeDeps("literal", { calledAt: NOW }).deps;
+    fs.mkdirSync(old.stateDir, { recursive: true });
+    fs.writeFileSync(path.join(old.stateDir, "state.json"), "{}");
+    expect((await runCommand(["course"], old)).exitCode).toBe(0);
+
+    const sup = makeDeps(null, { calledAt: NOW }).deps;
+    expect((await runCommand(["course"], sup)).exitCode).toBe(0);
+    expect((await runCommand(["course"], sup)).exitCode).toBe(0);
+  });
+  it("3つ目の並列も断る（断った命令も lastEndedAt を書く）", async () => {
+    const { deps } = makeDeps("literal", { calledAt: NOW - 5000 });
+    await runCommand(["course"], deps);
+    deps.calledAt = NOW + 10;
+    expect((await runCommand(["lesson", "day3-multi"], deps)).exitCode).toBe(1);
+    deps.calledAt = NOW + 20;
+    const third = await runCommand(["lesson", "day2-style"], deps);
+    expect(third.exitCode).toBe(1);
+    expect(commands(deps).map((c) => c.refused)).toEqual([undefined, "same-turn", "same-turn"]);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+  });
+  it("ロックが新しければ same-turn で断り、state.json を書かない。古いロック（BUSY_STALE_MS より前）は取り直す。終わったらロックは消える", async () => {
+    const { deps } = makeDeps("literal");
+    const lock = path.join(deps.stateDir, "sim.lock");
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    fs.writeFileSync(lock, "");
+    const busy = await runCommand(["course"], deps);
+    expect(busy.exitCode).toBe(1);
+    expect(busy.output).toContain(SAME_TURN_MESSAGE);
+    expect(commands(deps).at(-1)).toMatchObject({ refused: "same-turn" });
+    expect(fs.existsSync(path.join(deps.stateDir, "state.json"))).toBe(false);
+    expect(fs.existsSync(lock)).toBe(true);
+
+    const old = new Date(Date.now() - BUSY_STALE_MS - 1000);
+    fs.utimesSync(lock, old, old);
+    const r = await runCommand(["course"], deps);
+    expect(r.exitCode).toBe(0);
+    expect(fs.existsSync(lock)).toBe(false);
+    expect(readState(deps.stateDir).lastEndedAt).toBe(NOW);
+  });
+  it("監督はロックを作らず、ロックがあっても断らない", async () => {
+    const { deps } = makeDeps(null);
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    fs.writeFileSync(path.join(deps.stateDir, "sim.lock"), "");
+    expect((await runCommand(["course"], deps)).exitCode).toBe(0);
+  });
+  it("命令が中で例外になっても（exitCode 2）、ロックは消える", async () => {
+    const { deps } = makeDeps("literal");
+    deps.withRunner = () => {
+      throw new Error("boom");
+    };
+    const r = await runCommand(["try", "day3-multi", "1"], deps);
+    expect(r.exitCode).toBe(2);
+    expect(fs.existsSync(path.join(deps.stateDir, "sim.lock"))).toBe(false);
+  });
+  it("depsFromEnv は SIM_CALLED_AT を calledAt にする（13桁の数だけ。それ以外は null）", () => {
+    const base = { SIM_STATE_DIR: "/tmp/x", NODE_ENV: "test" } as const;
+    expect(depsFromEnv({ ...base, SIM_CALLED_AT: "1764817200123" }).calledAt).toBe(1764817200123);
+    expect(depsFromEnv({ ...base, SIM_CALLED_AT: "17648172%3N" }).calledAt).toBeNull();
+    expect(depsFromEnv({ ...base }).calledAt).toBeNull();
+  });
+  it("古い state.json（lastEndedAt なし・数でない）は null と読む", () => {
+    const { deps } = makeDeps("literal");
+    fs.mkdirSync(deps.stateDir, { recursive: true });
+    fs.writeFileSync(path.join(deps.stateDir, "state.json"), "{}");
+    expect(readState(deps.stateDir).lastEndedAt).toBeNull();
+    fs.writeFileSync(path.join(deps.stateDir, "state.json"), '{"lastEndedAt":"x"}');
+    expect(readState(deps.stateDir).lastEndedAt).toBeNull();
   });
 });
