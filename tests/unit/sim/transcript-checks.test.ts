@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeSuspicions, reflectionsBeforeRun } from "../../../scripts/sim/transcript-checks";
+import { noticeSuspicions, reflectionsBeforeRun, reflectionsWithRun } from "../../../scripts/sim/transcript-checks";
 import type { CommandRecord } from "../../../scripts/sim/state";
 import { SAME_TURN_MESSAGE } from "../../../scripts/sim/same-turn";
 import { transcriptLines } from "./helpers/transcript-lines";
@@ -177,5 +177,48 @@ describe("reflectionsBeforeRun", () => {
       tool("Write", { file_path: "a2/reflection.txt", content: "x" }, "m2", "t2"),
     ];
     expect(reflectionsBeforeRun(lines, "/w")).toEqual(["a2"]);
+  });
+});
+
+describe("reflectionsWithRun", () => {
+  const { use: tool, result } = transcriptLines();
+  const write = (file: string, content: string, m: string, t: string) => tool("Write", { file_path: file, content }, m, t);
+
+  it("sim run と同じ message.id の reflection.txt の Write・Edit を、課題ごとに数える（前後どちらの順でも）", () => {
+    const lines = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      write("a1/reflection.txt", "押すと…", "m1", "t2"),
+      tool("Edit", { file_path: "/w/b2/reflection.txt", old_string: "", new_string: "考え" }, "m2", "t3"),
+      tool("Bash", { command: "sim run b2 b2" }, "m2", "t4"),
+    ];
+    expect(reflectionsWithRun(lines, "/w")).toEqual(["a1", "b2"]);
+  });
+
+  it("run の結果を読んだあとの別の発言なら数えない", () => {
+    const lines = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      result("t1", "出力\n", false),
+      write("a1/reflection.txt", "押すと…", "m2", "t2"),
+    ];
+    expect(reflectionsWithRun(lines, "/w")).toEqual([]);
+  });
+
+  it("別の課題の run と同じ発言なら、その課題の考察にならない。空の中身・許可で断られた Write・sim が断った run も数えない", () => {
+    const other = [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), write("a2/reflection.txt", "x", "m1", "t2")];
+    expect(reflectionsWithRun(other, "/w")).toEqual([]);
+    const empty = [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), write("a1/reflection.txt", " \n", "m1", "t2")];
+    expect(reflectionsWithRun(empty, "/w")).toEqual([]);
+    const denied = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      write("a1/reflection.txt", "x", "m1", "t2"),
+      result("t2", "Permission to use Write has been denied", true),
+    ];
+    expect(reflectionsWithRun(denied, "/w")).toEqual([]);
+    const refused = [
+      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
+      result("t1", SAME_TURN_MESSAGE, false),
+      write("a1/reflection.txt", "x", "m1", "t2"),
+    ];
+    expect(reflectionsWithRun(refused, "/w")).toEqual([]);
   });
 });

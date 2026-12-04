@@ -157,3 +157,32 @@ export function reflectionsBeforeRun(lines: string[], workDir: string): string[]
   });
   return out;
 }
+
+/** `sim run` と同じ発言（message.id）で、reflection.txt に中身を書いた課題 id（出た順、重ねない）。run の結果を読む前に書いた疑い */
+export function reflectionsWithRun(lines: string[], workDir: string): string[] {
+  const items = transcriptItems(lines);
+  const runsByMessage = new Map<string, Set<string>>();
+  for (const item of items) {
+    if (item.kind !== "tool" || item.call.messageId === null) continue;
+    const run = simRun(item.call);
+    if (!run) continue;
+    const dirs = runsByMessage.get(item.call.messageId) ?? new Set<string>();
+    dirs.add(path.resolve(workDir, run.dir));
+    runsByMessage.set(item.call.messageId, dirs);
+  }
+  const out: string[] = [];
+  for (const item of items) {
+    if (item.kind !== "tool" || item.call.denied) continue;
+    const { call } = item;
+    if (call.messageId === null) continue;
+    const file = targetPath(call, workDir);
+    if (file === null || path.basename(file) !== "reflection.txt") continue;
+    const body = call.name === "Write" ? str(call.input.content) : call.name === "Edit" ? str(call.input.new_string) : "";
+    if (body.trim() === "") continue;
+    const dir = path.dirname(file);
+    if (!runsByMessage.get(call.messageId)?.has(dir)) continue;
+    const id = path.basename(dir);
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
