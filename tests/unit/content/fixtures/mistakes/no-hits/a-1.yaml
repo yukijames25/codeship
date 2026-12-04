@@ -1,0 +1,6 @@
+assignment: a-1
+entries:
+  - id: typo-no-hits
+    type: typo
+    js: a
+    explain: e

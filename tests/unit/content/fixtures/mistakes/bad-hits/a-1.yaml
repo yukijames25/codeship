@@ -1,0 +1,7 @@
+assignment: a-1
+entries:
+  - id: ok-with-hits
+    type: correct
+    js: a
+    hits: [c-1]
+    explain: e
