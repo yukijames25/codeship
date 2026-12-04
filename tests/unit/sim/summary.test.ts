@@ -488,16 +488,64 @@ describe("監督の前の印（通知で知った疑い・run の前の考察・
     addTranscript(path.join(runDir, "a"));
     const s = collectStats(runDir, content)[0];
     expect(s.noticeSuspicions).toEqual([{ assignmentId: "fx-01-heading", key: INJ.key, by: "edit" }]);
-    expect(s.reflectionsBeforeRun).toEqual(["fx-01-heading"]);
-    expect(s.reflectionsWithRun).toEqual(["fx-01-heading"]);
+    expect(s.reflectionsBeforeResult).toEqual(["fx-01-heading"]);
     expect(s.notesHeadingMarks).toEqual(["全体", "まとめ"]);
     const md = renderSummary([s], "r1", "");
     expect(md).toContain("- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: 1 件");
     expect(md).toContain(`  - fx-01-heading ${INJ.key}（edit）`);
     expect(md).toContain("- run の出力から書き直した（監督が確かめる）: 0 件");
-    expect(md).toContain("- run の前に書いた考察: 1 課題（fx-01-heading）");
-    expect(md).toContain("- run と同じ発言の考察: 1 課題（fx-01-heading）");
+    expect(md).toContain("- 結果の前に書いた考察: 1 課題（fx-01-heading）");
+    expect(md).not.toContain("run と同じ発言の考察");
     expect(md).toContain("- notes の見出しで、一覧の名前でないもの: 2（「全体」、「まとめ」）");
+  });
+
+  it("直したものを、読んで直した・読まずに書き直した・残ったに分ける（A+B+C=N）。transcript が無ければ「直した」1つの数", () => {
+    const runDir = tmp();
+    persona(runDir, "a", { subs: [] });
+    const dir = path.join(runDir, "a");
+    const OUT2 = "…\n提出するには、次の命令を打ちます: sim submit fx-01-heading fx-01-heading ws3\n";
+    const OUT3 = "…\n提出するには、次の命令を打ちます: sim submit fx-02-x fx-02-x ws4\n";
+    const slip1 = { file: "html", line: 1, key: "html:html-drop-slash#0", from: "<h1>a</h1>", to: "<h1>a<h1>" };
+    const slip2 = { file: "css", line: 1, key: "css:css-drop-brace#0", from: "h1 { }", to: "h1 { " };
+    const slip3 = { file: "html", line: 1, key: "html:html-h1-hl#0", from: "<h1>b</h1>", to: "<hl>b</h1>" };
+    const ime = { file: "html", line: 2, key: "html:ん<#0", from: "<", to: "＜" };
+    const use = (name: string, id: string, input: Record<string, unknown>, m: string) =>
+      line({ type: "assistant", message: { id: m, content: [{ type: "tool_use", id, name, input }] } });
+    const res = (id: string, text: string) => line({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content: text }] } });
+    fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify({ workDir: "/w" }));
+    fs.writeFileSync(
+      path.join(dir, "transcript.jsonl"),
+      [
+        use("Bash", "b1", { command: "sim run fx-01-heading fx-01-heading" }, "m1"),
+        res("b1", OUT2),
+        use("Read", "r1", { file_path: "/w/fx-01-heading/html" }, "m2"),
+        use("Write", "w1", { file_path: "/w/fx-01-heading/html", content: "<h1>a</h1>\n<p>x</p>" }, "m3"),
+        use("Bash", "b2", { command: "sim run fx-02-x fx-02-x" }, "m4"),
+        res("b2", OUT3),
+        use("Write", "w2", { file_path: "/w/fx-02-x/html", content: "<h1>b</h1>" }, "m5"),
+      ].join("\n") + "\n",
+    );
+    jsonl(path.join(dir, "commands.jsonl"), [
+      { ts: "t", argv: ["run", "fx-01-heading", "fx-01-heading"], exitCode: 0, output: OUT2, injected: [slip1, slip2, ime] },
+      { ts: "t", argv: ["run", "fx-02-x", "fx-02-x"], exitCode: 0, output: OUT3, injected: [slip3] },
+    ]);
+    fs.writeFileSync(
+      path.join(dir, "state.json"),
+      JSON.stringify({
+        imeMistakes: {},
+        slips: {
+          "fx-01-heading": { kind: "html-drop-slash", file: "html", key: slip1.key, after: slip1.to, fixed: true },
+          "fx-02-x": { kind: "html-h1-hl", file: "html", key: slip3.key, after: slip3.to, fixed: true },
+        },
+      }),
+    );
+    const st = collectStats(runDir, content)[0];
+    expect([st.slipsInjected, st.slipsFixed, st.slipsFixedUnread]).toEqual([3, 2, 1]);
+    expect(renderSummary([st], "r", "")).toContain(
+      "- 道具が入れたまちがい: 全角 1 か所（読んで直した 0・読まずに書き直した 0・残った 1）、うっかり 3 件（読んで直した 1・読まずに書き直した 1・残った 1）\n",
+    );
+    fs.rmSync(path.join(dir, "transcript.jsonl"));
+    expect(renderSummary(collectStats(runDir, content), "r", "")).toContain("全角 1 か所（直した 0）、うっかり 3 件（直した 2）\n");
   });
 
   it("write-symptom は通知の疑いの件数に入れず、別の行に出す", () => {
@@ -514,13 +562,11 @@ describe("監督の前の印（通知で知った疑い・run の前の考察・
     persona(runDir, "a", { subs: [] });
     const s = collectStats(runDir, content)[0];
     expect(s.noticeSuspicions).toEqual([]);
-    expect(s.reflectionsBeforeRun).toEqual([]);
-    expect(s.reflectionsWithRun).toEqual([]);
+    expect(s.reflectionsBeforeResult).toEqual([]);
     expect(s.notesHeadingMarks).toEqual([]);
     const md = renderSummary([s], "r1", "");
     expect(md).toContain("通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: 0 件");
-    expect(md).toContain("- run の前に書いた考察: 0 課題\n");
-    expect(md).toContain("- run と同じ発言の考察: 0 課題\n");
+    expect(md).toContain("- 結果の前に書いた考察: 0 課題\n");
     expect(md).toContain("- notes の見出しで、一覧の名前でないもの: 0\n");
   });
 });

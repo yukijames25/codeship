@@ -315,6 +315,23 @@ describe("injectSlip", () => {
     }
   });
 
+  it("種類を等しい確率で選ぶ: console.log の行が5つと for の行が1つでも、js-off-by-one が 30% 以上", () => {
+    const js = 'console.log("a");\nconsole.log("b");\nconsole.log("c");\nconsole.log("d");\nconsole.log("e");\nfor (let i = 0; i <= n; i++) {\n  x(i);\n}\n';
+    const keys = Array.from({ length: 200 }, (_, n) => injectSlip(files({ js }), mistakeSeed("literal", "k", n + 1), null).injected?.key ?? "");
+    const off = keys.filter((k) => k === "js:js-off-by-one#0").length;
+    expect(off / 200).toBeGreaterThanOrEqual(0.3);
+    expect(keys.filter((k) => k.startsWith("js:js-drop-paren")).length).toBeGreaterThan(0);
+  });
+
+  it("js の候補があるときは js の種類だけから選ぶ（html・css の種類は選ばない）。js の候補が無ければ html・css から選ぶ", () => {
+    const mixed = files({ html: "<h1>a</h1>\n<p>x</p>\n", css: "h1 {\n  color: red;\n  margin: 0;\n}\n", js: 'console.log("a");\n' });
+    for (let n = 1; n <= 60; n++) expect(injectSlip(mixed, mistakeSeed("literal", "m", n), null).injected?.file).toBe("js");
+    const noJs = files({ html: "<h1>a</h1>\n<p>x</p>\n", css: "h1 {\n  color: red;\n  margin: 0;\n}\n" });
+    const picked = new Set<string>();
+    for (let n = 1; n <= 80; n++) picked.add(injectSlip(noJs, mistakeSeed("literal", "m", n), null).injected?.file ?? "none");
+    expect([...picked].sort()).toEqual(["css", "html"]);
+  });
+
   it("js: コメントの中は候補にしない。console.log( の ) と for の見出しの <= だけを変える", () => {
     const cands = (js: string) => {
       const keys = new Set<string>();
@@ -727,7 +744,12 @@ describe("sim run・submit（ime。入れるのは run だけ）", () => {
       const [rec] = h.commands();
       expect(rec.injected).toHaveLength(1);
       expect(isSlipKey(rec.injected![0].key)).toBe(true);
-      expect(h.read().js).toBe(JS);
+      // 変わったのは、入れたうっかりのファイルだけ
+      const original: Record<string, string> = { html: HTML, css: CSS, js: JS };
+      for (const f of ["html", "css", "js"] as const) {
+        if (f === rec.injected![0].file) expect(h.read()[f]).not.toBe(original[f]);
+        else expect(h.read()[f]).toBe(original[f]);
+      }
       expect([...h.read().html, ...h.read().css].some((c) => Object.values(IME_TARGETS).includes(c) && c !== "\u3000")).toBe(
         false,
       );

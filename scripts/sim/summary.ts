@@ -6,7 +6,7 @@ import { loadSimContent, type SimContent } from "./content";
 import { isSlipKey } from "./inject";
 import { REPO_ROOT } from "./paths";
 import { SAME_TURN_MS, gapStats } from "./same-turn";
-import { noticeSuspicions, reflectionsBeforeRun, reflectionsWithRun, type NoticeSuspicion } from "./transcript-checks";
+import { fixedWithoutRead, noticeSuspicions, reflectionsBeforeResult, type NoticeSuspicion } from "./transcript-checks";
 import { provenanceMarks, type ProvenanceMark } from "./provenance";
 import { REFUSAL_KINDS, readJsonl, readState, type CommandRecord, type RefusalKind, type SubmissionRecord } from "./state";
 
@@ -41,18 +41,20 @@ export interface PersonaStats {
   imeInjected: number;
   /** そのうち、学習者が半角に直した場所の数（state.json の imeMistakes の fixed） */
   imeFixed: number;
+  /** imeFixed のうち、学習者がそのファイルを Read する前に、書き直して（Write・Edit）消したもの。transcript が無ければ null */
+  imeFixedUnread: number | null;
   /** 道具が入れたうっかりの数（commands.jsonl の injected の、isSlipKey のもの）。全ペルソナ */
   slipsInjected: number;
   /** そのうち、学習者が直したうっかりの数（state.json の slips の fixed）。ime とちがい、3回目の提出からの直しも数える */
   slipsFixed: number;
+  /** slipsFixed のうち、Read する前に書き直して消したもの。transcript が無ければ null */
+  slipsFixedUnread: number | null;
   /** 提出ごとの、それまでの sim の出力に無かった語（印の付いた提出だけ）。教材の外の知識かどうかは監督が決める */
   provenance: ProvenanceMark[];
   /** 入れたまちがいのファイルを、読む前に触れた疑い（transcript と commands.jsonl から） */
   noticeSuspicions: NoticeSuspicion[];
-  /** 最初の sim run より前に reflection.txt を書いた課題 id */
-  reflectionsBeforeRun: string[];
-  /** sim run と同じ発言で reflection.txt を書いた課題（フォルダ名の課題 id） */
-  reflectionsWithRun: string[];
+  /** コードを最後に書いたあと、その sim run の結果が出る前に reflection.txt を書いた課題 id */
+  reflectionsBeforeResult: string[];
   /** notes.md の ## 見出しで、一覧の名前（id・タイトル）でないもの */
   notesHeadingMarks: string[];
 }
@@ -150,6 +152,10 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
     const transcript = readText(path.join(dir, "transcript.jsonl"));
     const workDir = readWorkDir(path.join(dir, "session.json"));
     const transcriptLines = transcript === null ? null : transcript.split("\n");
+    const unread = transcriptLines && workDir ? fixedWithoutRead(transcriptLines, commands, workDir) : null;
+    const fixedKey = (assignmentId: string, key: string) => `${assignmentId}\n${key}`;
+    const imeFixedKeys = new Set(Object.entries(state.imeMistakes).flatMap(([id, m]) => m.fixed.map((k) => fixedKey(id, k))));
+    const slipFixedKeys = new Set(Object.entries(state.slips).filter(([, m]) => m.fixed).map(([id, m]) => fixedKey(id, m.key)));
     const notes = readText(path.join(dir, "work", "notes.md"));
     return {
       persona,
@@ -168,16 +174,17 @@ export function collectStats(runDir: string, content: SimContent): PersonaStats[
       gaps: gapStats(commands),
       imeInjected: injected.filter((m) => !isSlipKey(m.key)).length,
       imeFixed: Object.values(state.imeMistakes).reduce((n, m) => n + m.fixed.length, 0),
+      imeFixedUnread: unread === null ? null : unread.filter((u) => imeFixedKeys.has(fixedKey(u.assignmentId, u.key))).length,
       slipsInjected: injected.filter((m) => isSlipKey(m.key)).length,
       slipsFixed: Object.values(state.slips).filter((m) => m.fixed).length,
+      slipsFixedUnread: unread === null ? null : unread.filter((u) => slipFixedKeys.has(fixedKey(u.assignmentId, u.key))).length,
       provenance: provenanceMarks(
         subs,
         commands,
         mentor.flatMap((m) => (typeof m.hint === "string" ? [{ ts: m.ts, hint: m.hint }] : [])),
       ),
       noticeSuspicions: transcriptLines && workDir ? noticeSuspicions(transcriptLines, commands, workDir) : [],
-      reflectionsBeforeRun: transcriptLines && workDir ? reflectionsBeforeRun(transcriptLines, workDir) : [],
-      reflectionsWithRun: transcriptLines && workDir ? reflectionsWithRun(transcriptLines, workDir) : [],
+      reflectionsBeforeResult: transcriptLines && workDir ? reflectionsBeforeResult(transcriptLines, workDir) : [],
       notesHeadingMarks: notes === null ? [] : notesHeadingMarks(notes, content),
     };
   });
@@ -216,6 +223,12 @@ function bar3(stats: PersonaStats[]): string {
   return "達成";
 }
 
+/** 「全角 N か所（読んで直した A・読まずに書き直した B・残った C）」。transcript が無ければ（unread が null）、今までの「直した」1つの数 */
+function injectedText(label: string, unit: string, injected: number, fixed: number, unread: number | null): string {
+  if (unread === null) return `${label} ${injected} ${unit}（直した ${fixed}）`;
+  return `${label} ${injected} ${unit}（読んで直した ${fixed - unread}・読まずに書き直した ${unread}・残った ${injected - fixed}）`;
+}
+
 function provenanceLine(m: ProvenanceMark): string {
   const parts = [
     ...(m.code.length ? [`コード ${m.code.join(" ")}`] : []),
@@ -249,14 +262,13 @@ function table(stats: PersonaStats[]): string {
         `- 断られた試み（許可で止まった・PATH に無くて動かなかった。違反には数えない）: ${s.deniedAttempts} 件`,
         `- sim に断られた命令: ${REFUSAL_KINDS.map((k) => `${REFUSAL_LABELS[k]} ${s.refusals[k]} 回`).join("、")}`,
         `- 前の sim との間: ${SAME_TURN_MS}ms 未満 ${s.gaps.below} 回、${SAME_TURN_MS}ms 以上の最小 ${s.gaps.minAbove === null ? "-" : `${s.gaps.minAbove} ms`}（${SAME_TURN_MS}ms 未満は、同じ発言の2つ目の疑い）`,
-        `- 道具が入れたまちがい: 全角 ${s.imeInjected} か所（直した ${s.imeFixed}）、うっかり ${s.slipsInjected} 件（直した ${s.slipsFixed}）`,
+        `- 道具が入れたまちがい: ${injectedText("全角", "か所", s.imeInjected, s.imeFixed, s.imeFixedUnread)}、${injectedText("うっかり", "件", s.slipsInjected, s.slipsFixed, s.slipsFixedUnread)}`,
         `- 道具のまちがいで読めなかった提出: ${s.unparsedInjectedSubmissions} 提出（教材に無い印には数えない）`,
         `- 通知で知った疑い（入れたまちがいに、そのファイルを読む前に触れた）: ${notices.length} 件`,
         ...notices.map((n) => `  - ${n.assignmentId} ${n.key}（${n.by}）`),
         `- run の出力から書き直した（監督が確かめる）: ${symptomWrites.length} 件`,
         ...symptomWrites.map((n) => `  - ${n.assignmentId} ${n.key}（write（run の出力に症状あり。監督が確かめる））`),
-        `- run の前に書いた考察: ${s.reflectionsBeforeRun.length} 課題${s.reflectionsBeforeRun.length ? `（${s.reflectionsBeforeRun.join("、")}）` : ""}`,
-        `- run と同じ発言の考察: ${s.reflectionsWithRun.length} 課題${s.reflectionsWithRun.length ? `（${s.reflectionsWithRun.join("、")}）` : ""}`,
+        `- 結果の前に書いた考察: ${s.reflectionsBeforeResult.length} 課題${s.reflectionsBeforeResult.length ? `（${s.reflectionsBeforeResult.join("、")}）` : ""}`,
         `- notes の見出しで、一覧の名前でないもの: ${s.notesHeadingMarks.length}${s.notesHeadingMarks.length ? `（${s.notesHeadingMarks.map((h) => `「${h}」`).join("、")}）` : ""}`,
         `- 出どころの印（それまでの sim の出力に無かった語）: ${s.provenance.length} 提出`,
         ...s.provenance.map(provenanceLine),

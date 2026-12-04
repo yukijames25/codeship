@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeSuspicions, reflectionsBeforeRun, reflectionsWithRun } from "../../../scripts/sim/transcript-checks";
+import { fixedWithoutRead, noticeSuspicions, reflectionsBeforeResult } from "../../../scripts/sim/transcript-checks";
 import type { CommandRecord } from "../../../scripts/sim/state";
 import { SAME_TURN_MESSAGE } from "../../../scripts/sim/same-turn";
 import { transcriptLines } from "./helpers/transcript-lines";
@@ -168,88 +168,121 @@ describe("noticeSuspicions", () => {
   });
 });
 
-describe("reflectionsBeforeRun", () => {
+describe("reflectionsBeforeResult", () => {
   const { use: tool, result } = transcriptLines();
-  const ran = () => [tool("Bash", { command: "sim run a1 a1" }, "m2", "t2"), result("t2", "出力\n", false)];
+  const code = (m: string, t: string, content = "x") => tool("Write", { file_path: "a1/html", content }, m, t);
+  const refl = (m: string, t: string, content = "押すと…") => tool("Write", { file_path: "a1/reflection.txt", content }, m, t);
+  const run = (m: string, t: string) => [tool("Bash", { command: "sim run a1 a1" }, m, t), result(t, "出力\n", false)];
 
-  it("reflection.txt を、その課題の最初の sim run より前に書いたら印", () => {
-    const lines = [tool("Write", { file_path: "a1/reflection.txt", content: "押すと…" }, "m1", "t1"), ...ran()];
-    expect(reflectionsBeforeRun(lines, "/w")).toEqual(["a1"]);
+  it("コードの Write → run（結果あり）→ 同じ発言で reflection の Write と run → 印なし", () => {
+    const lines = [code("m1", "t1"), ...run("m2", "t2"), refl("m3", "t3"), ...run("m3", "t4")];
+    expect(reflectionsBeforeResult(lines, "/w")).toEqual([]);
   });
 
-  it("run のあとに書いたなら印なし", () => {
-    const lines = [...ran(), tool("Write", { file_path: "a1/reflection.txt", content: "押すと…" }, "m3", "t3")];
-    expect(reflectionsBeforeRun(lines, "/w")).toEqual([]);
+  it("run の結果を読んだあとに reflection を書き、別の発言で run しても印なし", () => {
+    const lines = [code("m1", "t1"), ...run("m2", "t2"), refl("m3", "t3")];
+    expect(reflectionsBeforeResult(lines, "/w")).toEqual([]);
+  });
+
+  it("コードの Write → run → コードの Write（または Edit）→ reflection の Write → run → 印あり", () => {
+    const write = [code("m1", "t1"), ...run("m2", "t2"), code("m3", "t3"), refl("m4", "t4"), ...run("m5", "t5")];
+    expect(reflectionsBeforeResult(write, "/w")).toEqual(["a1"]);
+    const edit = [
+      code("m1", "t1"),
+      ...run("m2", "t2"),
+      tool("Edit", { file_path: "/w/a1/css", old_string: "a", new_string: "b" }, "m3", "t3"),
+      refl("m3", "t4"),
+      ...run("m3", "t5"),
+    ];
+    expect(reflectionsBeforeResult(edit, "/w")).toEqual(["a1"]);
+  });
+
+  it("コードを変えたのと同じ発言で run が先にあっても、その run は変えたコードを試していない", () => {
+    const lines = [code("m1", "t1"), ...run("m2", "t2"), tool("Write", { file_path: "a1/js", content: "y" }, "m2", "t3"), refl("m3", "t4")];
+    expect(reflectionsBeforeResult(lines, "/w")).toEqual(["a1"]);
+  });
+
+  it("コードの Write と reflection の Write が同じ発言で、まだ run していない → 印あり。run の前に reflection だけでも印あり", () => {
+    expect(reflectionsBeforeResult([code("m1", "t1"), refl("m1", "t2"), ...run("m2", "t3")], "/w")).toEqual(["a1"]);
+    expect(reflectionsBeforeResult([refl("m1", "t1"), ...run("m2", "t2")], "/w")).toEqual(["a1"]);
+  });
+
+  it("run の結果がまだ出ていない（同じ発言の）run の前後どちらの reflection も印", () => {
+    const lines = [code("m1", "t1"), tool("Bash", { command: "sim run a1 a1" }, "m2", "t2"), refl("m2", "t3")];
+    expect(reflectionsBeforeResult(lines, "/w")).toEqual(["a1"]);
+  });
+
+  it("拒まれた・エラーの Write は数えない（reflection も、コードも）", () => {
+    const deniedRefl = [code("m1", "t1"), refl("m1", "t2"), result("t2", "Permission to use Write has been denied", true)];
+    expect(reflectionsBeforeResult(deniedRefl, "/w")).toEqual([]);
+    const errorCode = [code("m1", "t1"), ...run("m2", "t2"), code("m3", "t3"), result("t3", "error", true), refl("m4", "t4")];
+    expect(reflectionsBeforeResult(errorCode, "/w")).toEqual([]);
   });
 
   it("空の Write・空の Edit は数えない。中身のある Edit は数える", () => {
     const empty = [
       tool("Write", { file_path: "a1/reflection.txt", content: " \n" }, "m1", "t1"),
       tool("Edit", { file_path: "a1/reflection.txt", old_string: "", new_string: "  " }, "m3", "t3"),
-      ...ran(),
     ];
-    expect(reflectionsBeforeRun(empty, "/w")).toEqual([]);
-    const edit = [tool("Edit", { file_path: "/w/a1/reflection.txt", old_string: "", new_string: "考え" }, "m1", "t1"), ...ran()];
-    expect(reflectionsBeforeRun(edit, "/w")).toEqual(["a1"]);
+    expect(reflectionsBeforeResult(empty, "/w")).toEqual([]);
+    const edit = [tool("Edit", { file_path: "/w/a1/reflection.txt", old_string: "", new_string: "考え" }, "m1", "t1")];
+    expect(reflectionsBeforeResult(edit, "/w")).toEqual(["a1"]);
   });
 
-  it("run が無ければフォルダの名前が課題 id。出た順で、重ねない", () => {
+  it("run が無ければフォルダの名前が課題 id。出た順で、重ねない。別の課題の run は、その課題の結果にならない", () => {
     const lines = [
       tool("Write", { file_path: "b2/reflection.txt", content: "x" }, "m1", "t1"),
       tool("Write", { file_path: "a1/reflection.txt", content: "y" }, "m3", "t3"),
       tool("Edit", { file_path: "b2/reflection.txt", old_string: "x", new_string: "z" }, "m4", "t4"),
     ];
-    expect(reflectionsBeforeRun(lines, "/w")).toEqual(["b2", "a1"]);
+    expect(reflectionsBeforeResult(lines, "/w")).toEqual(["b2", "a1"]);
+    const other = [...run("m1", "t1"), tool("Write", { file_path: "a2/reflection.txt", content: "x" }, "m2", "t2")];
+    expect(reflectionsBeforeResult(other, "/w")).toEqual(["a2"]);
   });
 
-  it("run の dir がちがう課題の run は、その課題の run にならない", () => {
+  it("sim が断った run（同じ発言の2つ目）は結果にならない", () => {
     const lines = [
-      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
-      tool("Write", { file_path: "a2/reflection.txt", content: "x" }, "m2", "t2"),
+      code("m1", "t1"),
+      tool("Bash", { command: "sim run a1 a1" }, "m2", "t2"),
+      result("t2", SAME_TURN_MESSAGE, false),
+      refl("m3", "t3"),
     ];
-    expect(reflectionsBeforeRun(lines, "/w")).toEqual(["a2"]);
+    expect(reflectionsBeforeResult(lines, "/w")).toEqual(["a1"]);
   });
 });
 
-describe("reflectionsWithRun", () => {
+describe("fixedWithoutRead", () => {
   const { use: tool, result } = transcriptLines();
-  const write = (file: string, content: string, m: string, t: string) => tool("Write", { file_path: file, content }, m, t);
+  const ran = () => [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), result("t1", runRec.output, false)];
+  const fix = (m: string, t: string) => tool("Write", { file_path: FILE, content: "<h1>はると</h1>" }, m, t);
+  const key = { assignmentId: "a1", key: SLIP_KEY };
 
-  it("sim run と同じ message.id の reflection.txt の Write・Edit を、課題ごとに数える（前後どちらの順でも）", () => {
-    const lines = [
-      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
-      write("a1/reflection.txt", "押すと…", "m1", "t2"),
-      tool("Edit", { file_path: "/w/b2/reflection.txt", old_string: "", new_string: "考え" }, "m2", "t3"),
-      tool("Bash", { command: "sim run b2 b2" }, "m2", "t4"),
-    ];
-    expect(reflectionsWithRun(lines, "/w")).toEqual(["a1", "b2"]);
+  it("入れた run → Read → Write で消えた → 読んでいる（含まない）", () => {
+    const lines = [...ran(), tool("Read", { file_path: FILE }, "m2", "t2"), fix("m3", "t3")];
+    expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([]);
   });
 
-  it("run の結果を読んだあとの別の発言なら数えない", () => {
-    const lines = [
-      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
-      result("t1", "出力\n", false),
-      write("a1/reflection.txt", "押すと…", "m2", "t2"),
-    ];
-    expect(reflectionsWithRun(lines, "/w")).toEqual([]);
+  it("入れた run → Read なしで Write（まちがいが消えた）→ 読まずに書き直した", () => {
+    expect(fixedWithoutRead([...ran(), fix("m2", "t2")], [runRec], "/w")).toEqual([key]);
   });
 
-  it("別の課題の run と同じ発言なら、その課題の考察にならない。空の中身・許可で断られた Write・sim が断った run も数えない", () => {
-    const other = [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), write("a2/reflection.txt", "x", "m1", "t2")];
-    expect(reflectionsWithRun(other, "/w")).toEqual([]);
-    const empty = [tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"), write("a1/reflection.txt", " \n", "m1", "t2")];
-    expect(reflectionsWithRun(empty, "/w")).toEqual([]);
-    const denied = [
-      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
-      write("a1/reflection.txt", "x", "m1", "t2"),
-      result("t2", "Permission to use Write has been denied", true),
-    ];
-    expect(reflectionsWithRun(denied, "/w")).toEqual([]);
-    const refused = [
-      tool("Bash", { command: "sim run a1 a1" }, "m1", "t1"),
-      result("t1", SAME_TURN_MESSAGE, false),
-      write("a1/reflection.txt", "x", "m1", "t2"),
-    ];
-    expect(reflectionsWithRun(refused, "/w")).toEqual([]);
+  it("まちがいが残る Write は直しにならない。そのあとの Read のあとの直しは読んで直した", () => {
+    const still = tool("Write", { file_path: FILE, content: "<h1>はると<h1>" }, "m2", "t2");
+    const lines = [...ran(), still, tool("Read", { file_path: FILE }, "m3", "t3"), fix("m4", "t4")];
+    expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([]);
+  });
+
+  it("入れた行を old_string に持つ Edit で消しても読まずに直した。別のファイルの Read は関係ない。拒まれた Write は数えない", () => {
+    const edit = tool("Edit", { file_path: FILE, old_string: "<h1>はると<h1>", new_string: "<h1>はると</h1>" }, "m3", "t3");
+    const lines = [...ran(), tool("Read", { file_path: "/w/a1/css" }, "m2", "t2"), edit];
+    expect(fixedWithoutRead(lines, [runRec], "/w")).toEqual([key]);
+    const denied = [...ran(), fix("m2", "t2"), result("t2", "Permission denied", true), tool("Read", { file_path: FILE }, "m3", "t3")];
+    expect(fixedWithoutRead(denied, [runRec], "/w")).toEqual([]);
+  });
+
+  it("入れた行が空（行を消した）なら、from を含む Write で直したとみなす", () => {
+    const rec: CommandRecord = { ...runRec, injected: [{ file: "css", line: 3, key: "css:css-drop-brace#0", from: "}", to: "" }] };
+    const w = tool("Write", { file_path: "/w/a1/css", content: "a{\n}\n" }, "m2", "t2");
+    expect(fixedWithoutRead([...ran(), w], [rec], "/w")).toEqual([{ assignmentId: "a1", key: "css:css-drop-brace#0" }]);
   });
 });

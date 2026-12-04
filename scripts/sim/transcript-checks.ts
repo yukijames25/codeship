@@ -155,59 +155,103 @@ function touchedBeforeRead(
   return null;
 }
 
-/** その課題の最初の sim run より前に、reflection.txt に中身を書いた課題 id（出た順、重ねない） */
-export function reflectionsBeforeRun(lines: string[], workDir: string): string[] {
+/** 学習者が書くコードのファイル（html・css・js。拡張子付きも） */
+function isCodeFile(file: string): boolean {
+  return /^(html|css|js)$/.test(path.basename(file)) || /\.(html|css|js)$/.test(file);
+}
+
+/**
+ * 結果の前に reflection.txt に中身を書いた課題 id（出た順、重ねない）。
+ * その課題のフォルダのコード（html・css・js）に最後に書いた（Write・Edit）あと、そのフォルダの sim run の結果がまだ出ていないときに書いた考察が印。
+ * run の結果は、その run と同じ発言の中身には間に合わない（結果が出るのは次の発言から）。コードを一度も書いていなくても、結果がまだ無ければ印。
+ * 拒まれた・エラーの Write・Edit は数えない。
+ */
+export function reflectionsBeforeResult(lines: string[], workDir: string): string[] {
   const items = transcriptItems(lines);
-  const firstRun = new Map<string, { index: number; id: string }>();
-  items.forEach((item, index) => {
-    if (item.kind !== "tool") return;
+  const idByDir = new Map<string, string>();
+  for (const item of items) {
+    if (item.kind !== "tool") continue;
     const run = simRun(item.call);
-    if (!run) return;
-    const dir = path.resolve(workDir, run.dir);
-    if (!firstRun.has(dir)) firstRun.set(dir, { index, id: run.id });
-  });
+    if (run) idByDir.set(path.resolve(workDir, run.dir), run.id);
+  }
+  /** コードを変えたあと、結果がまだ出ていない課題フォルダ。無ければ（まだ何も試していない）結果なし */
+  const resolved = new Set<string>();
+  /** 結果が出る予定（その発言のあとの次の発言から）の run の、発言 id */
+  const queued = new Map<string, string | null>();
   const out: string[] = [];
-  items.forEach((item, index) => {
-    if (item.kind !== "tool" || item.call.denied) return;
+  let currentMessage: string | null | undefined;
+  for (const item of items) {
+    if (item.kind !== "tool") continue;
     const { call } = item;
+    if (call.messageId === null || call.messageId !== currentMessage) {
+      for (const dir of queued.keys()) resolved.add(dir);
+      queued.clear();
+    }
+    currentMessage = call.messageId;
+    const run = simRun(call);
+    if (run && call.result !== null) {
+      queued.set(path.resolve(workDir, run.dir), call.messageId);
+      continue;
+    }
+    if (call.denied || call.isError) continue;
     const file = targetPath(call, workDir);
-    if (file === null || path.basename(file) !== "reflection.txt") return;
-    const body = call.name === "Write" ? str(call.input.content) : call.name === "Edit" ? str(call.input.new_string) : "";
-    if (body.trim() === "") return;
+    if (file === null || (call.name !== "Write" && call.name !== "Edit")) continue;
     const dir = path.dirname(file);
-    const run = firstRun.get(dir);
-    if (run && run.index < index) return;
-    const id = run?.id ?? path.basename(dir);
+    if (isCodeFile(file)) {
+      resolved.delete(dir);
+      queued.delete(dir);
+      continue;
+    }
+    if (path.basename(file) !== "reflection.txt") continue;
+    const body = call.name === "Write" ? str(call.input.content) : str(call.input.new_string);
+    if (body.trim() === "" || resolved.has(dir)) continue;
+    const id = idByDir.get(dir) ?? path.basename(dir);
     if (!out.includes(id)) out.push(id);
-  });
+  }
   return out;
 }
 
-/** `sim run` と同じ発言（message.id）で、reflection.txt に中身を書いた課題 id（出た順、重ねない）。run の結果を読む前に書いた疑い */
-export function reflectionsWithRun(lines: string[], workDir: string): string[] {
+/** その文字列（Write の中身、Edit の new_string）が、まちがいを直した形か。行を消したまちがい（to が空）は、from を含めば直した形 */
+function isRepaired(text: string, m: InjectedMistake): boolean {
+  return m.to.trim() !== "" ? !text.includes(m.to) : text.includes(m.from);
+}
+
+/**
+ * 入れたまちがいごとに、学習者が Read する前に、書き直して（Write・Edit）消したもの。
+ * 入れた run のあと、同じファイルを Read する前に、まちがいを含まない Write か、まちがいを old_string に持ち new_string に持たない Edit（行を消したまちがいは from を含む形）。
+ * 読んで直したもの（Read のあとに消した）や、transcript に直しが見つからなかったものは含まない。
+ */
+export function fixedWithoutRead(lines: string[], commands: CommandRecord[], workDir: string): { assignmentId: string; key: string }[] {
   const items = transcriptItems(lines);
-  const runsByMessage = new Map<string, Set<string>>();
-  for (const item of items) {
-    if (item.kind !== "tool" || item.call.messageId === null) continue;
-    const run = simRun(item.call);
-    if (!run) continue;
-    const dirs = runsByMessage.get(item.call.messageId) ?? new Set<string>();
-    dirs.add(path.resolve(workDir, run.dir));
-    runsByMessage.set(item.call.messageId, dirs);
-  }
-  const out: string[] = [];
-  for (const item of items) {
-    if (item.kind !== "tool" || item.call.denied) continue;
-    const { call } = item;
-    if (call.messageId === null) continue;
-    const file = targetPath(call, workDir);
-    if (file === null || path.basename(file) !== "reflection.txt") continue;
-    const body = call.name === "Write" ? str(call.input.content) : call.name === "Edit" ? str(call.input.new_string) : "";
-    if (body.trim() === "") continue;
-    const dir = path.dirname(file);
-    if (!runsByMessage.get(call.messageId)?.has(dir)) continue;
-    const id = path.basename(dir);
-    if (!out.includes(id)) out.push(id);
+  const out: { assignmentId: string; key: string }[] = [];
+  const seen = new Set<string>();
+  for (const rec of commands) {
+    const injected = rec.injected ?? [];
+    if (injected.length === 0 || rec.argv.length < 3) continue;
+    const marker = lastNonEmptyLine(rec.output);
+    if (marker === "") continue;
+    const start = items.findIndex((i) => i.kind === "tool" && i.call.name === "Bash" && i.call.result !== null && i.call.result.includes(marker));
+    if (start < 0) continue;
+    const assignmentId = rec.argv[1];
+    for (const m of injected) {
+      const id = `${assignmentId}\n${m.key}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const file = path.resolve(workDir, rec.argv[2], m.file);
+      for (const item of items.slice(start + 1)) {
+        if (item.kind !== "tool" || item.call.denied || item.call.isError) continue;
+        const { call } = item;
+        if (targetPath(call, workDir) !== file) continue;
+        if (call.name === "Read") break;
+        const removed =
+          (call.name === "Write" && isRepaired(str(call.input.content), m)) ||
+          (call.name === "Edit" && !isRepaired(str(call.input.old_string), m) && isRepaired(str(call.input.new_string), m));
+        if (removed) {
+          out.push({ assignmentId, key: m.key });
+          break;
+        }
+      }
+    }
   }
   return out;
 }
