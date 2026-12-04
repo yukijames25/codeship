@@ -654,6 +654,7 @@ describe("sim run は、画面の画像を学習者のフォルダに書かせ�
 describe("sim run は、操作の結果の節を出す", () => {
   const FACTS: OperationFacts = {
     labels: [{ text: "金額", control: '入力欄（id="price"）' }],
+    unlabeled: [],
     numbers: [],
     buttons: [],
   };
