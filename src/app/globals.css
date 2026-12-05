@@ -395,14 +395,18 @@
 }
 
 /*
- * リンクを押した瞬間に「押せた」と分かるように（Yuki の確かめ: 押したかどうか分からない）。
- * レイヤーの外に置く: ナビの hover などの utilities より強くするため（押しているあいだは hover でもある）。
- * ボタンの形のリンク（.btn）は、ボタン自身の見た目にまかせる。
+ * 水色の文字のリンクは、検索サイトの結果のように、押した瞬間と一度開いたあとで文字の色を紫に変える
+ * （Yuki の確かめ: 押したかどうか分からない → 文字の色が変わるほうがよい）。
+ * 紫は --color-accent（#bd93f9、背景 surface との比 6.3）。
+ * レイヤーの外に置く: utilities の text-link（水色）より強くするため。
+ * メニューやボタンの形のリンクは対象外（いつも開くので、色が変わっても意味がない）。
  */
 a {
-  -webkit-tap-highlight-color: rgb(139 233 253 / 0.3);
+  -webkit-tap-highlight-color: transparent;
 }
-a:not(.btn):active {
-  background-color: rgb(139 233 253 / 0.25);
-  border-radius: var(--radius);
+a.text-link:active,
+a.text-link:visited,
+.prose-ja a:active,
+.prose-ja a:visited {
+  color: var(--color-accent);
 }
