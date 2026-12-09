@@ -23,7 +23,7 @@ import {
   type HintState,
 } from "@/app/development/project/hint-panel";
 import { HINT_QUESTION_MAX } from "@/config/limits";
-import { CONVERSATION_NOT_FOUND, LOAD_FAILED, SESSION_EXPIRED } from "@/lib/hint/messages";
+import { CONVERSATION_NOT_FOUND, HINT_AI_NOTICE, LOAD_FAILED, SESSION_EXPIRED } from "@/lib/hint/messages";
 
 const CONV = "11111111-2222-3333-4444-555555555555";
 const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
@@ -347,6 +347,15 @@ describe("HintPanelView", () => {
     expect(html).toContain(`あと ${HINT_QUESTION_MAX} 文字`);
     expect(html).not.toContain("今日あと");
     expect(view({ ...initialHintState, remaining: 7 })).toContain("今日あと 7 回");
+  });
+
+  it("外部の AI に送られる注意書きを、やりとりがあってもいつも出し、質問の欄の説明にする", () => {
+    expect(HINT_AI_NOTICE).toContain("外部の AI サービス（Groq）");
+    const withItems = { ...initialHintState, items: [{ id: "u1", kind: "user" as const, body: "q" }] };
+    for (const html of [view(initialHintState), view(withItems)]) {
+      expect(html).toMatch(new RegExp(`<p id="([^"]*)-notice" class="[^"]*">${HINT_AI_NOTICE}</p>`));
+      expect(html).toMatch(/<textarea[^>]* aria-describedby="([^" ]*)-notice \1-count"/);
+    }
   });
 
   it("今日の回数を使いきったら、送るボタンを止めて上限の文を出す", () => {

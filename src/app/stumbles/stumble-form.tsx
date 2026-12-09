@@ -14,6 +14,10 @@ interface Props {
   onCancel?: () => void;
 }
 
+/** 外部の AI の使い方の約束（解説「codeship の使い方」と同じ内容） */
+export const EXTERNAL_AI_HELP =
+  "聞いたことを正直に書きましょう。エラーの意味や考え方を聞くのは OK です。コードを書いてもらうのはやめましょう";
+
 const inputClass = "field";
 
 export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
@@ -53,17 +57,23 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
     });
   }
 
-  const textarea = (key: "whatHappened" | "whatTried" | "externalAi" | "resolution", label: string) => (
+  const textarea = (key: "whatHappened" | "whatTried" | "externalAi" | "resolution", label: string, help?: string) => (
     <div className="flex flex-col gap-2">
       <label htmlFor={`${uid}-${key}`} className="field-label">
         {label}
       </label>
+      {help && (
+        <p id={`${uid}-${key}-help`} className="meta text-sm">
+          {help}
+        </p>
+      )}
       <textarea
         id={`${uid}-${key}`}
         rows={3}
         maxLength={2000}
         value={values[key]}
         onChange={(e) => set(key, e.target.value)}
+        aria-describedby={help ? `${uid}-${key}-help` : undefined}
         className={inputClass}
       />
     </div>
@@ -100,7 +110,7 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
       </div>
       {textarea("whatHappened", "何が起きた？")}
       {textarea("whatTried", "何を試した？")}
-      {textarea("externalAi", "ChatGPT など外部のAIに聞いたこと（あれば）")}
+      {textarea("externalAi", "ChatGPT など外部のAIに聞いたこと（あれば）", EXTERNAL_AI_HELP)}
       {textarea("resolution", "どう解決した？（未解決でもOK）")}
       <label className="field-label flex items-center gap-2">
         <input type="checkbox" className="size-4" checked={values.resolved} onChange={(e) => set("resolved", e.target.checked)} />
