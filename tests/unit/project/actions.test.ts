@@ -164,8 +164,10 @@ const {
   restoreProjectVersion,
   publishProject,
   unpublishProject,
+  refreshProjectLib,
 } = await import("@/app/development/project/actions");
 const { loadOwnProject, listVersions, loadVersion } = await import("@/lib/project/server");
+const { loadProjectTemplate } = await import("@/lib/project/templates");
 
 const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
 const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
@@ -614,5 +616,99 @@ describe("src/lib/project/server", () => {
     const v = await loadVersion(supabase as never, versions[1].id);
     expect(v?.files).toEqual({ "index.html": "1" });
     expect(await loadOwnProject(supabase as never, "user-2")).toBeNull();
+  });
+});
+
+describe("refreshProjectLib（部品を新しくする）", () => {
+  const NO_LIB = "このプロジェクトには部品（lib/）がありません";
+
+  /** shift で作り、lib/ を古くし（store.js を古く・ひな形の lib を1つ消す）、自分の lib/mine.js を足して保存したプロジェクト */
+  async function oldShiftProject(): Promise<Record<string, string>> {
+    expect((await createProject("shift")).ok).toBe(true);
+    const template = loadProjectTemplate("shift");
+    const old: Record<string, string> = { ...template, "lib/store.js": "// 古い store", "lib/mine.js": "// わたしの部品" };
+    delete old["lib/crypto.js"];
+    const saved = await saveProjectDraft(old, cur());
+    if (!saved.ok) throw new Error(saved.message);
+    return old;
+  }
+
+  test("画面が送った今の中身（未保存の編集をふくむ）の lib/ だけを入れかえ、版を1つ足す", async () => {
+    const old = await oldShiftProject();
+    const template = loadProjectTemplate("shift");
+    const onScreen = { ...old, "app.js": "// まだ保存していない編集" };
+    const r = await refreshProjectLib(onScreen, cur());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const path of Object.keys(template).filter((p) => p.startsWith("lib/"))) {
+      expect(r.files[path]).toBe(template[path]);
+    }
+    expect(r.files["app.js"]).toBe("// まだ保存していない編集");
+    expect(r.files["lib/mine.js"]).toBe("// わたしの部品");
+    for (const path of ["index.html", "style.css", "config.js"]) expect(r.files[path]).toBe(old[path]);
+    expect(fake.db.tables.project_versions).toHaveLength(1);
+    const [v] = fake.db.tables.project_versions;
+    expect(v).toMatchObject({ note: "部品を新しくする", files: r.files });
+    expect(r.versionId).toBe(v.id);
+    expect(fake.db.tables.projects[0].files).toEqual(r.files);
+    expect(r.updatedAt).toBe(fake.db.tables.projects[0].updated_at);
+    expect(revalidatePath).toHaveBeenCalled();
+  });
+
+  test("もう新しければ何も書かず、versionId: null と同じ base を返す", async () => {
+    const old = await oldShiftProject();
+    const first = await refreshProjectLib(old, cur());
+    if (!first.ok) throw new Error(first.message);
+    const writes = fake.db.writes.length;
+    const again = await refreshProjectLib(first.files, first.updatedAt);
+    expect(again).toEqual({ ok: true, files: first.files, versionId: null, updatedAt: first.updatedAt });
+    expect(fake.db.writes).toHaveLength(writes);
+    expect(fake.db.tables.project_versions).toHaveLength(1);
+  });
+
+  test("lib/store.js の無いプロジェクトは断り、何も書かない", async () => {
+    const { updatedAt } = await created();
+    expect(await refreshProjectLib(FILES, updatedAt)).toEqual({ ok: false, message: NO_LIB });
+    expect(fake.db.writes.filter((w) => w.op === "update")).toHaveLength(0);
+    expect(fake.db.tables.project_versions).toHaveLength(0);
+  });
+
+  test("ログインなし・基礎期・古い base は、ほかの処理と同じ文で断り、何も書かない", async () => {
+    const old = await oldShiftProject();
+    const staleBase = cur();
+    expect((await saveProjectDraft(old, staleBase)).ok).toBe(true);
+    expect(await refreshProjectLib(old, staleBase)).toEqual({ ok: false, message: CONFLICT });
+    expect(await refreshProjectLib(old, "x")).toEqual({ ok: false, message: CONFLICT });
+    fake.db.tables.profiles[0].phase = "basics";
+    expect(await refreshProjectLib(old, cur())).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    currentUser = null;
+    expect(await refreshProjectLib(old, staleBase)).toEqual({ ok: false, message: SESSION_EXPIRED });
+    // 書きかけは古い lib/ のまま（条件つきの UPDATE が0行に当たっただけ）
+    expect(fake.db.tables.projects[0].files).toEqual(old);
+    expect(fake.db.tables.project_versions).toHaveLength(0);
+  });
+
+  test("もう新しくても、古い base なら断る（別の画面の書きかけを古いと言わない）", async () => {
+    const old = await oldShiftProject();
+    const first = await refreshProjectLib(old, cur());
+    if (!first.ok) throw new Error(first.message);
+    expect(await refreshProjectLib(first.files, "2026-01-01T00:00:00.000Z")).toEqual({ ok: false, message: CONFLICT });
+  });
+
+  test("今日の保存の数に入る（上限なら断る）", async () => {
+    const old = await oldShiftProject();
+    const [p] = fake.db.tables.projects;
+    for (let i = 0; i < 200; i++) {
+      fake.db.tables.project_versions.push({
+        id: `v${i}`,
+        project_id: p.id,
+        user_id: "user-1",
+        files: {},
+        note: "",
+        created_at: new Date().toISOString(),
+      });
+    }
+    expect(await refreshProjectLib(old, cur())).toEqual({ ok: false, message: DAILY_LIMIT });
+    expect(fake.db.tables.projects[0].files).toEqual(old);
   });
 });

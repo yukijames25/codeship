@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export type Busy = "version" | "publish" | "unpublish" | "restore" | null;
+export type Busy = "version" | "publish" | "unpublish" | "restore" | "lib" | null;
 export type Message = { text: string; tone: "info" | "error" } | null;
 
 export const COPY_FAILED_TEXT = "コピーできませんでした。URL を選んでコピーしてください（スマホでは長押し）";
