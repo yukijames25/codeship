@@ -5,7 +5,7 @@ import { loadAllAssignments } from "@/lib/content/load";
 import { dateTimeInTokyo } from "@/lib/dates";
 import { getPhase } from "@/lib/content/phase";
 import type { ArtifactRow, ReviewRow } from "@/lib/development";
-import { summarizeLearner } from "@/lib/mentor";
+import { developmentStageLabel, summarizeLearner } from "@/lib/mentor";
 import { sortAssignments, type SubmissionSummaryRow } from "@/lib/progress";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../_components/nav";
@@ -161,9 +161,7 @@ export default async function MentorPage() {
                       <span className="meta sm:hidden">期: </span>
                       {l.summary.phase === "basics"
                         ? PHASE_LABEL.basics
-                        : l.summary.nextDevelopmentPhase
-                          ? `開発期: 次は${getPhase(l.summary.nextDevelopmentPhase).title}`
-                          : "開発期: すべてレビュー済み"}
+                        : developmentStageLabel(l.summary, (id) => getPhase(id).title)}
                     </td>
                   </tr>
                 ))}

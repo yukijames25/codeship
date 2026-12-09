@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
-import { isUuid, summarizeLearner } from "@/lib/mentor";
+import { developmentStageLabel, isUuid, summarizeLearner } from "@/lib/mentor";
 import type { SubmissionSummaryRow } from "@/lib/progress";
 
 const assignments = [
@@ -23,6 +23,7 @@ describe("summarizeLearner", () => {
       stumbleCount: 0,
       phase: "basics",
       nextDevelopmentPhase: null,
+      retroReviewed: false,
     });
   });
 
@@ -84,6 +85,46 @@ describe("summarizeLearner 開発期", () => {
         .nextDevelopmentPhase,
     ).toBe("plan");
     expect(summarizeLearner(assignments, [], 0).nextDevelopmentPhase).toBeNull();
+  });
+});
+
+describe("developmentStageLabel", () => {
+  const title = (id: string) => ({ plan: "企画", retro: "振り返り" })[id] ?? id;
+  const review = (phase: "plan" | "requirements" | "design" | "tasks" | "retro") => ({
+    artifact: { id: `a-${phase}`, phase, body: "b", created_at: "2026-12-02T00:00:00Z" },
+    review: {
+      id: `r-${phase}`,
+      artifact_id: `a-${phase}`,
+      phase,
+      status: "ok" as const,
+      result: null,
+      model: "m",
+      created_at: "2026-12-02T00:01:00Z",
+    },
+  });
+  const summary = (phases: ("plan" | "requirements" | "design" | "tasks" | "retro")[]) => {
+    const rows = phases.map(review);
+    return summarizeLearner(assignments, [], 0, {
+      phase: "development",
+      artifacts: rows.map((r) => r.artifact),
+      reviews: rows.map((r) => r.review),
+    });
+  };
+
+  it("次のフェーズがあれば「次は…」", () => {
+    expect(developmentStageLabel(summary([]), title)).toBe("開発期: 次は企画");
+  });
+
+  it("タスク分解まで済んで振り返りがまだなら、実装中（「すべてレビュー済み」とは言わない）", () => {
+    const s = summary(["plan", "requirements", "design", "tasks"]);
+    expect(s.retroReviewed).toBe(false);
+    expect(developmentStageLabel(s, title)).toBe("開発期: 計画のレビュー済み（実装中）");
+  });
+
+  it("振り返りのレビューも済めば、振り返りまでレビュー済み", () => {
+    const s = summary(["plan", "requirements", "design", "tasks", "retro"]);
+    expect(s.retroReviewed).toBe(true);
+    expect(developmentStageLabel(s, title)).toBe("開発期: 振り返りまでレビュー済み");
   });
 });
 

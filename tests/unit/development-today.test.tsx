@@ -4,7 +4,7 @@ import { developmentDay, parseTaskTable, todayRow } from "@/lib/development-toda
 
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn() }));
 
-const { DevelopmentTodayView, todayViewProps } = await import("@/app/development-today");
+const { DevelopmentTodayView, todayComesFirst, todayViewProps } = await import("@/app/development-today");
 
 const TABLE = `# タスク分解
 
@@ -155,5 +155,21 @@ describe("DevelopmentTodayView", () => {
     expect(html).toMatch(/href="\/development\/tasks"[^>]*>タスク分解を開く</);
     expect(html).toContain("表は3日目まで");
     expect(html).toContain("13日目");
+  });
+  test("タスク分解がまだ無いときは、閉じているページへのリンクを出さない", () => {
+    const html = renderToStaticMarkup(
+      <DevelopmentTodayView kind="fallback" reason="noTasks" day={1} lastDay={null} />,
+    );
+    expect(html).toContain("タスク分解を書くと、ここに今日やることが出ます");
+    expect(html).not.toContain("href=");
+  });
+});
+
+describe("todayComesFirst", () => {
+  test("タスク分解があれば「開発期」の欄より上、まだ無ければ下に出す", () => {
+    expect(todayComesFirst({ kind: "row", day: 2, row: { day: 2, todo: "a", done: "b" } })).toBe(true);
+    expect(todayComesFirst({ kind: "fallback", reason: "outOfRange", day: 9, lastDay: 3 })).toBe(true);
+    expect(todayComesFirst({ kind: "fallback", reason: "unreadable", day: 1, lastDay: null })).toBe(true);
+    expect(todayComesFirst({ kind: "fallback", reason: "noTasks", day: 1, lastDay: null })).toBe(false);
   });
 });

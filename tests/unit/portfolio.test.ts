@@ -11,9 +11,13 @@ import {
   latestArtifacts,
   NOT_WRITTEN,
   portfolioFileName,
+  PORTFOLIO_PHASES,
+  scoreDayLabel,
   versionSummary,
   type PortfolioData,
 } from "@/lib/portfolio";
+import { ArtifactMarkdown } from "@/app/portfolio/artifact-markdown";
+import { getPhase, PHASE_IDS } from "@/lib/content/phase";
 
 const empty: PortfolioData = {
   displayName: "ゆき",
@@ -142,8 +146,18 @@ describe("buildPortfolioMarkdown", () => {
     const rows = md.split("\n").filter((l) => l.startsWith("| "));
     expect(rows).toHaveLength(3);
     for (const row of rows) expect(cells(row)).toHaveLength(3);
-    expect(rows[1]).toBe("| 1 | a \\| b \\`c\\` \\#d<br>e | 最高点 8/10・提出2回 |");
-    expect(rows[2]).toBe("| 2 | 未提出の課題 | 未提出 |");
+    expect(rows[1]).toBe("| 1日目 | a \\| b \\`c\\` \\#d<br>e | 最高点 8/10・提出2回 |");
+    expect(rows[2]).toBe("| 2日目 | 未提出の課題 | 未提出 |");
+  });
+
+  test("点数の表: 0日目は画面と同じく「はじめに」", () => {
+    const md = buildPortfolioMarkdown({
+      ...empty,
+      scores: [{ day: 0, title: "はじめての課題", bestScore: 2, maxScore: 2, latestStatus: "graded", attempts: 1 }],
+    });
+    expect(md).toContain("| はじめに | はじめての課題 |");
+    expect(scoreDayLabel(0)).toBe("はじめに");
+    expect(scoreDayLabel(3)).toBe("3日目");
   });
 
   test("つまずき: 題名の記号と、複数行の本文を壊さない", () => {
@@ -247,4 +261,30 @@ describe("書き出した Markdown を GFM で読んでも、節が飲み込ま�
       expect(html).toContain("<td>&lt;!-- a | b</td>");
     });
   }
+});
+
+describe("PORTFOLIO_PHASES", () => {
+  // portfolio.ts はクライアントからも読むので PHASE_IDS を import できない。ずれたらここで気づく
+  test("PHASE_IDS と同じ順で、見出しは getPhase の title と同じ", () => {
+    expect(PORTFOLIO_PHASES.map((p) => p.id)).toEqual([...PHASE_IDS]);
+    for (const p of PORTFOLIO_PHASES) expect(p.title).toBe(getPhase(p.id as (typeof PHASE_IDS)[number]).title);
+  });
+});
+
+describe("ArtifactMarkdown", () => {
+  test("成果物の見出しを h3 以下に下げる（ページの h1・h2 と並ばない）", () => {
+    const html = renderToStaticMarkup(
+      createElement(ArtifactMarkdown, { body: "# 振り返り\n\n## よかった\n\n### 細かく\n\n#### さらに\n\n本文" }),
+    );
+    expect(html).not.toMatch(/<h[12][ >]/);
+    expect(html).toContain(">振り返り</h3>");
+    expect(html).toContain(">よかった</h4>");
+    expect(html).toContain(">細かく</h5>");
+    expect(html).toContain(">さらに</h6>");
+  });
+
+  test("生の HTML は描画しない", () => {
+    const html = renderToStaticMarkup(createElement(ArtifactMarkdown, { body: "<script>x</script>" }));
+    expect(html).not.toContain("<script>");
+  });
 });

@@ -49,11 +49,14 @@ export function DevelopmentTodayView(props: DevelopmentTodayViewProps) {
             {FALLBACK_TEXT[props.reason]}
             {props.reason === "outOfRange" && props.lastDay !== null && `（表は${props.lastDay}日目まで）`}
           </p>
-          <p>
-            <Link href={TASKS_HREF} className="text-link underline underline-offset-4">
-              タスク分解を開く
-            </Link>
-          </p>
+          {/* タスク分解がまだ無いとき、タスク分解のページは閉じていることが多いので、リンクは出さない */}
+          {props.reason !== "noTasks" && (
+            <p>
+              <Link href={TASKS_HREF} className="text-link underline underline-offset-4">
+                タスク分解を開く
+              </Link>
+            </p>
+          )}
         </div>
       )}
     </section>
@@ -73,8 +76,16 @@ export function todayViewProps(startedAt: string | null, tasksBody: string | nul
   return { kind: "row", day: dayOrNull, row };
 }
 
+/**
+ * ホームで「今日やること」を「開発期」の欄より上に出すか。
+ * タスク分解がまだ無いうちは、先に「次は企画」などの案内を見せたいので、下に回す。
+ */
+export function todayComesFirst(props: DevelopmentTodayViewProps): boolean {
+  return props.kind === "row" || props.reason !== "noTasks";
+}
+
 /** 読めなくてもホームは出したいので、失敗は null にする。 */
-async function loadInputs(userId: string): Promise<{ startedAt: string | null; tasksBody: string | null }> {
+export async function loadTodayInputs(userId: string): Promise<{ startedAt: string | null; tasksBody: string | null }> {
   try {
     const supabase = await createSupabaseServerClient();
     const [profile, tasks] = await Promise.all([
@@ -105,8 +116,3 @@ async function loadInputs(userId: string): Promise<{ startedAt: string | null; t
   }
 }
 
-/** ホームの開発期の「今日やること」。タスク分解の表から、今日（開発期に入った日が1日目）の行を出す。 */
-export async function DevelopmentToday({ userId }: { userId: string }) {
-  const { startedAt, tasksBody } = await loadInputs(userId);
-  return <DevelopmentTodayView {...todayViewProps(startedAt, tasksBody, new Date())} />;
-}

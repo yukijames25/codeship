@@ -5,7 +5,9 @@ import { todayInTokyo } from "@/lib/dates";
 import { progressLabel } from "@/lib/screen-text";
 
 /**
- * 載せるフェーズ（実装は成果物が無いので除く）。retro は別の作業で PHASE_IDS に入るので、ここでは文字列で持つ。
+ * 載せるフェーズ（PHASE_IDS と同じ順と見出し）。
+ * このモジュールはクライアントの書き出しボタンからも読むので、node:fs を使う @/lib/content/phase は import できない。
+ * そのため文字列で持ち、PHASE_IDS・getPhase と一致することはテスト（tests/unit/portfolio.test.ts）で確かめる。
  */
 export const PORTFOLIO_PHASES: readonly { id: string; title: string }[] = [
   { id: "plan", title: "企画" },
@@ -107,6 +109,11 @@ export function versionSummary(versionDates: string[]): {
 }
 
 /** 書き出すファイルの名前（日本時間の日付）。例: codeship-portfolio-20261209.md */
+/** 基礎期の点数の「日」の表示（画面と書き出しで同じにする）。0日目は「はじめに」。 */
+export function scoreDayLabel(day: number): string {
+  return day === 0 ? "はじめに" : `${day}日目`;
+}
+
 export function portfolioFileName(now: Date): string {
   return `codeship-portfolio-${todayInTokyo(now).replaceAll("-", "")}.md`;
 }
@@ -202,7 +209,7 @@ export function buildPortfolioMarkdown(p: PortfolioData): string {
   } else {
     out.push("| 日 | 課題 | 点数 |", "|---|---|---|");
     for (const s of p.scores) {
-      out.push(`| ${s.day} | ${escapeCell(s.title)} | ${escapeCell(progressLabel(s))} |`);
+      out.push(`| ${scoreDayLabel(s.day)} | ${escapeCell(s.title)} | ${escapeCell(progressLabel(s))} |`);
     }
     out.push("");
   }

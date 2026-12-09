@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { requireUser } from "@/lib/auth";
 import { APP_NO } from "@/lib/development";
 import {
   buildPortfolioMarkdown,
   latestArtifacts,
   NOT_WRITTEN,
+  scoreDayLabel,
   STUMBLE_FIELDS,
   versionSummary,
   type PortfolioArtifact,
@@ -20,6 +19,7 @@ import { progressLabel } from "@/lib/screen-text";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../_components/nav";
 import { loadMyProgress } from "../_components/load-progress";
+import { ArtifactMarkdown } from "./artifact-markdown";
 import { ExportButton } from "./export-button";
 
 export const metadata: Metadata = { title: "ポートフォリオ | codeship" };
@@ -194,8 +194,8 @@ export default async function PortfolioPage() {
               <div className="space-y-2">
                 <p className="meta">最後に保存した日: {phase.savedOn}</p>
                 {/* 生の HTML は描画しない（react-markdown の既定どおりエスケープ）。表は狭い画面では横にスクロールする */}
-                <div className="panel prose-ja break-words px-4 py-3 [&_h1]:text-lg [&_h1]:font-bold [&_pre]:overflow-x-auto [&_pre]:whitespace-pre">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{phase.body}</ReactMarkdown>
+                <div className="panel prose-ja break-words px-4 py-3 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre">
+                  <ArtifactMarkdown body={phase.body} />
                 </div>
               </div>
             )}
@@ -249,7 +249,7 @@ export default async function PortfolioPage() {
                   className="flex flex-col gap-1 px-4 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
                 >
                   <span>
-                    <span className="meta mr-2">{s.day === 0 ? "はじめに" : `${s.day}日目`}</span>
+                    <span className="meta mr-2">{scoreDayLabel(s.day)}</span>
                     {s.title}
                   </span>
                   <span className="meta shrink-0">{progressLabel(s)}</span>

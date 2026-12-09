@@ -80,7 +80,8 @@ export function ExtendForm({ minDate }: ExtendFormProps) {
             className="field"
           />
           <p id={`${uid}-reason-count`} className="meta">
-            {reason.length} / {TARGET_DATE_REASON_MAX}字
+            {/* サーバー（DB の char_length）と同じく、コードポイントで数える */}
+            {[...reason].length} / {TARGET_DATE_REASON_MAX}字
           </p>
         </div>
         {message && (

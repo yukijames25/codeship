@@ -9,7 +9,7 @@ import { getLesson } from "@/lib/content/lesson";
 import { lessonsBefore } from "@/lib/course";
 import { loadMyProgress } from "./_components/load-progress";
 import { DevelopmentHome } from "./development-home";
-import { DevelopmentToday } from "./development-today";
+import { DevelopmentTodayView, loadTodayInputs, todayComesFirst, todayViewProps } from "./development-today";
 import { TargetDateSection } from "./target-date/target-date-section";
 import { loadMyDevelopment } from "./development/load-development";
 import { TodayTask } from "./today-task";
@@ -26,15 +26,32 @@ function EnterDevelopmentLink() {
   );
 }
 
-async function DevelopmentSection({ userId, targetEndDate }: { userId: string; targetEndDate: string | null }) {
-  const { statuses } = await loadMyDevelopment(userId);
+/**
+ * 開発期のホーム（今日やること・開発期・終了日）。
+ * タスク分解がまだ無いうちは、今日やることを「開発期」の欄の下に回し、先に「次は企画」などを見せる。
+ */
+async function DevelopmentArea({ userId, targetEndDate }: { userId: string; targetEndDate: string | null }) {
+  const [{ statuses, projectSaved }, todayInputs] = await Promise.all([
+    loadMyDevelopment(userId, { checkRetro: true }),
+    loadTodayInputs(userId),
+  ]);
   const nextId = nextPhase(statuses);
+  const todayProps = todayViewProps(todayInputs.startedAt, todayInputs.tasksBody, new Date());
+  const today = <DevelopmentTodayView {...todayProps} />;
+  const first = todayComesFirst(todayProps);
   return (
-    <DevelopmentHome
-      next={nextId ? { id: nextId, title: getPhase(nextId).title } : null}
-      remaining={remainingDaysLabel(targetEndDate)}
-      phases={statuses.map((s) => ({ id: s.phase, title: getPhase(s.phase).title, label: phaseStatusLabel(s) }))}
-    />
+    <>
+      {first && today}
+      <DevelopmentHome
+        next={nextId ? { id: nextId, title: getPhase(nextId).title } : null}
+        remaining={remainingDaysLabel(targetEndDate)}
+        phases={statuses.map((s) => ({ id: s.phase, title: getPhase(s.phase).title, label: phaseStatusLabel(s) }))}
+        projectSaved={projectSaved}
+        retroReviewed={statuses.some((s) => s.phase === "retro" && s.reviewed)}
+      />
+      {!first && today}
+      <TargetDateSection userId={userId} targetEndDate={targetEndDate} />
+    </>
   );
 }
 
@@ -55,11 +72,7 @@ export default async function HomePage() {
         <h1 className="page-title">{profile.displayName}さん、こんにちは</h1>
 
         {inDevelopment ? (
-          <>
-            <DevelopmentToday userId={userId} />
-            <DevelopmentSection userId={userId} targetEndDate={profile.targetEndDate} />
-            <TargetDateSection userId={userId} targetEndDate={profile.targetEndDate} />
-          </>
+          <DevelopmentArea userId={userId} targetEndDate={profile.targetEndDate} />
         ) : (
           <section aria-labelledby="today">
             <h2 id="today" className="section-title">
@@ -104,13 +117,6 @@ export default async function HomePage() {
           {!inDevelopment && (
             <p className="mt-2">
               <EnterDevelopmentLink />
-            </p>
-          )}
-          {inDevelopment && (
-            <p className="mt-2">
-              <Link href="/portfolio" className="text-link underline underline-offset-4">
-                ポートフォリオを見る
-              </Link>
             </p>
           )}
         </section>

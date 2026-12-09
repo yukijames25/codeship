@@ -12,12 +12,20 @@ export interface LearnerSummary {
   phase: "basics" | "development";
   /** 開発期の学習者が次に進むフェーズ。基礎期、または全フェーズ済みなら null。 */
   nextDevelopmentPhase: PhaseId | null;
+  /** 開発期の学習者が振り返りのレビューを受けたか。基礎期なら false。 */
+  retroReviewed: boolean;
 }
 
 export interface DevelopmentInput {
   phase: "basics" | "development";
   artifacts: ArtifactRow[];
   reviews: ReviewRow[];
+}
+
+/** メンターの一覧の「期」の欄。 */
+export function developmentStageLabel(s: Pick<LearnerSummary, "nextDevelopmentPhase" | "retroReviewed">, title: (id: PhaseId) => string): string {
+  if (s.nextDevelopmentPhase) return `開発期: 次は${title(s.nextDevelopmentPhase)}`;
+  return s.retroReviewed ? "開発期: 振り返りまでレビュー済み" : "開発期: 計画のレビュー済み（実装中）";
 }
 
 /** 学習者1人分の集計。pendingCount は最新の提出が partial（考察の採点待ち）の課題の数。 */
@@ -34,6 +42,8 @@ export function summarizeLearner(
     if (!byId[r.assignment_id]) continue;
     if (last === null || Date.parse(r.created_at) > Date.parse(last)) last = r.created_at;
   }
+  const statuses =
+    development.phase === "development" ? phaseStatuses(development.artifacts, development.reviews) : [];
   return {
     submitted: submittedCount,
     total: assignments.length,
@@ -41,10 +51,8 @@ export function summarizeLearner(
     pendingCount,
     stumbleCount,
     phase: development.phase,
-    nextDevelopmentPhase:
-      development.phase === "development"
-        ? nextPhase(phaseStatuses(development.artifacts, development.reviews))
-        : null,
+    nextDevelopmentPhase: development.phase === "development" ? nextPhase(statuses) : null,
+    retroReviewed: statuses.some((s) => s.phase === "retro" && s.reviewed),
   };
 }
 
