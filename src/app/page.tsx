@@ -9,6 +9,8 @@ import { getLesson } from "@/lib/content/lesson";
 import { lessonsBefore } from "@/lib/course";
 import { loadMyProgress } from "./_components/load-progress";
 import { DevelopmentHome } from "./development-home";
+import { DevelopmentToday } from "./development-today";
+import { TargetDateSection } from "./target-date/target-date-section";
 import { loadMyDevelopment } from "./development/load-development";
 import { TodayTask } from "./today-task";
 
@@ -53,7 +55,11 @@ export default async function HomePage() {
         <h1 className="page-title">{profile.displayName}さん、こんにちは</h1>
 
         {inDevelopment ? (
-          <DevelopmentSection userId={userId} targetEndDate={profile.targetEndDate} />
+          <>
+            <DevelopmentToday userId={userId} />
+            <DevelopmentSection userId={userId} targetEndDate={profile.targetEndDate} />
+            <TargetDateSection userId={userId} targetEndDate={profile.targetEndDate} />
+          </>
         ) : (
           <section aria-labelledby="today">
             <h2 id="today" className="section-title">

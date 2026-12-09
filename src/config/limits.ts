@@ -48,3 +48,5 @@ export const PROJECT_TOTAL_MAX_CHARS = 500_000;
 export const PROJECT_DAILY_SAVE_LIMIT = 200;
 /** プロジェクトの版のひとことの最大文字数（DB の check と同じ） */
 export const PROJECT_NOTE_MAX_CHARS = 200;
+/** 目標の終了日を延ばす理由の最大文字数 */
+export const TARGET_DATE_REASON_MAX = 200;
