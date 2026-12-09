@@ -189,6 +189,7 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 | Name | 入れないときの値 | 使いどころ |
 |------|------------------|------------|
 | `AI_REVIEW_MODEL` | コードの既定値（`src/lib/review/client.ts`） | Groq のモデル一覧にある別のモデル名にする |
+| `AI_HINT_MODEL` | `AI_REVIEW_MODEL` と同じ | ヒント相談だけ別のモデルにする。Groq の無料枠はモデルごとに別なので、レビューと 1 日の枠を分け合わずに済む（`docs/capacity.md`） |
 | `AI_REVIEW_URL` | `https://api.groq.com/openai/v1/chat/completions` | 同じ形（OpenAI 互換）の別の送り先にする |
 
 ### 15. Groq の利用条件を確かめる（Yuki）
