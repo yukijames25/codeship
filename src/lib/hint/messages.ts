@@ -4,7 +4,7 @@ import { HINT_DAILY_LIMIT, HINT_QUESTION_MAX } from "@/config/limits";
 
 /** 相談の欄の上にいつも出す（質問とプロジェクトのファイルを毎回 AI に送るため） */
 export const HINT_AI_NOTICE =
-  "質問と、プロジェクトのファイルの中身が、外部の AI サービス（Groq）に送られます。名前・パスワードなどは書かないでください";
+  "質問と、プロジェクトのファイルの中身が、外部の AI サービス（Groq）に送られます。同僚の実名やパスワードは書かないでください";
 export const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
 export const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
 export const NO_PROJECT = "先にプロジェクトを作ってください";
