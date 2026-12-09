@@ -125,11 +125,39 @@ describe("requestReview の時間予算", () => {
         })
         .mockRejectedValueOnce(timeoutErr());
       const r = await requestReview(input, { fetch: f as unknown as typeof fetch, env });
-      expect(spy.mock.calls[0][0]).toBe(30_000);
-      expect(spy.mock.calls[1][0]).toBe(15_000);
+      expect(f).toHaveBeenCalledTimes(2);
+      expect(spy.mock.calls.map((c) => c[0])).toEqual([30_000, 15_000]);
       expect(r).toMatchObject(timedOut);
     } finally {
       vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
+  it("AbortError も時間切れとして扱う", async () => {
+    const f = vi.fn().mockRejectedValue(Object.assign(new Error("a"), { name: "AbortError" }));
+    expect(await requestReview(input, { fetch: f as unknown as typeof fetch, env })).toMatchObject(timedOut);
+  });
+
+  it("時間切れ以外の例外は error のまま", async () => {
+    const f = vi.fn().mockRejectedValue(new TypeError("network"));
+    expect(await requestReview(input, { fetch: f as unknown as typeof fetch, env })).toMatchObject({
+      status: "unavailable",
+      reason: "error",
+    });
+  });
+
+  it("2 回目の呼び出し前に予算が尽きていたら fetch しない", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = vi.fn().mockImplementationOnce(async () => {
+        vi.advanceTimersByTime(46_000);
+        return res("not json");
+      });
+      const r = await requestReview(input, { fetch: f as unknown as typeof fetch, env });
+      expect(r).toMatchObject(timedOut);
+      expect(f).toHaveBeenCalledTimes(1);
+    } finally {
       vi.useRealTimers();
     }
   });
