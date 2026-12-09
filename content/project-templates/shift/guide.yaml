@@ -1,6 +1,7 @@
 # シフト管理アプリの作り方の道すじ（エディタの横に出す）
 # 完成したコードは書きません。考え方・使う部品・関係する基礎期の課題だけを書きます。
 # hints の ``` で囲んだ部分は 2 行まで（content:check で確かめます）。
+# done_check は、codeship のプレビューの画面だけで確かめられる書き方にします（開発者ツールは使わない）。
 title: シフト管理アプリの作り方
 intro: >-
   名前の暗号化と保存は、lib/ の部品がやってくれます。あなたが作るのは、画面と、部品をつなぐところです。
@@ -34,49 +35,84 @@ steps:
       - ボタンを押すと、メッセージの場所の文字が変わる。
       - プレビューの幅をスマホくらいにしても、横にスクロールしない。
 
-  - id: trial-passphrase
-    title: お試しモードで、合言葉を決める・入れる
+  - id: trial-setup
+    title: お試しモードで、合言葉を決める
     goal: >-
-      はじめて開いたときは「合言葉を決める」画面、2回目からは「合言葉を入れる」画面を出します。
-      合言葉が合っていたら、シフトの画面へ進みます。まずはブラウザの中だけに保存する「お試しモード」で作ります。
+      はじめて開いたときに「合言葉を決める」画面を出し、合言葉を2回入れてボタンを押すと、シフトの画面へ進むようにします。
+      まずはブラウザの中だけに保存する「お試しモード」で作ります。
     hints:
+      - >-
+        `app.js` のいちばん上の `import` の行に名前がある関数（`setupWorkspace` など）は、lib/ の部品です。
+        書いてあるので、`app.js` の中でそのまま呼べます（`import` のくわしい話は、基礎期の最後の解説で学びます）。
       - >-
         保存先（backend）は、`createLocalBackend(localStorage, "shift:")` で作れます。1回だけ作って、変数に入れておきます。
       - >-
         合言葉がもう決まっているかは、`backend.getWorkspace()` で分かります。まだなら `null` が返ってきます。
+        決まっていなければ「決める」画面、決まっていれば（次のステップで作る）「入れる」画面を見せます。
       - >-
         部品の関数は、終わるまで少し時間がかかります（合言葉から鍵を作るのに 1 秒くらい）。
-        呼ぶときは前に `await` をつけ、それを書く関数には `async` をつけます。`await` をつけると、結果が返ってくるまで次の行へ進みません。
+        呼ぶときは前に `await` をつけ、それを書く関数には `async` をつけます。`await` をつけると、結果が返ってくるまで次の行へ進みません
+        （`async` と `await` は、基礎期の最後の解説で学びます）。
       - >-
-        合言葉が 12 文字より短いときは、決めさせずにメッセージを出します（`.length` と `if` を使います）。
+        合言葉が 12 文字より短いときや、2回の入力がちがうときは、決めさせずにメッセージを出します（`.length` と `if` を使います）。
       - >-
         返ってきた鍵（key）は、`let key = null;` のような変数に入れておくだけにします。
         合言葉や鍵を localStorage に保存したり、画面に出したりしてはいけません。
       - >-
         ボタンの2回押しに気をつけましょう。待っているあいだに、もう一度押されると、合言葉を2回決めてしまいます。
         押したらすぐ、そのボタンの `disabled` を `true` にして押せないようにし、終わったら `false` に戻します。
+      - >-
+        部品の関数は、うまくいかないとエラーを投げます（たとえば、もう合言葉が決まっているとき）。
+        エラーのときも `disabled` を `false` に戻さないと、ボタンが押せないままになります。
+        `try` と `catch` と `finally` を調べてみましょう。`finally` に書いたことは、エラーでもそうでなくても必ず動きます。
+        エラーのわけは `catch` で受け取って、メッセージの場所に出せます。
     parts:
       - name: createLocalBackend
         from: lib/local-backend.js
         call: createLocalBackend(localStorage, "shift:")
-        returns: 保存先（backend）。ステップ5の Supabase の保存先と同じ使い方ができます
+        returns: 保存先（backend）。ステップ6の Supabase の保存先と同じ使い方ができます
+      - name: backend.getWorkspace
+        from: backend
+        call: await backend.getWorkspace()
+        returns: 合言葉がまだ決まっていなければ null
       - name: setupWorkspace
         from: lib/store.js
         call: await setupWorkspace(backend, 合言葉)
         returns: 鍵（key）。もう決まっているときはエラーになります
+    related:
+      assignments: [js-04-if, js-09-event, js-10-storage]
+      lessons: [day9-if, day14-event, day15-storage, day17-shared-app]
+    done_check:
+      - 12 文字より短い合言葉や、2回の入力がちがう合言葉は、画面にメッセージが出て断られる。
+      - 合言葉を決めると、シフトの画面に切りかわる。
+      - ボタンを続けて2回押しても、エラーのメッセージが出ない。
+      - エラーのあとも、もう一度ボタンを押せる（たとえば、合言葉を決めたあとで、もう一度「決める」を試すとメッセージが出て、ボタンはまた押せる）。
+
+  - id: trial-unlock
+    title: 合言葉を入れて、ひらく
+    goal: >-
+      2回目から（読みこみ直したあと）は「合言葉を入れる」画面を出し、合言葉が合っていたらシフトの画面へ進みます。
+    hints:
+      - >-
+        画面を開いたときに `backend.getWorkspace()` を見て、決まっていれば「入れる」画面を見せます（ステップ2の続きです）。
+      - >-
+        `unlock` は、合言葉が合っていれば鍵を、違えば `null` を返します。`null` のときは「合言葉が違います」と出します。
+      - >-
+        ここでも、ボタンの `disabled` と、`try` と `finally` を使います。ステップ2と同じ形にしておくと、読みやすくなります。
+      - >-
+        同じ形の処理（ボタンを押せなくする → 部品を呼ぶ → エラーならメッセージ → ボタンを戻す）が何度も出てきたら、関数にまとめると楽です。
+    parts:
       - name: unlock
         from: lib/store.js
         call: await unlock(backend, 合言葉)
         returns: 合っていれば鍵（key）、違えば null
     related:
-      assignments: [js-04-if, js-09-event, js-10-storage]
-      lessons: [day9-if, day14-event, day15-storage, day17-shared-app]
+      assignments: [js-04-if, js-07-function, js-10-storage]
+      lessons: [day9-if, day12-function, day15-storage]
     done_check:
-      - 12 文字より短い合言葉は断られる。
       - 合言葉を決めたあと、読みこみ直すと「合言葉を入れる」画面になる。
-      - 違う合言葉では先へ進めず、正しい合言葉で進める。
-      - ボタンを続けて2回押しても、エラーにならない。
-      - 開発者ツールで localStorage を見ても、合言葉がどこにも無い。
+      - 違う合言葉では「合言葉が違います」と出て、先へ進まない。
+      - 正しい合言葉で、シフトの画面へ進める。
 
   - id: add-staff
     title: 名前（スタッフ）を足す
@@ -91,9 +127,11 @@ steps:
       - >-
         選択肢を作るときは、名前を `textContent` で入れます（`innerHTML` は使いません）。名前に `<` などが入っていても、文字のまま出せます。
       - >-
-        `<option>` の `value` には `id` を入れておくと、ステップ4でシフトを足すときに使えます。
+        `<option>` の `value` には `id` を入れておくと、次のステップでシフトを足すときに使えます。
       - >-
         足すたびに選択肢を作り直すときは、前の選択肢を消してから並べ直します。
+      - >-
+        保存された中身を見てみたいときは、`console.log(localStorage.getItem("shift:core"))` を一度だけ動かすと、実行結果のコンソールに出ます。
     parts:
       - name: addStaff
         from: lib/store.js
@@ -108,8 +146,10 @@ steps:
       lessons: [day10-array, day11-object, day13-dom]
     done_check:
       - 足した名前が、選択肢に出る。
-      - localStorage の中身には「v1.」から始まる読めない文字があり、足した名前はどこにも無い。
+      - 読みこみ直して合言葉を入れても、足した名前が選択肢に出る。
+      - "`console.log(localStorage.getItem(\"shift:core\"))` でコンソールに出した中身は「v1.」から始まる読めない文字で、足した名前はどこにも無い。"
       - 名前に `<b>テスト</b>` と入れても、太字にならず、そのままの文字で出る。
+      - 名前を空のまま押すと、メッセージが出て、ボタンはまた押せる。
 
   - id: shift-list
     title: シフトを足して、一覧を出す
@@ -123,7 +163,7 @@ steps:
         シフトの一覧は `backend.listShifts()` で取り出せます。シフトには名前ではなく `staffId` が入っています。
         `listStaffNames` の結果から、同じ `id` の人を探して名前を出しましょう。
       - >-
-        表の行は、ステップ3の選択肢と同じように作ります。`<tr>` と `<td>` を作って、`textContent` で文字を入れます。
+        表の行は、前のステップの選択肢と同じように作ります。`<tr>` と `<td>` を作って、`textContent` で文字を入れます。
       - >-
         日付や時間が空のまま押されたときは、足さずにメッセージを出します。
       - >-
@@ -134,7 +174,7 @@ steps:
         call: "await addShift(backend, { staffId, date, start, end })"
         returns: 足したシフト。いない staffId を渡すとエラーになります
       - name: backend.listShifts
-        from: lib/local-backend.js
+        from: backend
         call: await backend.listShifts()
         returns: "`{ id, staffId, date, start, end }` の配列"
     related:
@@ -155,10 +195,16 @@ steps:
         先に、Yuki さんと一緒に Supabase の準備をします（Supabase のプロジェクト・SQL・アカウント作り）。
         準備ができたら、`config.js` に URL とキーを書きます。
       - >-
-        `config.js` が空のあいだは、お試しモードのボタンを残しておくと、ログインしなくても練習できます。
+        `app.js` の「ステップ6」のところにある、supabase-js の `import` の行の `//` を消して、いちばん上の `import` の並びに移します。
+        この部品はネットから読みこむので、ネットにつながっていないと、アプリ全体が動かなくなります。
       - >-
-        ログインに成功したら、自分の職場を探します。見つかった職場の id を `createSupabaseBackend` に渡すと、
-        ステップ2〜4で作った処理が、そのまま Supabase で動きます（保存先の使い方が同じだからです）。
+        `config.js` が空のあいだは、`createClient` を呼ばないようにします（空のまま呼ぶとエラーになり、お試しモードも動かなくなります）。
+        `if` で、URL とキーが両方入っているときだけ呼びます。空のときは、お試しモードのボタンを出しておくと、ログインしなくても練習できます。
+      - >-
+        ログインに成功したら、自分の職場を探します。いくつも見つかったときは、いちばん古い職場を選びます
+        （`created_at` の順に並べて、1つ目を使います）。毎回同じ職場がひらくようにするためです。
+      - >-
+        見つかった職場の id を `createSupabaseBackend` に渡すと、ステップ2〜5で作った処理が、そのまま Supabase で動きます（保存先の使い方が同じだからです）。
       - >-
         職場が見つからないのは、はじめての店長か、まだ職場に足されていない人です。
         店長でない人には「店長に足してもらってください」と出しましょう。
@@ -166,19 +212,20 @@ steps:
         ログアウトは `client.auth.signOut()` です。ログアウトしたら、鍵の変数も `null` に戻します。
       - >-
         ここでもボタンの2回押しに気をつけます。合言葉を2回決めると、職場が2つできてしまいます。
+        ステップ2と同じように、`disabled` と `try` と `finally` を使い、エラーのあとも押せるようにします。
     parts:
       - name: createClient
         from: supabase-js
         call: createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-        returns: Supabase につなぐもの（client）。1回だけ作ります
+        returns: Supabase につなぐもの（client）。1回だけ作ります。config.js が空のときは呼びません
       - name: client.auth.signInWithPassword
         from: supabase-js
         call: "await client.auth.signInWithPassword({ email, password })"
         returns: "`{ data, error }`。失敗したときは error にわけが入ります"
       - name: client.from
         from: supabase-js
-        call: await client.from("workspaces").select("id")
-        returns: "`{ data, error }`。data は自分が入っている職場の配列（入っていなければ空）"
+        call: await client.from("workspaces").select("id").order("created_at")
+        returns: "`{ data, error }`。data は自分が入っている職場の配列（古い順。入っていなければ空）"
       - name: createSupabaseBackend
         from: lib/supabase-backend.js
         call: createSupabaseBackend(client, 職場のid)
@@ -187,9 +234,11 @@ steps:
       assignments: [web-01-where, web-02-shift]
       lessons: [day16-web-app, day17-shared-app]
     done_check:
+      - config.js が空のあいだは、お試しモードがいままでどおり動く。
       - 店長のアカウントでログインして合言葉を決めると、Supabase の workspaces に1行できる。
       - 職場の人のアカウントでログインして同じ合言葉を入れると、同じシフトの表が出る。
       - Supabase の Table Editor で staff を見ても、名前が読めない。
+      - パスワードをわざと間違えてもメッセージが出て、もう一度ログインのボタンを押せる。
       - ログアウトすると、ログインの画面に戻る。
 
   - id: publish

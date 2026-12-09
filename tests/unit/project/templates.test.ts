@@ -65,7 +65,16 @@ describe("loadProjectTemplate", () => {
     expect(code.length).toBeGreaterThan(0);
     for (const line of code) expect(line).toMatch(/^import \{[^}]*\} from "[^"]+";$/);
     expect(app).toContain('from "./lib/store.js"');
-    expect(app).toContain('from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm"');
+    // ネットから読む supabase-js は、ステップ6まではコメントのまま（ステップ1〜5はネットなしで動く）
+    for (const line of code) expect(line).not.toContain("https://");
+    const supabaseImport =
+      '// import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";';
+    expect(app).toContain(supabaseImport);
+    const login = guide.steps.findIndex((s) => s.id === "supabase-login") + 1;
+    const marker = app.indexOf(`// ステップ${login}:`);
+    expect(marker).toBeGreaterThan(0);
+    expect(app.indexOf(supabaseImport)).toBeGreaterThan(marker);
+    expect(app.indexOf(supabaseImport)).toBeLessThan(app.indexOf(`// ステップ${login + 1}:`));
     // ステップの数だけ目印がある
     for (let n = 1; n <= guide.steps.length; n++) expect(app).toContain(`// ステップ${n}:`);
   });
@@ -102,7 +111,8 @@ describe("loadProjectGuide", () => {
     expect(guide.steps.length).toBeLessThanOrEqual(8);
     expect(guide.steps.map((s) => s.id)).toEqual([
       "skeleton",
-      "trial-passphrase",
+      "trial-setup",
+      "trial-unlock",
       "add-staff",
       "shift-list",
       "supabase-login",
@@ -111,11 +121,30 @@ describe("loadProjectGuide", () => {
     expect(checkProjectGuide("shift", guide, known())).toEqual([]);
   });
 
-  it("2回押しを防ぐヒントがある", () => {
+  it("2回押しを防ぐヒントは、エラーのあとにボタンを戻すところ（try / catch / finally）まで教える", () => {
     const guide = loadProjectGuide("shift") as ProjectGuide;
-    const hints = guide.steps.flatMap((s) => s.hints).join("\n");
+    const setup = guide.steps.find((s) => s.id === "trial-setup") as ProjectGuide["steps"][number];
+    const hints = setup.hints.join("\n");
     expect(hints).toContain("2回押し");
     expect(hints).toContain("disabled");
+    for (const word of ["`try`", "`catch`", "`finally`"]) expect(hints).toContain(word);
+    expect(setup.done_check.join("\n")).toContain("エラーのあとも、もう一度ボタンを押せる");
+    // ログインのステップでも、同じことを思い出させる
+    const login = guide.steps.find((s) => s.id === "supabase-login") as ProjectGuide["steps"][number];
+    expect(login.hints.join("\n")).toMatch(/2回押し[\s\S]*finally/);
+  });
+
+  it("ログインのステップは、config.js が空のあいだ createClient を呼ばないよう注意する", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const login = guide.steps.find((s) => s.id === "supabase-login") as ProjectGuide["steps"][number];
+    expect(login.hints.join("\n")).toMatch(/config\.js` が空のあいだは、`createClient` を呼ばない/);
+  });
+
+  it("できたと分かることは、プレビューで確かめられる（開発者ツールを使わない）", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    for (const step of guide.steps) {
+      for (const check of step.done_check) expect(check, step.id).not.toMatch(/開発者ツール|DevTools/);
+    }
   });
 
   it("道すじに、完成形のコード（関数の定義・イベントの登録）や本物のメールを書かない", () => {

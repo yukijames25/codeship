@@ -31,8 +31,13 @@ function collect(dir: string, prefix: string, files: ProjectFiles): void {
  */
 export function loadProjectTemplate(id: TemplateId, dir: string = templatesDir()): ProjectFiles {
   if (!TEMPLATE_IDS.includes(id)) throw new Error(`ひな形がありません: ${String(id)}`);
+  return loadTemplateDir(path.join(dir, id));
+}
+
+/** フォルダの .html / .css / .js を、プロジェクトのファイルの形（パス → 中身、パスの順）で読む。フォルダは1段まで */
+export function loadTemplateDir(dir: string): ProjectFiles {
   const files: ProjectFiles = {};
-  collect(path.join(dir, id), "", files);
+  collect(dir, "", files);
   return Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b)));
 }
 
@@ -43,7 +48,7 @@ const idSchema = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
 const guidePartSchema = z.object({
   /** 関数の名前（例 `addStaff`、`client.auth.signInWithPassword`） */
   name: z.string().min(1),
-  /** どこの部品か（プロジェクトのファイルのパス、または `supabase-js`） */
+  /** どこの部品か（プロジェクトのファイルのパス、`supabase-js`、または保存先のメソッドなら `backend`） */
   from: z.string().min(1),
   /** 呼び方（渡すもの） */
   call: z.string().min(1),
@@ -147,7 +152,8 @@ export function checkProjectGuide(
       }
     }
     for (const part of step.parts) {
-      if (part.from === "supabase-js") continue;
+      // supabase-js（ネットの部品）と backend（保存先のメソッド）は、ファイルの export では確かめない
+      if (part.from === "supabase-js" || part.from === "backend") continue;
       const source = known.files[part.from];
       if (source === undefined) errors.push(`${where}: 部品のファイル ${part.from} がありません`);
       else if (!part.name.includes(".") && !exportsName(source, part.name)) {

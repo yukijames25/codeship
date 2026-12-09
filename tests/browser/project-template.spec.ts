@@ -174,18 +174,25 @@ test.describe("シフト管理（メンター用の答え）", () => {
   });
 });
 
-test("学習者に渡すシフトのひな形は、プレビューでエラーなく開く（部品の import が解決できる）", async ({ page }) => {
+test("学習者に渡すシフトのひな形は、ネットなしでもプレビューでエラーなく開き、部品が使える", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await stubSupabase(page);
-  const frame = await openPreview(page, loadProjectTemplate("shift"), "h1");
-  // 目印のコメントしかないので、画面には見出しだけが出る
+  // ステップ1〜5はネットなしで動く: 親ページ以外への読みこみを数える（supabase-js の CDN も含む）
+  const external: string[] = [];
+  page.on("request", (r) => {
+    if (!/^(https:\/\/codeship\.test\/|data:|about:)/.test(r.url())) external.push(r.url());
+  });
+  await page.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
+  const files = loadProjectTemplate("shift");
+  // 学習者がステップ1で書きはじめたつもりで、import した部品が関数として見えるかを画面に出す
+  files["app.js"] += '\ndocument.querySelector("main").append(" " + typeof setupWorkspace + " " + typeof createLocalBackend);\n';
+  const frame = await openPreview(page, files, "h1");
   await expect(frame.locator("h1")).toHaveText("シフト管理");
+  await expect(frame.locator("main")).toContainText("function function");
   await expectNoHorizontalScroll(frame);
-  // モジュールの読みこみ（import の失敗はエラーとして出る）が終わるのを、少しだけ待つ
-  await frame.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
   expect(errors).toEqual([]);
+  expect(external).toEqual([]);
 });
