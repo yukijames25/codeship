@@ -43,4 +43,55 @@ describe("ProjectSection", () => {
     expect(html).toContain("公開していません");
     expect(html).toContain("まだ版がありません");
   });
+
+  it("ファイルの見出しは h3（h2 の下）", () => {
+    const html = renderToStaticMarkup(
+      <ProjectSection project={{ name: "x" }} versions={versions} latestFiles={{ "index.html": "" }} publishedUrl={null} />,
+    );
+    expect(html).toMatch(/<h3[^>]*>最新の版のファイル<\/h3>/);
+    expect(html).not.toContain("<h4");
+  });
+
+  it("最新の版が公開中なら、そう書く", () => {
+    const html = renderToStaticMarkup(
+      <ProjectSection
+        project={{ name: "x" }}
+        versions={versions}
+        latestFiles={{ "index.html": "" }}
+        publishedUrl="https://pub.example/p/abc/"
+        publishedVersionId="v2"
+      />,
+    );
+    expect(html).toContain("最新の版（公開中の版）のファイル");
+    expect(html).not.toContain("最新の版とは違います");
+  });
+
+  it("公開中の版が最新でなければ、最新の版と公開中の版が違うと書き、一覧で公開中の版に印をつける", () => {
+    const html = renderToStaticMarkup(
+      <ProjectSection
+        project={{ name: "x" }}
+        versions={versions}
+        latestFiles={{ "index.html": "" }}
+        publishedUrl="https://pub.example/p/abc/"
+        publishedVersionId="v1"
+      />,
+    );
+    expect(html).toMatch(/<h3[^>]*>最新の版のファイル<\/h3>/);
+    expect(html).toContain("最新の版とは違います");
+    expect(html).toMatch(/最初の版[\s\S]*公開中/);
+  });
+
+  it("文字でない中身（DB に直接入れられた形のおかしい版）があっても落ちず、そのファイルは出さないと書く", () => {
+    const html = renderToStaticMarkup(
+      <ProjectSection
+        project={{ name: "x" }}
+        versions={versions}
+        latestFiles={{ "index.html": "<p>ok</p>", "app.js": { evil: true } as never, "n.js": 1 as never }}
+        publishedUrl={null}
+      />,
+    );
+    expect(html).toContain("&lt;p&gt;ok&lt;/p&gt;");
+    expect(html).toContain("app.js");
+    expect(html).toContain("文字ではない中身なので表示しません");
+  });
 });

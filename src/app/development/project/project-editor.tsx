@@ -147,7 +147,7 @@ export function ProjectEditor({
     if (busy || conflict) return;
     setBusy("version");
     setSaveMessage(null);
-    const r = await sync.runOp((files) => actions.saveProjectVersion(files, note));
+    const r = await sync.runOp((files, baseUpdatedAt) => actions.saveProjectVersion(files, note, baseUpdatedAt));
     setBusy(null);
     if (r.ok) {
       setNote("");
@@ -161,7 +161,7 @@ export function ProjectEditor({
     if (busy || conflict) return;
     setBusy("publish");
     setPublishMessage(null);
-    const r = await sync.runOp((files) => actions.publishProject(files));
+    const r = await sync.runOp((files, baseUpdatedAt) => actions.publishProject(files, baseUpdatedAt));
     setBusy(null);
     if (r.ok) {
       setUrl(r.url);
@@ -196,7 +196,7 @@ export function ProjectEditor({
     if (busy || conflict || !confirm(restoreConfirmText(v.created_at))) return;
     setBusy("restore");
     setSaveMessage(null);
-    const r = await sync.runOp(() => actions.restoreProjectVersion(v.id));
+    const r = await sync.runOp((_files, baseUpdatedAt) => actions.restoreProjectVersion(v.id, baseUpdatedAt));
     setBusy(null);
     if (r.ok) {
       apply({ type: "replace", files: r.files });
@@ -330,6 +330,7 @@ export function ProjectEditor({
               onAdd={(path) => apply({ type: "add", path }).error === null}
               onRename={(from, to) => apply({ type: "rename", from, to }).error === null}
               onRemove={removeFile}
+              onClearError={() => apply({ type: "clearError" })}
             />
           </div>
 

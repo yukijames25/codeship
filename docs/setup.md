@@ -211,6 +211,8 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 |------|-------|
 | `PUBLIC_APP_HOST` | 第2項で足した名前（例 `codeship-ten-pub.vercel.app`） |
 
+   **注意**: `PUBLIC_APP_HOST` は codeship 本体のホスト（`NEXT_PUBLIC_SITE_URL` のホスト。例 `codeship-ten.vercel.app`）と**必ず別の名前**にする。同じ名前を入れると、codeship は設定の誤りとみなして公開ページを出さず（「公開」も「公開の準備ができていません」で断る）、Vercel の Logs に `PUBLIC_APP_HOST is the same as the NEXT_PUBLIC_SITE_URL host` と記録する。
+
 4. 第8項と同じ手順で再デプロイする。
 5. 確かめ方:
    - `https://<公開ホスト>/login` を開くと「Not Found」になる（公開ホストでは codeship の画面は出ない）。

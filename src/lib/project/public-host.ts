@@ -6,17 +6,54 @@
 /** 公開ID（crypto.randomBytes から作る 22 文字の base64url） */
 export const PUBLIC_ID_RE = /^[A-Za-z0-9_-]{22}$/;
 
+type Env = Record<string, string | undefined>;
+
+let warnedSameHost = false;
+
+/** NEXT_PUBLIC_SITE_URL のホスト（ポートを含む、小文字）。読めなければ null */
+function mainSiteHost(env: Env): string | null {
+  const url = env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!url) return null;
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 /**
- * リクエストの Host ヘッダーが PUBLIC_APP_HOST と完全一致するか（ポートも含む。大文字小文字は区別しない）。
- * 未設定・空なら常に false（公開ページを出さない）。
+ * 設定された公開ホスト（PUBLIC_APP_HOST、前後の空白を除く）。未設定・空なら null。
+ * 本体のサイト（NEXT_PUBLIC_SITE_URL）と同じホストなら、設定の誤りとして null にする
+ * （そのままだと codeship の全ページが 404 になる）。そのときは1回だけ記録する。
  */
-export function isPublicAppHost(
-  host: string | null,
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  const expected = env.PUBLIC_APP_HOST?.trim().toLowerCase();
+export function configuredPublicAppHost(env: Env = process.env): string | null {
+  const host = env.PUBLIC_APP_HOST?.trim();
+  if (!host) return null;
+  if (host.toLowerCase() === mainSiteHost(env)) {
+    if (!warnedSameHost) {
+      warnedSameHost = true;
+      console.error("PUBLIC_APP_HOST is the same as the NEXT_PUBLIC_SITE_URL host; public pages are disabled");
+    }
+    return null;
+  }
+  return host;
+}
+
+/**
+ * リクエストの Host ヘッダーが公開ホスト（configuredPublicAppHost）と完全一致するか
+ * （ポートも含む。大文字小文字は区別しない）。公開ホストが無ければ常に false（公開ページを出さない）。
+ */
+export function isPublicAppHost(host: string | null, env: Env = process.env): boolean {
+  const expected = configuredPublicAppHost(env)?.toLowerCase();
   if (!expected || !host) return false;
   return host.toLowerCase() === expected;
+}
+
+/** 公開ページの URL。手元（127.0.0.1・localhost）は http、それ以外は https */
+export function publicProjectUrl(host: string, publicId: string): string {
+  const name = host.replace(/:\d+$/, "").toLowerCase();
+  const local = name === "127.0.0.1" || name === "localhost" || name === "[::1]";
+  return `${local ? "http" : "https"}://${host}/p/${publicId}/`;
 }
 
 /** `/p/` で始まるパスか（`/p` そのものも含む） */

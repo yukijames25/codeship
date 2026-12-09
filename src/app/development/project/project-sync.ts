@@ -5,8 +5,13 @@ import { PROJECT_DRAFT_CONFLICT } from "@/lib/project/messages";
 
 export type DraftSaveResult = { ok: true; updatedAt: string } | { ok: false; message: string };
 
-/** 書きかけを上書きする操作（版の保存・公開・版に戻す）の結果。files があれば、それが新しい中身（版に戻す） */
-export type OverwriteResult = { ok: true; updatedAt: string; files?: ProjectFiles } | { ok: false; message: string };
+/**
+ * 書きかけを上書きする操作（版の保存・公開・版に戻す）の結果。files があれば、それが新しい中身（版に戻す）。
+ * 失敗でも updatedAt があれば、書きかけはサーバーで書けている（それを新しい基準にする）。
+ */
+export type OverwriteResult =
+  | { ok: true; updatedAt: string; files?: ProjectFiles }
+  | { ok: false; message: string; updatedAt?: string };
 
 export type SyncStatus =
   | { kind: "idle" }
@@ -23,10 +28,14 @@ export interface ProjectSync {
   /** 未送信を送り、送った保存と操作がすべて終わるまで待つ。全部保存できたら true */
   settle: () => Promise<boolean>;
   /**
-   * 書きかけを上書きする操作を行う（op には今の中身を渡す）。成功したら返った updatedAt を新しい基準にする。
+   * 書きかけを上書きする操作を行う（op には今の中身と基準の updated_at を渡す。サーバーは基準が違えば断る）。
+   * 結果待ちの自動保存があれば、その結果（新しい基準）を待ってから送る。成功したら返った updatedAt を新しい基準にする。
    * 衝突のあとは呼ばずに断る（ほかで変わった新しい中身を、古い中身で上書きしない）。
+   * 操作が「別の画面で変わりました」と断られたら、衝突にする。
    */
-  runOp: <R extends OverwriteResult>(op: (files: ProjectFiles) => Promise<R>) => Promise<R | { ok: false; message: string }>;
+  runOp: <R extends OverwriteResult>(
+    op: (files: ProjectFiles, baseUpdatedAt: string) => Promise<R>,
+  ) => Promise<R | { ok: false; message: string }>;
   latest: () => ProjectFiles;
   base: () => string;
   /** まだ保存できていない中身、または結果待ちの保存・操作があるか */
@@ -78,6 +87,8 @@ export function createProjectSync({
   /** 保存中に flush されたので、終わったあとにもう一度送る */
   let again = false;
   let opsPending = 0;
+  /** 自動保存の結果を待っていて、まだ送っていない操作の数 */
+  let opsWaiting = 0;
   let opsIdleWaiters: (() => void)[] = [];
 
   const dirty = () => rev > savedRev;
@@ -142,9 +153,7 @@ export function createProjectSync({
           else onStatus({ kind: "saved", at: base });
           return;
         }
-        conflict = true;
-        clearTimer();
-        onStatus({ kind: "conflict", message: r.message });
+        enterConflict(r.message);
         return;
       }
       onStatus({ kind: "error", message: r.message || SAVE_FAILED });
@@ -160,16 +169,33 @@ export function createProjectSync({
     });
   }
 
+  function enterConflict(message: string) {
+    conflict = true;
+    clearTimer();
+    onStatus({ kind: "conflict", message });
+  }
+
   async function runOp<R extends OverwriteResult>(
-    op: (files: ProjectFiles) => Promise<R>,
+    op: (files: ProjectFiles, baseUpdatedAt: string) => Promise<R>,
   ): Promise<R | { ok: false; message: string }> {
     if (conflict) return { ok: false, message: PROJECT_DRAFT_CONFLICT };
-    const sentRev = rev;
+    // 結果待ちの自動保存があれば、その結果（新しい基準）を待つ。待たずに今の基準で送ると、
+    // サーバーでは自動保存のあとに届くので、この画面の保存なのに「別の画面で変わりました」になる。
+    // 待つあいだは opsPending に数えない（その自動保存が断られたとき、まだ送っていないこの操作を待たせない）。
+    // （Server Actions は1つずつ送られるので、ここで op を呼べば、あとから始まる自動保存より先に届く）
+    opsWaiting++;
+    try {
+      while (inFlight) await inFlight;
+    } finally {
+      opsWaiting--;
+    }
+    if (conflict) return { ok: false, message: PROJECT_DRAFT_CONFLICT };
     opsPending++;
     try {
+      const sentRev = rev;
       let r: R | { ok: false; message: string };
       try {
-        r = await op(latest);
+        r = await op(latest, base);
       } catch {
         r = { ok: false, message: OP_FAILED };
       }
@@ -185,6 +211,15 @@ export function createProjectSync({
           savedRev = Math.max(savedRev, sentRev);
         }
         if (!dirty()) onStatus({ kind: "saved", at: base });
+      } else if (r.message === PROJECT_DRAFT_CONFLICT) {
+        enterConflict(r.message);
+      } else if ("updatedAt" in r && typeof r.updatedAt === "string") {
+        // 失敗したが、書きかけはサーバーで書けた（版に戻すなら画面と違う中身かもしれない）。
+        // 新しい基準で、画面の中身を書きかけとして送り直す
+        base = newer(base, r.updatedAt);
+        savedRev = Math.min(savedRev, rev - 1);
+        retryUsed = false;
+        schedule(delayMs);
       }
       return r;
     } finally {
@@ -199,9 +234,11 @@ export function createProjectSync({
 
   async function settle(): Promise<boolean> {
     flush();
-    while (inFlight || opsPending > 0) {
+    while (inFlight || opsPending > 0 || opsWaiting > 0) {
       if (inFlight) await inFlight;
-      else await opsIdle();
+      else if (opsPending > 0) await opsIdle();
+      // 自動保存の結果を待っていた操作が送られるまで、1回ゆずる
+      else await Promise.resolve();
     }
     return !dirty() && !conflict;
   }
@@ -213,7 +250,7 @@ export function createProjectSync({
     runOp,
     latest: () => latest,
     base: () => base,
-    hasUnsaved: () => dirty() || inFlight !== null || opsPending > 0,
+    hasUnsaved: () => dirty() || inFlight !== null || opsPending > 0 || opsWaiting > 0,
     inConflict: () => conflict,
   };
 }

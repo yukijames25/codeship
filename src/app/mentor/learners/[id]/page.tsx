@@ -29,6 +29,7 @@ import {
   type ProjectRow,
   type VersionSummary,
 } from "@/lib/project/server";
+import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
 import { CodeShown } from "./code-shown";
@@ -167,8 +168,8 @@ export default async function LearnerPage(props: {
     projectError = true;
     console.error("load project failed", e);
   }
-  const host = process.env.PUBLIC_APP_HOST?.trim();
-  const publishedUrl = host && project?.public_id ? `https://${host}/p/${project.public_id}/` : null;
+  const host = configuredPublicAppHost();
+  const publishedUrl = host && project?.public_id ? publicProjectUrl(host, project.public_id) : null;
 
   return (
     <>
@@ -304,6 +305,7 @@ export default async function LearnerPage(props: {
               versions={versions}
               latestFiles={latestFiles}
               publishedUrl={publishedUrl}
+              publishedVersionId={project?.published_version_id ?? null}
             />
           )}
         </section>
