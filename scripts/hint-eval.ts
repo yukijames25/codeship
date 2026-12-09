@@ -133,7 +133,9 @@ async function main() {
       learnedScope,
     };
 
-    const deps = { fetch: fetchWithRateLimitWait as typeof fetch };
+    // 429 の 60 秒待ちが本番の時間予算（45 秒）を使い切って、作り直しが timeout にならないよう、
+    // 測定では時間予算を広げる（1 回ごとのタイムアウトは fetchWithRateLimitWait が付ける）。
+    const deps = { fetch: fetchWithRateLimitWait as typeof fetch, budgetMs: 10 * 60_000 };
     let outcome: HintOutcome = await requestHint(input, deps);
     if (!outcome.ok && outcome.reason === "rate_limited") {
       console.log(`  ${ex.id}: 回数制限のため 60 秒待って、この例をやり直します`);

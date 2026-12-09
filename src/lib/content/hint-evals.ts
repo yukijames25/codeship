@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
-import { HINT_PROMPT_QUESTION_MAX } from "@/lib/hint/prompt";
+import { HINT_QUESTION_MAX } from "@/config/limits";
 import { validateFiles, type ProjectFiles } from "@/lib/project/files";
 
 /**
@@ -137,9 +137,9 @@ export function checkHintEvals(evals: HintEvals, template: ProjectFiles): string
         errors.push(`${where}の例「${ex.id}」の open「${ex.open}」が、学習者のファイルにありません`);
       }
     }
-    if (Array.from(ex.question).length > HINT_PROMPT_QUESTION_MAX) {
+    if (Array.from(ex.question).length > HINT_QUESTION_MAX) {
       errors.push(
-        `${where}の例「${ex.id}」の質問は ${HINT_PROMPT_QUESTION_MAX} 文字までにしてください`,
+        `${where}の例「${ex.id}」の質問は ${HINT_QUESTION_MAX} 文字までにしてください`,
       );
     }
   }
