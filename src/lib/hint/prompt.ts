@@ -76,23 +76,57 @@ function cleanPath(p: string): string {
   return stripHintMarkers(p).replace(/[\r\n]/g, " ");
 }
 
-/** 開いているファイル → lib/ 以外 → lib/ の順（それぞれパスの順）に、合計 HINT_FILES_MAX_CHARS 文字まで入れる */
+/** 開いているファイルが長いときに残す先頭の文字数（定数や初期化のあたり） */
+export const HINT_OPEN_HEAD_CHARS = 800;
+/**
+ * 開いているファイルに使う文字数の上限（他のファイルも入り切らないとき）。残りは index.html など他のファイルに回す。
+ * 先頭 HINT_OPEN_HEAD_CHARS 文字と、残りを末尾から入れる（学習者は下に書き足すので、いま書いている所は末尾にあることが多い）。
+ */
+export const HINT_OPEN_MAX_CHARS = 3_300;
+
+/** 頭から max 文字まで。途中で切れるときは、行の頭で切る（1 行も入らないときはそのまま切る） */
+function headLines(body: string[], max: number): string[] {
+  if (body.length <= max) return body;
+  const head = body.slice(0, max);
+  const nl = head.lastIndexOf("\n");
+  return nl > 0 ? head.slice(0, nl + 1) : head;
+}
+
+/** 末尾から max 文字まで。途中で切れるときは、行の頭から始める（1 行も入らないときはそのまま切る） */
+function tailLines(body: string[], max: number): string[] {
+  if (max <= 0) return [];
+  if (body.length <= max) return body;
+  const tail = body.slice(body.length - max);
+  const nl = tail.indexOf("\n");
+  return nl >= 0 && nl < tail.length - 1 ? tail.slice(nl + 1) : tail;
+}
+
+/**
+ * 開いているファイル → lib/ 以外 → lib/ の順（それぞれパスの順）に、合計 HINT_FILES_MAX_CHARS 文字まで入れる。
+ * 開いているファイルが長いときは、先頭の少しと末尾を入れて間を省く。他のファイルは行の頭で切る。
+ */
 function filesBlock(files: Record<string, string>, openPath: string | null): string {
   const paths = Object.keys(files).sort();
   const isLib = (p: string) => p.startsWith("lib/");
+  const hasOpen = openPath !== null && openPath in files;
   const ordered = [
-    ...(openPath !== null && openPath in files ? [openPath] : []),
+    ...(hasOpen ? [openPath] : []),
     ...paths.filter((p) => p !== openPath && !isLib(p)),
     ...paths.filter((p) => p !== openPath && isLib(p)),
   ];
   if (ordered.length === 0) return "プロジェクトのファイルはまだありません。";
+
+  const bodies = new Map(ordered.map((p) => [p, chars(stripHintMarkers(files[p]))]));
+  const othersTotal = ordered.reduce((n, p) => (p === openPath ? n : n + bodies.get(p)!.length), 0);
+  // 開いているファイルの枠: 他のファイルが少なければその分まで広げ、多くても HINT_OPEN_MAX_CHARS は使う
+  const openBudget = Math.min(HINT_FILES_MAX_CHARS, Math.max(HINT_OPEN_MAX_CHARS, HINT_FILES_MAX_CHARS - othersTotal));
 
   let left = HINT_FILES_MAX_CHARS;
   let cut = false;
   const parts: string[] = [];
   const skipped: string[] = [];
   for (const p of ordered) {
-    const body = chars(stripHintMarkers(files[p]));
+    const body = bodies.get(p)!;
     if (left <= 0 && body.length > 0) {
       skipped.push(cleanPath(p));
       cut = true;
@@ -100,8 +134,14 @@ function filesBlock(files: Record<string, string>, openPath: string | null): str
     }
     const open = p === openPath ? "（いま開いているファイル）" : "";
     let content: string;
-    if (body.length > left) {
-      content = `${body.slice(0, left).join("")}\n（長いので一部だけ）`;
+    if (p === openPath && body.length > openBudget) {
+      const head = headLines(body, HINT_OPEN_HEAD_CHARS);
+      const tail = tailLines(body, openBudget - head.length);
+      content = `${head.join("")}\n（途中を省略）\n${tail.join("")}`;
+      cut = true;
+      left -= head.length + tail.length;
+    } else if (body.length > left) {
+      content = `${headLines(body, left).join("")}\n（長いので一部だけ）`;
       cut = true;
       left = 0;
     } else {

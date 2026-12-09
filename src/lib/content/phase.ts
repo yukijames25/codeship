@@ -32,7 +32,7 @@ export interface Phase {
   criteria: PhaseCriterion[];
 }
 
-/** AI レビューに渡す習得範囲。基礎期で学んだこと と、開発期（本番化の教材）で教わること。 */
+/** AI レビューに渡す習得範囲。基礎期で学んだこと と、開発期（実装の画面の「作り方の道すじ」）で教わること。 */
 export interface LearnedScope {
   basics: string[];
   development: string[];

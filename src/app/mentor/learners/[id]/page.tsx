@@ -14,7 +14,7 @@ import {
   summarizeProgress,
   type SubmissionSummaryRow,
 } from "@/lib/progress";
-import { dayHeading, progressLabel, scoreLabel } from "@/lib/screen-text";
+import { dayHeading, judgmentText, progressLabel, scoreLabel } from "@/lib/screen-text";
 import {
   HISTORY_COLUMNS,
   HISTORY_LIMIT,
@@ -43,6 +43,8 @@ import {
   type HintMessageRow,
 } from "./hint-log";
 import { HintLogSection } from "./hint-log-section";
+import { JudgeForm } from "./judge-form";
+import { ProfileForm } from "./profile-form";
 import { ProjectSection } from "./project-section";
 
 export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
@@ -52,6 +54,7 @@ export const dynamic = "force-dynamic";
 interface LearnerRow {
   display_name: string;
   role: "learner" | "mentor";
+  purpose: "job_hunting" | "other";
   start_date: string | null;
   target_end_date: string | null;
   phase: "basics" | "development";
@@ -98,7 +101,7 @@ export default async function LearnerPage(props: {
   const supabase = await createSupabaseServerClient();
   const { data: learner, error: learnerError } = await supabase
     .from("profiles")
-    .select("display_name, role, start_date, target_end_date, phase")
+    .select("display_name, role, purpose, start_date, target_end_date, phase")
     .eq("id", id)
     .maybeSingle<LearnerRow>();
   if (learnerError)
@@ -240,8 +243,15 @@ export default async function LearnerPage(props: {
           </h1>
           <p className="meta">
             開始日 {ymd(learner.start_date)} ・ 目標の終了日{" "}
-            {ymd(learner.target_end_date)}
+            {ymd(learner.target_end_date)} ・ 目的{" "}
+            {learner.purpose === "job_hunting" ? "就活" : "その他"}
           </p>
+          <ProfileForm
+            learnerId={id}
+            purpose={learner.purpose}
+            startDate={learner.start_date}
+            targetEndDate={learner.target_end_date}
+          />
         </header>
 
         <section aria-labelledby="assignments">
@@ -305,6 +315,16 @@ export default async function LearnerPage(props: {
                                             {s.reflection || "（なし）"}
                                           </p>
                                         </div>
+                                        {summary.judgments
+                                          .filter((j) => j.status === "pending")
+                                          .map((j) => (
+                                            <JudgeForm
+                                              key={j.criterionId}
+                                              submissionId={s.id}
+                                              criterionId={j.criterionId}
+                                              text={judgmentText(j)}
+                                            />
+                                          ))}
                                         <CodeShown
                                           html={s.html}
                                           css={s.css}

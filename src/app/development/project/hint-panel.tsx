@@ -6,7 +6,14 @@ import { InlineCodeText } from "@/app/_components/inline-code-text";
 import { HINT_QUESTION_MAX } from "@/config/limits";
 import type { AskHintInput, AskHintResult } from "@/lib/hint/ask";
 import { todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
-import { AI_TIMEOUT, CONVERSATION_NOT_FOUND, DAILY_LIMIT, NO_REPLY, SEND_FAILED } from "@/lib/hint/messages";
+import {
+  AI_TIMEOUT,
+  CONVERSATION_NOT_FOUND,
+  DAILY_LIMIT,
+  HINT_AI_NOTICE,
+  NO_REPLY,
+  SEND_FAILED,
+} from "@/lib/hint/messages";
 
 // 開発期の「相談」の欄。AI にヒントだけを聞く。
 
@@ -384,6 +391,9 @@ export function HintPanelView({
         )}
       </div>
       <p className="text-sm">{HINT_INTRO}</p>
+      <p id={`${inputId}-notice`} className="meta text-xs">
+        {HINT_AI_NOTICE}
+      </p>
 
       <div
         ref={listRef}
@@ -434,7 +444,7 @@ export function HintPanelView({
           onChange={(e) => onDraft(e.target.value)}
           rows={4}
           placeholder="例: ボタンを押しても一覧が増えません。どこから調べればいいですか？"
-          aria-describedby={`${inputId}-count`}
+          aria-describedby={`${inputId}-notice ${inputId}-count`}
           className="field block min-h-24 w-full resize-y"
         />
         <div className="flex flex-wrap items-center gap-2">
