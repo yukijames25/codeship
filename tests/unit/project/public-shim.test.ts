@@ -50,12 +50,14 @@ describe("公開ページのヘッダー", () => {
     );
   });
 
-  test("404 は変えない（CSP・X-Frame-Options・CORS なし）", async () => {
+  test("404 には sandbox と CORS を付けない（埋め込み禁止だけ）", async () => {
     const res = publicNotFoundResponse();
     expect(res.status).toBe(404);
     expect(await res.text()).toBe("Not Found");
     expect(Object.fromEntries(res.headers)).toEqual({
       "cache-control": "no-store",
+      "content-security-policy": "frame-ancestors 'none'",
+      "x-frame-options": "DENY",
       "content-type": "text/plain; charset=utf-8",
       "referrer-policy": "no-referrer",
       "x-content-type-options": "nosniff",

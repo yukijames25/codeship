@@ -297,7 +297,7 @@ describe("GET /p/<publicId>/<path>", () => {
       expect(res.headers.get("set-cookie")).toBeNull();
       expect(res.headers.get("content-type")).toBe(first.headers.get("content-type"));
       expect(res.headers.get("cache-control")).toBe("no-store");
-      expect(res.headers.get("content-security-policy")).toBeNull();
+      expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
       expect(res.headers.get("access-control-allow-origin")).toBeNull();
     }
     for (const res of responses.slice(1)) expect(await res.text()).toBe(firstBody);
