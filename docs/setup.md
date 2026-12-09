@@ -78,6 +78,15 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
    - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
 3. 「Table Editor」に `profiles` `drafts` `submissions` `stumbles` の4つが出ていることを確認する。
 
+### 6-2. 開発期のテーブルを足す（R3 のとき1回だけ）
+
+R1 のデータベースを作ったあとに、R3 の分を足す。追加だけなので、これまでのデータは変わらない。
+
+1. Supabase の「SQL Editor」→「New query」を開く。
+2. リポジトリの `supabase/migrations/20261209000000_r3_development.sql` の中身を全部貼って「Run」する。
+   - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
+3. 「Table Editor」に `phase_artifacts` と `artifact_reviews` が出ていることを確認する。
+
 ### 7. メンター（Yuki）のアカウントを作る
 
 1. 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。パスワードはチャットに出さず、Yuki が自分で入力する。
