@@ -2,7 +2,9 @@
 export type RunStep =
   | { kind: "fill"; selector: string; value: string }
   | { kind: "click"; selector: string }
-  | { kind: "reload" };
+  | { kind: "reload" }
+  /** 親の側で待つだけ（iframe には送らない）。時間のかかる処理が終わるのを待つ */
+  | { kind: "wait"; ms: number };
 
 /** 親 → iframe: 1手を行う */
 export const RUN_STEP_MESSAGE = "codeship:run-step";

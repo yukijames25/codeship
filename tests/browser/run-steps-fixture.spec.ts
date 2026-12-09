@@ -173,7 +173,7 @@ test("すべての課題の run_steps のセレクタを document.querySelector 
   await setupRunnerPage(page);
   const selectors = [...loadAllAssignments(), assignment]
     .flatMap((a) => a.runSteps ?? [])
-    .flatMap((s) => (s.kind === "reload" ? [] : [s.selector]));
+    .flatMap((s) => (s.kind === "fill" || s.kind === "click" ? [s.selector] : []));
   expect(selectors.length).toBeGreaterThan(0);
   const bad = await page.evaluate((list) => {
     const out: string[] = [];

@@ -1,0 +1,12 @@
+{
+  "html": "<h1>メモの保存</h1>\n<p>\n  <label for=\"memo\">メモ</label>\n  <input type=\"text\" id=\"memo\">\n</p>\n<button type=\"button\" id=\"save\">保存</button>\n<p id=\"message\"></p>\n\n<h2>練習用のサーバー</h2>\n<p id=\"saved-count\">保存した回数: 0</p>\n<p id=\"refused-count\">断った回数: 0</p>\n",
+  "css": "",
+  "js": "// 練習用の「時間のかかる保存」です。書きかえません。\nlet savedCount = 0;\nlet refusedCount = 0;\n\n// ms ミリ秒（1000 で1秒）待つ関数です\nfunction wait(ms) {\n  return new Promise(function (resolve) {\n    setTimeout(resolve, ms);\n  });\n}\n\n// 0.5秒かかって保存します。text が空なら、エラーを投げて断ります\nasync function slowSave(text) {\n  await wait(500);\n  if (text === \"\") {\n    refusedCount = refusedCount + 1;\n    document.getElementById(\"refused-count\").textContent = \"断った回数: \" + refusedCount;\n    throw new Error(\"空のメモは保存できません\");\n  }\n  savedCount = savedCount + 1;\n  document.getElementById(\"saved-count\").textContent = \"保存した回数: \" + savedCount;\n}\n// ここまで\n\n// ここに書きます\nlet button = document.getElementById(\"save\");\nlet message = document.getElementById(\"message\");\n\nbutton.addEventListener(\"click\", async function () {\n  let text = document.getElementById(\"memo\").value;\n  button.disabled = true;\n  message.textContent = \"保存しています…\";\n  try {\n    await slowSave(text);\n    message.textContent = \"保存しました\";\n  } catch (error) {\n    message.textContent = \"保存できませんでした: \" + error.message;\n  } finally {\n    button.disabled = false;\n  }\n});\n",
+  "reflection": "確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "メモの保存 メモ 保存 保存できませんでした: 空のメモは保存できません 練習用のサーバー 保存した回数: 1 断った回数: 2",
+    "timedOut": false
+  }
+}

@@ -74,7 +74,22 @@ describe("run_steps のスキーマ", () => {
     expect(parse([{ reload: true }, { reload: true }, { reload: true }]).success).toBe(true);
   });
 
+  test("wait は待つミリ秒の手になり、1手2000まで・合計5000まで通る", () => {
+    const r = parse([{ click: "#a" }, { wait: 800 }]);
+    expect(r.success).toBe(true);
+    expect(r.data?.runSteps).toEqual([
+      { kind: "click", selector: "#a" },
+      { kind: "wait", ms: 800 },
+    ]);
+    expect(parse([{ wait: 2000 }, { wait: 2000 }, { wait: 1000 }]).success).toBe(true);
+  });
+
   test.each<[string, unknown]>([
+    ["wait 0", [{ wait: 0 }]],
+    ["wait 2001", [{ wait: 2001 }]],
+    ["wait が小数", [{ wait: 1.5 }]],
+    ["wait が文字", [{ wait: "800" }]],
+    ["wait の合計が5000を超える", [{ wait: 2000 }, { wait: 2000 }, { wait: 1001 }]],
     ["21手", Array.from({ length: 21 }, () => click)],
     ["reload 4回", [{ reload: true }, { reload: true }, { reload: true }, { reload: true }]],
     ["空の配列", []],

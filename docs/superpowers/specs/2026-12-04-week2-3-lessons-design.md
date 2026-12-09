@@ -103,6 +103,7 @@ run_steps:
   - fill: { selector: "#price", value: "150" }
   - click: "#add"                                     # 要素の click()
   - reload: true                                      # 保存の中身を持ったまま、同じコードで読み込み直す
+  - wait: 900                                         # 親の側で 900ms 待つ（18日目で追加。1手 2000ms・合計 5000ms まで）
 ```
 
 - `src/lib/content/schema.ts` の `assignmentFileSchema` に `run_steps`（任意）を足し、`Assignment` に `runSteps?: RunStep[]` を足す。`content:check` で次を確かめる: 1問あたり20手まで、`reload` は3回まで、セレクタは `document.querySelector` と `node-html-parser` の両方で読める、`value` は200字まで。
@@ -110,7 +111,7 @@ run_steps:
 - 進め方:
   1. 1つ目の iframe を今と同じように動かし、最初の結果（300ms 後）を待つ。`dom`（B5 の事実）はこの iframe のものを使う。
   2. 各手を iframe に送り、終わるのを待つ。各手のあと 50ms 待つ。
-  3. `reload` は、今の iframe の保存の中身を受け取り、新しい iframe で同じコードを動かし、その最初の結果を待つ。
+  3. `reload` は、今の iframe の保存の中身を受け取り、新しい iframe で同じコードを動かし、その最初の結果を待つ。`wait`（18日目で追加。`docs/superpowers/specs/2026-12-09-day18-async-design.md`）は、iframe に何も送らず、その時間だけ待つ。
   4. 最後の手のあと 300ms 待ち、最後の iframe から「今の」`logs`・`errors`・`bodyText` を集める。
   5. 結果: `logs` と `bodyText` は最後の iframe のもの（押したあとの `console.log` も入る）。`errors` は全部の iframe の分をつなぐ（上限は今の200件）。`dom` は 1. のもの。
 - セレクタの要素が無いときは、`errors` に「自動の操作: `#add` が見つかりませんでした」を入れ、残りの手を飛ばして 4. に進む。必要な id は `html_has` の基準でも別に確かめる（§5.3）。
