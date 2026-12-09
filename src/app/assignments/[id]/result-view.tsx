@@ -1,7 +1,7 @@
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import type { GradeResult, Judgment } from "@/lib/grading/grade";
 import type { RunStep } from "@/lib/runner/steps";
-import { JUDGMENT_LABEL, judgmentText, RUN_STEPS_NOTICE, runStepsText, scoreLabel } from "@/lib/screen-text";
+import { JUDGMENT_LABEL, judgmentText, MENTOR_JUDGED_LABEL, RUN_STEPS_NOTICE, runStepsText, scoreLabel } from "@/lib/screen-text";
 
 export { scoreLabel };
 
@@ -57,6 +57,17 @@ function splitLabel(label: string): [string, string] {
   return [label.slice(0, i), label.slice(i + 1)];
 }
 
+/** メンターが判定した行の印と、メンターのひとこと */
+function MentorJudged({ judgment: j }: { judgment: Judgment }) {
+  if (j.by !== "mentor") return null;
+  return (
+    <span className="block text-sm">
+      <span className="font-bold">{MENTOR_JUDGED_LABEL}</span>
+      {j.mentorNote && <span className="whitespace-pre-wrap break-words">{`: ${j.mentorNote}`}</span>}
+    </span>
+  );
+}
+
 function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
   switch (j.status) {
     case "ok":
@@ -67,6 +78,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
           </span>
           <span>
             <InlineCodeText text={judgmentText(j)} />
+            <MentorJudged judgment={j} />
           </span>
         </li>
       );
@@ -95,6 +107,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
             <InlineCodeText text={j.explain} />
           </p>
           {j.note && <p className="text-sm text-ng">{j.note}</p>}
+          <MentorJudged judgment={j} />
         </li>
       );
   }
