@@ -1,0 +1,478 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+type Row = Record<string, unknown>;
+type DbError = { code: string; message: string };
+type Who = "user" | "admin";
+
+/**
+ * projects / project_versions / profiles だけを持つ、メモリ上の小さな DB。
+ * user のクライアントは RLS（自分の行だけ）と列の権限（migration の grant）をまねる。
+ */
+function fakeDb() {
+  const db = {
+    tables: { profiles: [], projects: [], project_versions: [] } as Record<string, Row[]>,
+    writes: [] as { who: Who; table: string; op: "insert" | "update"; values: Row }[],
+    failOn: null as null | { table: string; op: "insert" | "update" | "select" },
+    seq: 0,
+  };
+
+  const USER_INSERT: Record<string, string[]> = {
+    projects: ["user_id", "app_no", "name", "files"],
+    project_versions: ["project_id", "user_id", "files", "note"],
+  };
+  const USER_UPDATE: Record<string, string[]> = { projects: ["name", "files", "updated_at"] };
+
+  function client(who: Who, uid: () => string | null) {
+    const visible = (table: string, row: Row) =>
+      who === "admin" || table === "profiles" ? true : row.user_id === uid();
+
+    function from(table: string) {
+      const q = {
+        op: "select" as "select" | "insert" | "update",
+        values: null as Row | null,
+        filters: [] as ((r: Row) => boolean)[],
+        order: null as null | { col: string; asc: boolean },
+        limit: Infinity,
+        returning: false,
+        count: false,
+        mode: "many" as "many" | "single" | "maybe",
+        cols: null as string[] | null,
+      };
+      const fail = (): { error: DbError } | null =>
+        db.failOn && db.failOn.table === table && db.failOn.op === q.op
+          ? { error: { code: "XX000", message: "boom" } }
+          : null;
+
+      function run(): { data: unknown; error: DbError | null; count?: number } {
+        const failed = fail();
+        if (failed) return { data: null, ...failed };
+        const rows = db.tables[table];
+        let out: Row[];
+        if (q.op === "insert") {
+          const v = q.values!;
+          if (who === "user") {
+            const bad = Object.keys(v).filter((k) => !USER_INSERT[table]?.includes(k));
+            if (bad.length) return { data: null, error: { code: "42501", message: `insert ${bad}` } };
+            if (v.user_id !== uid()) return { data: null, error: { code: "42501", message: "rls" } };
+            if (table === "project_versions") {
+              const p = db.tables.projects.find((r) => r.id === v.project_id);
+              if (!p || p.user_id !== uid()) return { data: null, error: { code: "42501", message: "rls" } };
+            }
+          }
+          if (
+            table === "projects" &&
+            rows.some((r) => r.user_id === v.user_id && r.app_no === (v.app_no ?? 1))
+          ) {
+            return { data: null, error: { code: "23505", message: "duplicate" } };
+          }
+          const now = new Date(Date.now() + db.seq).toISOString();
+          db.seq += 1;
+          const row: Row =
+            table === "projects"
+              ? { id: crypto.randomUUID(), app_no: 1, name: "", public_id: null, published_version_id: null, created_at: now, updated_at: now, ...v }
+              : { id: crypto.randomUUID(), note: "", created_at: now, ...v };
+          rows.push(row);
+          db.writes.push({ who, table, op: "insert", values: v });
+          out = [row];
+        } else if (q.op === "update") {
+          const v = q.values!;
+          if (who === "user") {
+            const bad = Object.keys(v).filter((k) => !USER_UPDATE[table]?.includes(k));
+            if (bad.length) return { data: null, error: { code: "42501", message: `update ${bad}` } };
+          }
+          if (table === "projects" && v.published_version_id) {
+            const ver = db.tables.project_versions.find((r) => r.id === v.published_version_id);
+            const targets = rows.filter((r) => q.filters.every((f) => f(r)));
+            if (!ver || targets.some((t) => t.id !== ver.project_id)) {
+              return { data: null, error: { code: "23503", message: "fk" } };
+            }
+          }
+          if (typeof v.public_id === "string" && !/^[A-Za-z0-9_-]{22}$/.test(v.public_id)) {
+            return { data: null, error: { code: "23514", message: "check" } };
+          }
+          out = rows.filter((r) => visible(table, r) && q.filters.every((f) => f(r)));
+          for (const r of out) Object.assign(r, v);
+          db.writes.push({ who, table, op: "update", values: v });
+        } else {
+          out = rows.filter((r) => visible(table, r) && q.filters.every((f) => f(r)));
+          if (q.order) {
+            const { col, asc } = q.order;
+            out = [...out].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : 1) * (asc ? 1 : -1));
+          }
+          out = out.slice(0, q.limit);
+          if (q.count) return { data: null, error: null, count: out.length };
+        }
+        const copy = out.map((r) =>
+          structuredClone(q.cols ? Object.fromEntries(q.cols.map((c) => [c, r[c]])) : r),
+        );
+        if (q.mode === "single") {
+          return copy.length === 1
+            ? { data: copy[0], error: null }
+            : { data: null, error: { code: "PGRST116", message: "not one row" } };
+        }
+        if (q.mode === "maybe") return { data: copy[0] ?? null, error: null };
+        return { data: q.op === "select" || q.returning ? copy : null, error: null };
+      }
+
+      const b: Record<string, unknown> = {
+        select: (_cols?: string, opts?: { count?: string; head?: boolean }) => {
+          if (q.op !== "select") q.returning = true;
+          if (_cols && _cols !== "*") q.cols = _cols.split(",").map((c) => c.trim());
+          if (opts?.head) q.count = true;
+          return b;
+        },
+        insert: (v: Row) => ((q.op = "insert"), (q.values = v), b),
+        update: (v: Row) => ((q.op = "update"), (q.values = v), b),
+        eq: (col: string, val: unknown) => (q.filters.push((r) => r[col] === val), b),
+        gte: (col: string, val: string) => (q.filters.push((r) => Date.parse(String(r[col])) >= Date.parse(val)), b),
+        order: (col: string, opts?: { ascending?: boolean }) => ((q.order = { col, asc: opts?.ascending ?? true }), b),
+        limit: (n: number) => ((q.limit = n), b),
+        single: () => ((q.mode = "single"), Promise.resolve(run())),
+        maybeSingle: () => ((q.mode = "maybe"), Promise.resolve(run())),
+        then: (resolve: (r: unknown) => unknown, reject: (e: unknown) => unknown) =>
+          Promise.resolve(run()).then(resolve, reject),
+      };
+      return b;
+    }
+    return { from: vi.fn(from) };
+  }
+  return { db, client };
+}
+
+let fake = fakeDb();
+let currentUser: string | null = "user-1";
+
+const createSupabaseServerClient = vi.fn(async () => fake.client("user", () => currentUser));
+const createSupabaseAdminClient = vi.fn(() => fake.client("admin", () => null));
+const getUserIdOrNull = vi.fn(async () => currentUser);
+const revalidatePath = vi.fn();
+
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
+vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
+vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
+vi.mock("next/cache", () => ({ revalidatePath }));
+
+const {
+  createProject,
+  saveProjectDraft,
+  saveProjectVersion,
+  restoreProjectVersion,
+  publishProject,
+  unpublishProject,
+} = await import("@/app/development/project/actions");
+const { loadOwnProject, listVersions, loadVersion } = await import("@/lib/project/server");
+
+const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
+const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
+const CONFLICT = "別の画面で変わりました。読みこみ直してください";
+const DAILY_LIMIT = "今日の保存は200回までです";
+const NOT_READY = "公開の準備ができていません（メンターに伝えてください）";
+
+const FILES = { "index.html": "<h1>やあ</h1>", "app.js": "console.log(1)" };
+
+function profile(id: string, phase: string) {
+  fake.db.tables.profiles.push({ id, phase });
+}
+
+async function created(): Promise<{ projectId: string; updatedAt: string }> {
+  const r = await createProject("empty");
+  if (!r.ok) throw new Error(r.message);
+  const p = fake.db.tables.projects.find((x) => x.id === r.projectId)!;
+  return { projectId: r.projectId, updatedAt: String(p.updated_at) };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  fake = fakeDb();
+  currentUser = "user-1";
+  profile("user-1", "development");
+  profile("user-2", "development");
+  vi.stubEnv("PUBLIC_APP_HOST", "pub.example.test");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("共通", () => {
+  test("ログインしていなければ、どれも断って何も書かない", async () => {
+    currentUser = null;
+    for (const r of [
+      await createProject("empty"),
+      await saveProjectDraft(FILES, "2026-12-09T00:00:00.000Z"),
+      await saveProjectVersion(FILES, ""),
+      await restoreProjectVersion("v1"),
+      await publishProject(FILES),
+      await unpublishProject(),
+    ]) {
+      expect(r).toEqual({ ok: false, message: SESSION_EXPIRED });
+    }
+    expect(fake.db.writes).toHaveLength(0);
+  });
+
+  test("基礎期の人は作れない・保存できない・公開できない", async () => {
+    fake.db.tables.profiles[0].phase = "basics";
+    expect(await createProject("empty")).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    expect(await saveProjectDraft(FILES, "x")).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    expect(await saveProjectVersion(FILES, "")).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    expect(await restoreProjectVersion("v1")).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    expect(await publishProject(FILES)).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    expect(await unpublishProject()).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    expect(fake.db.writes).toHaveLength(0);
+  });
+
+  test("不正なパスのファイルは日本語のメッセージで断る", async () => {
+    const { updatedAt } = await created();
+    const bad = { "index.html": "x", "../evil.js": "y" };
+    for (const r of [await saveProjectDraft(bad, updatedAt), await saveProjectVersion(bad, ""), await publishProject(bad)]) {
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.message).toContain("「../evil.js」という名前は使えません");
+    }
+    expect(fake.db.tables.project_versions).toHaveLength(0);
+  });
+
+  test("index.html が無ければ断る", async () => {
+    const { updatedAt } = await created();
+    const r = await saveProjectDraft({ "app.js": "x" }, updatedAt);
+    expect(r).toEqual({ ok: false, message: "index.html が必要です。" });
+  });
+
+  test("プロジェクトがまだ無ければ保存できない", async () => {
+    const r = await saveProjectVersion(FILES, "");
+    expect(r.ok).toBe(false);
+    expect(fake.db.tables.project_versions).toHaveLength(0);
+  });
+});
+
+describe("createProject", () => {
+  test("ひな形の中身で作る（列は user_id・app_no・name・files だけ）", async () => {
+    const r = await createProject("shift");
+    expect(r.ok).toBe(true);
+    const [p] = fake.db.tables.projects;
+    expect(p.user_id).toBe("user-1");
+    expect(p.app_no).toBe(1);
+    expect(Object.keys(p.files as object)).toContain("index.html");
+    expect(Object.keys(p.files as object)).toContain("lib/crypto.js");
+    expect(fake.db.writes.every((w) => w.who === "user")).toBe(true);
+  });
+
+  test("2回作っても1つ（同じ id を返す）", async () => {
+    const a = await createProject("empty");
+    const b = await createProject("shift");
+    expect(a.ok && b.ok).toBe(true);
+    if (a.ok && b.ok) expect(b.projectId).toBe(a.projectId);
+    expect(fake.db.tables.projects).toHaveLength(1);
+  });
+
+  test("知らないひな形は断る", async () => {
+    const r = await createProject("../etc" as never);
+    expect(r.ok).toBe(false);
+    expect(fake.db.tables.projects).toHaveLength(0);
+  });
+});
+
+describe("saveProjectDraft", () => {
+  test("base が今の updated_at と同じなら保存して、新しい updatedAt を返す", async () => {
+    const { updatedAt } = await created();
+    const r = await saveProjectDraft(FILES, updatedAt);
+    expect(r.ok).toBe(true);
+    const [p] = fake.db.tables.projects;
+    expect(p.files).toEqual(FILES);
+    if (r.ok) {
+      expect(r.updatedAt).toBe(p.updated_at);
+      expect(r.updatedAt).not.toBe(updatedAt);
+      // 続けて、返ってきた updatedAt を base にして保存できる
+      expect((await saveProjectDraft({ ...FILES, "app.js": "2" }, r.updatedAt)).ok).toBe(true);
+    }
+  });
+
+  test("base が古ければ断り、中身を上書きしない", async () => {
+    const { updatedAt } = await created();
+    const first = await saveProjectDraft(FILES, updatedAt);
+    expect(first.ok).toBe(true);
+    const stale = await saveProjectDraft({ "index.html": "古い中身" }, updatedAt);
+    expect(stale).toEqual({ ok: false, message: CONFLICT });
+    expect(fake.db.tables.projects[0].files).toEqual(FILES);
+  });
+
+  test("版の保存のあとに届いた、古い base の自動保存は断られる", async () => {
+    const { updatedAt } = await created();
+    const ver = await saveProjectVersion({ "index.html": "新しい" }, "");
+    expect(ver.ok).toBe(true);
+    const late = await saveProjectDraft({ "index.html": "古い" }, updatedAt);
+    expect(late).toEqual({ ok: false, message: CONFLICT });
+    expect(fake.db.tables.projects[0].files).toEqual({ "index.html": "新しい" });
+  });
+
+  test("ほかの人のプロジェクトは書きかえない", async () => {
+    const { updatedAt } = await created();
+    currentUser = "user-2";
+    const r = await saveProjectDraft({ "index.html": "のっとり" }, updatedAt);
+    expect(r.ok).toBe(false);
+    expect(fake.db.tables.projects[0].files).not.toEqual({ "index.html": "のっとり" });
+  });
+});
+
+describe("saveProjectVersion", () => {
+  test("版が1つ増え、書きかけも同じ中身になる", async () => {
+    await created();
+    const r = await saveProjectVersion(FILES, "ログインを作った");
+    expect(r.ok).toBe(true);
+    expect(fake.db.tables.project_versions).toHaveLength(1);
+    const [v] = fake.db.tables.project_versions;
+    const [p] = fake.db.tables.projects;
+    expect(v).toMatchObject({ project_id: p.id, user_id: "user-1", files: FILES, note: "ログインを作った" });
+    expect(p.files).toEqual(FILES);
+    if (r.ok) {
+      expect(r.versionId).toBe(v.id);
+      expect(r.updatedAt).toBe(p.updated_at);
+    }
+  });
+
+  test("ひとことが長すぎれば断る", async () => {
+    await created();
+    const r = await saveProjectVersion(FILES, "あ".repeat(201));
+    expect(r.ok).toBe(false);
+    expect(fake.db.tables.project_versions).toHaveLength(0);
+  });
+
+  test("今日の保存が200回なら断る（昨日の分は数えない）", async () => {
+    const { projectId } = await created();
+    const today = new Date().toISOString();
+    for (let i = 0; i < 200; i++) {
+      fake.db.tables.project_versions.push({ id: `old${i}`, project_id: projectId, user_id: "user-1", files: FILES, note: "", created_at: today });
+    }
+    expect(await saveProjectVersion(FILES, "")).toEqual({ ok: false, message: DAILY_LIMIT });
+    expect(await publishProject(FILES)).toEqual({ ok: false, message: DAILY_LIMIT });
+    for (const v of fake.db.tables.project_versions) v.created_at = "2000-01-01T00:00:00.000Z";
+    expect((await saveProjectVersion(FILES, "")).ok).toBe(true);
+  });
+
+  test("DB に書けなければ ok:false", async () => {
+    await created();
+    fake.db.failOn = { table: "project_versions", op: "insert" };
+    expect(await saveProjectVersion(FILES, "")).toEqual({
+      ok: false,
+      message: "保存できませんでした。時間をおいてもう一度お試しください",
+    });
+  });
+});
+
+describe("restoreProjectVersion", () => {
+  test("その版の中身で新しい版を作り、書きかけも戻す", async () => {
+    await created();
+    const first = await saveProjectVersion({ "index.html": "はじめ" }, "");
+    await saveProjectVersion({ "index.html": "つぎ" }, "");
+    if (!first.ok) throw new Error();
+    const old = fake.db.tables.project_versions.find((v) => v.id === first.versionId)!;
+    old.created_at = "2026-12-03T16:00:00.000Z"; // 日本時間 12/4 1:00
+    const r = await restoreProjectVersion(first.versionId);
+    expect(r.ok).toBe(true);
+    expect(fake.db.tables.project_versions).toHaveLength(3);
+    const newest = fake.db.tables.project_versions[2];
+    expect(newest).toMatchObject({ files: { "index.html": "はじめ" }, note: "12月4日の版に戻す" });
+    expect(fake.db.tables.projects[0].files).toEqual({ "index.html": "はじめ" });
+    if (r.ok) {
+      expect(r.versionId).toBe(newest.id);
+      expect(r.files).toEqual({ "index.html": "はじめ" });
+      expect(r.updatedAt).toBe(fake.db.tables.projects[0].updated_at);
+    }
+  });
+
+  test("ほかの人の版には戻せない", async () => {
+    await created();
+    const v = await saveProjectVersion(FILES, "");
+    if (!v.ok) throw new Error();
+    currentUser = "user-2";
+    await created();
+    const r = await restoreProjectVersion(v.versionId);
+    expect(r.ok).toBe(false);
+    expect(fake.db.tables.project_versions).toHaveLength(1);
+  });
+
+  test("見つからない版は断る", async () => {
+    await created();
+    expect((await restoreProjectVersion("nope")).ok).toBe(false);
+  });
+});
+
+describe("publishProject / unpublishProject", () => {
+  test("公開で URL が返り、public_id と published_version_id は admin で書く", async () => {
+    await created();
+    const r = await publishProject(FILES);
+    expect(r.ok).toBe(true);
+    const [p] = fake.db.tables.projects;
+    const [v] = fake.db.tables.project_versions;
+    expect(v).toMatchObject({ note: "公開", files: FILES });
+    expect(p.files).toEqual(FILES);
+    expect(p.public_id).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(p.published_version_id).toBe(v.id);
+    if (r.ok) {
+      expect(r.url).toBe(`https://pub.example.test/p/${p.public_id}/`);
+      expect(r.versionId).toBe(v.id);
+      expect(r.updatedAt).toBe(p.updated_at);
+    }
+    const publicWrites = fake.db.writes.filter((w) => "public_id" in w.values || "published_version_id" in w.values);
+    expect(publicWrites.length).toBeGreaterThan(0);
+    expect(publicWrites.every((w) => w.who === "admin")).toBe(true);
+  });
+
+  test("2回目の公開で同じ public_id、版は新しいもの", async () => {
+    await created();
+    const a = await publishProject(FILES);
+    const b = await publishProject({ "index.html": "2回目" });
+    if (!a.ok || !b.ok) throw new Error("publish failed");
+    expect(b.url).toBe(a.url);
+    expect(b.versionId).not.toBe(a.versionId);
+    expect(fake.db.tables.projects[0].published_version_id).toBe(b.versionId);
+  });
+
+  test("非公開で public_id と published_version_id が null になる", async () => {
+    await created();
+    await publishProject(FILES);
+    expect(await unpublishProject()).toEqual({ ok: true });
+    expect(fake.db.tables.projects[0]).toMatchObject({ public_id: null, published_version_id: null });
+  });
+
+  test("非公開にしてからまた公開すると、新しい public_id になる", async () => {
+    await created();
+    const a = await publishProject(FILES);
+    await unpublishProject();
+    const b = await publishProject(FILES);
+    if (!a.ok || !b.ok) throw new Error("publish failed");
+    expect(b.url).not.toBe(a.url);
+  });
+
+  test("PUBLIC_APP_HOST が無ければ断り、何も書かない", async () => {
+    await created();
+    const before = fake.db.writes.length;
+    vi.stubEnv("PUBLIC_APP_HOST", "");
+    expect(await publishProject(FILES)).toEqual({ ok: false, message: NOT_READY });
+    expect(fake.db.writes).toHaveLength(before);
+  });
+
+  test("ほかの人のプロジェクトを非公開にはできない", async () => {
+    await created();
+    await publishProject(FILES);
+    currentUser = "user-2";
+    const r = await unpublishProject();
+    expect(r.ok).toBe(false);
+    expect(fake.db.tables.projects[0].public_id).not.toBeNull();
+  });
+});
+
+describe("src/lib/project/server", () => {
+  test("loadOwnProject・listVersions（新しい順、files なし）・loadVersion", async () => {
+    await created();
+    await saveProjectVersion({ "index.html": "1" }, "一");
+    await saveProjectVersion({ "index.html": "2" }, "二");
+    const supabase = await createSupabaseServerClient();
+    const project = await loadOwnProject(supabase as never, "user-1");
+    expect(project?.files).toEqual({ "index.html": "2" });
+    const versions = await listVersions(supabase as never, project!.id);
+    expect(versions.map((v) => v.note)).toEqual(["二", "一"]);
+    expect(versions[0]).not.toHaveProperty("files");
+    const v = await loadVersion(supabase as never, versions[1].id);
+    expect(v?.files).toEqual({ "index.html": "1" });
+    expect(await loadOwnProject(supabase as never, "user-2")).toBeNull();
+  });
+});

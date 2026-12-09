@@ -1,8 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-
-// Task 2 の src/lib/project/files.ts の ProjectFiles と同じ形（パス → 中身）
-type ProjectFiles = Record<string, string>;
+import type { ProjectFiles } from "./files";
 
 export const TEMPLATE_IDS = ["empty", "shift"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
