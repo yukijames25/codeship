@@ -10,6 +10,10 @@ export interface Judgment {
   deduct: number;
   status: CheckStatus;
   note?: string;
+  /** メンターが判定を書きかえたときだけ入る */
+  by?: "mentor";
+  /** メンターのひとこと（空なら入らない） */
+  mentorNote?: string;
 }
 export interface GradeResult {
   judgments: Judgment[];
@@ -32,11 +36,17 @@ export function gradeSubmission(assignment: Assignment, input: CheckInput): Grad
     if (o.note !== undefined) j.note = o.note;
     return j;
   });
+  return { judgments, maxScore: assignment.points, ...scoreFromJudgments(judgments, assignment.points) };
+}
+
+/** 判定から点数と状態を決める。保留が1つでも残れば partial（暫定） */
+export function scoreFromJudgments(
+  judgments: Pick<Judgment, "status" | "deduct">[],
+  points: number,
+): Pick<GradeResult, "score" | "status"> {
   const deducted = judgments.reduce((s, j) => s + (j.status === "violated" ? j.deduct : 0), 0);
   return {
-    judgments,
-    score: Math.max(0, assignment.points - deducted),
-    maxScore: assignment.points,
+    score: Math.max(0, points - deducted),
     status: judgments.some((j) => j.status === "pending") ? "partial" : "graded",
   };
 }
