@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { dateTimeInTokyo, daysRemaining, timeInTokyo, todayInTokyo, tokyoDayRange } from "@/lib/dates";
+import {
+  dateTimeInTokyo,
+  daysRemaining,
+  timeInTokyo,
+  todayInTokyo,
+  tokyoDayRange,
+  tokyoDayStartIso,
+} from "@/lib/dates";
 
 describe("todayInTokyo", () => {
   test("UTC 2026-12-10T16:00Z は日本時間で 2026-12-11", () => {
@@ -60,5 +67,14 @@ describe("tokyoDayRange", () => {
 describe("dateTimeInTokyo", () => {
   test("日本時間の YYYY/MM/DD HH:MM（UTC では前日でも日本の日付）", () => {
     expect(dateTimeInTokyo("2026-12-03T15:30:00.000Z")).toBe("2026/12/04 00:30");
+  });
+});
+
+describe("tokyoDayStartIso", () => {
+  test("日本時間の今日 0:00 を UTC の ISO 文字列で返す", () => {
+    expect(tokyoDayStartIso(new Date("2026-12-09T16:00:00Z"))).toBe("2026-12-09T15:00:00.000Z");
+  });
+  test("日本時間の昼なら、その日の 0:00（UTC では前日 15:00）", () => {
+    expect(tokyoDayStartIso(new Date("2026-12-09T03:00:00Z"))).toBe("2026-12-08T15:00:00.000Z");
   });
 });

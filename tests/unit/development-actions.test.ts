@@ -1,0 +1,329 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { ArtifactRow, ReviewRow } from "@/lib/development";
+import type { ReviewOutcome } from "@/lib/review/client";
+
+vi.mock("server-only", () => ({}));
+
+type Result = { data: unknown; error: unknown };
+
+/** テーブルごとの返り値を持つ、Supabase クエリビルダーの偽物。 */
+function fakeClient() {
+  const state = {
+    tables: {} as Record<string, unknown[]>,
+    singles: {} as Record<string, unknown>,
+    insertResult: { data: { id: "new-artifact" }, error: null } as Result,
+    inserts: [] as { table: string; row: unknown }[],
+    filters: [] as { table: string; method: string; args: unknown[] }[],
+  };
+  const from = vi.fn((table: string) => {
+    const builder: Record<string, unknown> = {};
+    for (const method of ["select", "eq", "gte", "order", "limit"]) {
+      builder[method] = (...args: unknown[]) => {
+        state.filters.push({ table, method, args });
+        return builder;
+      };
+    }
+    builder.single = () => Promise.resolve({ data: state.singles[table] ?? null, error: null });
+    builder.then = (resolve: (r: Result) => unknown, reject: (e: unknown) => unknown) =>
+      Promise.resolve({ data: state.tables[table] ?? [], error: null }).then(resolve, reject);
+    builder.insert = (row: unknown) => {
+      state.inserts.push({ table, row });
+      const ins: Record<string, unknown> = {};
+      ins.select = () => ins;
+      ins.single = () => Promise.resolve(state.insertResult);
+      ins.then = (resolve: (r: Result) => unknown, reject: (e: unknown) => unknown) =>
+        Promise.resolve({ data: null, error: state.insertResult.error }).then(resolve, reject);
+      return ins;
+    };
+    return builder;
+  });
+  const rpc = vi.fn(async () => ({ data: null, error: null }));
+  return { state, client: { from, rpc } };
+}
+
+let user = fakeClient();
+let admin = fakeClient();
+
+const createSupabaseServerClient = vi.fn(async () => user.client);
+const createSupabaseAdminClient = vi.fn(() => admin.client);
+const getUserIdOrNull = vi.fn<() => Promise<string | null>>(async () => "user-1");
+const revalidatePath = vi.fn();
+const redirect = vi.fn((url: string) => {
+  throw new Error(`NEXT_REDIRECT:${url}`);
+});
+const requestReview = vi.fn<(...args: unknown[]) => Promise<ReviewOutcome>>();
+
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
+vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
+vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
+vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("@/lib/review/client", () => ({ requestReview }));
+vi.mock("@/lib/content/phase", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/content/phase")>();
+  const titles = { plan: "企画", requirements: "要件定義", design: "設計", tasks: "タスク分解" } as const;
+  return {
+    ...actual,
+    getPhase: (id: keyof typeof titles) => ({
+      id,
+      order: actual.PHASE_IDS.indexOf(id) + 1,
+      title: titles[id],
+      purpose: `${titles[id]}の目的`,
+      guide: "案内",
+      template: "ひな形",
+      criteria: [{ id: "c1", title: "基準", looks_for: "見る", good_example: "良", bad_example: "悪" }],
+    }),
+    loadLearnedScope: () => ({ basics: ["HTML"], development: ["Supabase"] }),
+  };
+});
+
+const { enterDevelopment, saveArtifact, reviewArtifact } = await import("@/app/development/actions");
+
+const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
+const NOT_FOUND = "ページが見つかりません";
+const LOCKED = "前のフェーズのレビューを先に受けましょう";
+
+function art(id: string, phase: ArtifactRow["phase"], created_at: string, body = "本文"): ArtifactRow {
+  return { id, phase, body, created_at };
+}
+function rev(id: string, artifact_id: string, phase: ReviewRow["phase"], created_at: string): ReviewRow {
+  return { id, artifact_id, phase, status: "ok", result: { criteria: [], summary: "よい" }, model: "m", created_at };
+}
+
+const okResult = {
+  criteria: [{ id: "c1", verdict: "ok" as const, reason: "よいです" }],
+  summary: "よく書けています",
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  user = fakeClient();
+  admin = fakeClient();
+  getUserIdOrNull.mockResolvedValue("user-1");
+  requestReview.mockResolvedValue({ status: "ok", result: okResult, model: "test-model" });
+  user.state.singles.profiles = { target_end_date: null };
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("共通", () => {
+  test("ログインしていなければ断る", async () => {
+    getUserIdOrNull.mockResolvedValue(null);
+    expect(await saveArtifact("plan", "本文")).toEqual({ ok: false, message: SESSION_EXPIRED });
+    expect(await reviewArtifact("plan")).toEqual({ ok: false, message: SESSION_EXPIRED });
+    expect(await enterDevelopment()).toEqual({ ok: false, message: SESSION_EXPIRED });
+    expect(user.state.inserts).toHaveLength(0);
+    expect(user.client.rpc).not.toHaveBeenCalled();
+    expect(requestReview).not.toHaveBeenCalled();
+  });
+
+  test("phase が不正なら断る", async () => {
+    expect(await saveArtifact("build", "本文")).toEqual({ ok: false, message: NOT_FOUND });
+    expect(await reviewArtifact("../plan")).toEqual({ ok: false, message: NOT_FOUND });
+    expect(user.state.inserts).toHaveLength(0);
+    expect(requestReview).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveArtifact", () => {
+  test("保存すると app_no = 1 で insert し、ページを再検証する", async () => {
+    expect(await saveArtifact("plan", "企画の本文")).toEqual({ ok: true, id: "new-artifact" });
+    expect(user.state.inserts).toEqual([
+      { table: "phase_artifacts", row: { user_id: "user-1", app_no: 1, phase: "plan", body: "企画の本文" } },
+    ]);
+    expect(user.state.filters).toContainEqual({ table: "phase_artifacts", method: "eq", args: ["app_no", 1] });
+    expect(user.state.filters).toContainEqual({ table: "phase_artifacts", method: "eq", args: ["user_id", "user-1"] });
+    expect(revalidatePath).toHaveBeenCalledWith("/development/plan");
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+  });
+
+  test("長すぎる本文は保存しない", async () => {
+    expect(await saveArtifact("plan", "あ".repeat(50001))).toEqual({
+      ok: false,
+      message: "長すぎて保存できません（50,000字まで）",
+    });
+    expect(user.state.inserts).toHaveLength(0);
+  });
+
+  test("鍵のかかったフェーズには保存できない", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    expect(await saveArtifact("requirements", "要件")).toEqual({ ok: false, message: LOCKED });
+    expect(user.state.inserts).toHaveLength(0);
+  });
+
+  test("前のフェーズのレビューがあれば保存できる", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    user.state.tables.artifact_reviews = [rev("r1", "a1", "plan", "2026-12-09T01:00:00.000Z")];
+    expect(await saveArtifact("requirements", "要件")).toEqual({ ok: true, id: "new-artifact" });
+  });
+
+  test("本文が同じなら新しい版を作らない", async () => {
+    user.state.tables.phase_artifacts = [
+      art("a2", "plan", "2026-12-09T02:00:00.000Z", "同じ本文"),
+      art("a1", "plan", "2026-12-09T00:00:00.000Z", "古い本文"),
+    ];
+    expect(await saveArtifact("plan", "同じ本文")).toEqual({ ok: true, id: "a2" });
+    expect(user.state.inserts).toHaveLength(0);
+  });
+
+  test("DB エラーは ok:false", async () => {
+    user.state.insertResult = { data: null, error: { code: "x", message: "boom" } };
+    expect(await saveArtifact("plan", "本文")).toEqual({
+      ok: false,
+      message: "保存できませんでした。時間をおいてもう一度お試しください",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("reviewArtifact", () => {
+  test("保存版が無ければレビューしない", async () => {
+    expect(await reviewArtifact("plan")).toEqual({ ok: false, message: "先に保存してください" });
+    expect(requestReview).not.toHaveBeenCalled();
+    expect(admin.state.inserts).toHaveLength(0);
+  });
+
+  test("8,001字の版は AI に送らない", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z", "あ".repeat(8001))];
+    expect(await reviewArtifact("plan")).toEqual({
+      ok: false,
+      message: "長すぎます。8,000字以内にしてからレビューを受けてください（保存はできています）",
+    });
+    expect(requestReview).toHaveBeenCalledTimes(0);
+    expect(admin.state.inserts).toHaveLength(0);
+  });
+
+  test("鍵のかかったフェーズはレビューしない", async () => {
+    user.state.tables.phase_artifacts = [art("b1", "requirements", "2026-12-09T00:00:00.000Z")];
+    expect(await reviewArtifact("requirements")).toEqual({ ok: false, message: LOCKED });
+    expect(requestReview).not.toHaveBeenCalled();
+    expect(admin.state.inserts).toHaveLength(0);
+  });
+
+  test("今日20回レビュー済みなら AI を呼ばない", async () => {
+    const now = new Date().toISOString();
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    user.state.tables.artifact_reviews = Array.from({ length: 20 }, (_, i) => rev(`r${i}`, "a1", "plan", now));
+    expect(await reviewArtifact("plan")).toEqual({ ok: false, message: "今日のレビューは20回までです。明日またどうぞ" });
+    expect(requestReview).not.toHaveBeenCalled();
+    expect(admin.state.inserts).toHaveLength(0);
+  });
+
+  test("昨日までのレビューは数えない", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-01T00:00:00.000Z")];
+    user.state.tables.artifact_reviews = Array.from({ length: 20 }, (_, i) =>
+      rev(`r${i}`, "a1", "plan", "2026-12-01T01:00:00.000Z"),
+    );
+    expect((await reviewArtifact("plan")).ok).toBe(true);
+    expect(requestReview).toHaveBeenCalledTimes(1);
+  });
+
+  test("AI が使えなくても unavailable の行を残して先に進める", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    requestReview.mockResolvedValue({ status: "unavailable", reason: "no_key", model: "test-model" });
+    const r = await reviewArtifact("plan");
+    expect(r).toEqual({
+      ok: true,
+      review: {
+        status: "unavailable",
+        message: "いまは AI のレビューを受けられませんでした。先に進めます。あとでもう一度レビューできます",
+      },
+    });
+    expect(r.ok && r.review.status).toBe("unavailable");
+    expect(admin.state.inserts).toEqual([
+      {
+        table: "artifact_reviews",
+        row: expect.objectContaining({ status: "unavailable", result: null, artifact_id: "a1", user_id: "user-1" }),
+      },
+    ]);
+  });
+
+  test("混み合っているときは待つように伝える", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    requestReview.mockResolvedValue({ status: "unavailable", reason: "rate_limited", model: "test-model" });
+    expect(await reviewArtifact("plan")).toEqual({
+      ok: true,
+      review: {
+        status: "unavailable",
+        message: "AI が混み合っています。しばらく待ってからもう一度どうぞ。先に進むことはできます",
+      },
+    });
+    expect(admin.state.inserts).toHaveLength(1);
+  });
+
+  test("成功したら ok の行を残す", async () => {
+    user.state.tables.phase_artifacts = [
+      art("b2", "requirements", "2026-12-09T03:00:00.000Z", "要件の最新"),
+      art("a2", "plan", "2026-12-09T02:00:00.000Z", "企画の最新"),
+      art("b1", "requirements", "2026-12-09T01:00:00.000Z", "要件の古い版"),
+      art("a1", "plan", "2026-12-09T00:00:00.000Z", "企画の古い版"),
+    ];
+    user.state.tables.artifact_reviews = [rev("r1", "a1", "plan", "2026-12-01T01:00:00.000Z")];
+    user.state.singles.profiles = { target_end_date: "2027-01-31" };
+
+    const r = await reviewArtifact("requirements");
+    expect(r).toEqual({ ok: true, review: { status: "ok", result: okResult } });
+    expect(admin.state.inserts).toEqual([
+      {
+        table: "artifact_reviews",
+        row: {
+          user_id: "user-1",
+          app_no: 1,
+          artifact_id: "b2",
+          phase: "requirements",
+          status: "ok",
+          result: okResult,
+          model: "test-model",
+        },
+      },
+    ]);
+    const input = requestReview.mock.calls[0][0] as Record<string, unknown>;
+    expect(input).toMatchObject({
+      phaseTitle: "要件定義",
+      purpose: "要件定義の目的",
+      scope: { basics: ["HTML"], development: ["Supabase"] },
+      previous: { title: "企画", body: "企画の最新" },
+      body: "要件の最新",
+    });
+    expect(typeof input.remainingDays).toBe("number");
+    expect(revalidatePath).toHaveBeenCalledWith("/development/requirements");
+  });
+
+  test("終了日が無ければ remainingDays は null、plan に前のフェーズは無い", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    await reviewArtifact("plan");
+    expect(requestReview.mock.calls[0][0]).toMatchObject({ remainingDays: null, previous: null });
+  });
+
+  test("学習者のクライアントで artifact_reviews に書かない", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    await reviewArtifact("plan");
+    requestReview.mockResolvedValue({ status: "unavailable", reason: "error", model: "test-model" });
+    await reviewArtifact("plan");
+    expect(user.state.inserts.filter((i) => i.table === "artifact_reviews")).toHaveLength(0);
+    expect(admin.state.inserts.filter((i) => i.table === "artifact_reviews")).toHaveLength(2);
+  });
+
+  test("insert に失敗したら保存できなかったと伝える", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    admin.state.insertResult = { data: null, error: { code: "x", message: "boom" } };
+    expect(await reviewArtifact("plan")).toEqual({
+      ok: false,
+      message: "保存できませんでした。時間をおいてもう一度お試しください",
+    });
+  });
+});
+
+describe("enterDevelopment", () => {
+  test("enterDevelopment は rpc を呼んで / へ", async () => {
+    await expect(enterDevelopment()).rejects.toThrow("NEXT_REDIRECT:/");
+    expect(user.client.rpc).toHaveBeenCalledWith("enter_development");
+    expect(redirect).toHaveBeenCalledWith("/");
+  });
+
+  test("rpc が失敗したら移らない", async () => {
+    user.client.rpc.mockResolvedValueOnce({ data: null, error: { code: "x", message: "boom" } } as never);
+    const r = await enterDevelopment();
+    expect(r.ok).toBe(false);
+    expect(redirect).not.toHaveBeenCalled();
+  });
+});
