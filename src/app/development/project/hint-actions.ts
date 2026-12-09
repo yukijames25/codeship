@@ -29,6 +29,7 @@ const DAILY_LIMIT = `今日の相談は${HINT_DAILY_LIMIT}回までです。明�
 const CONVERSATION_NOT_FOUND = "その相談が見つかりません";
 const AI_UNAVAILABLE = "いまは AI に相談できません。少し待ってからもう一度どうぞ";
 const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
+const AI_TIMEOUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ";
 const SEND_FAILED = "相談を送れませんでした。時間をおいてもう一度お試しください";
 const LOAD_FAILED = "相談を読み込めませんでした。時間をおいてもう一度お試しください";
 
@@ -67,7 +68,9 @@ function isFail(x: Session | Fail): x is Fail {
 }
 
 function failMessage(outcome: Extract<HintOutcome, { ok: false }>): string {
-  return outcome.reason === "code_only" ? CODE_ONLY : AI_UNAVAILABLE;
+  if (outcome.reason === "code_only") return CODE_ONLY;
+  if (outcome.reason === "timeout") return AI_TIMEOUT;
+  return AI_UNAVAILABLE;
 }
 
 /**
@@ -143,13 +146,21 @@ export async function askHint(input: AskHintInput): Promise<AskHintResult> {
     }
     const remaining = remainingFrom(used + 1);
 
-    const outcome = await requestHint({
-      question,
-      files: project.files,
-      openPath,
-      history: hintHistory(previous),
-      learnedScope: formatLearnedScope(loadLearnedScope()),
-    });
+    // 質問はもう保存して数えたので、ここから先で例外が出ても会話と残りの回数を返す。
+    // requestHint は作り直しも含めて全体で約 45 秒で打ち切る（ページの maxDuration は 60 秒）
+    let outcome: HintOutcome;
+    try {
+      outcome = await requestHint({
+        question,
+        files: project.files,
+        openPath,
+        history: hintHistory(previous),
+        learnedScope: formatLearnedScope(loadLearnedScope()),
+      });
+    } catch (e) {
+      console.error("askHint requestHint threw", e);
+      outcome = { ok: false, reason: "error", rejected: [] };
+    }
 
     // 応答を古い順に 1 件ずつ保存する（同じ文で入れると created_at が同じになり、並びが決まらない）。
     // 保存できなくても、学習者には答えを返す（記録の失敗はログに残す）
@@ -208,15 +219,19 @@ export async function loadHintConversation(conversationId: string): Promise<Load
   }
 }
 
-/** 今日（日本時間）あと何回相談できるか。ログインしていない・読めないときは 0。 */
-export async function hintRemaining(): Promise<number> {
+/**
+ * 今日（日本時間）あと何回相談できるか。
+ * 分からない（ログインしていない・読めない）ときは null。画面は null なら回数を出さない（0 と見せない）。
+ * 本当の上限は askHint がサーバーで確かめる。
+ */
+export async function hintRemaining(): Promise<number | null> {
   try {
     const userId = await getUserIdOrNull();
-    if (!userId) return 0;
+    if (!userId) return null;
     const supabase = await createSupabaseServerClient();
     return remainingFrom(await countTodayQuestions(supabase, userId));
   } catch (e) {
     console.error("hintRemaining failed", e);
-    return 0;
+    return null;
   }
 }

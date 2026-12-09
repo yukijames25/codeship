@@ -16,6 +16,10 @@ function fakeDb() {
     ai_messages: [],
   };
   const failInsert = new Set<string>();
+  /** 行ごとに insert を失敗させる（例: assistant の行だけ） */
+  const failInsertWhen: { fn: ((table: string, row: Row) => boolean) | null } = { fn: null };
+  /** これが入っていれば、そのテーブルの読み取りを失敗させる */
+  const failRead = new Set<string>();
   let seq = 0;
 
   function client(name: "user" | "admin") {
@@ -26,6 +30,7 @@ function fakeDb() {
       let limit: number | null = null;
       let head = false;
       const run = (): Result => {
+        if (failRead.has(table)) return { data: null, error: { code: "XX000", message: "read fail" }, count: null };
         let rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
         if (order) {
           const { col, asc } = order;
@@ -58,6 +63,7 @@ function fakeDb() {
       b.returns = () => b;
       const one = () => {
         const r = run();
+        if (r.error) return Promise.resolve({ data: null, error: r.error });
         const rows = r.data as Row[];
         return Promise.resolve({ data: rows[0] ?? null, error: null });
       };
@@ -66,14 +72,15 @@ function fakeDb() {
       b.then = (res: (r: Result) => unknown, rej: (e: unknown) => unknown) =>
         Promise.resolve(run()).then(res, rej);
       b.insert = (input: Row) => {
-        const fail = failInsert.has(table);
         const row: Row = {
-          id: `${table}-${++seq}`,
+          // 本物と同じく UUID（conversationId は UUID でないと断られる）
+          id: `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`,
           created_at: new Date().toISOString(),
           rejected: false,
           model: null,
           ...input,
         };
+        const fail = failInsert.has(table) || Boolean(failInsertWhen.fn?.(table, row));
         inserts.push({ table, row });
         if (!fail) (tables[table] ??= []).push(row);
         const result: Result = fail
@@ -90,7 +97,7 @@ function fakeDb() {
     };
     return { name, inserts, client: { from } };
   }
-  return { tables, failInsert, user: client("user"), admin: client("admin") };
+  return { tables, failInsert, failInsertWhen, failRead, user: client("user"), admin: client("admin") };
 }
 
 let db = fakeDb();
@@ -119,6 +126,7 @@ const DAILY_LIMIT = "今日の相談は30回までです。明日またどうぞ
 const NOT_FOUND = "その相談が見つかりません";
 const AI_UNAVAILABLE = "いまは AI に相談できません。少し待ってからもう一度どうぞ";
 const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
+const AI_TIMEOUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ";
 
 const CONV = "11111111-1111-4111-8111-111111111111";
 const OTHER_CONV = "22222222-2222-4222-8222-222222222222";
@@ -366,10 +374,32 @@ describe("askHint: 保存と AI", () => {
     },
   );
 
-  test("AI の呼び出しが例外を投げても、例外にならず ok:false を返す", async () => {
+  test("AI の呼び出しが例外を投げても、例外にならず ok:false と会話・残りの回数を返す", async () => {
     requestHint.mockRejectedValueOnce(new Error("boom"));
     const r = await ask();
-    expect(r.ok).toBe(false);
+    expect(r).toEqual({ ok: false, message: AI_UNAVAILABLE, remaining: 29, conversationId: expect.any(String) });
+    if (r.ok) throw new Error();
+    // 次の質問は同じ会話に続けられる
+    expect(await ask("つづき", r.conversationId!)).toMatchObject({ ok: true, conversationId: r.conversationId });
+  });
+
+  test("AI が時間切れなら ok:false と時間切れの文・会話・残りの回数を返し、弾いた応答は保存する", async () => {
+    requestHint.mockResolvedValueOnce({ ok: false, reason: "timeout", rejected: [CODEY] });
+    const r = await ask();
+    expect(r).toEqual({ ok: false, message: AI_TIMEOUT, remaining: 29, conversationId: expect.any(String) });
+    const assistant = db.tables.ai_messages.filter((m) => m.role === "assistant");
+    expect(assistant.map((m) => [m.body, m.rejected])).toEqual([[CODEY, true]]);
+  });
+
+  test("答えを保存できなくても、答えは返し、例外にしない", async () => {
+    db.failInsertWhen.fn = (table, row) => table === "ai_messages" && row.role === "assistant";
+    requestHint.mockResolvedValueOnce({ ok: true, text: HINT, rejected: [CODEY], model: "test-model" });
+    const r = await ask();
+    expect(r).toEqual({ ok: true, conversationId: expect.any(String), answer: HINT, remaining: 29 });
+    // 2 件とも保存を試みた（1 件目の失敗で止めない）
+    expect(db.admin.inserts.filter((i) => i.row.role === "assistant")).toHaveLength(2);
+    expect(db.tables.ai_messages.map((m) => m.role)).toEqual(["user"]);
+    expect(console.error).toHaveBeenCalledWith("askHint answer insert failed", "XX000", "fail");
   });
 
   test("質問を保存できなければ AI を呼ばない", async () => {
@@ -423,9 +453,14 @@ describe("loadHintConversation", () => {
 });
 
 describe("hintRemaining", () => {
-  test("ログインしていなければ 0", async () => {
+  test("ログインしていなければ null（分からない）", async () => {
     getUserIdOrNull.mockResolvedValue(null);
-    expect(await hintRemaining()).toBe(0);
+    expect(await hintRemaining()).toBeNull();
+  });
+
+  test("読めなければ 0 ではなく null（分からない）", async () => {
+    db.failRead.add("ai_messages");
+    expect(await hintRemaining()).toBeNull();
   });
 
   test("今日の質問の数を引く", async () => {

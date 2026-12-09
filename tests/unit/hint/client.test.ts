@@ -85,6 +85,77 @@ describe("requestHint", () => {
     }
   });
 
+  /** signal が止めるまで返らない fetch（止まったら本物の fetch と同じく AbortSignal の reason で reject） */
+  function hanging() {
+    return (_url: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      });
+  }
+
+  it("全体の制限時間を超えると timeout（作り直しも同じ締め切りで止まる）", async () => {
+    const f = vi.fn().mockResolvedValueOnce(res(codey)).mockImplementationOnce(hanging());
+    const start = Date.now();
+    const r = await requestHint(input, { fetch: f, env, budgetMs: 150, minCallMs: 10 });
+    expect(r).toEqual({ ok: false, reason: "timeout", rejected: [codey] });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(Date.now() - start).toBeLessThan(2_000);
+    const signal = f.mock.calls[1][1].signal as AbortSignal;
+    expect(signal.aborted).toBe(true);
+  });
+
+  it("1 回目で制限時間を超えても timeout", async () => {
+    const f = vi.fn().mockImplementationOnce(hanging());
+    const r = await requestHint(input, { fetch: f, env, budgetMs: 100, minCallMs: 10 });
+    expect(r).toEqual({ ok: false, reason: "timeout", rejected: [] });
+  });
+
+  it("残りが短ければ作り直しを頼まずに timeout", async () => {
+    let now = 1_000_000;
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => now);
+    try {
+      const f = vi.fn().mockImplementationOnce(async () => {
+        now += 43_000; // 1 回目に 43 秒かかった → 残り 2 秒
+        return res(codey);
+      });
+      const r = await requestHint(input, { fetch: f, env });
+      expect(r).toEqual({ ok: false, reason: "timeout", rejected: [codey] });
+      expect(f).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("作り直しの制限時間は全体の残りに縮む", async () => {
+    let now = 1_000_000;
+    const spy = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      const f = vi
+        .fn()
+        .mockImplementationOnce(async () => {
+          now += 29_000;
+          return res(codey);
+        })
+        .mockResolvedValueOnce(res(hint));
+      const r = await requestHint(input, { fetch: f, env });
+      expect(r).toMatchObject({ ok: true, text: hint });
+      expect(timeout.mock.calls.map((c) => c[0])).toEqual([30_000, 16_000]);
+    } finally {
+      spy.mockRestore();
+      timeout.mockRestore();
+    }
+  });
+
+  it("既定の全体の制限時間は 60 秒より十分短い", async () => {
+    const { HINT_TOTAL_BUDGET_MS } = await import("@/lib/hint/client");
+    expect(HINT_TOTAL_BUDGET_MS).toBeLessThanOrEqual(50_000);
+    const f = vi.fn().mockResolvedValue(res(hint));
+    await requestHint(input, { fetch: f, env });
+    const signal = f.mock.calls[0][1].signal as AbortSignal;
+    expect(signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("URL は env から", async () => {
     const f = vi.fn().mockResolvedValue(res(hint));
     await requestHint(input, { fetch: f, env: { ...env, AI_REVIEW_URL: "https://example.test/chat" } });

@@ -5,26 +5,47 @@ import { buildHintMessages, type HintInput, type HintMessage } from "./prompt";
 
 export type HintOutcome =
   | { ok: true; text: string; rejected: string[]; model: string }
-  | { ok: false; reason: "no_key" | "rate_limited" | "error" | "code_only"; rejected: string[] };
+  | { ok: false; reason: "no_key" | "rate_limited" | "error" | "timeout" | "code_only"; rejected: string[] };
 
+/** AI 1 回の呼び出しの制限時間 */
 const TIMEOUT_MS = 30_000;
+/**
+ * 作り直しも含めた AI の呼び出し全体の制限時間。ページの maxDuration（60 秒）より短くして、
+ * 前後の DB の読み書きの時間を残す（途中で打ち切られると、弾いた応答が保存されず、画面にも結果が返らない）
+ */
+export const HINT_TOTAL_BUDGET_MS = 45_000;
+/** 残りがこれより短ければ、作り直しを頼まずに timeout とする */
+const MIN_CALL_MS = 3_000;
 
 const REGENERATE =
   "前の答えにはコードが多すぎました。コードの完成形や長いコードは書かないでください。考え方・調べるキーワード・エラー文の読み方・基礎期の関係する課題の案内だけで、短く、もう一度答えてください。コードを見せるなら 1〜2 行の一部だけにします。";
 
-type Call = { kind: "text"; text: string } | { kind: "rate_limited" } | { kind: "error" };
+type Call = { kind: "text"; text: string } | { kind: "rate_limited" } | { kind: "error" } | { kind: "timeout" };
 
-/** ヒントを AI に頼む。コードが多い応答は弾いて 1 回だけ作り直させる。弾いた応答は rejected に入れて返す。 */
+/**
+ * ヒントを AI に頼む。コードが多い応答は弾いて 1 回だけ作り直させる。弾いた応答は rejected に入れて返す。
+ * 作り直しも含めて全体で `budgetMs`（既定 45 秒）を超えない。超えそうなら timeout を返す。
+ */
 export async function requestHint(
   input: HintInput,
-  deps: { fetch?: typeof fetch; env?: Record<string, string | undefined> } = {},
+  deps: {
+    fetch?: typeof fetch;
+    env?: Record<string, string | undefined>;
+    budgetMs?: number;
+    minCallMs?: number;
+  } = {},
 ): Promise<HintOutcome> {
   const env = deps.env ?? process.env;
   const doFetch = deps.fetch ?? fetch;
   const { url, model, key } = reviewConfig(env);
   if (!key) return { ok: false, reason: "no_key", rejected: [] };
+  const deadline = Date.now() + (deps.budgetMs ?? HINT_TOTAL_BUDGET_MS);
+  const minCallMs = deps.minCallMs ?? MIN_CALL_MS;
 
   async function call(messages: HintMessage[]): Promise<Call> {
+    const left = deadline - Date.now();
+    if (left < minCallMs) return { kind: "timeout" };
+    const signal = AbortSignal.timeout(Math.min(TIMEOUT_MS, left));
     try {
       const res = await doFetch(url, {
         method: "POST",
@@ -33,7 +54,7 @@ export async function requestHint(
           Authorization: `Bearer ${key}`,
         },
         body: JSON.stringify({ model, messages, temperature: 0.3 }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal,
       });
       if (res.status === 429) return { kind: "rate_limited" };
       if (!res.ok) return { kind: "error" };
@@ -45,7 +66,7 @@ export async function requestHint(
         ? { kind: "text", text: text.trim() }
         : { kind: "error" };
     } catch {
-      return { kind: "error" };
+      return signal.aborted ? { kind: "timeout" } : { kind: "error" };
     }
   }
 
