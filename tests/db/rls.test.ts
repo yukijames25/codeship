@@ -5,7 +5,19 @@ const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
 const M = "00000000-0000-4000-8000-00000000000c";
 
-const TABLES = ["profiles", "drafts", "submissions", "stumbles"] as const;
+const TABLES = [
+  "profiles",
+  "drafts",
+  "submissions",
+  "stumbles",
+  "phase_artifacts",
+  "artifact_reviews",
+  "projects",
+  "project_versions",
+  "ai_conversations",
+  "ai_messages",
+  "target_date_changes",
+] as const;
 
 let t: TestDb;
 
@@ -484,23 +496,32 @@ describe("関数の実行権限", () => {
 });
 
 describe("日時列", () => {
-  test("日時列は not null で既定値 now() を持つ", async () => {
+  test("日時列は not null で既定値 now() を持つ（development_started_at だけは null 可で既定値なし）", async () => {
     const { rows } = await t.db.query<{ col: string; is_nullable: string; column_default: string }>(
       `select table_name || '.' || column_name as col, is_nullable, column_default
        from information_schema.columns
        where table_schema = 'public' and data_type = 'timestamp with time zone'
        order by 1`,
     );
-    expect(rows).toEqual(
-      [
+    expect(rows).toEqual([
+      ...[
+        "ai_conversations.created_at",
+        "ai_messages.created_at",
         "artifact_reviews.created_at",
         "drafts.updated_at",
         "phase_artifacts.created_at",
         "profiles.created_at",
+      ].map((col) => ({ col, is_nullable: "NO", column_default: "now()" })),
+      { col: "profiles.development_started_at", is_nullable: "YES", column_default: null },
+      ...[
+        "project_versions.created_at",
+        "projects.created_at",
+        "projects.updated_at",
         "stumbles.created_at",
         "submissions.created_at",
+        "target_date_changes.created_at",
       ].map((col) => ({ col, is_nullable: "NO", column_default: "now()" })),
-    );
+    ]);
   });
 });
 
@@ -512,7 +533,7 @@ describe("全テーブル", () => {
        where n.nspname = 'public' and c.relkind = 'r' order by c.relname`,
     );
     expect(rows).toEqual(
-      [...TABLES, "phase_artifacts", "artifact_reviews"]
+      [...TABLES]
         .sort()
         .map((relname) => ({ relname, relrowsecurity: true })),
     );

@@ -7,7 +7,7 @@ import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
 import { requireUser } from "@/lib/auth";
 import { PHASE_IDS, getPhase, isPhaseId } from "@/lib/content/phase";
 import { dateTimeInTokyo } from "@/lib/dates";
-import { REVIEW_BODY_MAX, remainingDaysLabel } from "@/lib/development";
+import { REVIEW_BODY_MAX, nextStepAfter, remainingDaysLabel } from "@/lib/development";
 import { loadMyDevelopment } from "../load-development";
 import { PhaseEditor } from "./phase-editor";
 import { ReviewView } from "./review-view";
@@ -45,6 +45,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
   const myReviews = reviews.filter((r) => r.phase === phaseId);
   const criteria = phase.criteria.map((c) => ({ id: c.id, title: c.title }));
   const remaining = remainingDaysLabel(profile.targetEndDate);
+  const next = nextStepAfter(phaseId);
 
   return (
     <>
@@ -62,6 +63,20 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           <h1 className="page-title">{phase.title}</h1>
           <p className="mt-3 text-prose">{phase.purpose}</p>
           <p className="meta mt-3">{remainingLine(remaining)}</p>
+          {status.reviewed && (
+            <p className="panel mt-4 border-l-4 border-l-ok px-4 py-3">
+              このフェーズのレビューを受けました。
+              {next.kind === "phase" ? (
+                <Link href={`/development/${next.phase}`} className="ml-1 font-bold text-link underline underline-offset-4">
+                  次は{getPhase(next.phase).title}へ
+                </Link>
+              ) : (
+                <Link href={next.href} className="ml-1 font-bold text-link underline underline-offset-4">
+                  次は実装へ
+                </Link>
+              )}
+            </p>
+          )}
         </div>
 
         <section aria-labelledby="guide-heading">

@@ -9,6 +9,30 @@ import {
   loadPhaseEvals,
   PhaseFileError,
 } from "../src/lib/content/phase";
+import { validateFiles } from "../src/lib/project/files";
+import {
+  checkProjectGuide,
+  loadProjectGuide,
+  loadProjectTemplate,
+  ProjectGuideError,
+  TEMPLATE_IDS,
+} from "../src/lib/project/templates";
+
+/**
+ * ひな形のファイルが、プロジェクトのファイルの規則（validateFiles）に合うかと、
+ * 作り方の道すじ（guide.yaml）の中身を確かめる。
+ */
+function checkProjectTemplates(assignmentIds: Set<string>, lessonIds: Set<string>): string[] {
+  const errors: string[] = [];
+  for (const id of TEMPLATE_IDS) {
+    const files = loadProjectTemplate(id);
+    const result = validateFiles(files);
+    if (!result.ok) errors.push(`ひな形 ${id}: ${result.message}`);
+    const guide = loadProjectGuide(id);
+    if (guide) errors.push(...checkProjectGuide(`ひな形 ${id}`, guide, { assignmentIds, lessonIds, files }));
+  }
+  return errors;
+}
 
 try {
   const assignments = loadAllAssignments();
@@ -25,12 +49,14 @@ try {
   const evals = loadPhaseEvals();
   const evalCount = Object.values(evals).reduce((n, xs) => n + xs.length, 0);
   console.log(`${evalCount}件の問題集の例を確認しました`);
+  console.log(`${TEMPLATE_IDS.length}件のプロジェクトのひな形を確認しました`);
   const errors = [
     ...checkLessonRefs(assignments, lessons),
     ...checkLessonFigures(lessons),
     ...checkMistakeRefs(banks, assignments),
     ...checkPhases(phases),
     ...checkPhaseEvals(phases, evals),
+    ...checkProjectTemplates(new Set(assignments.map((a) => a.id)), new Set(lessons.map((l) => l.id))),
   ];
   if (errors.length > 0) {
     for (const m of errors) console.error(m);
@@ -51,6 +77,10 @@ try {
   }
   if (e instanceof PhaseFileError) {
     console.error(`フェーズのファイルにエラーがあります: ${e.message}`);
+    process.exit(1);
+  }
+  if (e instanceof ProjectGuideError) {
+    console.error(`ひな形の道すじのファイルにエラーがあります: ${e.message}`);
     process.exit(1);
   }
   throw e;

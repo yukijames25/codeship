@@ -87,6 +87,17 @@ R1 のデータベースを作ったあとに、R3 の分を足す。追加だ�
    - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
 3. 「Table Editor」に `phase_artifacts` と `artifact_reviews` が出ていることを確認する。
 
+### 6-3. 実装期のテーブルを足す（R4 のとき1回だけ）
+
+R3 の分（6-2）を流したあとに、R4 の分を足す。これまでのデータは消えない
+（`profiles` に「開発期に入った日時」の列が増え、もう開発期の人は最初の成果物の日時で埋まる）。
+
+1. Supabase の「SQL Editor」→「New query」を開く。
+2. リポジトリの `supabase/migrations/20261210000000_r4_implementation.sql` の中身を全部貼って「Run」する。
+   - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
+   - 6-2 をまだ流していないときは、先に 6-2 を流す。
+3. 「Table Editor」に `projects` `project_versions` `ai_conversations` `ai_messages` `target_date_changes` の5つが出ていることを確認する。
+
 ### 7. メンター（Yuki）のアカウントを作る
 
 1. 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。パスワードはチャットに出さず、Yuki が自分で入力する。
@@ -183,6 +194,31 @@ R1 のデータベースを作ったあとに、R3 の分を足す。追加だ�
 ### 16. （開発側）AI レビューの質を測る
 
 `npm run review:eval` で、問題集（`content/phases/evals/`）の例をレビューさせ、基準ごとの一致率を出す。`GROQ_API_KEY` が無い環境では「飛ばします」と出て終わる。`-- --phase plan` で1フェーズだけ測れる。キーは安全な入力欄から入れてもらい、チャットには貼らない。
+
+---
+
+## 第4部（R4: 学習者のアプリを公開するとき）
+
+学習者が「公開」を押したアプリは、codeship とは**別のホスト名**（公開ホスト）の `https://<公開ホスト>/p/<公開ID>/` で見られます。codeship のログイン（Cookie）と混ざらないように、ホスト名を分けています。`PUBLIC_APP_HOST` が無いあいだは、公開ページはどれも「Not Found」になります（codeship 本体はふつうに動きます）。
+
+### 17. Vercel の Domains で公開ホストの別名を足し、`PUBLIC_APP_HOST` を入れて再デプロイする
+
+1. Vercel の Project → Settings → Domains → 「Add Domain」を開く。
+2. `codeship-ten-pub.vercel.app` のように、**`.vercel.app` で終わる空いている名前**を入れて追加する（使われている名前はエラーになるので、別の名前にする）。「Redirect to …」は選ばず、Production（本番）につなぐ。
+3. Project → Settings → Environment Variables で次を追加する。`NEXT_PUBLIC_` は付けない。値は `https://` も末尾の `/` も付けず、ホスト名だけにする。
+
+| Name | Value |
+|------|-------|
+| `PUBLIC_APP_HOST` | 第2項で足した名前（例 `codeship-ten-pub.vercel.app`） |
+
+   **注意**: `PUBLIC_APP_HOST` は codeship 本体のホスト（`NEXT_PUBLIC_SITE_URL` のホスト。例 `codeship-ten.vercel.app`）と**必ず別の名前**にする。同じ名前を入れると、codeship は設定の誤りとみなして公開ページを出さず（「公開」も「公開の準備ができていません」で断る）、Vercel の Logs に `PUBLIC_APP_HOST is the same as the NEXT_PUBLIC_SITE_URL host` と記録する。
+
+4. 第8項と同じ手順で再デプロイする。
+5. 確かめ方:
+   - `https://<公開ホスト>/login` を開くと「Not Found」になる（公開ホストでは codeship の画面は出ない）。
+   - 学習者（テスト用）でプロジェクトを「公開」し、出てきた URL を開くとアプリが表示される。
+   - codeship 本体の URL（`https://codeship-ten.vercel.app/p/<公開ID>/`）では「Not Found」になる。
+- 手元（開発側）では `.env.local` に `PUBLIC_APP_HOST=127.0.0.1:3000` を入れ、`http://127.0.0.1:3000/p/<公開ID>/` で開く（codeship 本体は `http://localhost:3000`。Cookie が別になる）。
 
 ---
 
