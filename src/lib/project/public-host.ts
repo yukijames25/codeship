@@ -1,7 +1,8 @@
 /**
- * 公開ホスト（PUBLIC_APP_HOST）の判定と、公開ページの 404。
+ * 公開ホスト（PUBLIC_APP_HOST）の判定と、公開ページの応答（ヘッダー・404）。
  * proxy.ts からも読むので、DB や server-only には触れない。
  */
+import { injectPublicShim } from "@/lib/project/public-shim";
 
 /** 公開ID（crypto.randomBytes から作る 22 文字の base64url） */
 export const PUBLIC_ID_RE = /^[A-Za-z0-9_-]{22}$/;
@@ -86,7 +87,48 @@ export const PUBLIC_PAGE_HEADERS: Readonly<Record<string, string>> = {
   "Cache-Control": "no-store",
 };
 
-/** 公開ページの 404（Cookie は付けない） */
+/**
+ * 公開したファイル（HTML・CSS・JS）の応答に付けるヘッダー。公開ページのヘッダーは、ここと PUBLIC_PAGE_HEADERS だけで決める。
+ *
+ * どのプロジェクトも同じ公開ホストに載るので、そのままだと、あるページの JS がほかのページの localStorage
+ * （Supabase のログイン状態など）を読んだり、window.open・iframe で開いたほかのページを操作したりできる。
+ * CSP の sandbox で、ページごとに別の不透明なオリジン（window.origin が "null"）にして、それを防ぐ。
+ * - allow-same-origin は付けない（付けると公開ホストのオリジンに戻ってしまう）
+ * - allow-top-navigation* は付けない（開いた元のタブを勝手に別のページへ移させない）
+ * - allow-popups-to-escape-sandbox: リンクの target="_blank" で開いた外のサイトはふつうに動く
+ *   （公開ページを開いたときは、そのページ自身のこのヘッダーで、また sandbox になる）
+ * - frame-ancestors 'none' と X-Frame-Options: DENY で、ほかのサイトの iframe にも入れない
+ */
+export const PUBLIC_FILE_HEADERS: Readonly<Record<string, string>> = {
+  ...PUBLIC_PAGE_HEADERS,
+  "Content-Security-Policy":
+    "sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
+};
+
+/**
+ * 公開したファイルの応答。HTML には代わりの保存先（public-shim.ts）を差し込む。
+ *
+ * JS にだけ `Access-Control-Allow-Origin: *` を付ける。不透明なオリジンの文書が読む
+ * `<script type="module">` とその import は CORS で読むので、これが無いと読みこめない
+ * （tests/browser/public-page-sandbox.spec.ts で確かめている）。CSS の link・ふつうの script・
+ * ページの移動は CORS を使わないので、HTML と CSS には付けない。公開ページは Cookie を使わず、
+ * だれでも読める中身なので、`*` でも漏れるものはない。
+ */
+export function publicFileResponse(file: { body: string; contentType: string }): Response {
+  const isHtml = file.contentType.startsWith("text/html");
+  const isJs = file.contentType.startsWith("text/javascript");
+  return new Response(isHtml ? injectPublicShim(file.body) : file.body, {
+    status: 200,
+    headers: {
+      ...PUBLIC_FILE_HEADERS,
+      ...(isJs ? { "Access-Control-Allow-Origin": "*" } : {}),
+      "Content-Type": file.contentType,
+    },
+  });
+}
+
+/** 公開ページの 404（Cookie は付けない。sandbox などのヘッダーは付けない） */
 export function publicNotFoundResponse(): Response {
   return new Response(NOT_FOUND_BODY, {
     status: 404,

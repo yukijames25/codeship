@@ -46,6 +46,9 @@ const { isPublicAppHost, configuredPublicAppHost, publicProjectUrl, parsePublicP
   "@/lib/project/public-host"
 );
 const { GET } = await import("@/app/p/[publicId]/[[...path]]/route");
+const { PUBLIC_SHIM_TAG } = await import("@/lib/project/public-shim");
+/** 公開した index.html は、doctype のすぐあとに代わりの保存先の script が入って返る */
+const SERVED_INDEX = `<!doctype html>${PUBLIC_SHIM_TAG}<p>公開した版</p>`;
 
 const PUBLIC_ID = "AbCdEfGhIjKlMnOpQrSt_-";
 const OTHER_ID = "ZZZZZZZZZZZZZZZZZZZZZZ";
@@ -236,10 +239,13 @@ describe("GET /p/<publicId>/<path>", () => {
     vi.stubEnv("PUBLIC_APP_HOST", PUB);
   });
 
-  test("index.html を返す（Content-Type・nosniff・no-referrer・no-store、Set-Cookie なし）", async () => {
+  test("index.html を返す（Content-Type・nosniff・no-referrer・no-store・sandbox、Set-Cookie なし）", async () => {
     const res = await get(`/p/${PUBLIC_ID}/index.html`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe("<!doctype html><p>公開した版</p>");
+    expect(await res.text()).toBe(SERVED_INDEX);
+    expect(res.headers.get("content-security-policy")).toMatch(/^sandbox allow-scripts /);
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("referrer-policy")).toBe("no-referrer");
@@ -250,19 +256,23 @@ describe("GET /p/<publicId>/<path>", () => {
   test("/p/<id>/ は index.html", async () => {
     const res = await get(`/p/${PUBLIC_ID}/`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe("<!doctype html><p>公開した版</p>");
+    expect(await res.text()).toBe(SERVED_INDEX);
   });
 
   test("フォルダの中の JS も返す", async () => {
     const res = await get(`/p/${PUBLIC_ID}/lib/crypto.js`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    expect(await res.text()).toBe("export const x = 1;");
+    expect(res.headers.get("content-security-policy")).toMatch(/^sandbox allow-scripts /);
+    // sandbox の文書（オリジンが "null"）からモジュールとして読むので CORS が要る
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
   });
 
   test("ハンドラーに届く /p/<id>（末尾の / は Next.js が外す）は index.html。/p/<id>/ への 308 は proxy が返す", async () => {
     const res = await get(`/p/${PUBLIC_ID}`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe("<!doctype html><p>公開した版</p>");
+    expect(await res.text()).toBe(SERVED_INDEX);
   });
 
   test("非公開・存在しない・版の無い ID・無いファイル・公開ホスト以外は、同じ 404", async () => {
@@ -287,6 +297,8 @@ describe("GET /p/<publicId>/<path>", () => {
       expect(res.headers.get("set-cookie")).toBeNull();
       expect(res.headers.get("content-type")).toBe(first.headers.get("content-type"));
       expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("content-security-policy")).toBeNull();
+      expect(res.headers.get("access-control-allow-origin")).toBeNull();
     }
     for (const res of responses.slice(1)) expect(await res.text()).toBe(firstBody);
   });
