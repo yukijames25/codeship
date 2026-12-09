@@ -262,6 +262,12 @@ function onShift() {
 function onLogout() {
   return guarded("", async () => {
     key = null;
+    // 隠すだけでは読める名前がページの中に残るので、選択肢と表を空にする
+    el("shift-staff").replaceChildren();
+    document.querySelector("#shift-table tbody")?.replaceChildren();
+    for (const id of ["login-password", "setup-pass1", "setup-pass2", "unlock-pass"]) {
+      /** @type {HTMLInputElement} */ (el(id)).value = "";
+    }
     if (client) await client.auth.signOut();
     say("");
     await start();
