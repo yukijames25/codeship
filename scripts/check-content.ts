@@ -9,6 +9,26 @@ import {
   loadPhaseEvals,
   PhaseFileError,
 } from "../src/lib/content/phase";
+import { loadProjectTemplate, TEMPLATE_IDS } from "../src/lib/project/templates";
+
+// ひな形のファイルが、プロジェクトのファイルの規則に合うかを確かめる。
+// TODO(Task 2 とつなぐとき): src/lib/project/files.ts の validateFiles に置きかえる
+const TEMPLATE_PATH = /^([A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.(html|css|js)$/;
+function checkProjectTemplates(): string[] {
+  const errors: string[] = [];
+  for (const id of TEMPLATE_IDS) {
+    const files = loadProjectTemplate(id);
+    const names = Object.keys(files);
+    const total = names.reduce((n, name) => n + files[name].length, 0);
+    if (!names.includes("index.html")) errors.push(`ひな形 ${id}: index.html がありません`);
+    if (names.length > 30 || total > 500_000) errors.push(`ひな形 ${id}: ファイルが多すぎるか、大きすぎます`);
+    for (const name of names) {
+      if (!TEMPLATE_PATH.test(name)) errors.push(`ひな形 ${id}: ${name} は使えない名前です`);
+      if (files[name].length > 100_000) errors.push(`ひな形 ${id}: ${name} が大きすぎます`);
+    }
+  }
+  return errors;
+}
 
 try {
   const assignments = loadAllAssignments();
@@ -25,12 +45,14 @@ try {
   const evals = loadPhaseEvals();
   const evalCount = Object.values(evals).reduce((n, xs) => n + xs.length, 0);
   console.log(`${evalCount}件の問題集の例を確認しました`);
+  console.log(`${TEMPLATE_IDS.length}件のプロジェクトのひな形を確認しました`);
   const errors = [
     ...checkLessonRefs(assignments, lessons),
     ...checkLessonFigures(lessons),
     ...checkMistakeRefs(banks, assignments),
     ...checkPhases(phases),
     ...checkPhaseEvals(phases, evals),
+    ...checkProjectTemplates(),
   ];
   if (errors.length > 0) {
     for (const m of errors) console.error(m);
