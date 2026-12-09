@@ -10,7 +10,9 @@ import {
   APP_NO,
   DAILY_REVIEW_LIMIT,
   REVIEW_BODY_MAX,
+  RETRO_NEEDS_VERSION,
   SAVE_BODY_MAX,
+  canWriteRetro,
   phaseStatuses,
   type ArtifactRow,
   type PhaseStatus,
@@ -107,8 +109,10 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
     const supabase = await createSupabaseServerClient();
     const profile = await loadOwnProfile(supabase, userId);
     if (profile.phase !== "development") return { ok: false, message: NOT_IN_DEVELOPMENT };
+    const projectSaved = phase === "retro" && (await canWriteRetro(supabase, userId));
+    if (phase === "retro" && !projectSaved) return { ok: false, message: RETRO_NEEDS_VERSION };
     const { artifacts, reviews } = await loadOwnRows(supabase, userId);
-    const status = statusOf(phaseStatuses(artifacts, reviews), phase);
+    const status = statusOf(phaseStatuses(artifacts, reviews, { projectSaved }), phase);
     if (!status.unlocked) return { ok: false, message: LOCKED };
     if (status.latest && status.latest.body === body) return { ok: true, id: status.latest.id };
 
@@ -143,8 +147,10 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     const supabase = await createSupabaseServerClient();
     const profile = await loadOwnProfile(supabase, userId);
     if (profile.phase !== "development") return { ok: false, message: NOT_IN_DEVELOPMENT };
+    const projectSaved = phase === "retro" && (await canWriteRetro(supabase, userId));
+    if (phase === "retro" && !projectSaved) return { ok: false, message: RETRO_NEEDS_VERSION };
     const { artifacts, reviews } = await loadOwnRows(supabase, userId);
-    const statuses = phaseStatuses(artifacts, reviews);
+    const statuses = phaseStatuses(artifacts, reviews, { projectSaved });
     const status = statusOf(statuses, phase);
     const latest = status.latest;
     if (!latest) return { ok: false, message: NOT_SAVED };

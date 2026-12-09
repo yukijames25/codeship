@@ -3,8 +3,12 @@ import path from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
 
-export const PHASE_IDS = ["plan", "requirements", "design", "tasks"] as const;
+/** フェーズの順番。タスク分解のあとに実装（/development/project）があり、そのあとが振り返り。 */
+export const PHASE_IDS = ["plan", "requirements", "design", "tasks", "retro"] as const;
 export type PhaseId = (typeof PHASE_IDS)[number];
+
+/** 実装の前に、順にレビューを受けるフェーズ（nextPhase が歩くのはここまで）。 */
+export const PRE_IMPLEMENTATION_PHASES = ["plan", "requirements", "design", "tasks"] as const satisfies readonly PhaseId[];
 
 export function isPhaseId(s: string): s is PhaseId {
   return (PHASE_IDS as readonly string[]).includes(s);
@@ -224,7 +228,7 @@ const evalFileSchema = z.object({ examples: z.array(evalExampleSchema) }).strict
 
 export const EVAL_MIN_EXAMPLES = 8;
 
-/** content/phases/evals/<phase>.yaml を4フェーズぶん読む。 */
+/** content/phases/evals/<phase>.yaml をフェーズの数だけ読む。 */
 export function loadPhaseEvals(
   dir: string = path.join(defaultDir(), "evals"),
 ): Record<PhaseId, PhaseEvalExample[]> {

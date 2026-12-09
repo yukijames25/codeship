@@ -1,4 +1,5 @@
-import { PHASE_IDS, type PhaseId } from "@/lib/content/phase";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { PHASE_IDS, PRE_IMPLEMENTATION_PHASES, type PhaseId } from "@/lib/content/phase";
 import { daysRemaining } from "@/lib/dates";
 import type { ReviewResult } from "@/lib/review/result";
 
@@ -41,11 +42,19 @@ function newestFirst<T extends { created_at: string }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
+/** 振り返りを、プロジェクトの版が無いときに断る文。 */
+export const RETRO_NEEDS_VERSION = "振り返りは、プロジェクトを一度「保存（版にする）」してから書けます";
+
 /**
- * 4つのフェーズの状態を PHASE_IDS の順に返す。
- * plan は常に開いていて、それ以外は前のフェーズにレビューの行（ok でも unavailable でも）があれば開く。
+ * フェーズの状態を PHASE_IDS の順に返す。
+ * plan は常に開いていて、実装の前のフェーズは、前のフェーズにレビューの行（ok でも unavailable でも）があれば開く。
+ * 振り返り（retro）は、プロジェクトを一度でも版にしていれば（projectSaved）開く。
  */
-export function phaseStatuses(artifacts: ArtifactRow[], reviews: ReviewRow[]): PhaseStatus[] {
+export function phaseStatuses(
+  artifacts: ArtifactRow[],
+  reviews: ReviewRow[],
+  { projectSaved = false }: { projectSaved?: boolean } = {},
+): PhaseStatus[] {
   const statuses: PhaseStatus[] = [];
   PHASE_IDS.forEach((phase, i) => {
     const mine = newestFirst(artifacts.filter((a) => a.phase === phase));
@@ -56,15 +65,26 @@ export function phaseStatuses(artifacts: ArtifactRow[], reviews: ReviewRow[]): P
       latest: mine[0] ?? null,
       latestReview: myReviews[0] ?? null,
       reviewed: myReviews.length > 0,
-      unlocked: i === 0 || statuses[i - 1].reviewed,
+      unlocked: phase === "retro" ? projectSaved : i === 0 || statuses[i - 1].reviewed,
     });
   });
   return statuses;
 }
 
-/** 次に進むフェーズ（最初のレビューを受けていないフェーズ）。全部済んでいれば null。 */
+/**
+ * 次に進むフェーズ（実装の前のフェーズのうち、最初のレビューを受けていないもの）。全部済んでいれば null。
+ * 振り返りは返さない（実装のあとに書くので、ホームの「次は…」には出さない）。
+ */
 export function nextPhase(statuses: PhaseStatus[]): PhaseId | null {
-  return statuses.find((s) => !s.reviewed)?.phase ?? null;
+  const pre: readonly PhaseId[] = PRE_IMPLEMENTATION_PHASES;
+  return statuses.find((s) => pre.includes(s.phase) && !s.reviewed)?.phase ?? null;
+}
+
+/** 振り返りを書けるか（プロジェクトを一度でも版にしたか）。project_versions に自分の行が1つでもあれば true。読めなければ例外。 */
+export async function canWriteRetro(supabase: SupabaseClient, userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("project_versions").select("id").eq("user_id", userId).limit(1);
+  if (error) throw new Error(`project_versions: ${error.message}`);
+  return (data ?? []).length > 0;
 }
 
 /** 残り日数の表示。目標日が無ければ「未設定」。 */
@@ -81,8 +101,15 @@ export function phaseStatusLabel(status: PhaseStatus): "未着手" | "保存済�
   return "未着手";
 }
 
-/** そのフェーズのレビューを受けたあとに進む先。最後（タスク分解）のあとは実装の画面。 */
-export function nextStepAfter(phase: PhaseId): { kind: "phase"; phase: PhaseId } | { kind: "project"; href: string } {
-  const next = PHASE_IDS[PHASE_IDS.indexOf(phase) + 1];
+export type NextStep =
+  | { kind: "phase"; phase: PhaseId }
+  | { kind: "project"; href: string }
+  | { kind: "home"; href: string };
+
+/** そのフェーズのレビューを受けたあとに進む先。タスク分解のあとは実装の画面、振り返りのあとはホーム。 */
+export function nextStepAfter(phase: PhaseId): NextStep {
+  if (phase === "retro") return { kind: "home", href: "/" };
+  const pre: readonly PhaseId[] = PRE_IMPLEMENTATION_PHASES;
+  const next = pre[pre.indexOf(phase) + 1];
   return next ? { kind: "phase", phase: next } : { kind: "project", href: "/development/project" };
 }

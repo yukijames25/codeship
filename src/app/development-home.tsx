@@ -40,6 +40,12 @@ export function DevelopmentHome({ next, remaining, phases }: DevelopmentHomeProp
               実装へ
             </Link>
           </p>
+          <p>
+            <Link href="/development/retro" className="text-link underline underline-offset-4">
+              振り返りを書く
+            </Link>
+            <span className="meta ml-2">（プロジェクトを一度「保存（版にする）」したあとに書けます）</span>
+          </p>
         </div>
       )}
       <p className="meta">{remainingLine(remaining)}</p>
