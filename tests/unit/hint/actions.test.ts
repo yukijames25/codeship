@@ -1,0 +1,436 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { HintInput } from "@/lib/hint/prompt";
+import type { HintOutcome } from "@/lib/hint/client";
+
+vi.mock("server-only", () => ({}));
+
+type Row = Record<string, unknown>;
+type Result = { data: unknown; error: unknown; count?: number | null };
+
+/** テーブルの行を持ち、eq / gte / order / limit を本当に当てる Supabase の偽物。user と admin で同じ行を見る。 */
+function fakeDb() {
+  const tables: Record<string, Row[]> = {
+    profiles: [],
+    projects: [],
+    ai_conversations: [],
+    ai_messages: [],
+  };
+  const failInsert = new Set<string>();
+  let seq = 0;
+
+  function client(name: "user" | "admin") {
+    const inserts: { table: string; row: Row }[] = [];
+    const from = (table: string) => {
+      const filters: ((r: Row) => boolean)[] = [];
+      let order: { col: string; asc: boolean } | null = null;
+      let limit: number | null = null;
+      let head = false;
+      const run = (): Result => {
+        let rows = (tables[table] ?? []).filter((r) => filters.every((f) => f(r)));
+        if (order) {
+          const { col, asc } = order;
+          rows = [...rows].sort((a, b) => String(a[col]).localeCompare(String(b[col])) * (asc ? 1 : -1));
+        }
+        if (limit !== null) rows = rows.slice(0, limit);
+        return head ? { data: null, error: null, count: rows.length } : { data: rows, error: null };
+      };
+      const b: Record<string, unknown> = {};
+      b.select = (_cols?: string, opts?: { head?: boolean }) => {
+        head = Boolean(opts?.head);
+        return b;
+      };
+      b.eq = (col: string, val: unknown) => {
+        filters.push((r) => r[col] === val);
+        return b;
+      };
+      b.gte = (col: string, val: string) => {
+        filters.push((r) => String(r[col]) >= val);
+        return b;
+      };
+      b.order = (col: string, opts?: { ascending?: boolean }) => {
+        order = { col, asc: opts?.ascending ?? true };
+        return b;
+      };
+      b.limit = (n: number) => {
+        limit = n;
+        return b;
+      };
+      b.returns = () => b;
+      const one = () => {
+        const r = run();
+        const rows = r.data as Row[];
+        return Promise.resolve({ data: rows[0] ?? null, error: null });
+      };
+      b.maybeSingle = one;
+      b.single = one;
+      b.then = (res: (r: Result) => unknown, rej: (e: unknown) => unknown) =>
+        Promise.resolve(run()).then(res, rej);
+      b.insert = (input: Row) => {
+        const fail = failInsert.has(table);
+        const row: Row = {
+          id: `${table}-${++seq}`,
+          created_at: new Date().toISOString(),
+          rejected: false,
+          model: null,
+          ...input,
+        };
+        inserts.push({ table, row });
+        if (!fail) (tables[table] ??= []).push(row);
+        const result: Result = fail
+          ? { data: null, error: { code: "XX000", message: "fail" } }
+          : { data: { id: row.id }, error: null };
+        const ins: Record<string, unknown> = {};
+        ins.select = () => ins;
+        ins.single = () => Promise.resolve(result);
+        ins.then = (res: (r: Result) => unknown, rej: (e: unknown) => unknown) =>
+          Promise.resolve({ data: null, error: result.error }).then(res, rej);
+        return ins;
+      };
+      return b;
+    };
+    return { name, inserts, client: { from } };
+  }
+  return { tables, failInsert, user: client("user"), admin: client("admin") };
+}
+
+let db = fakeDb();
+
+const createSupabaseServerClient = vi.fn(async () => db.user.client);
+const createSupabaseAdminClient = vi.fn(() => db.admin.client);
+const getUserIdOrNull = vi.fn<() => Promise<string | null>>(async () => "user-1");
+const requestHint = vi.fn<(input: HintInput) => Promise<HintOutcome>>();
+
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
+vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
+vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
+vi.mock("@/lib/hint/client", () => ({ requestHint }));
+vi.mock("@/lib/content/phase", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/content/phase")>();
+  return { ...actual, loadLearnedScope: () => ({ basics: ["HTML"], development: ["Supabase"] }) };
+});
+
+const { askHint, loadHintConversation, hintRemaining } = await import("@/app/development/project/hint-actions");
+
+const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
+const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
+const NO_PROJECT = "先にプロジェクトを作ってください";
+const TOO_LONG = "質問は1000文字までです";
+const DAILY_LIMIT = "今日の相談は30回までです。明日またどうぞ";
+const NOT_FOUND = "その相談が見つかりません";
+const AI_UNAVAILABLE = "いまは AI に相談できません。少し待ってからもう一度どうぞ";
+const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
+
+const CONV = "11111111-1111-4111-8111-111111111111";
+const OTHER_CONV = "22222222-2222-4222-8222-222222222222";
+const HINT = "「addEventListener」で調べてみましょう。";
+const CODEY = ["```js", "a();", "b();", "c();", "d();", "e();", "```"].join("\n");
+
+/** 2026-12-09 12:00 JST */
+const NOON_JST = new Date("2026-12-09T03:00:00.000Z");
+
+function seedMessages(n: number, at: string, extra: Partial<Row> = {}) {
+  for (let i = 0; i < n; i++) {
+    db.tables.ai_messages.push({
+      id: `seed-${db.tables.ai_messages.length}`,
+      conversation_id: CONV,
+      user_id: "user-1",
+      role: "user",
+      body: `質問${i}`,
+      rejected: false,
+      created_at: at,
+      ...extra,
+    });
+  }
+}
+
+function ask(question = "ボタンを押しても何も起きません", conversationId: string | null = null) {
+  return askHint({ question, openPath: "main.js", conversationId });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOON_JST);
+  db = fakeDb();
+  db.tables.profiles.push({ id: "user-1", phase: "development" });
+  db.tables.projects.push({
+    id: "project-1",
+    user_id: "user-1",
+    app_no: 1,
+    name: "",
+    files: { "index.html": "<p>x</p>", "main.js": "let a = 1;" },
+    public_id: null,
+    published_version_id: null,
+    updated_at: "2026-12-09T00:00:00.000Z",
+  });
+  db.tables.ai_conversations.push(
+    { id: CONV, user_id: "user-1", project_id: "project-1", kind: "hint", created_at: "2026-12-09T00:00:00.000Z" },
+    { id: OTHER_CONV, user_id: "user-2", project_id: "project-2", kind: "hint", created_at: "2026-12-09T00:00:00.000Z" },
+  );
+  getUserIdOrNull.mockResolvedValue("user-1");
+  requestHint.mockResolvedValue({ ok: true, text: HINT, rejected: [], model: "test-model" });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("askHint: 断る", () => {
+  test("ログインしていなければ断る", async () => {
+    getUserIdOrNull.mockResolvedValue(null);
+    expect(await ask()).toEqual({ ok: false, message: SESSION_EXPIRED });
+    expect(requestHint).not.toHaveBeenCalled();
+  });
+
+  test("基礎期は断る（何も書かず、AI も呼ばない）", async () => {
+    db.tables.profiles[0].phase = "basics";
+    expect(await ask()).toEqual({ ok: false, message: NOT_IN_DEVELOPMENT });
+    expect(db.admin.inserts).toHaveLength(0);
+    expect(requestHint).not.toHaveBeenCalled();
+  });
+
+  test("プロジェクトが無ければ断る", async () => {
+    db.tables.projects = [];
+    expect(await ask()).toEqual({ ok: false, message: NO_PROJECT });
+    expect(db.admin.inserts).toHaveLength(0);
+  });
+
+  test("1000 文字を超える質問は、保存する前に断る", async () => {
+    expect(await ask("あ".repeat(1001))).toEqual({ ok: false, message: TOO_LONG });
+    expect(db.admin.inserts).toHaveLength(0);
+    expect(createSupabaseAdminClient).not.toHaveBeenCalled();
+    expect(requestHint).not.toHaveBeenCalled();
+  });
+
+  test("1000 文字ちょうど（絵文字はひと文字）なら受け付ける", async () => {
+    const r = await ask("😀".repeat(1000));
+    expect(r.ok).toBe(true);
+  });
+
+  test("空の質問は断る", async () => {
+    expect((await ask("   ")).ok).toBe(false);
+    expect(db.admin.inserts).toHaveLength(0);
+  });
+
+  test("他人の conversationId は断る（何も書かない）", async () => {
+    expect(await ask("質問", OTHER_CONV)).toEqual({ ok: false, message: NOT_FOUND });
+    expect(db.admin.inserts).toHaveLength(0);
+    expect(requestHint).not.toHaveBeenCalled();
+  });
+
+  test("UUID でない conversationId は断る", async () => {
+    expect(await ask("質問", "not-a-uuid")).toEqual({ ok: false, message: NOT_FOUND });
+  });
+
+  test("管理用クライアントが作れなければ、何も書かず AI も呼ばない", async () => {
+    createSupabaseAdminClient.mockImplementationOnce(() => {
+      throw new Error("no env");
+    });
+    const r = await ask();
+    expect(r.ok).toBe(false);
+    expect(db.tables.ai_messages).toHaveLength(0);
+    expect(requestHint).not.toHaveBeenCalled();
+  });
+});
+
+describe("askHint: 回数", () => {
+  test("30 回目までは聞け、31 回目は断る", async () => {
+    seedMessages(29, "2026-12-09T01:00:00.000Z");
+    const r30 = await ask();
+    expect(r30).toMatchObject({ ok: true, remaining: 0 });
+    const r31 = await ask();
+    expect(r31).toEqual({ ok: false, message: DAILY_LIMIT, remaining: 0 });
+    expect(requestHint).toHaveBeenCalledTimes(1);
+  });
+
+  test("作り直し（弾いた応答）は数えない", async () => {
+    seedMessages(29, "2026-12-09T01:00:00.000Z");
+    seedMessages(20, "2026-12-09T01:00:01.000Z", { role: "assistant", rejected: true, body: CODEY });
+    requestHint.mockResolvedValueOnce({ ok: true, text: HINT, rejected: [CODEY], model: "test-model" });
+    expect(await ask()).toMatchObject({ ok: true, remaining: 0 });
+    expect(await hintRemaining()).toBe(0);
+    expect((await ask()).ok).toBe(false);
+  });
+
+  test("日本時間の 0 時で切りかわる", async () => {
+    // 2026-12-09 23:59 JST に 30 回
+    seedMessages(30, "2026-12-09T14:59:00.000Z");
+    vi.setSystemTime(new Date("2026-12-09T14:59:30.000Z"));
+    expect(await ask()).toEqual({ ok: false, message: DAILY_LIMIT, remaining: 0 });
+    expect(await hintRemaining()).toBe(0);
+    // 2026-12-10 00:00 JST
+    vi.setSystemTime(new Date("2026-12-09T15:00:00.000Z"));
+    expect(await hintRemaining()).toBe(30);
+    expect(await ask()).toMatchObject({ ok: true, remaining: 29 });
+  });
+
+  test("UTC の 0 時では切りかわらない", async () => {
+    // 2026-12-10 08:00 JST に 30 回 → UTC では 12-09 23:00、UTC の 12-10 00:00 = 09:00 JST
+    seedMessages(30, "2026-12-09T23:00:00.000Z");
+    vi.setSystemTime(new Date("2026-12-10T00:00:01.000Z"));
+    expect((await ask()).ok).toBe(false);
+  });
+
+  test("他の学習者の質問は数えない", async () => {
+    seedMessages(30, "2026-12-09T01:00:00.000Z", { user_id: "user-2", conversation_id: OTHER_CONV });
+    expect(await hintRemaining()).toBe(30);
+    expect((await ask()).ok).toBe(true);
+  });
+});
+
+describe("askHint: 保存と AI", () => {
+  test("新しい会話を作り、質問と答えを管理用クライアントで保存する", async () => {
+    const r = await ask();
+    expect(r).toEqual({ ok: true, conversationId: expect.any(String), answer: HINT, remaining: 29 });
+    if (!r.ok) throw new Error();
+    expect(db.user.inserts).toHaveLength(0);
+    expect(db.admin.inserts.map((i) => i.table)).toEqual(["ai_conversations", "ai_messages", "ai_messages"]);
+    expect(db.admin.inserts[0].row).toMatchObject({ user_id: "user-1", project_id: "project-1", kind: "hint" });
+    const msgs = db.tables.ai_messages.filter((m) => m.conversation_id === r.conversationId);
+    expect(msgs.map((m) => [m.role, m.body, m.rejected])).toEqual([
+      ["user", "ボタンを押しても何も起きません", false],
+      ["assistant", HINT, false],
+    ]);
+    expect(msgs[1].model).toBe("test-model");
+    expect(requestHint).toHaveBeenCalledWith(
+      expect.objectContaining({
+        question: "ボタンを押しても何も起きません",
+        files: { "index.html": "<p>x</p>", "main.js": "let a = 1;" },
+        openPath: "main.js",
+        history: [],
+        learnedScope: "基礎期: HTML\n開発期: Supabase",
+      }),
+    );
+  });
+
+  test("自分の会話を続ける。履歴に弾いた応答は入れない", async () => {
+    db.tables.ai_messages.push(
+      { id: "m1", conversation_id: CONV, user_id: "user-1", role: "user", body: "q1", rejected: false, created_at: "2026-12-09T01:00:00.000Z" },
+      { id: "m2", conversation_id: CONV, user_id: "user-1", role: "assistant", body: CODEY, rejected: true, created_at: "2026-12-09T01:00:01.000Z" },
+      { id: "m3", conversation_id: CONV, user_id: "user-1", role: "assistant", body: "a1", rejected: false, created_at: "2026-12-09T01:00:02.000Z" },
+    );
+    const r = await ask("q2", CONV);
+    expect(r).toMatchObject({ ok: true, conversationId: CONV });
+    expect(requestHint.mock.calls[0][0].history).toEqual([
+      { role: "user", body: "q1" },
+      { role: "assistant", body: "a1" },
+    ]);
+    expect(db.admin.inserts.map((i) => i.table)).not.toContain("ai_conversations");
+  });
+
+  test("履歴は直前の 6 件まで", async () => {
+    for (let i = 0; i < 10; i++) {
+      db.tables.ai_messages.push({
+        id: `h${i}`,
+        conversation_id: CONV,
+        user_id: "user-1",
+        role: i % 2 === 0 ? "user" : "assistant",
+        body: `b${i}`,
+        rejected: false,
+        created_at: `2026-12-09T01:00:${String(i).padStart(2, "0")}.000Z`,
+      });
+    }
+    await ask("q", CONV);
+    expect(requestHint.mock.calls[0][0].history.map((h) => h.body)).toEqual(["b4", "b5", "b6", "b7", "b8", "b9"]);
+  });
+
+  test("弾いた応答も rejected = true で保存する", async () => {
+    requestHint.mockResolvedValueOnce({ ok: true, text: HINT, rejected: [CODEY], model: "test-model" });
+    const r = await ask();
+    expect(r).toMatchObject({ ok: true, answer: HINT });
+    const assistant = db.tables.ai_messages.filter((m) => m.role === "assistant");
+    expect(assistant.map((m) => [m.body, m.rejected])).toEqual([
+      [CODEY, true],
+      [HINT, false],
+    ]);
+  });
+
+  test("作り直しても弾かれたら定型文を返し、2 つとも rejected で保存する", async () => {
+    requestHint.mockResolvedValueOnce({ ok: false, reason: "code_only", rejected: [CODEY, CODEY + "x"] });
+    const r = await ask();
+    expect(r).toEqual({ ok: false, message: CODE_ONLY, remaining: 29, conversationId: expect.any(String) });
+    const assistant = db.tables.ai_messages.filter((m) => m.role === "assistant");
+    expect(assistant.map((m) => m.rejected)).toEqual([true, true]);
+    expect(assistant.every((m) => typeof m.model === "string")).toBe(true);
+  });
+
+  test.each(["error", "rate_limited", "no_key"] as const)(
+    "AI が使えない（%s）ときは ok:false で返し、質問は保存して数える",
+    async (reason) => {
+      requestHint.mockResolvedValueOnce({ ok: false, reason, rejected: [] });
+      const r = await ask();
+      expect(r).toEqual({ ok: false, message: AI_UNAVAILABLE, remaining: 29, conversationId: expect.any(String) });
+      expect(db.tables.ai_messages.map((m) => m.role)).toEqual(["user"]);
+      expect(await hintRemaining()).toBe(29);
+    },
+  );
+
+  test("AI の呼び出しが例外を投げても、例外にならず ok:false を返す", async () => {
+    requestHint.mockRejectedValueOnce(new Error("boom"));
+    const r = await ask();
+    expect(r.ok).toBe(false);
+  });
+
+  test("質問を保存できなければ AI を呼ばない", async () => {
+    db.failInsert.add("ai_messages");
+    const r = await ask();
+    expect(r.ok).toBe(false);
+    expect(requestHint).not.toHaveBeenCalled();
+  });
+
+  test("長すぎる openPath は開いていないとして扱う", async () => {
+    await askHint({ question: "q", openPath: "a".repeat(500), conversationId: null });
+    expect(requestHint.mock.calls[0][0].openPath).toBeNull();
+  });
+});
+
+describe("loadHintConversation", () => {
+  test("他人の会話は断る", async () => {
+    db.tables.ai_messages.push({
+      id: "x", conversation_id: OTHER_CONV, user_id: "user-2", role: "user", body: "秘密", rejected: false, created_at: "2026-12-09T01:00:00.000Z",
+    });
+    expect(await loadHintConversation(OTHER_CONV)).toEqual({ ok: false, message: NOT_FOUND });
+  });
+
+  test("ログインしていなければ断る", async () => {
+    getUserIdOrNull.mockResolvedValue(null);
+    expect(await loadHintConversation(CONV)).toEqual({ ok: false, message: SESSION_EXPIRED });
+  });
+
+  test("自分の会話の最新 40 件を古い順に返し、弾いた応答は出さない", async () => {
+    for (let i = 0; i < 45; i++) {
+      db.tables.ai_messages.push({
+        id: `m${i}`,
+        conversation_id: CONV,
+        user_id: "user-1",
+        role: i % 2 === 0 ? "user" : "assistant",
+        body: `b${i}`,
+        rejected: false,
+        created_at: `2026-12-09T01:${String(i).padStart(2, "0")}:00.000Z`,
+      });
+    }
+    db.tables.ai_messages.push({
+      id: "rej", conversation_id: CONV, user_id: "user-1", role: "assistant", body: CODEY, rejected: true, created_at: "2026-12-09T02:00:00.000Z",
+    });
+    const r = await loadHintConversation(CONV);
+    if (!r.ok) throw new Error(r.message);
+    expect(r.messages).toHaveLength(40);
+    expect(r.messages[0].id).toBe("m5");
+    expect(r.messages[39].id).toBe("m44");
+    expect(r.messages.some((m) => m.body === CODEY)).toBe(false);
+  });
+});
+
+describe("hintRemaining", () => {
+  test("ログインしていなければ 0", async () => {
+    getUserIdOrNull.mockResolvedValue(null);
+    expect(await hintRemaining()).toBe(0);
+  });
+
+  test("今日の質問の数を引く", async () => {
+    seedMessages(3, "2026-12-09T01:00:00.000Z");
+    seedMessages(5, "2026-12-08T01:00:00.000Z");
+    expect(await hintRemaining()).toBe(27);
+  });
+});

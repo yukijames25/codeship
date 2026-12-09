@@ -24,6 +24,10 @@ export const metadata: Metadata = { title: "実装 | codeship" };
 // ログイン中のユーザーのプロジェクトを見るので、ビルド時に静的生成しない
 export const dynamic = "force-dynamic";
 
+// このページから呼ぶ Server Action（AI ヒント相談）の制限時間。AI は1回30秒で打ち切り、コードが多ければ1回だけ
+// 作り直させるので最長でおよそ60秒かかる（Next の maxDuration はページ単位で、そのページの Server Action すべてに効く）
+export const maxDuration = 60;
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const actions = { saveProjectDraft, saveProjectVersion, restoreProjectVersion, publishProject, unpublishProject };
