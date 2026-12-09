@@ -120,7 +120,7 @@ export function InviteForm({ defaultStartDate }: InviteFormProps) {
             className="field"
           />
           <p id="invite-start-date-help" className="meta">
-            終了予定日（開始日から60日後）も設定されます。あとから学習者の画面で直せます。
+            終了予定日（開始日から60日後）も設定されます。あとからメンターの「学習者の進捗」画面で直せます。
           </p>
         </div>
         {message && (

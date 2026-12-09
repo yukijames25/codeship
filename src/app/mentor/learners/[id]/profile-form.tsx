@@ -63,7 +63,7 @@ export function ProfileForm(props: ProfileFormProps) {
             id={`${uid}-start`}
             type="date"
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            onChange={(e) => { setDone(null); setStartDate(e.target.value); }}
             className="field self-start"
           />
         </div>
@@ -75,7 +75,7 @@ export function ProfileForm(props: ProfileFormProps) {
             id={`${uid}-end`}
             type="date"
             value={targetEndDate}
-            onChange={(e) => setTargetEndDate(e.target.value)}
+            onChange={(e) => { setDone(null); setTargetEndDate(e.target.value); }}
             aria-describedby={`${uid}-end-help`}
             className="field self-start"
           />
@@ -90,7 +90,7 @@ export function ProfileForm(props: ProfileFormProps) {
           <select
             id={`${uid}-purpose`}
             value={purpose}
-            onChange={(e) => setPurpose(e.target.value as LearnerProfileInput["purpose"])}
+            onChange={(e) => { setDone(null); setPurpose(e.target.value as LearnerProfileInput["purpose"]); }}
             className="field self-start"
           >
             <option value="job_hunting">就活</option>
