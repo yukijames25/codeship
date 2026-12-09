@@ -1,0 +1,74 @@
+id: js-11-async
+title: 保存を待つボタン
+day: 18
+order: 1
+points: 10
+statement: |
+  「保存」ボタンを押すと、時間のかかる保存を待ってから、結果を画面に出すようにしましょう。保存は、JS タブの上に用意してある練習用の関数 `slowSave(text)` がします。`slowSave` は、0.5秒かかってから保存します。メモが空のときは、0.5秒かかってから**エラーを投げて**断ります。ページの下の「練習用のサーバー」に、保存した回数と断った回数が出ます。
+
+  うまくできると、次のように動きます。
+
+  - メモに `牛乳を買う` と入れて「保存」を押すと、すぐに `保存しています…` と出て、ボタンが押せなくなります。0.5秒たつと `保存しました` に変わり、ボタンがまた押せるようになります。
+  - メモを空にして「保存」を押すと、0.5秒たって `保存できませんでした` と出ます。そのあとも、ボタンはまた押せます。
+
+  - **書く場所**: JS タブに、JavaScript で書きます。HTML タブは書きかえません。最初から入っているコード（`// ここまで` より上）は、1文字も変えずに残して、`// ここに書きます` の下に書きましょう。
+  - **使う書き方**:
+    - 「保存」ボタン（`id="save"`）に `addEventListener("click", async function () { … })` で、押したときの動きを決めます。`await` を中で使うので、関数の前に `async` を付けます（解説の「await と async」）。
+    - 押したときの関数の中で、`document.getElementById("memo").value` でメモを読みます。
+    - 待つ前に、ボタンの `disabled` を `true` にして押せなくし、メッセージの場所（`id="message"`）の `textContent` を `"保存しています…"` にします（解説の「待つあいだはボタンを押せなくする」）。
+    - `try { … } catch (error) { … } finally { … }` を使います（解説の「try・catch・finally」）。
+      - `try` の中で `await slowSave(メモ);` と呼び、その次の行で、メッセージを `"保存しました"` にします。
+      - `catch` の中で、メッセージを `"保存できませんでした"` にします。わけ（`error.message`）を後ろに付けてもかまいません。
+      - `finally` の中で、ボタンの `disabled` を `false` に戻します。
+  - **確かめ方**: 次の順に、かならずやりましょう。提出のときは、1. と 2. と同じことを、自動で入力してボタンを押し、待って確かめます。
+    1. 「実行」を押し、メモに `牛乳を買う` と入れて、「保存」を**すばやく2回**押します。`保存しています…` が出て、0.5秒後に `保存しました` に変わり、「保存した回数: 1」になることを見ます（2回目は押せていないはずです）。
+    2. メモを空にして「保存」を押し、`保存できませんでした` と出るのを見ます。もう一度「保存」を押して、「断った回数: 2」になることを見ます。
+    3. `finally` の中の `disabled` を `false` に戻す行を、`try` の中の `"保存しました"` の行の下に移して、「実行」を押し、2. をやり直します。ボタンがどうなるか見ます。見たら、元の `finally` の中に戻します。
+write_in: js
+lesson: day18-async
+reflection_prompt: "確かめ方の 3. で、空のメモで「保存」を押したあと、ボタンはどうなりましたか。ボタンを押せるように戻す行を、`try` の中ではなく `finally` に書くのはなぜですか。"
+starter:
+  html: "<h1>メモの保存</h1>\n<p>\n  <label for=\"memo\">メモ</label>\n  <input type=\"text\" id=\"memo\">\n</p>\n<button type=\"button\" id=\"save\">保存</button>\n<p id=\"message\"></p>\n\n<h2>練習用のサーバー</h2>\n<p id=\"saved-count\">保存した回数: 0</p>\n<p id=\"refused-count\">断った回数: 0</p>\n"
+  css: ""
+  js: "// 練習用の「時間のかかる保存」です。書きかえません。\nlet savedCount = 0;\nlet refusedCount = 0;\n\n// ms ミリ秒（1000 で1秒）待つ関数です\nfunction wait(ms) {\n  return new Promise(function (resolve) {\n    setTimeout(resolve, ms);\n  });\n}\n\n// 0.5秒かかって保存します。text が空なら、エラーを投げて断ります\nasync function slowSave(text) {\n  await wait(500);\n  if (text === \"\") {\n    refusedCount = refusedCount + 1;\n    document.getElementById(\"refused-count\").textContent = \"断った回数: \" + refusedCount;\n    throw new Error(\"空のメモは保存できません\");\n  }\n  savedCount = savedCount + 1;\n  document.getElementById(\"saved-count\").textContent = \"保存した回数: \" + savedCount;\n}\n// ここまで\n\n// ここに書きます\n"
+run_steps:
+  - fill: { selector: "#memo", value: "牛乳を買う" }
+  - click: "#save"
+  - click: "#save"
+  - wait: 900
+  - fill: { selector: "#memo", value: "" }
+  - click: "#save"
+  - wait: 900
+  - click: "#save"
+  - wait: 900
+criteria:
+  - id: shows-error
+    condition: "空のメモで押したあと、画面に「保存できませんでした」が出ていない"
+    label: "空のメモで押したあと、画面に「保存できませんでした」が出ている"
+    deduct: 3
+    explain: "空のメモで押したときのエラーを受け止めて、画面に出せていません。まず、`await slowSave(…)` を `try { … }` の中に書き、`catch (error) { … }` の中で `id=\"message\"` の `textContent` を `\"保存できませんでした\"` にしているか見ましょう（`error.message` だけでは足りません）。`await` を付けずに呼ぶと、エラーを待たずに先へ進むので `catch` に来ません。`await` を使う関数には `async` を付けます。`catch` が正しくても、1回保存したあとにボタンが押せる状態に戻っていないと、空のメモで押せずに、この文が出ません。`finally` の中で `disabled` を `false`（`\"` を付けない）に戻しているかも見ましょう。読んだメモを `slowSave(…)` に渡しているか、実行結果にエラー（全角の記号やつづりのまちがい）が出ていないかも確かめます。"
+    check: { type: text_includes, text: "保存できませんでした" }
+  - id: no-double
+    condition: "すばやく2回押したあと、「保存した回数: 1」になっていない"
+    label: "すばやく2回押しても、保存は1回だけ（「保存した回数: 1」）"
+    deduct: 2
+    explain: "「保存した回数」が2回以上のときは、待っているあいだに2回目が押せています。押したらすぐ、`await` より前に、ボタンの `disabled`（最後に d）を `true` にしてください。`await` を付け忘れても、待たずにボタンが押せる状態に戻るので、2回保存になります。空のメモまで保存されているときは、`slowSave()` にメモを渡していません。0回のときは、メモが届いていません。メモは、押したときの関数の中で `.value` で読み、`slowSave(メモ)` に渡します（関数の外で最初に1回だけ読むと、いつも空です）。実行結果にエラーが出ていないかも見ましょう。最初から入っているコード（`// ここまで` より上）は書きかえません。"
+    check: { type: text_includes, text: "保存した回数: 1" }
+  - id: retry-after-error
+    condition: "空のメモで2回押したあと、「断った回数: 2」になっていない"
+    label: "断られたあとも、もう一度押せる（「断った回数: 2」）"
+    deduct: 2
+    explain: "「断った回数」が2より少ないときは、断られたあとボタンが押せないままか、空のメモが `slowSave` に届いていません。ボタンの `disabled` を `false`（`\"` を付けない）に戻す行は、`finally { … }` の中に書いてください。`try` の中の `await` のあとに書くと、エラーのときはそこまで来ません。`await slowSave(…)` も `try` の中に入れます。空かどうかは自分で調べずに、そのまま `slowSave(メモ)` に渡します（断るのは `slowSave` の仕事です）。2より多いときは、メモを押したときの関数の外で読んでいて、いつも空になっています。`.value` は、押したときの関数の中で読みます。"
+    check: { type: text_includes, text: "断った回数: 2" }
+  - id: messages
+    condition: "「保存しています…」と「保存しました」を出すコードがない"
+    label: "「保存しています…」と「保存しました」を出すコードがある"
+    deduct: 1
+    explain: "待つ前に `\"保存しています…\"`、`await slowSave(…)` の次の行で `\"保存しました\"` を、`id=\"message\"` の `textContent` に入れてください。"
+    check: { type: regex, target: js, pattern: "^(?=[\\s\\S]*保存しています)(?=[\\s\\S]*保存しました)", violated_when: no_match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 3. で、空のメモのあとボタンが押せないままになったこと、そのわけ（エラーのときは `try` の中の残りの行が動かずに `catch` へ飛ぶ）と、`finally` はうまくいってもエラーでもかならず動くので、戻す行を `finally` に書く、ということを書いてください。"
+    check: { type: ai }
