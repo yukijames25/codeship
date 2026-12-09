@@ -1,39 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { validateFiles } from "@/lib/project/files";
 import { loadProjectTemplate, TEMPLATE_IDS, type TemplateId } from "@/lib/project/templates";
-
-// ファイルの規則（Global Constraints の値）。Task 2 の validateFiles と同じ規則をここで確かめる
-const PATH_RE = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.(html|css|js)$/;
-const MAX_FILE_CHARS = 100_000;
-const MAX_FILES = 30;
-const MAX_TOTAL_CHARS = 500_000;
-
-/** 規則に合わないところを並べる（無ければ空の配列） */
-function ruleProblems(files: Record<string, string>): string[] {
-  const problems: string[] = [];
-  const names = Object.keys(files);
-  if (!names.includes("index.html")) problems.push("index.html がありません");
-  if (names.length > MAX_FILES) problems.push("ファイルが多すぎます");
-  let total = 0;
-  for (const name of names) {
-    const parts = name.split("/");
-    if (parts.length > 2) problems.push(`${name}: フォルダが深すぎます`);
-    if (parts.length === 2 && !/^[A-Za-z0-9_-]+$/.test(parts[0])) problems.push(`${name}: フォルダ名`);
-    if (!PATH_RE.test(parts[parts.length - 1])) problems.push(`${name}: 名前`);
-    if (files[name].length > MAX_FILE_CHARS) problems.push(`${name}: 大きすぎます`);
-    total += files[name].length;
-  }
-  if (total > MAX_TOTAL_CHARS) problems.push("合計が大きすぎます");
-  return problems;
-}
 
 const ORIGINAL_DIR = path.join(process.cwd(), "templates/shift-privacy");
 const LIB_FILES = ["crypto.js", "store.js", "supabase-backend.js", "local-backend.js"];
 
 describe("loadProjectTemplate", () => {
-  it.each(TEMPLATE_IDS)("%s はファイルの規則に合う", (id: TemplateId) => {
-    expect(ruleProblems(loadProjectTemplate(id))).toEqual([]);
+  it.each(TEMPLATE_IDS)("%s は validateFiles を通る", (id: TemplateId) => {
+    expect(validateFiles(loadProjectTemplate(id))).toMatchObject({ ok: true });
   });
 
   it("empty は index.html・style.css・app.js の3つ", () => {
@@ -76,6 +52,27 @@ describe("loadProjectTemplate", () => {
     expect(app).not.toMatch(/fetch\s*\(/);
     // 名前を store.js を通さずに表へ書かない
     expect(app).not.toMatch(/from\(\s*"staff"\s*\)/);
+  });
+
+  it("app.js は処理の途中で押されたボタンを無視する（合言葉を決める2回押しで職場が2つできない）", () => {
+    const app = loadProjectTemplate("shift")["app.js"];
+    expect(app).toMatch(/async function guarded\([^)]*\) \{\n\s*if \(busy\) return;\n\s*setBusy\(true\);/);
+    expect(app).toMatch(/finally \{\n\s*setBusy\(false\);/);
+    expect(app).toContain("button.disabled = value;");
+    // 時間のかかる処理は、すべて guarded を通す
+    for (const fn of ["onTrial", "onLogin", "onSetup", "onUnlock", "onStaff", "onShift", "onLogout"]) {
+      const body = app.slice(app.indexOf(`function ${fn}()`));
+      expect(body.slice(0, body.indexOf("\n}\n")), fn).toContain("return guarded(");
+    }
+  });
+
+  it("app.js は毎回同じ職場（いちばん古いもの）をひらく", () => {
+    const app = loadProjectTemplate("shift")["app.js"];
+    const fn = app.slice(app.indexOf("async function findWorkspaceId()"));
+    const body = fn.slice(0, fn.indexOf("\n}\n"));
+    expect(body).toContain('.from("workspaces")');
+    expect(body).toContain('.order("created_at", { ascending: true })');
+    expect(body).toContain(".limit(1)");
   });
 
   it("ひな形に本物らしいメールアドレスを書かない", () => {

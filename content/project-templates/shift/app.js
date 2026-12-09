@@ -20,6 +20,8 @@ let client = null;
 let backend = null;
 /** @type {CryptoKey | null} 合言葉からつくった鍵。ひらいている間だけ持つ */
 let key = null;
+/** 処理の途中なら true。その間はボタンを押せなくする（2回押しを防ぐ） */
+let busy = false;
 
 /**
  * id から要素を取る。
@@ -51,16 +53,34 @@ function show(name) {
 }
 
 /**
+ * 処理の途中かどうかを切りかえる。途中の間は、全部のボタンを押せなくする。
+ * @param {boolean} value
+ */
+function setBusy(value) {
+  busy = value;
+  for (const button of document.querySelectorAll("button")) {
+    button.disabled = value;
+  }
+  // 処理中のメッセージは、エラーと見分けられるように灰色にする（style.css の .busy）
+  el("message").classList.toggle("busy", value);
+}
+
+/**
  * 時間のかかる処理をしている間、メッセージを出す。エラーは画面に出す。
- * @param {string} busy 処理中のメッセージ
+ * 処理の途中で、もう一度ボタンが押されても、何もしない。
+ * @param {string} message 処理中のメッセージ
  * @param {() => Promise<void>} work
  */
-async function guarded(busy, work) {
-  say(busy);
+async function guarded(message, work) {
+  if (busy) return;
+  setBusy(true);
+  say(message);
   try {
     await work();
   } catch (error) {
     say(error instanceof Error ? error.message : "うまくいきませんでした");
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -72,13 +92,12 @@ async function start() {
     show("config");
     return;
   }
-  client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Supabase につなぐものは、1回だけつくる
+  if (!client) client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // まずログインの画面を出しておく。前のログインが残っていれば、そのまま先へ進む
+  show("login");
   const { data } = await client.auth.getSession();
-  if (data.session) {
-    await afterLogin();
-  } else {
-    show("login");
-  }
+  if (data.session) await afterLogin();
 }
 
 /**
@@ -113,7 +132,8 @@ function onLogin() {
       password: el("login-password").value,
     });
     el("login-password").value = "";
-    if (error) return say("メールアドレスかパスワードが違います");
+    if (error && error.status === 400) return say("メールアドレスかパスワードが違います");
+    if (error) return say(`ログインできませんでした: ${error.message}`);
     say("");
     await afterLogin();
   });
@@ -128,17 +148,19 @@ async function afterLogin() {
 
 /**
  * 自分が入っている職場の id を探す。まだどこにも入っていなければ null。
+ * RLS で、自分が入っている職場の行だけが見える。
+ * いくつもあるときは、いちばん古い職場を選ぶ（毎回同じ職場がひらくように）。
  * @returns {Promise<string | null>}
  */
 async function findWorkspaceId() {
-  const { data: userData } = await client.auth.getUser();
   const { data, error } = await client
-    .from("workspace_members")
-    .select("workspace_id")
-    .eq("user_id", userData.user.id)
+    .from("workspaces")
+    .select("id")
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
     .limit(1);
   if (error) throw new Error(`職場を読めませんでした: ${error.message}`);
-  return data.length > 0 ? data[0].workspace_id : null;
+  return data.length > 0 ? data[0].id : null;
 }
 
 /** 合言葉がまだ無ければ決める画面、あれば入れる画面を出す。 */
@@ -156,7 +178,8 @@ function onSetup() {
   if (pass1 !== pass2) return say("確認用の合言葉が合っていません");
   return guarded("準備しています…", async () => {
     key = await setupWorkspace(backend, pass1);
-    el("setup-pass1").value = el("setup-pass2").value = "";
+    el("setup-pass1").value = "";
+    el("setup-pass2").value = "";
     await openMain();
   });
 }

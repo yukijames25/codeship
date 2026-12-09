@@ -9,23 +9,15 @@ import {
   loadPhaseEvals,
   PhaseFileError,
 } from "../src/lib/content/phase";
+import { validateFiles } from "../src/lib/project/files";
 import { loadProjectTemplate, TEMPLATE_IDS } from "../src/lib/project/templates";
 
-// ひな形のファイルが、プロジェクトのファイルの規則に合うかを確かめる。
-// TODO(Task 2 とつなぐとき): src/lib/project/files.ts の validateFiles に置きかえる
-const TEMPLATE_PATH = /^([A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\.(html|css|js)$/;
+/** ひな形のファイルが、プロジェクトのファイルの規則（validateFiles）に合うかを確かめる */
 function checkProjectTemplates(): string[] {
   const errors: string[] = [];
   for (const id of TEMPLATE_IDS) {
-    const files = loadProjectTemplate(id);
-    const names = Object.keys(files);
-    const total = names.reduce((n, name) => n + files[name].length, 0);
-    if (!names.includes("index.html")) errors.push(`ひな形 ${id}: index.html がありません`);
-    if (names.length > 30 || total > 500_000) errors.push(`ひな形 ${id}: ファイルが多すぎるか、大きすぎます`);
-    for (const name of names) {
-      if (!TEMPLATE_PATH.test(name)) errors.push(`ひな形 ${id}: ${name} は使えない名前です`);
-      if (files[name].length > 100_000) errors.push(`ひな形 ${id}: ${name} が大きすぎます`);
-    }
+    const result = validateFiles(loadProjectTemplate(id));
+    if (!result.ok) errors.push(`ひな形 ${id}: ${result.message}`);
   }
   return errors;
 }

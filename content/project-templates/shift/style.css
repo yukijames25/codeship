@@ -9,8 +9,10 @@ h2 { font-size: 1.05rem; margin-top: 28px; }
 label { display: grid; gap: 4px; font-size: 0.9rem; }
 input, select, button { font: inherit; padding: 8px 10px; border: 1px solid #9aa5b1; border-radius: 6px; max-width: 100%; }
 button { background: #2563eb; color: #fff; border-color: #2563eb; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: wait; }
 #logout-button { background: #fff; color: #2563eb; }
 #message { min-height: 1.6em; color: #b42318; font-weight: bold; }
+#message.busy { color: #52606d; font-weight: normal; }
 .note { font-size: 0.9rem; color: #52606d; }
 /* 表が画面より広いときは、表の中だけを横に動かす */
 .table-wrap { overflow-x: auto; }

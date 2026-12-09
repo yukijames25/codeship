@@ -1,18 +1,19 @@
 import { expect, test, type Frame, type Page } from "@playwright/test";
+import { buildPreviewHtml } from "../../src/lib/project/preview";
 import { loadProjectTemplate } from "../../src/lib/project/templates";
+import { buildSrcdoc } from "../../src/lib/runner/srcdoc";
 
 // シフト管理のひな形を、本物のブラウザ（Chromium）で動かして確かめる。Supabase は使わない（お試しモード）。
-// ひな形のファイルを、決まったオリジンのパスにそのまま配る（公開ページと同じ形）。
-// TODO(Task 2 とつなぐとき): プレビューのほうも buildPreviewHtml の srcdoc で確かめる
+// 1. codeship のプレビューと同じ組み立て（buildPreviewHtml → buildSrcdoc を sandbox の iframe の srcdoc に）
+// 2. ひな形のファイルを、決まったオリジンのパスにそのまま配る（公開ページと同じ形）
 const ORIGIN = "http://localhost:4391";
 const SUPABASE_ESM = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 const PASS = "ひみつの合言葉をながくします123";
 const NAME = "山田 花子";
 const TYPES: Record<string, string> = { html: "text/html", css: "text/css", js: "text/javascript" };
 
-/** ひな形のファイルと、iframe を置く親ページを配る。CDN の supabase-js は偽物にする（ネットにつながない） */
-async function serveTemplate(page: Page) {
-  const files = loadProjectTemplate("shift");
+/** CDN の supabase-js を偽物にする（ネットにつながない。お試しモードでは使わない） */
+async function stubSupabase(page: Page) {
   await page.route(SUPABASE_ESM, (route) =>
     route.fulfill({
       contentType: "text/javascript",
@@ -20,6 +21,12 @@ async function serveTemplate(page: Page) {
       body: 'export function createClient() { throw new Error("テストでは Supabase を使いません"); }',
     }),
   );
+}
+
+/** ひな形のファイルと、iframe を置く親ページを配る */
+async function serveTemplate(page: Page) {
+  const files = loadProjectTemplate("shift");
+  await stubSupabase(page);
   await page.route(`${ORIGIN}/**`, (route) => {
     const name = new URL(route.request().url()).pathname.slice(1);
     if (name === "parent.html") {
@@ -38,8 +45,32 @@ async function serveTemplate(page: Page) {
   });
 }
 
+/** codeship のプレビューと同じ組み立てで、sandbox="allow-scripts" の iframe に入れて、その frame を返す */
+async function openPreview(page: Page): Promise<Frame> {
+  // crypto.subtle は安全なコンテキストでだけ使えるので、親は https にする（中身は route で返す）
+  const parent = "https://codeship.test";
+  await page.route(`${parent}/**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>parent</title><div id=box></div>" }),
+  );
+  await page.goto(`${parent}/projects/1/edit`);
+  const preview = buildPreviewHtml(loadProjectTemplate("shift"));
+  expect(preview.missing).toEqual([]);
+  const srcdoc = buildSrcdoc({ html: preview.html, css: "", js: "" }, "preview-run");
+  await page.evaluate((srcdoc) => {
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts");
+    iframe.style.cssText = "width:390px;height:800px;border:0";
+    iframe.srcdoc = srcdoc;
+    document.getElementById("box")!.appendChild(iframe);
+  }, srcdoc);
+  await expect(page.frameLocator("iframe").getByText("お試しモードで使う")).toBeVisible();
+  const frame = page.frames().find((f) => f !== page.mainFrame());
+  if (!frame) throw new Error("iframe が見つかりません");
+  return frame;
+}
+
 /** お試しモードで合言葉を決め、「山田 花子」とシフトを足して、一覧に出るのを確かめる */
-async function addShiftInTrial(target: Page | Frame) {
+async function addShiftInTrial(target: Page | Frame, { doubleTapSetup = false } = {}) {
   await expect(target.getByText("config.js に Supabase の URL とキーを書いてください")).toBeVisible();
   await target.getByRole("button", { name: "お試しモードで使う" }).click();
   await target.locator("#setup-pass1").fill("short");
@@ -48,7 +79,8 @@ async function addShiftInTrial(target: Page | Frame) {
   await expect(target.getByText("合言葉は12文字以上にしてください")).toBeVisible();
   await target.locator("#setup-pass1").fill(PASS);
   await target.locator("#setup-pass2").fill(PASS);
-  await target.getByRole("button", { name: "合言葉を決める" }).click();
+  // 2回押しても、合言葉の設定は1回だけ（2回目は処理の途中なので無視される）
+  await target.getByRole("button", { name: "合言葉を決める" }).click({ clickCount: doubleTapSetup ? 2 : 1 });
   await target.locator("#staff-name").fill(NAME);
   await target.getByRole("button", { name: "スタッフを足す" }).click();
   await expect(target.locator("#shift-staff option", { hasText: NAME })).toBeAttached();
@@ -59,6 +91,7 @@ async function addShiftInTrial(target: Page | Frame) {
   const row = target.locator("#shift-table tbody tr");
   await expect(row).toHaveCount(1);
   await expect(row.locator("td")).toHaveText(["2026-12-10", "09:00〜17:00", NAME]);
+  await expect(target.locator("#message")).toHaveText("");
 }
 
 /** 横にスクロールしないこと */
@@ -67,10 +100,37 @@ async function expectNoHorizontalScroll(target: Page | Frame) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+/** ブラウザの保存の中身を、1つの文字列にする（codeship の差しこむ代わりの localStorage でも使える length / key で読む） */
+async function dumpStorage(target: Page | Frame) {
+  return target.evaluate(() => {
+    const lines: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? "";
+      lines.push(`${k}=${localStorage.getItem(k)}`);
+    }
+    return lines.join("\n");
+  });
+}
+
 test.describe("シフト管理のひな形", () => {
   test.setTimeout(60_000);
 
-  test("sandbox の iframe（プレビューと同じ制限）でも、お試しモードで名前を足して一覧に出せる", async ({ page }) => {
+  test("codeship のプレビュー（buildPreviewHtml → srcdoc）で、お試しモードで名前を足して一覧に出せる", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await stubSupabase(page);
+    const frame = await openPreview(page);
+    await addShiftInTrial(frame, { doubleTapSetup: true });
+    await expectNoHorizontalScroll(frame);
+    // 名前と合言葉は、プレビューの保存（codeship が差しこむ localStorage の代わり）に平文で入らない
+    const stored = await dumpStorage(frame);
+    expect(stored).toContain("v1.");
+    expect(stored).not.toContain("山田");
+    expect(stored).not.toContain(PASS);
+    expect(errors).toEqual([]);
+  });
+
+  test("sandbox の iframe（オリジンなし）でも、お試しモードで名前を足して一覧に出せる", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await serveTemplate(page);
@@ -88,13 +148,9 @@ test.describe("シフト管理のひな形", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await serveTemplate(page);
     await page.goto(`${ORIGIN}/index.html`);
-    await addShiftInTrial(page);
+    await addShiftInTrial(page, { doubleTapSetup: true });
     await expectNoHorizontalScroll(page);
-    const stored = await page.evaluate(() =>
-      Object.keys(localStorage)
-        .map((k) => `${k}=${localStorage.getItem(k)}`)
-        .join("\n"),
-    );
+    const stored = await dumpStorage(page);
     expect(stored).toContain("shift-trial:");
     expect(stored).toContain("v1.");
     expect(stored).not.toContain("山田");
