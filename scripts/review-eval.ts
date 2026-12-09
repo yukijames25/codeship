@@ -9,6 +9,12 @@
 // client.ts は `import "server-only"` を持つ。server-only は "react-server" 条件では空のファイル、
 // それ以外では throw するファイルに解決されるため、package.json の review:eval は
 // `tsx --conditions=react-server` で動かす（素の `tsx` では import の時点で throw する）。
+//
+// 無料枠は1分あたりのトークン数に上限があるため、呼び出しの間を --delay 秒（既定 25 秒）あける。
+// rate_limited が返ったら 60 秒待って、その例を1回だけやり直す。
+//
+// HTTPS のプロキシの内側（作業用のサンドボックスなど）では、Node の fetch がプロキシを使うように
+// `NODE_USE_ENV_PROXY=1 npm run review:eval` で動かす（Vercel にはプロキシが無いので本番は関係ない）。
 import { requestReview } from "../src/lib/review/client";
 import { hasLongOverlap } from "../src/lib/review/result";
 import {
@@ -21,8 +27,20 @@ import {
 } from "../src/lib/content/phase";
 
 const TARGET = 0.85;
-const WAIT_MS = 2000; // 無料枠のため、呼び出しの間をあける
+const DEFAULT_DELAY_SEC = 25; // 無料枠のため、呼び出しの間をあける
+const RATE_LIMIT_WAIT_MS = 60_000;
 const OVERLAP_CHECK_LEN = 20; // 実行時の確かめ（30字）より厳しめに、本文との重なりを数える
+
+function parseDelayArg(argv: string[]): number {
+  const i = argv.indexOf("--delay");
+  if (i < 0) return DEFAULT_DELAY_SEC;
+  const v = Number(argv[i + 1]);
+  if (!Number.isFinite(v) || v < 0) {
+    console.error("review:eval: --delay には 0 以上の秒数を書いてください");
+    process.exit(1);
+  }
+  return v;
+}
 
 function parsePhaseArg(argv: string[]): PhaseId | null {
   const i = argv.indexOf("--phase");
@@ -43,6 +61,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   const only = parsePhaseArg(process.argv.slice(2));
+  const delayMs = parseDelayArg(process.argv.slice(2)) * 1000;
   if (!process.env.GROQ_API_KEY) {
     console.log("review:eval: GROQ_API_KEY が無いので飛ばします");
     return;
@@ -66,9 +85,9 @@ async function main() {
     const perCriterion = new Map(phase.criteria.map((c) => [c.id, { matched: 0, total: 0 }]));
 
     for (const ex of evals[phase.id]) {
-      if (calls > 0) await sleep(WAIT_MS);
+      if (calls > 0) await sleep(delayMs);
       calls++;
-      const outcome = await requestReview({
+      const input = {
         phaseTitle: phase.title,
         purpose: phase.purpose,
         criteria: phase.criteria,
@@ -76,7 +95,13 @@ async function main() {
         scope,
         previous: ex.previous && prevPhase ? { title: prevPhase.title, body: ex.previous } : null,
         body: ex.body,
-      });
+      };
+      let outcome = await requestReview(input);
+      if (outcome.status === "unavailable" && outcome.reason === "rate_limited") {
+        console.log(`  ${phase.id}/${ex.id}: 回数制限のため 60 秒待ってやり直します`);
+        await sleep(RATE_LIMIT_WAIT_MS);
+        outcome = await requestReview(input);
+      }
 
       if (outcome.status === "unavailable") {
         unavailable[outcome.reason] = (unavailable[outcome.reason] ?? 0) + 1;
