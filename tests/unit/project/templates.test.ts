@@ -1,0 +1,265 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { validateFiles } from "@/lib/project/files";
+import {
+  checkProjectGuide,
+  loadProjectGuide,
+  loadProjectTemplate,
+  ProjectGuideError,
+  TEMPLATE_IDS,
+  type ProjectGuide,
+  type TemplateId,
+} from "@/lib/project/templates";
+import { loadShiftAnswer } from "../../helpers/shift-answer";
+
+const ORIGINAL_DIR = path.join(process.cwd(), "templates/shift-privacy");
+const LIB_FILES = ["crypto.js", "store.js", "supabase-backend.js", "local-backend.js"];
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/;
+
+describe("loadProjectTemplate", () => {
+  it.each(TEMPLATE_IDS)("%s は validateFiles を通る", (id: TemplateId) => {
+    expect(validateFiles(loadProjectTemplate(id))).toMatchObject({ ok: true });
+  });
+
+  it("empty は index.html・style.css・app.js の3つ", () => {
+    const files = loadProjectTemplate("empty");
+    expect(Object.keys(files).sort()).toEqual(["app.js", "index.html", "style.css"]);
+    expect(files["index.html"]).toContain('href="style.css"');
+    expect(files["index.html"]).toContain('src="app.js"');
+  });
+
+  it("shift は部品とほぼ空の画面だけを持つ（guide.yaml などは入れない）", () => {
+    const files = loadProjectTemplate("shift");
+    expect(Object.keys(files).sort()).toEqual(
+      ["app.js", "config.js", "index.html", "style.css", ...LIB_FILES.map((f) => `lib/${f}`)].sort(),
+    );
+  });
+
+  it.each(LIB_FILES)("shift の lib/%s は templates/shift-privacy の元と同じ中身", (name) => {
+    const files = loadProjectTemplate("shift");
+    expect(files[`lib/${name}`]).toBe(fs.readFileSync(path.join(ORIGINAL_DIR, name), "utf8"));
+  });
+
+  it("config.js の URL とキーは空", () => {
+    const config = loadProjectTemplate("shift")["config.js"];
+    expect(config).toContain('export const SUPABASE_URL = "";');
+    expect(config).toContain('export const SUPABASE_ANON_KEY = "";');
+  });
+
+  it("shift の index.html は骨組みだけ（style.css と、モジュールの app.js を読む）", () => {
+    const html = loadProjectTemplate("shift")["index.html"];
+    expect(html).toContain("<title>");
+    expect(html).toContain('<link rel="stylesheet" href="style.css">');
+    expect(html).toContain('<script type="module" src="app.js"></script>');
+    expect(html).not.toMatch(/<(input|button|table|section|form)\b/);
+  });
+
+  it("shift の app.js は import と、ステップごとの「ここに書く」の目印だけ（完成形は入れない）", () => {
+    const app = loadProjectTemplate("shift")["app.js"];
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const code = app
+      .split("\n")
+      .filter((line) => line.trim() !== "" && !line.trim().startsWith("//"));
+    expect(code.length).toBeGreaterThan(0);
+    for (const line of code) expect(line).toMatch(/^import \{[^}]*\} from "[^"]+";$/);
+    expect(app).toContain('from "./lib/store.js"');
+    // ネットから読む supabase-js は、ステップ6まではコメントのまま（ステップ1〜5はネットなしで動く）
+    for (const line of code) expect(line).not.toContain("https://");
+    const supabaseImport =
+      '// import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";';
+    expect(app).toContain(supabaseImport);
+    const login = guide.steps.findIndex((s) => s.id === "supabase-login") + 1;
+    const marker = app.indexOf(`// ステップ${login}:`);
+    expect(marker).toBeGreaterThan(0);
+    expect(app.indexOf(supabaseImport)).toBeGreaterThan(marker);
+    expect(app.indexOf(supabaseImport)).toBeLessThan(app.indexOf(`// ステップ${login + 1}:`));
+    // ステップの数だけ目印がある
+    for (let n = 1; n <= guide.steps.length; n++) expect(app).toContain(`// ステップ${n}:`);
+  });
+
+  it("ひな形に本物らしいメールアドレスを書かない", () => {
+    for (const id of TEMPLATE_IDS) {
+      for (const [name, text] of Object.entries(loadProjectTemplate(id))) {
+        expect(text, `${id}/${name}`).not.toMatch(EMAIL_RE);
+      }
+    }
+  });
+
+  it("読むたびに新しいオブジェクトを返す（書きかえても次に影響しない）", () => {
+    const a = loadProjectTemplate("empty");
+    a["index.html"] = "x";
+    expect(loadProjectTemplate("empty")["index.html"]).not.toBe("x");
+  });
+});
+
+describe("loadProjectGuide", () => {
+  const known = () => ({
+    assignmentIds: new Set(fs.readdirSync("content/assignments").map((f) => f.replace(/\.yaml$/, ""))),
+    lessonIds: new Set(fs.readdirSync("content/lessons").map((f) => f.replace(/\.md$/, ""))),
+    files: loadProjectTemplate("shift"),
+  });
+
+  it("empty には道すじが無い", () => {
+    expect(loadProjectGuide("empty")).toBeNull();
+  });
+
+  it("shift の道すじは 6 前後のステップで、中身の確かめを通る", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    expect(guide.steps.length).toBeGreaterThanOrEqual(5);
+    expect(guide.steps.length).toBeLessThanOrEqual(8);
+    expect(guide.steps.map((s) => s.id)).toEqual([
+      "skeleton",
+      "trial-setup",
+      "trial-unlock",
+      "add-staff",
+      "shift-list",
+      "supabase-login",
+      "publish",
+    ]);
+    expect(checkProjectGuide("shift", guide, known())).toEqual([]);
+  });
+
+  it("2回押しを防ぐヒントは、エラーのあとにボタンを戻すところ（try / catch / finally）まで教える", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const setup = guide.steps.find((s) => s.id === "trial-setup") as ProjectGuide["steps"][number];
+    const hints = setup.hints.join("\n");
+    expect(hints).toContain("2回押し");
+    expect(hints).toContain("disabled");
+    for (const word of ["`try`", "`catch`", "`finally`"]) expect(hints).toContain(word);
+    expect(setup.done_check.join("\n")).toContain("エラーのあとも、もう一度ボタンを押せる");
+    // ログインのステップでも、同じことを思い出させる
+    const login = guide.steps.find((s) => s.id === "supabase-login") as ProjectGuide["steps"][number];
+    expect(login.hints.join("\n")).toMatch(/2回押し[\s\S]*finally/);
+  });
+
+  it("ログインのステップは、config.js が空のあいだ createClient を呼ばないよう注意する", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const login = guide.steps.find((s) => s.id === "supabase-login") as ProjectGuide["steps"][number];
+    expect(login.hints.join("\n")).toMatch(/config\.js` が空のあいだは、`createClient` を呼ばない/);
+  });
+
+  it("できたと分かることは、プレビューで確かめられる（開発者ツールを使わない）", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    for (const step of guide.steps) {
+      for (const check of step.done_check) expect(check, step.id).not.toMatch(/開発者ツール|DevTools/);
+    }
+  });
+
+  it("道すじに、完成形のコード（関数の定義・イベントの登録）や本物のメールを書かない", () => {
+    const text = JSON.stringify(loadProjectGuide("shift"));
+    expect(text).not.toMatch(/function\s+\w+\s*\(/);
+    expect(text).not.toContain("addEventListener(");
+    expect(text).not.toContain("=>");
+    expect(text).not.toMatch(EMAIL_RE);
+  });
+
+  it("形が違う guide.yaml は ProjectGuideError", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guide-"));
+    fs.mkdirSync(path.join(dir, "shift"));
+    fs.writeFileSync(path.join(dir, "shift", "guide.yaml"), "title: x\nintro: y\nsteps: []\n");
+    expect(() => loadProjectGuide("shift", dir)).toThrow(ProjectGuideError);
+  });
+
+  describe("checkProjectGuide", () => {
+    const step = (over: Partial<ProjectGuide["steps"][number]> = {}): ProjectGuide["steps"][number] => ({
+      id: "a",
+      title: "t",
+      goal: "g",
+      hints: ["h"],
+      parts: [],
+      related: { assignments: [], lessons: [] },
+      done_check: ["d"],
+      ...over,
+    });
+    const guide = (...steps: ProjectGuide["steps"]): ProjectGuide => ({ title: "t", intro: "i", steps });
+
+    it("ステップの id の重なりを見つける", () => {
+      expect(checkProjectGuide("x", guide(step(), step()), known())).toEqual(["x のステップ a: id が重なっています"]);
+    });
+
+    it("無い課題・解説を見つける", () => {
+      const errors = checkProjectGuide(
+        "x",
+        guide(step({ related: { assignments: ["nope-01"], lessons: ["day99"] } })),
+        known(),
+      );
+      expect(errors).toEqual(["x のステップ a: 課題 nope-01 がありません", "x のステップ a: 解説 day99 がありません"]);
+    });
+
+    it("ヒントのコードブロックは 2 行まで", () => {
+      const ok = step({ hints: ["```js\naddStaff(backend, key, name)\nconst x = 1;\n```"] });
+      const ng = step({ hints: ["```js\na();\nb();\nc();\n```"] });
+      expect(checkProjectGuide("x", guide(ok), known())).toEqual([]);
+      expect(checkProjectGuide("x", guide(ng), known())).toEqual(["x のステップ a: ヒントのコードは 2 行までです"]);
+    });
+
+    it("部品のファイルに無い関数を見つける", () => {
+      const parts = [
+        { name: "addStaff", from: "lib/store.js", call: "c", returns: "r" },
+        { name: "removeStaff", from: "lib/store.js", call: "c", returns: "r" },
+        { name: "x", from: "lib/none.js", call: "c", returns: "r" },
+        { name: "createClient", from: "supabase-js", call: "c", returns: "r" },
+      ];
+      expect(checkProjectGuide("x", guide(step({ parts })), known())).toEqual([
+        "x のステップ a: lib/store.js に removeStaff がありません",
+        "x のステップ a: 部品のファイル lib/none.js がありません",
+      ]);
+    });
+  });
+});
+
+describe("メンター用の答え（templates/shift-app-answer）", () => {
+  const answer = loadShiftAnswer();
+
+  it("validateFiles を通り、lib と config.js はひな形と同じ中身", () => {
+    expect(validateFiles(answer)).toMatchObject({ ok: true });
+    const template = loadProjectTemplate("shift");
+    for (const name of ["config.js", ...LIB_FILES.map((f) => `lib/${f}`)]) {
+      expect(answer[name], name).toBe(template[name]);
+    }
+  });
+
+  it("app.js は store.js の関数で名前を扱い、合言葉を保存しない", () => {
+    const app = answer["app.js"];
+    expect(app).toMatch(/from "\.\/lib\/store\.js"/);
+    for (const fn of ["setupWorkspace", "unlock", "addStaff", "listStaffNames", "addShift"]) {
+      expect(app).toContain(`${fn}(`);
+    }
+    expect(app).toContain('from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm"');
+    expect(app).toContain('from "./config.js"');
+    // 合言葉や鍵をブラウザに保存したり、送ったりしない
+    expect(app).not.toMatch(/\.setItem\s*\(/);
+    expect(app).not.toContain("sessionStorage");
+    expect(app).not.toContain("document.cookie");
+    expect(app).not.toMatch(/fetch\s*\(/);
+    // 名前を store.js を通さずに表へ書かない
+    expect(app).not.toMatch(/from\(\s*"staff"\s*\)/);
+  });
+
+  it("app.js は処理の途中で押されたボタンを無視する（合言葉を決める2回押しで職場が2つできない）", () => {
+    const app = answer["app.js"];
+    expect(app).toMatch(/async function guarded\([^)]*\) \{\n\s*if \(busy\) return;\n\s*setBusy\(true\);/);
+    expect(app).toMatch(/finally \{\n\s*setBusy\(false\);/);
+    expect(app).toContain("button.disabled = value;");
+    // 時間のかかる処理は、すべて guarded を通す
+    for (const fn of ["onTrial", "onLogin", "onSetup", "onUnlock", "onStaff", "onShift", "onLogout"]) {
+      const body = app.slice(app.indexOf(`function ${fn}()`));
+      expect(body.slice(0, body.indexOf("\n}\n")), fn).toContain("return guarded(");
+    }
+  });
+
+  it("app.js は毎回同じ職場（いちばん古いもの）をひらく", () => {
+    const app = answer["app.js"];
+    const fn = app.slice(app.indexOf("async function findWorkspaceId()"));
+    const body = fn.slice(0, fn.indexOf("\n}\n"));
+    expect(body).toContain('.from("workspaces")');
+    expect(body).toContain('.order("created_at", { ascending: true })');
+    expect(body).toContain(".limit(1)");
+  });
+
+  it("本物らしいメールアドレスを書かない", () => {
+    for (const [name, text] of Object.entries(answer)) expect(text, name).not.toMatch(EMAIL_RE);
+  });
+});

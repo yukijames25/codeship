@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   nextPhase,
+  nextStepAfter,
   phaseStatuses,
   remainingDaysLabel,
   type ArtifactRow,
@@ -113,5 +114,13 @@ describe("remainingDaysLabel", () => {
   });
   test("過ぎていれば", () => {
     expect(remainingDaysLabel("2026-12-07", now)).toBe("目標日を 2 日過ぎています");
+  });
+});
+
+describe("nextStepAfter", () => {
+  test("次のフェーズへ。タスク分解のあとは実装", () => {
+    expect(nextStepAfter("plan")).toEqual({ kind: "phase", phase: "requirements" });
+    expect(nextStepAfter("design")).toEqual({ kind: "phase", phase: "tasks" });
+    expect(nextStepAfter("tasks")).toEqual({ kind: "project", href: "/development/project" });
   });
 });

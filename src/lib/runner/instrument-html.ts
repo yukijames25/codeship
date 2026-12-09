@@ -83,7 +83,7 @@ export function instrumentHtml(html: string, firstId: number): { html: string; l
 }
 
 /** 中身をタグとして読まない要素（RAWTEXT / RCDATA。noscript はスクリプト有効時の扱い） */
-const RAW_TEXT_ELEMENTS = new Set(["style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript"]);
+export const RAW_TEXT_ELEMENTS = new Set(["style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript"]);
 
 const JS_MIME_TYPES = new Set([
   "",
@@ -106,7 +106,7 @@ const JS_MIME_TYPES = new Set([
   "text/javascript1.5",
 ]);
 
-interface Attr {
+export interface Attr {
   name: string;
   /** 属性値（文字参照はそのまま）。値の無い属性は null */
   value: string | null;
@@ -124,7 +124,7 @@ function isClassicOrModuleJs(attrs: Attr[]): boolean {
 }
 
 /** `</name` の後に空白・`/`・`>` が続く位置（無ければ -1） */
-function findClosingTag(html: string, name: string, from: number): number {
+export function findClosingTag(html: string, name: string, from: number): number {
   const re = new RegExp(`</${name}[\\t\\n\\f\\r />]`, "gi");
   re.lastIndex = from;
   const m = re.exec(html);
@@ -134,7 +134,7 @@ function findClosingTag(html: string, name: string, from: number): number {
 const isSpace = (c: string) => c === " " || c === "\t" || c === "\n" || c === "\r" || c === "\f";
 
 /** `<` の位置から開始タグを読む。end は `>` の次（閉じていなければ文字列の長さ） */
-function readStartTag(html: string, lt: number): { name: string; attrs: Attr[]; end: number } {
+export function readStartTag(html: string, lt: number): { name: string; attrs: Attr[]; end: number } {
   const n = html.length;
   let i = lt + 1;
   while (i < n && !isSpace(html[i]) && html[i] !== "/" && html[i] !== ">") i++;
@@ -178,7 +178,7 @@ function readStartTag(html: string, lt: number): { name: string; attrs: Attr[]; 
 const NAMED_REFS: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">" };
 
 /** 属性値の文字参照を読む。知らない参照があれば null（その属性には触らない） */
-function decodeAttribute(raw: string): string | null {
+export function decodeAttribute(raw: string): string | null {
   let failed = false;
   const out = raw.replace(/&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*)?(;?)/g, (whole, ref, semi) => {
     if (ref === undefined) return whole; // ただの `&`

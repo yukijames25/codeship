@@ -1,6 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { readSupabasePublicEnv } from "@/lib/supabase/env";
+import {
+  isPublicAppHost,
+  isPublicPagePath,
+  parsePublicPath,
+  PUBLIC_ID_RE,
+  publicNotFoundResponse,
+} from "@/lib/project/public-host";
 
 /** ログインせずに開けるパス */
 function isPublicPath(pathname: string): boolean {
@@ -35,10 +42,65 @@ export function shouldRedirectToLogin(
 }
 
 /**
+ * `//`・`\` で始まるパス、または `\` を含むパスか。
+ * こうしたパスから転送先を作ると、`//evil.com` のようにブラウザが別のホストとして読む（オープンリダイレクト）。
+ * Next.js が先に重ねたスラッシュを直すことに頼らず、ここで 404 にする。
+ */
+function isAmbiguousPath(pathname: string): boolean {
+  return pathname.startsWith("//") || pathname.includes("\\");
+}
+
+/**
+ * 同じオリジンのまま、パスだけを差しかえた 308。
+ * URL の pathname に代入するので、パスの中身でホストが変わることはない。
+ */
+function samePathRedirect(request: NextRequest, pathname: string): NextResponse {
+  const url = new URL(request.url);
+  url.pathname = pathname;
+  url.search = request.nextUrl.search;
+  return NextResponse.redirect(url, 308);
+}
+
+/**
+ * 公開ホスト（PUBLIC_APP_HOST）へのリクエスト。Supabase のセッション処理はしない（Cookie を読まず、付けない）。
+ * `/p/<id>` は `/p/<id>/` へ 308（相対パスの `style.css` などが `/p/<id>/style.css` になるように）。
+ * ほかの `/p/` はそのまま Route Handler へ。`/p/` 以外は 404。
+ */
+function handlePublicHost(request: NextRequest): Response {
+  const { pathname } = request.nextUrl;
+  if (isAmbiguousPath(pathname)) return publicNotFoundResponse();
+  const parsed = parsePublicPath(pathname);
+  if (!parsed) return publicNotFoundResponse();
+  if (parsed.kind === "redirect") {
+    // ID の形でなければ転送しない（転送先も 404 になるだけなので、ここで同じ 404 を返す）
+    if (!PUBLIC_ID_RE.test(parsed.publicId)) return publicNotFoundResponse();
+    return samePathRedirect(request, `/p/${parsed.publicId}/`);
+  }
+  return NextResponse.next();
+}
+
+/**
  * Supabase のセッション（Cookie）を更新し、未ログインなら /login へ送る。
  * 認可の最終判断は各ページ・Server Action（requireUser / requireMentor）で行う。
+ *
+ * ホストは Host ヘッダーで見る（request.nextUrl は 127.0.0.1 を localhost に書きかえるため、
+ * 手元の公開ホスト 127.0.0.1:3000 と本体の localhost:3000 を見分けられない）。
  */
 export async function proxy(request: NextRequest) {
+  if (isPublicAppHost(request.headers.get("host"))) return handlePublicHost(request);
+
+  const { pathname } = request.nextUrl;
+  // 公開ページは公開ホストだけ。本体のホストでは、公開・非公開を問わず同じ 404
+  if (isPublicPagePath(pathname)) return publicNotFoundResponse();
+  // ふつうは Next.js が先に直す。直らずに届いたときも、転送先を作らずに 404
+  if (isAmbiguousPath(pathname)) return publicNotFoundResponse();
+
+  // next.config の skipTrailingSlashRedirect で Next.js の「末尾の / を外す 308」を止めている
+  // （公開ページの /p/<id>/ を残すため）。本体はこれまでどおり外す。
+  if (pathname !== "/" && pathname.endsWith("/")) {
+    return samePathRedirect(request, pathname.replace(/\/+$/, "") || "/");
+  }
+
   const env = readSupabasePublicEnv();
   // 環境変数がまだ無い環境（CI・プレビュー）では、全ページを落とさずにそのまま通す。
   if (!env) return NextResponse.next();

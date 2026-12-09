@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # 同じ確認が2本走らないように、main への push と PR のときだけ動かす
   push:
+    branches: [main]
   pull_request:
 
 jobs:

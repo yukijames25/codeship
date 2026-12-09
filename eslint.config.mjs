@@ -13,6 +13,11 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    // 学習者に渡すひな形は、部品の import だけを先に書いてある（使うのは学習者）
+    files: ["content/project-templates/**/*.js"],
+    rules: { "@typescript-eslint/no-unused-vars": "off" },
+  },
 ]);
 
 export default eslintConfig;
