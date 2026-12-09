@@ -427,6 +427,15 @@ a.text-link:visited,
     --color-line-strong: #888;
     --color-link: #000;
     --color-accent: #000;
+    --color-accent-hover: #000;
+    --color-on-accent: #fff;
+    --color-focus: #000;
+    --color-highlight: #6b5d00;
+    --color-ok: #146c2e;
+    --color-ok-hover: #146c2e;
+    --color-ng: #b3261e;
+    --color-ng-strong: #b3261e;
+    --color-ng-soft: #fdecea;
     --color-warn: #8a4b00;
   }
   nav[aria-label="メインメニュー"] {

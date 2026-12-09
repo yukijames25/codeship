@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { requireUser } from "@/lib/auth";
 import { APP_NO } from "@/lib/development";
 import {
@@ -90,6 +93,16 @@ async function loadPortfolio(userId: string, displayName: string): Promise<Portf
   };
 }
 
+/** 数字の例。0 の数は例にしても伝わらないので、そのときは一般的な例にする */
+function numberExample(versionCount: number, stumbleCount: number): string {
+  const parts = [
+    versionCount > 0 ? `版を${versionCount}回保存した` : "版を何回保存した",
+    stumbleCount > 0 ? `つまずきを${stumbleCount}件記録した` : "つまずきを何件記録した",
+    "何日で公開した",
+  ];
+  return `${parts.join("、")}。`;
+}
+
 /** 就活の学習者向け: 面接で何を話すと伝わるか */
 function JobHuntingGuide({ versionCount, stumbleCount }: { versionCount: number; stumbleCount: number }) {
   return (
@@ -104,7 +117,7 @@ function JobHuntingGuide({ versionCount, stumbleCount }: { versionCount: number;
         </li>
         <li>
           <span className="font-bold">数字</span>
-          を入れます。例: 版を{versionCount}回保存した、つまずきを{stumbleCount}件記録した、何日で公開した。
+          を入れます。例: {numberExample(versionCount, stumbleCount)}
         </li>
         <li>
           <span className="font-bold">AI の使い方を正直に</span>
@@ -117,6 +130,8 @@ function JobHuntingGuide({ versionCount, stumbleCount }: { versionCount: number;
 
 export default async function PortfolioPage() {
   const { userId, profile } = await requireUser();
+  // ほかの開発期の画面と同じく、基礎期の学習者は開発期の入口へ
+  if (profile.phase !== "development") redirect("/development/start");
   const data = await loadPortfolio(userId, profile.displayName);
   const phases = latestArtifacts(data.artifacts);
   const versions = versionSummary(data.versionDates);
@@ -178,7 +193,10 @@ export default async function PortfolioPage() {
             ) : (
               <div className="space-y-2">
                 <p className="meta">最後に保存した日: {phase.savedOn}</p>
-                <div className="panel whitespace-pre-wrap break-words px-4 py-3">{phase.body}</div>
+                {/* 生の HTML は描画しない（react-markdown の既定どおりエスケープ）。表は狭い画面では横にスクロールする */}
+                <div className="panel prose-ja break-words px-4 py-3 [&_h1]:text-lg [&_h1]:font-bold [&_pre]:overflow-x-auto [&_pre]:whitespace-pre">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{phase.body}</ReactMarkdown>
+                </div>
               </div>
             )}
           </section>
@@ -207,7 +225,7 @@ export default async function PortfolioPage() {
                     {STUMBLE_FIELDS.map(({ key, label }) => (
                       <div key={key}>
                         <dt className="meta">{label}</dt>
-                        <dd className="whitespace-pre-wrap break-words">{s[key] || "（なし）"}</dd>
+                        <dd className="whitespace-pre-wrap break-words">{s[key].trim() || "（なし）"}</dd>
                       </div>
                     ))}
                   </dl>

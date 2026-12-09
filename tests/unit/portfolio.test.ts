@@ -1,3 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { describe, expect, test } from "vitest";
 import {
   buildPortfolioMarkdown,
@@ -65,17 +69,13 @@ describe("escapeInline / escapeCell", () => {
 });
 
 describe("embedMarkdown", () => {
-  test("見出しを2段下げる（コードブロックの中は変えない）", () => {
-    const body = "# 企画\n本文\n```\n# コメント\n```\n## 小見出し";
-    expect(embedMarkdown(body)).toBe("### 企画\n本文\n```\n# コメント\n```\n#### 小見出し");
+  test("書いたままの文を、コードブロックで囲む", () => {
+    expect(embedMarkdown("# 企画\r\n本文\n\n")).toBe("```markdown\n# 企画\n本文\n```");
   });
 
-  test("閉じていないコードブロックを閉じる", () => {
-    expect(embedMarkdown("```js\nconst a = 1;")).toBe("```js\nconst a = 1;\n```");
-  });
-
-  test("6段目より深くしない", () => {
-    expect(embedMarkdown("##### 深い")).toBe("###### 深い");
+  test("囲みは、本文の中のどのバッククォートの並びより長い", () => {
+    expect(embedMarkdown("```js\nx\n```")).toBe("````markdown\n```js\nx\n```\n````");
+    expect(embedMarkdown("a ````` b")).toBe("``````markdown\na ````` b\n``````");
   });
 });
 
@@ -128,7 +128,7 @@ describe("buildPortfolioMarkdown", () => {
     expect(md).toContain("- 公開 URL: <https://apps.example.com/p/abcdefghijklmnopqrstuv/>");
     expect(md).toContain("- 保存した版: 2個");
     expect(md).toContain("- 期間: 2026/12/01 〜 2026/12/07");
-    expect(md).toContain("## 企画\n\n最後に保存した日: 2026/12/01\n\n### シフト管理\n困りごと\n");
+    expect(md).toContain("## 企画\n\n最後に保存した日: 2026/12/01\n\n```markdown\n# シフト管理\n困りごと\n```\n");
   });
 
   test("点数の表: | や ` や # や改行を含む題名でも列の数が変わらない", () => {
@@ -183,4 +183,68 @@ describe("buildPortfolioMarkdown", () => {
     ]);
     expect(md.split("\n").some((l) => /^\s*```/.test(l))).toBe(false);
   });
+});
+
+/** GFM（react-markdown + remark-gfm）で読んだときの h1〜h3 の文字 */
+function headingsOf(md: string): string[] {
+  const html = renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkGfm] }, md));
+  return [...html.matchAll(/<h([1-3])>(.*?)<\/h\1>/g)].map((m) => `h${m[1]} ${m[2]}`);
+}
+
+const SECTIONS = [
+  "h1 ゆきさんのポートフォリオ",
+  "h2 アプリ",
+  "h2 企画",
+  "h2 要件定義",
+  "h2 設計",
+  "h2 タスク分解",
+  "h2 振り返り",
+  "h2 つまずき記録",
+  "h2 基礎期の点数",
+];
+
+describe("書き出した Markdown を GFM で読んでも、節が飲み込まれない", () => {
+  const probes: [string, string][] = [
+    ["1行のインラインコード", "インストールは\n```npm install```\nで行う"],
+    ["箇条書きの中の閉じていないコードブロック", "- 手順\n  ```js\n  x"],
+    ["閉じていないコードブロック", "```js\nconst a = 1;"],
+    ["チルダのコードブロック", "~~~\nx"],
+    ["閉じていない HTML コメント", "<!-- あとで書く"],
+    ["行頭の <script", "<script> タグで読み込む"],
+    ["行頭の <pre と <style", "<pre>\n<style>"],
+    ["<? や <![CDATA[", "<?xml\n<![CDATA[ x"],
+    ["Setext の見出し", "背景\n===\n理由\n---"],
+    ["# の見出し", "# 大見出し\n## 中見出し"],
+    ["長いバッククォート", "``````\nx"],
+    ["表", "| 日 | やること | できたと分かること |\n|---|---|---|\n| 1 | a | b |"],
+  ];
+
+  for (const [name, body] of probes) {
+    test(name, () => {
+      const md = buildPortfolioMarkdown({
+        ...empty,
+        artifacts: ["plan", "requirements", "design", "tasks", "retro"].map((phase) => ({
+          phase,
+          body,
+          created_at: "2026-12-01T00:00:00Z",
+        })),
+        stumbles: [
+          {
+            occurredOn: "2026-12-03",
+            title: "<!-- x",
+            whatHappened: "<script>\n```js",
+            whatTried: "",
+            externalAi: "",
+            resolution: "",
+            resolved: true,
+          },
+        ],
+        scores: [{ day: 1, title: "<!-- a | b", bestScore: 1, maxScore: 2, latestStatus: "graded", attempts: 1 }],
+      });
+      expect(headingsOf(md)).toEqual([...SECTIONS.slice(0, 8), "h3 2026/12/03 &lt;!-- x", SECTIONS[8]]);
+      // 最後の表も表のまま
+      const html = renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkGfm] }, md));
+      expect(html).toContain("<td>&lt;!-- a | b</td>");
+    });
+  }
 });

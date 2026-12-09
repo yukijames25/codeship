@@ -145,32 +145,17 @@ function escapeBlock(text: string, indent: string): string {
     .join(`\\\n${indent}`);
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
-
 /**
- * 学習者が Markdown で書いた成果物を、見出しの下に入れられる形にする。
- * - 見出し（# …）を2段下げる（このファイルの「## 企画」より上にならないように）
- * - 閉じていないコードブロックを閉じる（後ろの節がコードに飲み込まれないように）
+ * 学習者が Markdown で書いた成果物を、書いたままの文としてコードブロックに入れる。
+ * 中を Markdown として読ませると、閉じていないコードブロック・`<!--`・`<script` などが
+ * 後ろの節（要件定義・つまずき記録…）まで飲み込んでしまうので、まるごと囲む。
+ * 囲みのバッククォートは、本文の中のどのバッククォートの並びより長くする（本文の中で閉じられないように）。
  */
 export function embedMarkdown(body: string): string {
-  const lines = body.replace(/\r\n?/g, "\n").replace(/\s+$/, "").split("\n");
-  let fence: string | null = null;
-  const out = lines.map((line) => {
-    const m = FENCE.exec(line);
-    if (fence) {
-      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && line.trim() === m[1]) fence = null;
-      return line;
-    }
-    if (m) {
-      fence = m[1];
-      return line;
-    }
-    const h = /^ {0,3}(#{1,6})(?=\s|$)/.exec(line);
-    if (h) return line.replace(/^ {0,3}#{1,6}/, "#".repeat(Math.min(h[1].length + 2, 6)));
-    return line;
-  });
-  if (fence) out.push(fence);
-  return out.join("\n");
+  const text = body.replace(/\r\n?/g, "\n").replace(/\s+$/, "");
+  const longest = (text.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 0);
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  return `${fence}markdown\n${text}\n${fence}`;
 }
 
 /** ポートフォリオを1つの Markdown にする。 */
@@ -179,6 +164,7 @@ export function buildPortfolioMarkdown(p: PortfolioData): string {
   const name = escapeInline(p.displayName);
   out.push(`# ${name ? `${name}さんの` : ""}ポートフォリオ`, "");
   out.push(`codeship で作ったアプリの記録です（${slashDate(p.now.toISOString())} に書き出し）`, "");
+  out.push("企画から振り返りまでは、書いたままの文（Markdown）をコードブロックに入れています。", "");
 
   const versions = versionSummary(p.versionDates);
   out.push("## アプリ", "");
