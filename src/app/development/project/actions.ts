@@ -8,6 +8,7 @@ import { PROJECT_DAILY_SAVE_LIMIT, PROJECT_NOTE_MAX_CHARS } from "@/config/limit
 import { todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
 import { validateFiles, type ProjectFiles } from "@/lib/project/files";
 import { PROJECT_DRAFT_CONFLICT } from "@/lib/project/messages";
+import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
 import { PROJECT_APP_NO, loadOwnProject, loadVersion, type ProjectRow } from "@/lib/project/server";
 import { TEMPLATE_IDS, loadProjectTemplate, type TemplateId } from "@/lib/project/templates";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -31,7 +32,8 @@ const PUBLISH_NOTE = "公開";
 const PAGE = "/development/project";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Fail = { ok: false; message: string };
+/** updatedAt があれば、失敗でも書きかけは書けている（画面はそれを新しい基準にする） */
+type Fail = { ok: false; message: string; updatedAt?: string };
 
 export type CreateProjectResult = { ok: true; projectId: string } | Fail;
 export type SaveProjectDraftResult = { ok: true; updatedAt: string } | Fail;
@@ -84,33 +86,54 @@ async function reachedDailyLimit(supabase: SupabaseClient, userId: string): Prom
   return (count ?? 0) >= PROJECT_DAILY_SAVE_LIMIT;
 }
 
-/** 版を1つ足し、書きかけも同じ中身にする（updated_at を進める）。失敗は例外。 */
+/** base（画面が読んだときの updated_at）として使える値か */
+function isValidBase(base: unknown): base is string {
+  return typeof base === "string" && Number.isFinite(Date.parse(base));
+}
+
+type WriteVersionResult =
+  | { kind: "ok"; versionId: string; updatedAt: string }
+  /** 書きかけがほかで変わっていた（何も書いていない） */
+  | { kind: "conflict" }
+  /** 書きかけは書けたが、版を足せなかった（画面は updatedAt を新しい基準にする） */
+  | { kind: "versionFailed"; updatedAt: string };
+
+/**
+ * 書きかけを files にし（updated_at が base のときだけ）、それから版を1つ足す。
+ * 書きかけを先に書くので、衝突したときは版も書きかけも何も残らない。DB の失敗は例外。
+ */
 async function writeVersion(
   supabase: SupabaseClient,
   userId: string,
   project: ProjectRow,
   files: ProjectFiles,
   note: string,
-): Promise<{ versionId: string; updatedAt: string }> {
+  base: string,
+): Promise<WriteVersionResult> {
+  const updated = await supabase
+    .from("projects")
+    .update({ files, updated_at: nextUpdatedAt(base) })
+    .eq("id", project.id)
+    .eq("user_id", userId)
+    .eq("updated_at", base)
+    .select("updated_at");
+  if (updated.error) {
+    throw new Error(`projects update: ${updated.error.code} ${updated.error.message}`);
+  }
+  const rows = (updated.data ?? []) as { updated_at: string }[];
+  if (rows.length !== 1) return { kind: "conflict" };
+  const updatedAt = rows[0].updated_at;
+
   const inserted = await supabase
     .from("project_versions")
     .insert({ project_id: project.id, user_id: userId, files, note })
     .select("id")
     .single<{ id: string }>();
   if (inserted.error || !inserted.data) {
-    throw new Error(`project_versions insert: ${inserted.error?.code} ${inserted.error?.message}`);
+    console.error("project_versions insert failed", inserted.error?.code, inserted.error?.message);
+    return { kind: "versionFailed", updatedAt };
   }
-  const updated = await supabase
-    .from("projects")
-    .update({ files, updated_at: nextUpdatedAt(project.updated_at) })
-    .eq("id", project.id)
-    .eq("user_id", userId)
-    .select("updated_at")
-    .single<{ updated_at: string }>();
-  if (updated.error || !updated.data) {
-    throw new Error(`projects update: ${updated.error?.code} ${updated.error?.message}`);
-  }
-  return { versionId: inserted.data.id, updatedAt: updated.data.updated_at };
+  return { kind: "ok", versionId: inserted.data.id, updatedAt };
 }
 
 /** 版の日付を「◯月◯日」（日本時間）にする。 */
@@ -166,9 +189,7 @@ export async function saveProjectDraft(files: ProjectFiles, baseUpdatedAt: strin
     const { supabase, userId } = session;
     const valid = validateFiles(files);
     if (!valid.ok) return valid;
-    if (typeof baseUpdatedAt !== "string" || !Number.isFinite(Date.parse(baseUpdatedAt))) {
-      return { ok: false, message: CONFLICT };
-    }
+    if (!isValidBase(baseUpdatedAt)) return { ok: false, message: CONFLICT };
 
     const { data, error } = await supabase
       .from("projects")
@@ -190,8 +211,15 @@ export async function saveProjectDraft(files: ProjectFiles, baseUpdatedAt: strin
   }
 }
 
-/** 版を保存する（書きかけも同じ中身にする）。 */
-export async function saveProjectVersion(files: ProjectFiles, note: string): Promise<SaveProjectVersionResult> {
+/**
+ * 版を保存する（書きかけも同じ中身にする）。書きかけの updated_at が baseUpdatedAt でなければ
+ * （ほかの画面で新しい中身になっていれば）断り、何も書かない。
+ */
+export async function saveProjectVersion(
+  files: ProjectFiles,
+  note: string,
+  baseUpdatedAt: string,
+): Promise<SaveProjectVersionResult> {
   try {
     const session = await developmentSession();
     if (isFail(session)) return session;
@@ -201,22 +229,28 @@ export async function saveProjectVersion(files: ProjectFiles, note: string): Pro
     if (typeof note !== "string") return { ok: false, message: SAVE_FAILED };
     const trimmed = note.trim();
     if (trimmed.length > PROJECT_NOTE_MAX_CHARS) return { ok: false, message: NOTE_TOO_LONG };
+    if (!isValidBase(baseUpdatedAt)) return { ok: false, message: CONFLICT };
 
     const project = await loadOwnProject(supabase, userId);
     if (!project) return { ok: false, message: NO_PROJECT };
     if (await reachedDailyLimit(supabase, userId)) return { ok: false, message: DAILY_LIMIT };
 
-    const result = await writeVersion(supabase, userId, project, valid.files, trimmed);
+    const result = await writeVersion(supabase, userId, project, valid.files, trimmed, baseUpdatedAt);
+    if (result.kind === "conflict") return { ok: false, message: CONFLICT };
     revalidatePath(PAGE);
-    return { ok: true, ...result };
+    if (result.kind === "versionFailed") return { ok: false, message: SAVE_FAILED, updatedAt: result.updatedAt };
+    return { ok: true, versionId: result.versionId, updatedAt: result.updatedAt };
   } catch (e) {
     console.error("saveProjectVersion failed", e);
     return { ok: false, message: SAVE_FAILED };
   }
 }
 
-/** 前の版の中身で新しい版を作り、書きかけも戻す。 */
-export async function restoreProjectVersion(versionId: string): Promise<RestoreProjectVersionResult> {
+/** 前の版の中身で新しい版を作り、書きかけも戻す。書きかけが baseUpdatedAt から変わっていれば断る。 */
+export async function restoreProjectVersion(
+  versionId: string,
+  baseUpdatedAt: string,
+): Promise<RestoreProjectVersionResult> {
   try {
     const session = await developmentSession();
     if (isFail(session)) return session;
@@ -224,6 +258,7 @@ export async function restoreProjectVersion(versionId: string): Promise<RestoreP
     if (typeof versionId !== "string" || !UUID_RE.test(versionId)) {
       return { ok: false, message: VERSION_NOT_FOUND };
     }
+    if (!isValidBase(baseUpdatedAt)) return { ok: false, message: CONFLICT };
 
     const project = await loadOwnProject(supabase, userId);
     if (!project) return { ok: false, message: NO_PROJECT };
@@ -235,8 +270,10 @@ export async function restoreProjectVersion(versionId: string): Promise<RestoreP
     if (await reachedDailyLimit(supabase, userId)) return { ok: false, message: DAILY_LIMIT };
 
     const note = `${monthDay(version.created_at)}の版に戻す`;
-    const result = await writeVersion(supabase, userId, project, valid.files, note);
+    const result = await writeVersion(supabase, userId, project, valid.files, note, baseUpdatedAt);
+    if (result.kind === "conflict") return { ok: false, message: CONFLICT };
     revalidatePath(PAGE);
+    if (result.kind === "versionFailed") return { ok: false, message: SAVE_FAILED, updatedAt: result.updatedAt };
     return { ok: true, versionId: result.versionId, files: valid.files, updatedAt: result.updatedAt };
   } catch (e) {
     console.error("restoreProjectVersion failed", e);
@@ -253,15 +290,16 @@ function newPublicId(): string {
  * 新しい版「公開」を作り、書きかけも同じ中身にして、その版を公開する。
  * `public_id`・`published_version_id` は学習者には書けないので、管理用クライアントで書く。
  */
-export async function publishProject(files: ProjectFiles): Promise<PublishProjectResult> {
+export async function publishProject(files: ProjectFiles, baseUpdatedAt: string): Promise<PublishProjectResult> {
   try {
     const session = await developmentSession();
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     const valid = validateFiles(files);
     if (!valid.ok) return valid;
-    const host = process.env.PUBLIC_APP_HOST?.trim();
+    const host = configuredPublicAppHost();
     if (!host) return { ok: false, message: NOT_READY };
+    if (!isValidBase(baseUpdatedAt)) return { ok: false, message: CONFLICT };
 
     const project = await loadOwnProject(supabase, userId);
     if (!project) return { ok: false, message: NO_PROJECT };
@@ -276,7 +314,13 @@ export async function publishProject(files: ProjectFiles): Promise<PublishProjec
       return { ok: false, message: NOT_READY };
     }
 
-    const { versionId, updatedAt } = await writeVersion(supabase, userId, project, valid.files, PUBLISH_NOTE);
+    const written = await writeVersion(supabase, userId, project, valid.files, PUBLISH_NOTE, baseUpdatedAt);
+    if (written.kind === "conflict") return { ok: false, message: CONFLICT };
+    if (written.kind === "versionFailed") {
+      revalidatePath(PAGE);
+      return { ok: false, message: PUBLISH_FAILED, updatedAt: written.updatedAt };
+    }
+    const { versionId, updatedAt } = written;
     const publicId = project.public_id ?? newPublicId();
     const { data, error } = await admin
       .from("projects")
@@ -287,10 +331,12 @@ export async function publishProject(files: ProjectFiles): Promise<PublishProjec
       .single<{ public_id: string }>();
     if (error || !data) {
       console.error("publishProject failed", error?.code, error?.message);
-      return { ok: false, message: PUBLISH_FAILED };
+      // 書きかけと版はもう書いた。updatedAt を返さないと、画面の次の自動保存が衝突になってしまう
+      revalidatePath(PAGE);
+      return { ok: false, message: PUBLISH_FAILED, updatedAt };
     }
     revalidatePath(PAGE);
-    return { ok: true, url: `https://${host}/p/${data.public_id}/`, versionId, updatedAt };
+    return { ok: true, url: publicProjectUrl(host, data.public_id), versionId, updatedAt };
   } catch (e) {
     console.error("publishProject failed", e);
     return { ok: false, message: PUBLISH_FAILED };

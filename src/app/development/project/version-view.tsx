@@ -14,9 +14,12 @@ import { versionDate } from "./version-list";
 export function VersionView({
   userId,
   version,
+  draftUpdatedAt,
 }: {
   userId: string;
   version: { id: string; note: string; created_at: string; files: ProjectFiles };
+  /** この画面を読みこんだときの書きかけの updated_at（そのあとほかで変わっていれば、戻すのを断る） */
+  draftUpdatedAt: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -28,7 +31,7 @@ export function VersionView({
     setError(null);
     startTransition(async () => {
       try {
-        const r = await restoreProjectVersion(version.id);
+        const r = await restoreProjectVersion(version.id, draftUpdatedAt);
         if (!r.ok) {
           setError(r.message);
           return;
@@ -72,9 +75,13 @@ export function VersionView({
                 <span aria-hidden="true" className="mr-2 inline-block text-xs text-accent transition-transform group-open:rotate-90">▶</span>
                 {p}
               </summary>
-              <pre className="max-h-96 overflow-auto border-t border-line p-3 text-sm">
-                <code>{version.files[p]}</code>
-              </pre>
+              {typeof version.files[p] === "string" ? (
+                <pre className="max-h-96 overflow-auto border-t border-line p-3 text-sm">
+                  <code>{version.files[p]}</code>
+                </pre>
+              ) : (
+                <p className="meta border-t border-line p-3 text-sm">文字ではない中身なので表示しません</p>
+              )}
             </details>
           ))}
         </section>

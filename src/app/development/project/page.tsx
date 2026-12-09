@@ -8,6 +8,7 @@ import { getLesson } from "@/lib/content/lesson";
 import { guideTemplateOf, relatedTitlesFor } from "@/lib/project/guide-links";
 import { listVersions, loadOwnProject, loadVersion } from "@/lib/project/server";
 import { loadProjectGuide, type ProjectGuide, type TemplateId } from "@/lib/project/templates";
+import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   publishProject,
@@ -69,11 +70,11 @@ export default async function ProjectPage(props: { searchParams: Promise<{ versi
     // 版を見る。自分のプロジェクトの版でなければ（メンターは RLS で読めても）見せない
     const version = UUID_RE.test(versionParam) ? await loadVersion(supabase, versionParam) : null;
     if (!version || version.project_id !== project.id) notFound();
-    body = <VersionView userId={userId} version={version} />;
+    body = <VersionView userId={userId} version={version} draftUpdatedAt={project.updated_at} />;
   } else {
     const versions = await listVersions(supabase, project.id);
-    const host = process.env.PUBLIC_APP_HOST?.trim();
-    const publishedUrl = host && project.public_id ? `https://${host}/p/${project.public_id}/` : null;
+    const host = configuredPublicAppHost();
+    const publishedUrl = host && project.public_id ? publicProjectUrl(host, project.public_id) : null;
     // どのひな形から始めたかは保存していないので、中身から決める（guideTemplateOf）
     const guide = loadGuideOrNull(guideTemplateOf(project.files));
     body = (

@@ -5,6 +5,22 @@ import { useState } from "react";
 export type Busy = "version" | "publish" | "unpublish" | "restore" | null;
 export type Message = { text: string; tone: "info" | "error" } | null;
 
+export const COPY_FAILED_TEXT = "コピーできませんでした。URL を選んでコピーしてください（スマホでは長押し）";
+
+/** URL をクリップボードに写す。使えない・断られたときは "failed" */
+export async function copyUrl(
+  url: string,
+  clipboard: Pick<Clipboard, "writeText"> | undefined = typeof navigator === "undefined" ? undefined : navigator.clipboard,
+): Promise<"copied" | "failed"> {
+  try {
+    if (!clipboard) return "failed";
+    await clipboard.writeText(url);
+    return "copied";
+  } catch {
+    return "failed";
+  }
+}
+
 /** 公開の欄（見た目だけ。公開する・やめるは ProjectEditor が行う） */
 export function PublishPanelView({
   url,
@@ -23,17 +39,14 @@ export function PublishPanelView({
   onPublish: () => void;
   onUnpublish: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copied = copyState === "copied";
 
   async function copy() {
     if (!url) return;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
-    } catch {
-      setCopied(false);
-    }
+    const result = await copyUrl(url);
+    setCopyState(result);
+    if (result === "copied") setTimeout(() => setCopyState("idle"), 3000);
   }
 
   return (
@@ -75,6 +88,9 @@ export function PublishPanelView({
               {busy === "unpublish" ? "やめています…" : "公開をやめる"}
             </button>
           </div>
+          <p role="status" aria-live="polite" className="text-sm text-ng">
+            {copyState === "failed" ? COPY_FAILED_TEXT : null}
+          </p>
         </div>
       ) : (
         <div className="space-y-2">

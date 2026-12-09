@@ -42,7 +42,9 @@ function fakeAdmin() {
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient: () => fakeAdmin() }));
 
 const { loadPublishedFile } = await import("@/lib/project/public");
-const { isPublicAppHost, parsePublicPath, NOT_FOUND_BODY } = await import("@/lib/project/public-host");
+const { isPublicAppHost, configuredPublicAppHost, publicProjectUrl, parsePublicPath, NOT_FOUND_BODY } = await import(
+  "@/lib/project/public-host"
+);
 const { GET } = await import("@/app/p/[publicId]/[[...path]]/route");
 
 const PUBLIC_ID = "AbCdEfGhIjKlMnOpQrSt_-";
@@ -103,6 +105,33 @@ describe("isPublicAppHost", () => {
   test("既定では process.env を読む", () => {
     vi.stubEnv("PUBLIC_APP_HOST", "pub.example");
     expect(isPublicAppHost("pub.example")).toBe(true);
+  });
+  test("本体のサイト（NEXT_PUBLIC_SITE_URL）と同じホストなら公開ホストとみなさず、1回だけ記録する", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const env = { PUBLIC_APP_HOST: "codeship.vercel.app", NEXT_PUBLIC_SITE_URL: "https://CODESHIP.vercel.app" };
+    expect(isPublicAppHost("codeship.vercel.app", env)).toBe(false);
+    expect(isPublicAppHost("codeship.vercel.app", env)).toBe(false);
+    expect(configuredPublicAppHost(env)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
+
+describe("configuredPublicAppHost / publicProjectUrl", () => {
+  test("設定された公開ホストを返す（未設定・空なら null）", () => {
+    expect(configuredPublicAppHost({ PUBLIC_APP_HOST: " pub.example ", NEXT_PUBLIC_SITE_URL: "https://main.example" })).toBe(
+      "pub.example",
+    );
+    expect(configuredPublicAppHost({ PUBLIC_APP_HOST: "pub.example" })).toBe("pub.example");
+    expect(configuredPublicAppHost({ PUBLIC_APP_HOST: "  " })).toBeNull();
+    expect(configuredPublicAppHost({})).toBeNull();
+  });
+  test("手元（127.0.0.1・localhost）は http、それ以外は https", () => {
+    expect(publicProjectUrl("pub.example", PUBLIC_ID)).toBe(`https://pub.example/p/${PUBLIC_ID}/`);
+    expect(publicProjectUrl("127.0.0.1:3000", PUBLIC_ID)).toBe(`http://127.0.0.1:3000/p/${PUBLIC_ID}/`);
+    expect(publicProjectUrl("localhost:3000", PUBLIC_ID)).toBe(`http://localhost:3000/p/${PUBLIC_ID}/`);
+    expect(publicProjectUrl("localhost", PUBLIC_ID)).toBe(`http://localhost/p/${PUBLIC_ID}/`);
+    expect(publicProjectUrl("localhost.example.com", PUBLIC_ID)).toBe(`https://localhost.example.com/p/${PUBLIC_ID}/`);
   });
 });
 

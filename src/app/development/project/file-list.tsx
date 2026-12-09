@@ -15,6 +15,7 @@ export function FileList({
   onAdd,
   onRename,
   onRemove,
+  onClearError,
 }: {
   paths: string[];
   active: string;
@@ -25,6 +26,8 @@ export function FileList({
   /** 変えられたら true */
   onRename: (from: string, to: string) => boolean;
   onRemove: (path: string) => void;
+  /** 名前を書き直したとき、前の名前のエラーを消す */
+  onClearError: () => void;
 }) {
   const [newName, setNewName] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -112,7 +115,10 @@ export function FileList({
               <input
                 id={renameId}
                 value={renameTo}
-                onChange={(e) => setRenameTo(e.target.value)}
+                onChange={(e) => {
+                  setRenameTo(e.target.value);
+                  if (error) onClearError();
+                }}
                 aria-describedby={error ? errorId : undefined}
                 autoComplete="off"
                 spellCheck={false}
@@ -122,7 +128,11 @@ export function FileList({
                 <button type="submit" className="btn btn-secondary btn-sm min-h-11">
                   変える
                 </button>
-                <button type="button" onClick={() => setRenaming(null)} className="btn btn-secondary btn-sm min-h-11">
+                <button type="button" onClick={() => {
+                    setRenaming(null);
+                    if (error) onClearError();
+                  }}
+                  className="btn btn-secondary btn-sm min-h-11">
                   やめる
                 </button>
               </div>
@@ -137,7 +147,10 @@ export function FileList({
               <input
                 id={addId}
                 value={newName}
-                onChange={(e) => setNewName(e.target.value)}
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  if (error) onClearError();
+                }}
                 placeholder="例: script.js"
                 aria-describedby={`${addId}-help${error ? ` ${errorId}` : ""}`}
                 autoComplete="off"

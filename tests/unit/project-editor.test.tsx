@@ -19,7 +19,7 @@ import {
 } from "@/app/development/project/project-editor";
 import { guideTemplateOf, relatedTitlesFor } from "@/lib/project/guide-links";
 import { loadProjectGuide, type ProjectGuide } from "@/lib/project/templates";
-import { PublishPanelView } from "@/app/development/project/publish-panel";
+import { COPY_FAILED_TEXT, PublishPanelView, copyUrl } from "@/app/development/project/publish-panel";
 import { VersionListView } from "@/app/development/project/version-list";
 import { PROJECT_MAX_FILES } from "@/config/limits";
 import type { ProjectFiles } from "@/lib/project/files";
@@ -105,6 +105,16 @@ describe("filesReducer", () => {
     expect(r.files).toEqual({ "index.html": "old" });
     // 開いていたファイルが無くなったら index.html
     expect(r.active).toBe("index.html");
+  });
+
+  it("clearError で前の名前のエラーを消す（中身は変えない）", () => {
+    const bad = filesReducer(state(), { type: "add", path: "../x.js" });
+    expect(bad.error).not.toBeNull();
+    const cleared = filesReducer(bad, { type: "clearError" });
+    expect(cleared.error).toBeNull();
+    expect(cleared.files).toBe(bad.files);
+    // エラーが無ければ同じ状態を返す（再描画しない）
+    expect(filesReducer(cleared, { type: "clearError" })).toBe(cleared);
   });
 
   it("拡張子からエディタの言語を決める", () => {
@@ -197,21 +207,23 @@ describe("createProjectSync（書きかけの自動保存）", () => {
   it("版の保存が先に書いて自動保存が断られたら、読みこみ直しを出さず、新しい基準で最新の中身を送り直す", async () => {
     const { sync, calls, statuses } = setup();
     sync.change(f("a"));
-    await vi.advanceTimersByTimeAsync(1000);
-    // 自動保存（a）の結果を待つあいだに、b にして版を保存する
-    sync.change(f("ab"));
+    // 版を保存する（a）。その結果を待つあいだに入力が進み、自動保存（ab）が古い基準で送られる
     const op = deferred<{ ok: true; versionId: string; updatedAt: string }>();
-    const sent: ProjectFiles[] = [];
-    const opDone = sync.runOp((files) => {
-      sent.push(files);
+    const sent: { files: ProjectFiles; base: string }[] = [];
+    const opDone = sync.runOp((files, baseUpdatedAt) => {
+      sent.push({ files, base: baseUpdatedAt });
       return op.promise;
     });
-    expect(sent[0]).toEqual(f("ab"));
-    // 版を保存したあとに、さらに入力する
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent[0]).toEqual({ files: f("a"), base: T0 });
+    sync.change(f("ab"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].base).toBe(T0);
     op.resolve({ ok: true, versionId: "v1", updatedAt: T2 });
     await opDone;
     sync.change(f("abc"));
-    // 自動保存（a）はサーバーで版の保存より後に届き、基準が古いので断られる
+    // 自動保存（ab）はサーバーで版の保存より後に届き、基準が古いので断られる
     calls[0].d.resolve(CONFLICT);
     await vi.advanceTimersByTimeAsync(0);
     expect(statuses.some((s) => s.kind === "conflict")).toBe(false);
@@ -228,8 +240,12 @@ describe("createProjectSync（書きかけの自動保存）", () => {
   it("版の保存が今の中身をすべて書いていれば、断られた自動保存は送り直さない", async () => {
     const { sync, calls, last } = setup();
     sync.change(f("a"));
+    const op = deferred<{ ok: true; versionId: string; updatedAt: string }>();
+    const opDone = sync.runOp(() => op.promise);
     await vi.advanceTimersByTimeAsync(1000);
-    await sync.runOp(async () => ({ ok: true as const, versionId: "v1", updatedAt: T2 }));
+    expect(calls).toHaveLength(1);
+    op.resolve({ ok: true, versionId: "v1", updatedAt: T2 });
+    await opDone;
     calls[0].d.resolve(CONFLICT);
     await vi.advanceTimersByTimeAsync(5000);
     expect(calls).toHaveLength(1);
@@ -240,10 +256,10 @@ describe("createProjectSync（書きかけの自動保存）", () => {
 
   it("公開の結果より先に断りが届いても、公開が終わるのを待ってから見分ける", async () => {
     const { sync, calls } = setup();
-    sync.change(f("a"));
-    await vi.advanceTimersByTimeAsync(1000);
     const op = deferred<{ ok: true; url: string; versionId: string; updatedAt: string }>();
     const opDone = sync.runOp(() => op.promise);
+    sync.change(f("a"));
+    await vi.advanceTimersByTimeAsync(1000);
     sync.change(f("ab"));
     calls[0].d.resolve(CONFLICT);
     await vi.advanceTimersByTimeAsync(0);
@@ -290,9 +306,12 @@ describe("createProjectSync（書きかけの自動保存）", () => {
 
   it("遅れて届いた古い成功で、基準を古い時刻に戻さない", async () => {
     const { sync, calls } = setup();
+    const op = deferred<{ ok: true; versionId: string; updatedAt: string }>();
+    const opDone = sync.runOp(() => op.promise);
     sync.change(f("a"));
     await vi.advanceTimersByTimeAsync(1000);
-    await sync.runOp(async () => ({ ok: true as const, versionId: "v", updatedAt: T2 }));
+    op.resolve({ ok: true, versionId: "v", updatedAt: T2 });
+    await opDone;
     calls[0].d.resolve({ ok: true, updatedAt: T1 });
     await vi.advanceTimersByTimeAsync(0);
     expect(sync.base()).toBe(T2);
@@ -311,6 +330,75 @@ describe("createProjectSync（書きかけの自動保存）", () => {
     calls[1].d.resolve({ ok: false, message: "x" });
     await vi.advanceTimersByTimeAsync(60_000);
     expect(calls).toHaveLength(2);
+  });
+
+  it("操作には今の基準を渡す。操作が「別の画面で変わりました」と断られたら衝突にし、以後は保存しない", async () => {
+    const { sync, calls, last } = setup();
+    sync.change(f("a"));
+    const bases: string[] = [];
+    const r = await sync.runOp(async (_files, baseUpdatedAt) => {
+      bases.push(baseUpdatedAt);
+      return { ok: false as const, message: PROJECT_DRAFT_CONFLICT };
+    });
+    expect(bases).toEqual([T0]);
+    expect(r).toEqual({ ok: false, message: PROJECT_DRAFT_CONFLICT });
+    expect(sync.inConflict()).toBe(true);
+    expect(last()).toEqual({ kind: "conflict", message: PROJECT_DRAFT_CONFLICT });
+    // 書きかけの自動保存も止める（古い中身で上書きしない）
+    await vi.advanceTimersByTimeAsync(10_000);
+    sync.change(f("ab"));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("自動保存の結果を待ってから操作を送り、その結果の updatedAt を基準として渡す", async () => {
+    const { sync, calls } = setup();
+    sync.change(f("a"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(calls).toHaveLength(1);
+    const bases: string[] = [];
+    const opDone = sync.runOp(async (_files, baseUpdatedAt) => {
+      bases.push(baseUpdatedAt);
+      return { ok: true as const, versionId: "v", updatedAt: T2 };
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bases).toEqual([]);
+    calls[0].d.resolve({ ok: true, updatedAt: T1 });
+    expect((await opDone).ok).toBe(true);
+    expect(bases).toEqual([T1]);
+    expect(sync.base()).toBe(T2);
+  });
+
+  it("自動保存が衝突したら、待っていた操作は送らずに断る", async () => {
+    const { sync, calls } = setup();
+    sync.change(f("a"));
+    await vi.advanceTimersByTimeAsync(1000);
+    const op = vi.fn(async () => ({ ok: true as const, versionId: "v", updatedAt: T2 }));
+    const opDone = sync.runOp(op);
+    calls[0].d.resolve(CONFLICT);
+    expect(await opDone).toEqual({ ok: false, message: PROJECT_DRAFT_CONFLICT });
+    expect(op).not.toHaveBeenCalled();
+    expect(sync.inConflict()).toBe(true);
+  });
+
+  it("失敗でも updatedAt が返れば（書きかけは書けた）、それを基準にし、衝突にしない", async () => {
+    const { sync, calls, statuses } = setup();
+    sync.change(f("a"));
+    const r = await sync.runOp(async () => ({
+      ok: false as const,
+      message: "公開できませんでした。時間をおいてもう一度お試しください",
+      updatedAt: T2,
+    }));
+    expect(r.ok).toBe(false);
+    expect(sync.base()).toBe(T2);
+    // 書きかけが画面の中身と同じになるよう、新しい基準で送り直す
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ files: f("a"), base: T2 });
+    calls[0].d.resolve({ ok: true, updatedAt: T3 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(statuses.some((s) => s.kind === "conflict")).toBe(false);
+    expect(sync.hasUnsaved()).toBe(false);
   });
 
   it("settle は未送信を送り、終わるまで待つ", async () => {
@@ -487,6 +575,19 @@ describe("画面の部品", () => {
       <PublishPanelView {...props} url="https://pub.example/p/abc/" message={{ text: "公開しました", tone: "info" }} />,
     );
     expect(done).toContain("公開しました");
+  });
+
+  it("URL のコピーに失敗したら failed（画面はその文言を出す）", async () => {
+    expect(await copyUrl("https://pub.example/p/abc/", { writeText: async () => {} })).toBe("copied");
+    expect(
+      await copyUrl("https://pub.example/p/abc/", {
+        writeText: async () => {
+          throw new Error("denied");
+        },
+      }),
+    ).toBe("failed");
+    expect(await copyUrl("https://pub.example/p/abc/", undefined)).toBe("failed");
+    expect(COPY_FAILED_TEXT).toContain("コピーできませんでした");
   });
 
   it("版の一覧に日時・ひとこと・開く・戻すを出し、公開中の版に印をつける", () => {
