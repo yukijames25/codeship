@@ -197,6 +197,29 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 
 ---
 
+## 第4部（R4: 学習者のアプリを公開するとき）
+
+学習者が「公開」を押したアプリは、codeship とは**別のホスト名**（公開ホスト）の `https://<公開ホスト>/p/<公開ID>/` で見られます。codeship のログイン（Cookie）と混ざらないように、ホスト名を分けています。`PUBLIC_APP_HOST` が無いあいだは、公開ページはどれも「Not Found」になります（codeship 本体はふつうに動きます）。
+
+### 17. Vercel の Domains で公開ホストの別名を足し、`PUBLIC_APP_HOST` を入れて再デプロイする
+
+1. Vercel の Project → Settings → Domains → 「Add Domain」を開く。
+2. `codeship-ten-pub.vercel.app` のように、**`.vercel.app` で終わる空いている名前**を入れて追加する（使われている名前はエラーになるので、別の名前にする）。「Redirect to …」は選ばず、Production（本番）につなぐ。
+3. Project → Settings → Environment Variables で次を追加する。`NEXT_PUBLIC_` は付けない。値は `https://` も末尾の `/` も付けず、ホスト名だけにする。
+
+| Name | Value |
+|------|-------|
+| `PUBLIC_APP_HOST` | 第2項で足した名前（例 `codeship-ten-pub.vercel.app`） |
+
+4. 第8項と同じ手順で再デプロイする。
+5. 確かめ方:
+   - `https://<公開ホスト>/login` を開くと「Not Found」になる（公開ホストでは codeship の画面は出ない）。
+   - 学習者（テスト用）でプロジェクトを「公開」し、出てきた URL を開くとアプリが表示される。
+   - codeship 本体の URL（`https://codeship-ten.vercel.app/p/<公開ID>/`）では「Not Found」になる。
+- 手元（開発側）では `.env.local` に `PUBLIC_APP_HOST=127.0.0.1:3000` を入れ、`http://127.0.0.1:3000/p/<公開ID>/` で開く（codeship 本体は `http://localhost:3000`。Cookie が別になる）。
+
+---
+
 ## 補足
 
 - **Secret key の更新（都合のよいときに）**: 画面に一度表示されたので、入れ替えておくと安心。Supabase で新しい Secret key を発行 → Vercel の `SUPABASE_SECRET_KEY` を置き換え → 再デプロイ（第8項）→ 古いキーを削除、の順。
