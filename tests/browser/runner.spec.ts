@@ -1267,7 +1267,11 @@ test.describe("台本どおりの実行", () => {
     await loadRunner(page);
   });
 
-  type Step = { kind: "fill"; selector: string; value: string } | { kind: "click"; selector: string } | { kind: "reload" };
+  type Step =
+    | { kind: "fill"; selector: string; value: string }
+    | { kind: "click"; selector: string }
+    | { kind: "reload" }
+    | { kind: "wait"; ms: number };
 
   /** runWithSteps を動かし、結果と、そのあとの箱の iframe の数を返す */
   async function withSteps(page: Page, f: Files, steps: Step[], opts: { probes?: DomProbes | null; timeoutMs?: number } = {}) {
@@ -1440,6 +1444,45 @@ test.describe("台本どおりの実行", () => {
       const box = document.getElementById("box")!;
       // @ts-expect-error バンドルが定義するグローバル
       const run = window.CodeshipRunner.runWithSteps(box, { html: "", css: "", js: "" }, [{ kind: "reload" }]);
+      run.stop();
+      const result: RunResult = await run.result;
+      return { result, iframes: box.querySelectorAll("iframe").length };
+    });
+    expect(r.result).toEqual({ logs: [], errors: [], bodyText: "", timedOut: true });
+    expect(r.iframes).toBe(0);
+  });
+
+  test("wait のあいだに、押したあとの時間のかかる処理が終わる", async ({ page }) => {
+    const r = await withSteps(
+      page,
+      files({
+        html: '<button id="b">b</button><p id="p">まだ</p>',
+        js:
+          'document.getElementById("b").addEventListener("click", function () {' +
+          ' setTimeout(function () { document.getElementById("p").textContent = "終わった"; }, 500); });',
+      }),
+      [
+        { kind: "click", selector: "#b" },
+        { kind: "wait", ms: 700 },
+      ],
+      // 最後の 300ms の待ちだけでは 500ms に届かない。wait の 700ms で届く
+    );
+    expect(r.result.timedOut).toBe(false);
+    expect(r.result.bodyText).toContain("終わった");
+  });
+
+  test("wait の途中で全体の上限を超えると、timedOut になり iframe を消す", async ({ page }) => {
+    const r = await withSteps(page, files({ html: "<p>x</p>" }), [{ kind: "wait", ms: 2_000 }], { timeoutMs: 1_000 });
+    expect(r.result).toEqual({ logs: [], errors: [], bodyText: "", timedOut: true });
+    expect(r.iframes).toBe(0);
+  });
+
+  test("wait の途中で stop() すると、timedOut になり iframe を消す", async ({ page }) => {
+    const r = await page.evaluate(async () => {
+      const box = document.getElementById("box")!;
+      // @ts-expect-error バンドルが定義するグローバル
+      const run = window.CodeshipRunner.runWithSteps(box, { html: "<p>x</p>", css: "", js: "" }, [{ kind: "wait", ms: 2000 }]);
+      await new Promise((resolve) => setTimeout(resolve, 600));
       run.stop();
       const result: RunResult = await run.result;
       return { result, iframes: box.querySelectorAll("iframe").length };

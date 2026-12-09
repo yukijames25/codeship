@@ -1,6 +1,6 @@
 assignment: js-11-async
 entries:
-  - id: correct-no-reason
+  - id: correct-without-error-message
     type: correct
     html: |
       <h1>メモの保存</h1>
@@ -1797,6 +1797,70 @@ entries:
       - no-double
       - retry-after-error
     explain: "`（` `）` は全角です。半角の `(` `)` にします。"
+  - id: own-empty-check
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        if (text === "") {
+          message.textContent = "保存できませんでした";
+          return;
+        }
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - retry-after-error
+    explain: 空のメモを自分で調べて、`slowSave` を呼ばずに「保存できませんでした」と出しています。断るのはサーバー（`slowSave`）の仕事です。メモはそのまま `slowSave(メモ)` に渡し、投げられたエラーを `catch` で受け止めます。
   - id: only-error-message
     type: misread
     html: |
