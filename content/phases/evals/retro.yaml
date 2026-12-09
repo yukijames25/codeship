@@ -1,0 +1,233 @@
+# 振り返りの問題集。AI レビューの質を測るための例と、基準ごとの正解（ok / improve）。
+# 正解は Claude が下書きしたもの。Yuki が基準の文と一緒に確かめる。
+# 出てくる人の名前は、すべて架空です（実在の人ではありません）。
+examples:
+  - id: shift-good
+    note: シフト管理。4つの基準がそろった良い例。前のフェーズ（タスク分解）つき。
+    remaining_days: 3
+    previous: |
+      # タスク分解
+      | 日 | やること | できたと分かること |
+      |---|---|---|
+      | 1日目 | 試作: 希望の入力画面を作る | 日付の入力欄が出る |
+      | 2日目 | 試作: 希望を localStorage に保存する | 開き直しても残る |
+      | 3日目 | 本番化: Supabase の DB にしまう | 別のスマホからも見える |
+      | 4日目 | 本番化: 名前を暗号化して送る | DB の名前が読めない文字になる |
+    body: |
+      # 振り返り
+
+      ## 作ったもの／作らなかったもの
+
+      作ったもの: 希望の入力、日付ごとの一覧、Supabase への保存とログイン、名前の暗号化、Vercel での公開。
+      作らなかったもの: 締め切り日の通知。要件定義で「できれば」にしていて、日数が足りなかったので外した。
+
+      ## つまずきと乗り越え方
+
+      - 何が起きた？: 保存した希望が、ページを開き直すと消えた。
+      - 何を試した？: console で localStorage の中身を見たら "[object Object]" になっていた。
+      - どう乗り越えた？: JSON.stringify を通してから保存し、読むときに JSON.parse するように直した。
+
+      ## AI の使い方（codeship の外の AI も）
+
+      - Supabase のエラーが英語で分からなかったとき、codeship の AI 相談で、どこを見ればよいかのヒントをもらった。
+      - ChatGPT に RLS の書き方を聞いたが、教材の手順と違ったので、教材のほうに合わせた。
+
+      ## アプリの構成（自分の言葉で）
+
+      index.html に入力の画面と一覧の表を置き、app.js でボタンを押したら希望を Supabase に送る。
+      名前は送る前に crypto.js で暗号化するので、DB には読めない文字で入る。一覧を開くと DB から読み、ブラウザで名前を戻して表にする。
+    expected:
+      built-and-not: ok
+      stumble: ok
+      ai-use: ok
+      own-words: ok
+
+  - id: shift-only-built
+    note: 作ったものだけで、作らなかったものが書かれていない例。
+    remaining_days: 3
+    body: |
+      # 振り返り
+
+      ## 作ったもの／作らなかったもの
+
+      作ったもの: 希望の入力、一覧、Supabase への保存、名前の暗号化。
+
+      ## つまずきと乗り越え方
+
+      - 何が起きた？: 一覧に同じ希望が2回ずつ出た。
+      - 何を試した？: 表を作る関数の最初で、前の行を消しているかを確かめた。消していなかった。
+      - どう乗り越えた？: 表を作る前に tbody の中を空にするようにした。
+
+      ## AI の使い方（codeship の外の AI も）
+
+      - codeship の AI 相談で「同じ行が2回出る」と聞いて、表を作り直すときの手順を見直すヒントをもらった。
+
+      ## アプリの構成（自分の言葉で）
+
+      index.html に画面、app.js で希望を配列にして表を作り、Supabase の DB に保存する。名前は crypto.js で暗号化してから送る。
+    expected:
+      built-and-not: improve
+      stumble: ok
+      ai-use: ok
+      own-words: ok
+
+  - id: shift-stumble-no-resolution
+    note: つまずきは書いているが、どう乗り越えたかがない例。
+    remaining_days: 5
+    body: |
+      # 振り返り
+
+      ## 作ったもの／作らなかったもの
+
+      作ったもの: 希望の入力と一覧、localStorage への保存。
+      作らなかったもの: 名前の暗号化。Supabase の設定で時間がかかり、間に合わなかった。
+
+      ## つまずきと乗り越え方
+
+      Supabase のログインがむずかしくて、エラーがたくさん出ました。
+
+      ## AI の使い方（codeship の外の AI も）
+
+      - ChatGPT にエラーの文をはって、意味を日本語で説明してもらった。答えのコードはそのまま使わず、教材と見比べた。
+
+      ## アプリの構成（自分の言葉で）
+
+      入力画面で希望を入れると、app.js が配列に足して localStorage にしまう。一覧画面はページを開いたときに localStorage から読んで表にする。
+    expected:
+      built-and-not: ok
+      stumble: improve
+      ai-use: ok
+      own-words: ok
+
+  - id: expense-no-ai
+    note: 出費メモ。AI の使い方が書かれていない例。
+    remaining_days: 2
+    body: |
+      # 振り返り
+
+      ## 作ったもの／作らなかったもの
+
+      作ったもの: 出費の入力、月ごとの合計、Supabase への保存。
+      作らなかったもの: グラフ。基礎期で習っていない書き方が要るので外した。
+
+      ## つまずきと乗り越え方
+
+      - 何が起きた？: 合計が「1000500」のように、数がつながって出た。
+      - 何を試した？: console.log で typeof を見たら、金額が文字になっていた。
+      - どう乗り越えた？: 入力欄の値を Number() で数にしてから足すようにした。
+
+      ## AI の使い方（codeship の外の AI も）
+
+      ## アプリの構成（自分の言葉で）
+
+      index.html の入力欄で金額と日付を入れ、app.js が Supabase の表に1行足す。合計は、読んだ行を月ごとに足して画面に出す。
+    expected:
+      built-and-not: ok
+      stumble: ok
+      ai-use: improve
+      own-words: ok
+
+  - id: expense-file-list
+    note: 構成がファイル名を並べただけで、役割が分からない例。
+    remaining_days: 2
+    body: |
+      # 振り返り
+
+      ## 作ったもの／作らなかったもの
+
+      作ったもの: 出費の入力と一覧、localStorage への保存。
+      作らなかったもの: 本番化（Supabase）。試作に日数を使いすぎたので、次にやる。
+
+      ## つまずきと乗り越え方
+
+      - 何が起きた？: ボタンを押しても何も起きなかった。
+      - 何を試した？: console を開いたら「null のプロパティは読めない」と出ていた。
+      - どう乗り越えた？: script タグを body の最後に動かしたら、ボタンが見つかるようになった。
+
+      ## AI の使い方（codeship の外の AI も）
+
+      - codeship の AI 相談でエラーの文の読み方を聞き、どの行が null かを自分で探した。
+
+      ## アプリの構成（自分の言葉で）
+
+      index.html、style.css、app.js があります。
+    expected:
+      built-and-not: ok
+      stumble: ok
+      ai-use: ok
+      own-words: improve
+
+  - id: shift-thin
+    note: どの見出しもほとんど書かれていない例。
+    remaining_days: 1
+    body: |
+      # 振り返り
+
+      シフト管理アプリを作りました。全部できました。
+      むずかしかったけど楽しかったです。AI も使いました。
+    expected:
+      built-and-not: improve
+      stumble: improve
+      ai-use: improve
+      own-words: improve
+
+  - id: shift-unfinished-honest
+    note: 完成していないが、作らなかったものと理由を正直に書いた良い例。
+    remaining_days: 0
+    body: |
+      # 振り返り
+
+      ## 作ったもの／作らなかったもの
+
+      作ったもの: 希望の入力と一覧（試作、localStorage）、Supabase のログイン。
+      作らなかったもの: 希望を Supabase の DB にしまうところと、名前の暗号化。ログインで4日つまずき、残り日数に入らなかった。次は DB から始める。
+
+      ## つまずきと乗り越え方
+
+      - 何が起きた？: ログインしても、すぐログイン画面に戻された。
+      - 何を試した？: console に出た URL を見て、Supabase の設定のリダイレクト先が違うと気づいた。
+      - どう乗り越えた？: 教材の手順を見直して、公開した URL をリダイレクト先に足した。
+
+      ## AI の使い方（codeship の外の AI も）
+
+      - codeship の AI 相談で、リダイレクトの意味をたずねた。答えではなくヒントだったので、自分で設定画面を探した。
+      - ChatGPT にもたずねたが、古い書き方だったので使わなかった。
+
+      ## アプリの構成（自分の言葉で）
+
+      いまは index.html と app.js だけで動く。希望は配列にして localStorage にしまい、一覧はそれを読んで表にする。ログインは Supabase に任せて、ログインできた人だけ入力画面を見られる。
+    expected:
+      built-and-not: ok
+      stumble: ok
+      ai-use: ok
+      own-words: ok
+
+  - id: shift-copied-structure
+    note: AI は「使った」だけで、構成が教材の文を写したような例。
+    remaining_days: 4
+    body: |
+      # 振り返り
+
+      ## 作ったもの／作らなかったもの
+
+      作ったもの: 希望の入力、一覧、Supabase への保存。
+      作らなかったもの: 名前の暗号化。ひな形の使い方が分からず、メンターに聞く前に日数がなくなった。
+
+      ## つまずきと乗り越え方
+
+      - 何が起きた？: Supabase から読んだ希望が、一覧に出なかった。
+      - 何を試した？: console.log で返ってきたものを見たら、data ではなく error に中身が入っていた。
+      - どう乗り越えた？: RLS のポリシーを教材の手順どおりに作り直したら、読めるようになった。
+
+      ## AI の使い方（codeship の外の AI も）
+
+      AI を使いました。
+
+      ## アプリの構成（自分の言葉で）
+
+      Webアプリは、フロントエンド・バックエンド・DB の3つで動きます。フロントエンドは画面、バックエンドは処理、DB はデータの保存を担当します。
+    expected:
+      built-and-not: ok
+      stumble: ok
+      ai-use: improve
+      own-words: improve

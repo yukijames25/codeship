@@ -52,6 +52,8 @@ export const PROJECT_TOTAL_MAX_CHARS = 500_000;
 export const PROJECT_DAILY_SAVE_LIMIT = 200;
 /** プロジェクトの版のひとことの最大文字数（DB の check と同じ） */
 export const PROJECT_NOTE_MAX_CHARS = 200;
+/** 目標の終了日を延ばす理由の最大文字数 */
+export const TARGET_DATE_REASON_MAX = 200;
 /** AI ヒント相談の質問の最大文字数（画面・/api/hint・ask.ts で止め、prompt.ts で AI に渡すときも同じ長さで切る） */
 export const HINT_QUESTION_MAX = 1_000;
 /** AI ヒント相談の、1日（日本時間）の質問の回数の上限（作り直しは数えない） */

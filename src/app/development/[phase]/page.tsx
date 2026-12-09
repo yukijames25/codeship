@@ -7,7 +7,7 @@ import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
 import { requireUser } from "@/lib/auth";
 import { PHASE_IDS, getPhase, isPhaseId } from "@/lib/content/phase";
 import { dateTimeInTokyo } from "@/lib/dates";
-import { REVIEW_BODY_MAX, nextStepAfter, remainingDaysLabel } from "@/lib/development";
+import { RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepAfter, remainingDaysLabel } from "@/lib/development";
 import { loadMyDevelopment } from "../load-development";
 import { PhaseEditor } from "./phase-editor";
 import { ReviewView } from "./review-view";
@@ -33,7 +33,8 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
   if (profile.phase !== "development") redirect("/development/start");
 
   const phase = getPhase(phaseId);
-  const { artifacts, reviews, statuses } = await loadMyDevelopment(userId);
+  const isRetro = phaseId === "retro";
+  const { artifacts, reviews, statuses } = await loadMyDevelopment(userId, { checkRetro: isRetro });
   const index = PHASE_IDS.indexOf(phaseId);
   const status = statuses[index];
   const prev = index > 0 ? getPhase(PHASE_IDS[index - 1]) : null;
@@ -70,9 +71,13 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
                 <Link href={`/development/${next.phase}`} className="ml-1 font-bold text-link underline underline-offset-4">
                   次は{getPhase(next.phase).title}へ
                 </Link>
-              ) : (
+              ) : next.kind === "project" ? (
                 <Link href={next.href} className="ml-1 font-bold text-link underline underline-offset-4">
                   次は実装へ
+                </Link>
+              ) : (
+                <Link href={next.href} className="ml-1 font-bold text-link underline underline-offset-4">
+                  ホームへ戻る
                 </Link>
               )}
             </p>
@@ -104,7 +109,16 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
             書く
           </h2>
           <p className="panel border-l-4 border-l-highlight px-4 py-3">{AI_NOTICE}</p>
-          {locked && prev && (
+          {locked && isRetro && (
+            <p className="panel border-l-4 border-l-warn px-4 py-3">
+              {RETRO_NEEDS_VERSION}
+              <br />
+              <Link href="/development/project" className="text-link underline underline-offset-4">
+                実装へ
+              </Link>
+            </p>
+          )}
+          {locked && !isRetro && prev && (
             <p className="panel border-l-4 border-l-warn px-4 py-3">
               前のフェーズのレビューを先に受けましょう
               <br />

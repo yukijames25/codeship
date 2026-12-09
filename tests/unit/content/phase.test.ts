@@ -12,8 +12,8 @@ import {
 } from "@/lib/content/phase";
 
 describe("フェーズの読み込み", () => {
-  test("4つのフェーズを order の順に読む", () => {
-    expect(loadAllPhases().map((p) => p.id)).toEqual(["plan", "requirements", "design", "tasks"]);
+  test("5つのフェーズを order の順に読む（最後が振り返り）", () => {
+    expect(loadAllPhases().map((p) => p.id)).toEqual(["plan", "requirements", "design", "tasks", "retro"]);
   });
 
   test("基準 id が決めたとおり", () => {
@@ -41,6 +41,19 @@ describe("フェーズの読み込み", () => {
       "order",
       "done-check",
     ]);
+    expect(getPhase("retro").criteria.map((c) => c.id)).toEqual([
+      "built-and-not",
+      "stumble",
+      "ai-use",
+      "own-words",
+    ]);
+  });
+
+  test("振り返りのひな形に、基準の見出しがそろっている", () => {
+    const t = getPhase("retro").template;
+    for (const h of ["作ったもの／作らなかったもの", "つまずきと乗り越え方", "AI の使い方", "アプリの構成"]) {
+      expect(t).toContain(`## ${h}`);
+    }
   });
 
   test("本物の内容は checkPhases でエラーなし", () => {

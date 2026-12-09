@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   nextPhase,
+  canWriteRetro,
   nextStepAfter,
+  phaseStatusLabel,
   phaseStatuses,
   remainingDaysLabel,
   type ArtifactRow,
@@ -33,8 +35,8 @@ function rev(
 describe("phaseStatuses", () => {
   test("何も無ければ plan だけ開いている", () => {
     const s = phaseStatuses([], []);
-    expect(s.map((x) => x.phase)).toEqual(["plan", "requirements", "design", "tasks"]);
-    expect(s.map((x) => x.unlocked)).toEqual([true, false, false, false]);
+    expect(s.map((x) => x.phase)).toEqual(["plan", "requirements", "design", "tasks", "retro"]);
+    expect(s.map((x) => x.unlocked)).toEqual([true, false, false, false, false]);
     expect(s.every((x) => !x.reviewed && x.versions === 0 && x.latest === null && x.latestReview === null)).toBe(
       true,
     );
@@ -100,6 +102,45 @@ describe("nextPhase", () => {
     );
     expect(nextPhase(all)).toBeNull();
   });
+
+  test("振り返りは返さない（4つ済み・振り返りが未着手でも null）", () => {
+    const all = phaseStatuses(
+      ["plan", "requirements", "design", "tasks"].map((p, i) =>
+        art(`a${i}`, p as ArtifactRow["phase"], "2026-12-09T00:00:00.000Z"),
+      ),
+      ["plan", "requirements", "design", "tasks"].map((p, i) => rev(`r${i}`, `a${i}`, p as ReviewRow["phase"], "ok")),
+      { projectSaved: true },
+    );
+    expect(all[4].phase).toBe("retro");
+    expect(all[4].reviewed).toBe(false);
+    expect(nextPhase(all)).toBeNull();
+    expect(nextPhase(phaseStatuses([], [], { projectSaved: true }))).toBe("plan");
+  });
+});
+
+describe("phaseStatuses の振り返り", () => {
+  test("プロジェクトの版があるときだけ開く（前のフェーズのレビューとは関係ない）", () => {
+    expect(phaseStatuses([], [])[4].unlocked).toBe(false);
+    expect(phaseStatuses([], [], { projectSaved: true })[4].unlocked).toBe(true);
+    const tasksReviewed = phaseStatuses(
+      [art("a4", "tasks", "2026-12-09T00:00:00.000Z")],
+      [rev("r4", "a4", "tasks", "ok")],
+    );
+    expect(tasksReviewed[4].unlocked).toBe(false);
+  });
+
+  test("振り返りの版とレビューを数える", () => {
+    const s = phaseStatuses(
+      [art("e1", "retro", "2026-12-09T00:00:00.000Z"), art("e2", "retro", "2026-12-10T00:00:00.000Z", "新しい")],
+      [rev("r1", "e1", "retro", "ok")],
+      { projectSaved: true },
+    );
+    expect(s[4]).toMatchObject({ phase: "retro", versions: 2, reviewed: true, unlocked: true });
+    expect(s[4].latest?.body).toBe("新しい");
+    expect(phaseStatusLabel(s[4])).toBe("レビュー済み");
+    // 振り返りがあっても、実装の前のフェーズの鍵は変わらない
+    expect(s.slice(0, 4).map((x) => x.unlocked)).toEqual([true, false, false, false]);
+  });
 });
 
 describe("remainingDaysLabel", () => {
@@ -122,5 +163,45 @@ describe("nextStepAfter", () => {
     expect(nextStepAfter("plan")).toEqual({ kind: "phase", phase: "requirements" });
     expect(nextStepAfter("design")).toEqual({ kind: "phase", phase: "tasks" });
     expect(nextStepAfter("tasks")).toEqual({ kind: "project", href: "/development/project" });
+  });
+  test("振り返りのあとはホーム", () => {
+    expect(nextStepAfter("retro")).toEqual({ kind: "home", href: "/" });
+  });
+});
+
+describe("canWriteRetro", () => {
+  function client(result: { data: unknown; error: unknown }) {
+    const calls: unknown[][] = [];
+    const builder: Record<string, unknown> = {};
+    for (const m of ["select", "eq", "limit"]) {
+      builder[m] = (...args: unknown[]) => {
+        calls.push([m, ...args]);
+        return builder;
+      };
+    }
+    builder.then = (resolve: (r: unknown) => unknown) => Promise.resolve(result).then(resolve);
+    const from = (table: string) => {
+      calls.push(["from", table]);
+      return builder;
+    };
+    return { calls, supabase: { from } as unknown as Parameters<typeof canWriteRetro>[0] };
+  }
+
+  test("自分の版が1つでもあれば true", async () => {
+    const c = client({ data: [{ id: "v1" }], error: null });
+    expect(await canWriteRetro(c.supabase, "user-1")).toBe(true);
+    expect(c.calls).toContainEqual(["from", "project_versions"]);
+    expect(c.calls).toContainEqual(["eq", "user_id", "user-1"]);
+  });
+
+  test("無ければ false", async () => {
+    expect(await canWriteRetro(client({ data: [], error: null }).supabase, "user-1")).toBe(false);
+    expect(await canWriteRetro(client({ data: null, error: null }).supabase, "user-1")).toBe(false);
+  });
+
+  test("読めなければ例外", async () => {
+    await expect(canWriteRetro(client({ data: null, error: { message: "boom" } }).supabase, "user-1")).rejects.toThrow(
+      "project_versions",
+    );
   });
 });

@@ -1,6 +1,6 @@
 // AI レビューの質を、問題集（content/phases/evals/<phase>.yaml）で測る（spec §5.5）。
 //
-//   npm run review:eval               4フェーズすべて
+//   npm run review:eval               全フェーズ
 //   npm run review:eval -- --phase plan   1フェーズだけ
 //
 // 実行時と同じ requestReview（Groq）を呼ぶ。GROQ_API_KEY が無ければ何もせず exit 0。

@@ -61,7 +61,13 @@ vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/review/client", () => ({ requestReview }));
 vi.mock("@/lib/content/phase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/content/phase")>();
-  const titles = { plan: "企画", requirements: "要件定義", design: "設計", tasks: "タスク分解" } as const;
+  const titles = {
+    plan: "企画",
+    requirements: "要件定義",
+    design: "設計",
+    tasks: "タスク分解",
+    retro: "振り返り",
+  } as const;
   return {
     ...actual,
     getPhase: (id: keyof typeof titles) => ({
@@ -399,5 +405,62 @@ describe("enterDevelopment", () => {
     const r = await enterDevelopment();
     expect(r.ok).toBe(false);
     expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("振り返り（retro）", () => {
+  const RETRO_NEEDS_VERSION = "振り返りは、プロジェクトを一度「保存（版にする）」してから書けます";
+  const allReviewed = () => {
+    user.state.tables.phase_artifacts = [
+      art("a1", "plan", "2026-12-09T00:00:00.000Z"),
+      art("a2", "requirements", "2026-12-09T00:00:00.000Z"),
+      art("a3", "design", "2026-12-09T00:00:00.000Z"),
+      art("a4", "tasks", "2026-12-09T00:00:00.000Z", "タスクの表"),
+    ];
+    user.state.tables.artifact_reviews = [
+      rev("r1", "a1", "plan", "2026-12-09T01:00:00.000Z"),
+      rev("r2", "a2", "requirements", "2026-12-09T01:00:00.000Z"),
+      rev("r3", "a3", "design", "2026-12-09T01:00:00.000Z"),
+      rev("r4", "a4", "tasks", "2026-12-09T01:00:00.000Z"),
+    ];
+  };
+
+  test("プロジェクトの版が無ければ、4つレビュー済みでも保存しない", async () => {
+    allReviewed();
+    user.state.tables.project_versions = [];
+    expect(await saveArtifact("retro", "振り返りの本文")).toEqual({ ok: false, message: RETRO_NEEDS_VERSION });
+    expect(user.state.inserts).toHaveLength(0);
+    expect(user.state.filters).toContainEqual({ table: "project_versions", method: "eq", args: ["user_id", "user-1"] });
+  });
+
+  test("プロジェクトの版が無ければ、保存済みの振り返りでもレビューしない", async () => {
+    allReviewed();
+    user.state.tables.phase_artifacts.push(art("e1", "retro", "2026-12-09T02:00:00.000Z"));
+    user.state.tables.project_versions = [];
+    expect(await reviewArtifact("retro")).toEqual({ ok: false, message: RETRO_NEEDS_VERSION });
+    expect(requestReview).not.toHaveBeenCalled();
+    expect(admin.state.inserts).toHaveLength(0);
+  });
+
+  test("版が1つあれば保存できる", async () => {
+    user.state.tables.project_versions = [{ id: "v1" }];
+    expect(await saveArtifact("retro", "振り返りの本文")).toEqual({ ok: true, id: "new-artifact" });
+    expect(user.state.inserts).toEqual([
+      { table: "phase_artifacts", row: { user_id: "user-1", app_no: 1, phase: "retro", body: "振り返りの本文" } },
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith("/development/retro");
+  });
+
+  test("版が1つあればレビューでき、前のフェーズとしてタスク分解を渡す", async () => {
+    allReviewed();
+    user.state.tables.phase_artifacts.push(art("e1", "retro", "2026-12-09T02:00:00.000Z"));
+    user.state.tables.project_versions = [{ id: "v1" }];
+    expect((await reviewArtifact("retro")).ok).toBe(true);
+    expect(requestReview).toHaveBeenCalledWith(
+      expect.objectContaining({ phaseTitle: "振り返り", previous: { title: "タスク分解", body: "タスクの表" } }),
+    );
+    expect(admin.state.inserts).toEqual([
+      { table: "artifact_reviews", row: expect.objectContaining({ phase: "retro", artifact_id: "e1" }) },
+    ]);
   });
 });
