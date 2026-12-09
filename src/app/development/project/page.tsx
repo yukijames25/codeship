@@ -6,12 +6,14 @@ import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
 import { getLesson } from "@/lib/content/lesson";
 import { guideTemplateOf, relatedTitlesFor } from "@/lib/project/guide-links";
+import { libUpdateNeeded } from "@/lib/project/lib-update";
 import { listVersions, loadOwnProject, loadVersion } from "@/lib/project/server";
-import { loadProjectGuide, type ProjectGuide, type TemplateId } from "@/lib/project/templates";
+import { loadProjectGuide, loadProjectTemplate, type ProjectGuide, type TemplateId } from "@/lib/project/templates";
 import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   publishProject,
+  refreshProjectLib,
   restoreProjectVersion,
   saveProjectDraft,
   saveProjectVersion,
@@ -34,6 +36,7 @@ const actions = {
   restoreProjectVersion,
   publishProject,
   unpublishProject,
+  refreshProjectLib,
   loadHintConversation,
   hintRemaining,
 };
@@ -76,7 +79,10 @@ export default async function ProjectPage(props: { searchParams: Promise<{ versi
     const host = configuredPublicAppHost();
     const publishedUrl = host && project.public_id ? publicProjectUrl(host, project.public_id) : null;
     // どのひな形から始めたかは保存していないので、中身から決める（guideTemplateOf）
-    const guide = loadGuideOrNull(guideTemplateOf(project.files));
+    const template = guideTemplateOf(project.files);
+    const guide = loadGuideOrNull(template);
+    // シフト管理のひな形から始めた人の lib/ が古ければ、「部品を新しくする」ボタンを出す
+    const libOutdated = template === "shift" && libUpdateNeeded(project.files, loadProjectTemplate("shift"));
     body = (
       <ProjectEditor
         userId={userId}
@@ -88,6 +94,7 @@ export default async function ProjectPage(props: { searchParams: Promise<{ versi
         guide={guide}
         relatedTitles={relatedTitlesFor(guide, { assignment: getAssignment, lesson: getLesson })}
         actions={actions}
+        libOutdated={libOutdated}
       />
     );
   }

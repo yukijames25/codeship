@@ -7,6 +7,8 @@ import { getUserIdOrNull } from "@/lib/auth";
 import { PROJECT_DAILY_SAVE_LIMIT, PROJECT_NOTE_MAX_CHARS } from "@/config/limits";
 import { todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
 import { validateFiles, type ProjectFiles } from "@/lib/project/files";
+import { guideTemplateOf } from "@/lib/project/guide-links";
+import { libUpdateNeeded, withTemplateLib } from "@/lib/project/lib-update";
 import { PROJECT_DRAFT_CONFLICT } from "@/lib/project/messages";
 import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
 import { PROJECT_APP_NO, loadOwnProject, loadVersion, type ProjectRow } from "@/lib/project/server";
@@ -28,6 +30,8 @@ const UNKNOWN_TEMPLATE = "そのひな形はありません";
 const VERSION_NOT_FOUND = "その版が見つかりません";
 const NOTE_TOO_LONG = `ひとことは${PROJECT_NOTE_MAX_CHARS}字までです`;
 const PUBLISH_NOTE = "公開";
+const LIB_NOTE = "部品を新しくする";
+const NO_LIB = "このプロジェクトには部品（lib/）がありません";
 
 const PAGE = "/development/project";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,6 +47,10 @@ export type RestoreProjectVersionResult =
   | Fail;
 export type PublishProjectResult = { ok: true; url: string; versionId: string; updatedAt: string } | Fail;
 export type UnpublishProjectResult = { ok: true } | Fail;
+/** versionId が null なら、もう新しかったので何も書いていない（updatedAt は送った base のまま） */
+export type RefreshProjectLibResult =
+  | { ok: true; files: ProjectFiles; versionId: string | null; updatedAt: string }
+  | Fail;
 
 type Session = { supabase: SupabaseClient; userId: string };
 
@@ -277,6 +285,47 @@ export async function restoreProjectVersion(
     return { ok: true, versionId: result.versionId, files: valid.files, updatedAt: result.updatedAt };
   } catch (e) {
     console.error("restoreProjectVersion failed", e);
+    return { ok: false, message: SAVE_FAILED };
+  }
+}
+
+/**
+ * 「部品を新しくする」: 画面が送った今の中身（未保存の編集をふくむ）の lib/ だけを、シフト管理のひな形の
+ * lib/ に入れかえ、書きかけと版（ひとこと「部品を新しくする」）を1回で書く。「版に戻す」で元に戻せる。
+ * もう新しければ何も書かない。書きかけが baseUpdatedAt から変わっていれば断る。
+ */
+export async function refreshProjectLib(
+  files: ProjectFiles,
+  baseUpdatedAt: string,
+): Promise<RefreshProjectLibResult> {
+  try {
+    const session = await developmentSession();
+    if (isFail(session)) return session;
+    const { supabase, userId } = session;
+    const valid = validateFiles(files);
+    if (!valid.ok) return valid;
+    if (!isValidBase(baseUpdatedAt)) return { ok: false, message: CONFLICT };
+    if (guideTemplateOf(valid.files) !== "shift") return { ok: false, message: NO_LIB };
+
+    const project = await loadOwnProject(supabase, userId);
+    if (!project) return { ok: false, message: NO_PROJECT };
+    const template = loadProjectTemplate("shift");
+    if (!libUpdateNeeded(valid.files, template)) {
+      // 書かないときも、別の画面で変わっていれば知らせる（古い中身を「保存できた」にしない）
+      if (project.updated_at !== baseUpdatedAt) return { ok: false, message: CONFLICT };
+      return { ok: true, files: valid.files, versionId: null, updatedAt: baseUpdatedAt };
+    }
+    const next = validateFiles(withTemplateLib(valid.files, template));
+    if (!next.ok) return next;
+    if (await reachedDailyLimit(supabase, userId)) return { ok: false, message: DAILY_LIMIT };
+
+    const result = await writeVersion(supabase, userId, project, next.files, LIB_NOTE, baseUpdatedAt);
+    if (result.kind === "conflict") return { ok: false, message: CONFLICT };
+    revalidatePath(PAGE);
+    if (result.kind === "versionFailed") return { ok: false, message: SAVE_FAILED, updatedAt: result.updatedAt };
+    return { ok: true, files: next.files, versionId: result.versionId, updatedAt: result.updatedAt };
+  } catch (e) {
+    console.error("refreshProjectLib failed", e);
     return { ok: false, message: SAVE_FAILED };
   }
 }

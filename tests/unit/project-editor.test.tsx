@@ -12,8 +12,12 @@ import { GuidePanel, joinJapaneseLines, partSource } from "@/app/development/pro
 import { MissingFiles } from "@/app/development/project/preview-pane";
 import {
   HINT_UNREAD_LABEL,
+  LIB_REFRESH_HELP,
+  LIB_REFRESHED_TEXT,
+  LibRefreshView,
   MobileTabButton,
   ProjectEditor,
+  runLibRefresh,
   UNPUBLISH_CONFIRM_TEXT,
   removeConfirmText,
   restoreConfirmText,
@@ -438,6 +442,7 @@ const fakeActions: ProjectActions = {
   restoreProjectVersion: vi.fn(),
   publishProject: vi.fn(),
   unpublishProject: vi.fn(),
+  refreshProjectLib: vi.fn(),
   loadHintConversation: vi.fn(),
   hintRemaining: vi.fn(),
 };
@@ -622,5 +627,78 @@ describe("画面の部品", () => {
     expect(html).toContain("公開中");
     expect(html).toContain("（ひとことなし）");
     expect(html).toContain("12月9日");
+  });
+});
+
+describe("部品を新しくする", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("libOutdated が無ければボタンを出さず、あれば保存の欄に説明と一緒に出す", () => {
+    expect(renderEditor()).not.toContain("部品を新しくする");
+    expect(renderEditor({ libOutdated: false })).not.toContain("部品を新しくする");
+    const html = renderEditor({ libOutdated: true });
+    expect(html).toMatch(/<button type="button"[^>]*>部品を新しくする</);
+    expect(html).toContain(LIB_REFRESH_HELP);
+    expect(LIB_REFRESH_HELP).toBe(
+      "lib/ の中だけを、新しい部品に入れかえます。app.js・index.html・style.css・config.js は変わりません",
+    );
+    // 保存の欄の中（公開の欄より前）
+    expect(html.indexOf("部品を新しくする")).toBeGreaterThan(html.indexOf("保存（版にする）"));
+    expect(html.indexOf("部品を新しくする")).toBeLessThan(html.indexOf("まだ公開していません"));
+  });
+
+  it("ボタンは、ほかの処理中・衝突のあいだは押せない", () => {
+    const idle = renderToStaticMarkup(<LibRefreshView busy={null} conflict={false} onRefresh={() => {}} />);
+    expect(idle).not.toContain("disabled");
+    const busy = renderToStaticMarkup(<LibRefreshView busy="lib" conflict={false} onRefresh={() => {}} />);
+    expect(busy).toContain("disabled");
+    expect(busy).toContain("入れかえています…");
+    const conflict = renderToStaticMarkup(<LibRefreshView busy={null} conflict onRefresh={() => {}} />);
+    expect(conflict).toContain("disabled");
+  });
+
+  it("押すと、未保存の編集をふくむ今の中身で refreshProjectLib を1回呼び、ボタンを隠してメッセージを出す", async () => {
+    const { sync, calls } = setup();
+    sync.change(f("まだ保存していない"));
+    const newFiles = { ...f("まだ保存していない"), "lib/rules.js": "new" };
+    const refresh = vi.fn(async () => ({ ok: true as const, files: newFiles, versionId: "v1", updatedAt: T1 }));
+    const r = await runLibRefresh(sync, refresh, () => f("まだ保存していない"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith(f("まだ保存していない"), T0);
+    expect(r).toEqual({ done: true, files: newFiles, message: { text: LIB_REFRESHED_TEXT, tone: "info" } });
+    expect(LIB_REFRESHED_TEXT).toBe("部品を新しくしました（版にも残しました）");
+    expect(sync.base()).toBe(T1);
+    expect(sync.latest()).toEqual(newFiles);
+    expect(sync.hasUnsaved()).toBe(false);
+    // 書きかけの自動保存は、もう送らない（同じ中身を書いた）
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("もう新しかった（書いていない）ときは、ボタンを隠し、未保存の編集はあとで自動保存する", async () => {
+    const { sync, calls } = setup();
+    sync.change(f("まだ保存していない"));
+    const refresh = vi.fn(async (files: ProjectFiles, b: string) => ({
+      ok: true as const,
+      files,
+      versionId: null,
+      updatedAt: b,
+    }));
+    const r = await runLibRefresh(sync, refresh, () => f("まだ保存していない"));
+    expect(r.done).toBe(true);
+    expect(r.files).toBeNull();
+    expect(r.message?.tone).toBe("info");
+    expect(sync.hasUnsaved()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].files).toEqual(f("まだ保存していない"));
+  });
+
+  it("断られたら、ボタンを残してエラーを出す", async () => {
+    const { sync } = setup();
+    const refresh = vi.fn(async () => ({ ok: false as const, message: "今日の保存は200回までです" }));
+    const r = await runLibRefresh(sync, refresh, () => f("start"));
+    expect(r).toEqual({ done: false, files: null, message: { text: "今日の保存は200回までです", tone: "error" } });
   });
 });
