@@ -7,6 +7,21 @@ function render(judgments: ResultViewData["judgments"]): string {
   return renderToStaticMarkup(<ResultView result={{ score: 7, maxScore: 10, status: "partial", judgments }} />);
 }
 
+describe("ResultView のメンターの判定", () => {
+  const base = { criterionId: "r", condition: "考察が合っていない", label: "考察が合っている", explain: "e", deduct: 2 };
+  it("メンターが判定した行には印とひとことを出す", () => {
+    const html = render([{ ...base, status: "ok", by: "mentor", mentorNote: "自分の言葉で書けています" }]);
+    expect(html).toContain("メンターが判定");
+    expect(html).toContain("自分の言葉で書けています");
+    const ng = render([{ ...base, status: "violated", by: "mentor", mentorNote: "もう一歩です" }]);
+    expect(ng).toContain("メンターが判定");
+    expect(ng).toContain("もう一歩です");
+  });
+  it("プログラムの判定には印を出さない", () => {
+    expect(render([{ ...base, status: "ok" }])).not.toContain("メンターが判定");
+  });
+});
+
 describe("ResultView の判定の行", () => {
   it("ok の行は label を出し、否定の condition を出さない", () => {
     const html = render([
