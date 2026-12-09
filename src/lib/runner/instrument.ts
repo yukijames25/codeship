@@ -24,6 +24,8 @@ export interface InstrumentOptions {
   firstId?: number;
   /** 関数の外の return を許す（イベントハンドラ属性 on*="..." の中身は関数の本体なので） */
   allowReturnOutsideFunction?: boolean;
+  /** ES モジュールとして読む（既定は classic script） */
+  sourceType?: "script" | "module";
 }
 
 /**
@@ -37,7 +39,7 @@ export function instrumentLoops(js: string, opts: InstrumentOptions = {}): Instr
   try {
     ast = parse(js, {
       ecmaVersion: "latest",
-      sourceType: "script",
+      sourceType: opts.sourceType ?? "script",
       locations: true,
       allowReturnOutsideFunction: opts.allowReturnOutsideFunction ?? false,
     });

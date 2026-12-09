@@ -38,3 +38,9 @@ export const RUN_STEPS_TIMEOUT_MS = 10_000;
 export const RUN_STEP_SETTLE_MS = 50;
 /** 最後の手のあとに待つ時間（ミリ秒） */
 export const RUN_STEPS_FINAL_WAIT_MS = 300;
+/** プロジェクトの1ファイルの最大文字数 */
+export const PROJECT_FILE_MAX_CHARS = 100_000;
+/** プロジェクトのファイルの数の上限 */
+export const PROJECT_MAX_FILES = 30;
+/** プロジェクトの全ファイルの合計の最大文字数 */
+export const PROJECT_TOTAL_MAX_CHARS = 500_000;
