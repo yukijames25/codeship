@@ -9,6 +9,7 @@ import {
   loadPhaseEvals,
   PhaseFileError,
 } from "../src/lib/content/phase";
+import { checkHintEvals, HintEvalFileError, loadHintEvals } from "../src/lib/content/hint-evals";
 import { validateFiles } from "../src/lib/project/files";
 import {
   checkProjectGuide,
@@ -50,6 +51,8 @@ try {
   const evalCount = Object.values(evals).reduce((n, xs) => n + xs.length, 0);
   console.log(`${evalCount}件の問題集の例を確認しました`);
   console.log(`${TEMPLATE_IDS.length}件のプロジェクトのひな形を確認しました`);
+  const hintEvals = loadHintEvals();
+  console.log(`${hintEvals.examples.length}件のヒント相談の問題集の例を確認しました`);
   const errors = [
     ...checkLessonRefs(assignments, lessons),
     ...checkLessonFigures(lessons),
@@ -57,6 +60,7 @@ try {
     ...checkPhases(phases),
     ...checkPhaseEvals(phases, evals),
     ...checkProjectTemplates(new Set(assignments.map((a) => a.id)), new Set(lessons.map((l) => l.id))),
+    ...checkHintEvals(hintEvals, loadProjectTemplate("shift")),
   ];
   if (errors.length > 0) {
     for (const m of errors) console.error(m);
@@ -77,6 +81,10 @@ try {
   }
   if (e instanceof PhaseFileError) {
     console.error(`フェーズのファイルにエラーがあります: ${e.message}`);
+    process.exit(1);
+  }
+  if (e instanceof HintEvalFileError) {
+    console.error(`ヒント相談の問題集にエラーがあります: ${e.message}`);
     process.exit(1);
   }
   if (e instanceof ProjectGuideError) {
