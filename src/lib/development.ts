@@ -73,3 +73,10 @@ export function remainingDaysLabel(targetEndDate: string | null, now: Date = new
   const days = daysRemaining(targetEndDate, now);
   return days >= 0 ? `残り ${days} 日` : `目標日を ${-days} 日過ぎています`;
 }
+
+/** ホームに出すフェーズの状態。 */
+export function phaseStatusLabel(status: PhaseStatus): "未着手" | "保存済み" | "レビュー済み" {
+  if (status.reviewed) return "レビュー済み";
+  if (status.versions > 0) return "保存済み";
+  return "未着手";
+}

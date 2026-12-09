@@ -1,0 +1,153 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Nav } from "@/app/_components/nav";
+import { remainingLine } from "@/app/development-home";
+import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
+import { requireUser } from "@/lib/auth";
+import { PHASE_IDS, getPhase, isPhaseId } from "@/lib/content/phase";
+import { dateTimeInTokyo } from "@/lib/dates";
+import { REVIEW_BODY_MAX, remainingDaysLabel } from "@/lib/development";
+import { loadMyDevelopment } from "../load-development";
+import { PhaseEditor } from "./phase-editor";
+import { ReviewView } from "./review-view";
+
+// ログイン中のユーザーの成果物を見るので、ビルド時に静的生成しない
+export const dynamic = "force-dynamic";
+
+const AI_NOTICE = "保存した文章は AI レビューのために外部の AI（Groq）に送られます。同僚の実名は書かないでください";
+
+export async function generateMetadata(props: { params: Promise<{ phase: string }> }): Promise<Metadata> {
+  const { phase } = await props.params;
+  return { title: `${isPhaseId(phase) ? getPhase(phase).title : "開発期"} | codeship` };
+}
+
+export default async function PhasePage(props: { params: Promise<{ phase: string }> }) {
+  const { phase: phaseId } = await props.params;
+  if (!isPhaseId(phaseId)) notFound();
+  const { userId, profile } = await requireUser();
+  if (profile.phase !== "development") redirect("/development/start");
+
+  const phase = getPhase(phaseId);
+  const { artifacts, reviews, statuses } = await loadMyDevelopment(userId);
+  const index = PHASE_IDS.indexOf(phaseId);
+  const status = statuses[index];
+  const prev = index > 0 ? getPhase(PHASE_IDS[index - 1]) : null;
+  const locked = !status.unlocked;
+
+  // 版は古い順に 1, 2, 3…と番号をふる（表示は新しい順）
+  const versions = artifacts.filter((a) => a.phase === phaseId);
+  const versionNo = new Map(versions.map((a, i) => [a.id, versions.length - i]));
+  const myReviews = reviews.filter((r) => r.phase === phaseId);
+  const criteria = phase.criteria.map((c) => ({ id: c.id, title: c.title }));
+  const remaining = remainingDaysLabel(profile.targetEndDate);
+
+  return (
+    <>
+      <Nav profile={profile} />
+      <main className="page max-w-page space-y-10">
+        <div>
+          <p className="meta mb-4">
+            <Link href="/" className="text-link underline underline-offset-4">
+              ホームへ戻る
+            </Link>
+          </p>
+          <p className="meta">
+            開発期 {phase.order} / {PHASE_IDS.length}
+          </p>
+          <h1 className="page-title">{phase.title}</h1>
+          <p className="mt-3 text-prose">{phase.purpose}</p>
+          <p className="meta mt-3">{remainingLine(remaining)}</p>
+        </div>
+
+        <section aria-labelledby="guide-heading">
+          <h2 id="guide-heading" className="section-title">
+            書き方
+          </h2>
+          <LessonMarkdown body={phase.guide} />
+        </section>
+
+        <section aria-labelledby="criteria-heading">
+          <h2 id="criteria-heading" className="section-title">
+            AI が見る基準
+          </h2>
+          <ul className="panel divide-y divide-line">
+            {phase.criteria.map((c) => (
+              <li key={c.id} className="px-4 py-2">
+                {c.title}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="write-heading" className="space-y-4">
+          <h2 id="write-heading" className="section-title">
+            書く
+          </h2>
+          <p className="panel border-l-4 border-l-highlight px-4 py-3">{AI_NOTICE}</p>
+          {locked && prev && (
+            <p className="panel border-l-4 border-l-warn px-4 py-3">
+              前のフェーズのレビューを先に受けましょう
+              <br />
+              <Link href={`/development/${prev.id}`} className="text-link underline underline-offset-4">
+                {prev.title}へ
+              </Link>
+            </p>
+          )}
+          <PhaseEditor
+            phase={phaseId}
+            userId={userId}
+            template={phase.template}
+            savedBody={status.latest?.body ?? null}
+            locked={locked}
+            reviewMax={REVIEW_BODY_MAX}
+            criteria={criteria}
+          />
+        </section>
+
+        <section aria-labelledby="versions-heading">
+          <h2 id="versions-heading" className="section-title">
+            保存した版（{versions.length}）
+          </h2>
+          {versions.length === 0 ? (
+            <p className="meta">まだ保存していません</p>
+          ) : (
+            <ul className="panel divide-y divide-line">
+              {versions.map((a) => (
+                <li key={a.id} className="flex flex-wrap gap-x-3 px-4 py-2">
+                  <span>版 {versionNo.get(a.id)}</span>
+                  <span className="meta">{dateTimeInTokyo(a.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="reviews-heading" className="space-y-6">
+          <h2 id="reviews-heading" className="section-title">
+            過去のレビュー
+          </h2>
+          {myReviews.length === 0 ? (
+            <p className="meta">まだレビューを受けていません</p>
+          ) : (
+            myReviews.map((r) => (
+              <article key={r.id} className="space-y-3">
+                <h3 className="font-bold">
+                  {dateTimeInTokyo(r.created_at)}
+                  {versionNo.has(r.artifact_id) && (
+                    <span className="meta ml-3 font-normal">版 {versionNo.get(r.artifact_id)} へのレビュー</span>
+                  )}
+                </h3>
+                {r.status === "ok" && r.result ? (
+                  <ReviewView result={r.result} criteria={criteria} />
+                ) : (
+                  <p className="panel px-4 py-3">このときは AI のレビューを受けられませんでした</p>
+                )}
+              </article>
+            ))
+          )}
+        </section>
+      </main>
+    </>
+  );
+}
