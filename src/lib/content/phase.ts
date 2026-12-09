@@ -198,3 +198,86 @@ export function checkPhases(phases: Phase[]): string[] {
 
   return errors;
 }
+
+/** AI レビューの質を測る問題集の1例（content/phases/evals/<phase>.yaml）。 */
+export interface PhaseEvalExample {
+  id: string;
+  note: string;
+  remaining_days: number | null;
+  previous?: string;
+  body: string;
+  expected: Record<string, "ok" | "improve">;
+}
+
+const evalExampleSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+    note: text,
+    remaining_days: z.number().int().min(0).nullable(),
+    previous: text.optional(),
+    body: text,
+    expected: z.record(z.string(), z.enum(["ok", "improve"])),
+  })
+  .strict();
+
+const evalFileSchema = z.object({ examples: z.array(evalExampleSchema) }).strict();
+
+export const EVAL_MIN_EXAMPLES = 8;
+
+/** content/phases/evals/<phase>.yaml を4フェーズぶん読む。 */
+export function loadPhaseEvals(
+  dir: string = path.join(defaultDir(), "evals"),
+): Record<PhaseId, PhaseEvalExample[]> {
+  const out = {} as Record<PhaseId, PhaseEvalExample[]>;
+  for (const id of PHASE_IDS) {
+    const filePath = path.join(dir, `${id}.yaml`);
+    const result = evalFileSchema.safeParse(readYaml(filePath));
+    if (!result.success) {
+      throw new PhaseFileError(filePath, `形式が正しくありません（${formatIssues(result.error)}）`);
+    }
+    out[id] = result.data.examples;
+  }
+  return out;
+}
+
+/** 問題集を調べる。エラーメッセージの配列を返す（空なら問題なし）。 */
+export function checkPhaseEvals(
+  phases: Phase[],
+  evals: Record<PhaseId, PhaseEvalExample[]>,
+): string[] {
+  const errors: string[] = [];
+  for (const phase of phases) {
+    const examples = evals[phase.id] ?? [];
+    const where = `問題集「${phase.id}」`;
+    if (examples.length < EVAL_MIN_EXAMPLES) {
+      errors.push(
+        `${where}の例は${EVAL_MIN_EXAMPLES}件以上にしてください（いまは ${examples.length}件）`,
+      );
+    }
+    const ids = phase.criteria.map((c) => c.id);
+    const seen = new Set<string>();
+    const verdicts = new Map(ids.map((id) => [id, new Set<string>()]));
+    for (const ex of examples) {
+      if (seen.has(ex.id)) errors.push(`${where}の例 id「${ex.id}」が重複しています`);
+      seen.add(ex.id);
+      const keys = Object.keys(ex.expected);
+      const missing = ids.filter((id) => !keys.includes(id));
+      const extra = keys.filter((k) => !ids.includes(k));
+      if (missing.length > 0) {
+        errors.push(`${where}の例「${ex.id}」の expected に基準 ${missing.join("・")} がありません`);
+      }
+      if (extra.length > 0) {
+        errors.push(
+          `${where}の例「${ex.id}」の expected に、基準にない ${extra.join("・")} があります`,
+        );
+      }
+      for (const [k, v] of Object.entries(ex.expected)) verdicts.get(k)?.add(v);
+    }
+    for (const [id, set] of verdicts) {
+      for (const v of ["ok", "improve"]) {
+        if (!set.has(v)) errors.push(`${where}の基準「${id}」に、正解が ${v} の例がありません`);
+      }
+    }
+  }
+  return errors;
+}
