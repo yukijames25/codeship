@@ -67,7 +67,11 @@
 
 ### シフト管理のひな形から始める
 - プロジェクトを作るとき、「空から始める」か「シフト管理のひな形から始める」を選べる。
-- ひな形には、`templates/shift-privacy/` の `crypto.js`・`store.js`・`supabase-backend.js`・`local-backend.js` と、最小の画面（`index.html` など）を入れる。最小の画面は【C】: Supabase のメールとパスワードでのログイン（職場の人のアカウントは、学習者が自分の Supabase の画面で招待する）→ 合言葉を入れる → シフトの一覧と追加。見た目の工夫や、希望の提出などの機能は学習者が作る。Supabase の URL と公開してよいキー（anon key）を書く場所を、1つのファイルにまとめる。
+- **方針（Yuki, 12/9）: codeship は教材。完成品は渡さない。ただし白紙からでもなく、道すじとヒントつきで学習者が作る。**
+- ひな形に入れるもの（部品）: `templates/shift-privacy/` の `crypto.js`・`store.js`・`supabase-backend.js`・`local-backend.js`（暗号化と保存の層。初心者には難しく、間違えると危ないため）と、`config.js`（Supabase の URL と公開してよいキー）。
+- 画面（`index.html`・`style.css`・`app.js`）はほぼ空。`app.js` には、ステップごとの「ここに書く」の目印コメントだけを置く。
+- **作り方の道すじ**: エディタの横に、ステップの一覧を出す（6 前後: 画面の骨組み → お試しモードで合言葉を決める → 名前を足す → 一覧を出す → ログイン → 公開、など）。各ステップに: ゴール・考え方のヒント・使う部品の関数名と渡すもの/返るもの・関係する基礎期の課題・できたと分かること。コードの完成形は書かない。中身は `content/project-templates/shift/guide.yaml`。
+- 動く完成版は、メンター用の答え（`templates/shift-app-answer/`）としてリポジトリに置き、学習者の画面には出さない。
 - 学習者の Supabase に流す SQL（`schema.sql`）と、Yuki と一緒に作る手順は、`docs/` に手順書として置く（codeship の画面には出さない）。
 
 ### ヒント相談（AI）
