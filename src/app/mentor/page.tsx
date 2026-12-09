@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireMentor } from "@/lib/auth";
 import { loadAllAssignments } from "@/lib/content/load";
 import { dateTimeInTokyo } from "@/lib/dates";
+import { getPhase } from "@/lib/content/phase";
+import type { ArtifactRow, ReviewRow } from "@/lib/development";
 import { summarizeLearner } from "@/lib/mentor";
 import { sortAssignments, type SubmissionSummaryRow } from "@/lib/progress";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,12 +26,15 @@ type SubmissionRow = SubmissionSummaryRow & { user_id: string };
 
 const PHASE_LABEL = { basics: "基礎期", development: "開発期" } as const;
 
+type ArtifactMeta = Omit<ArtifactRow, "body"> & { user_id: string };
+type ReviewMeta = Pick<ReviewRow, "id" | "artifact_id" | "phase" | "status" | "created_at"> & { user_id: string };
+
 export default async function MentorPage() {
   const { profile } = await requireMentor();
   const assignments = sortAssignments(loadAllAssignments());
   const supabase = await createSupabaseServerClient();
 
-  const [learnersRes, submissionsRes, stumblesRes] = await Promise.all([
+  const [learnersRes, submissionsRes, stumblesRes, artifactsRes, reviewsRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, display_name, start_date, target_end_date, phase")
@@ -41,8 +46,20 @@ export default async function MentorPage() {
       .select("user_id, assignment_id, score, max_score, status, created_at")
       .returns<SubmissionRow[]>(),
     supabase.from("stumbles").select("user_id").returns<{ user_id: string }[]>(),
+    // 一覧では次のフェーズを出すだけなので、本文と結果は読まない
+    supabase
+      .from("phase_artifacts")
+      .select("id, user_id, phase, created_at")
+      .order("created_at", { ascending: true })
+      .returns<ArtifactMeta[]>(),
+    supabase
+      .from("artifact_reviews")
+      .select("id, user_id, artifact_id, phase, status, created_at")
+      .order("created_at", { ascending: true })
+      .returns<ReviewMeta[]>(),
   ]);
-  const error = learnersRes.error ?? submissionsRes.error ?? stumblesRes.error;
+  const error =
+    learnersRes.error ?? submissionsRes.error ?? stumblesRes.error ?? artifactsRes.error ?? reviewsRes.error;
   if (error) console.error("load mentor overview failed", error.code, error.message);
 
   const submissionsByUser = new Map<string, SubmissionRow[]>();
@@ -56,9 +73,26 @@ export default async function MentorPage() {
     stumbleCounts.set(r.user_id, (stumbleCounts.get(r.user_id) ?? 0) + 1);
   }
 
+  const artifactsByUser = new Map<string, ArtifactRow[]>();
+  for (const { user_id, ...a } of artifactsRes.data ?? []) {
+    const list = artifactsByUser.get(user_id) ?? [];
+    list.push({ ...a, body: "" });
+    artifactsByUser.set(user_id, list);
+  }
+  const reviewsByUser = new Map<string, ReviewRow[]>();
+  for (const { user_id, ...r } of reviewsRes.data ?? []) {
+    const list = reviewsByUser.get(user_id) ?? [];
+    list.push({ ...r, result: null, model: "" });
+    reviewsByUser.set(user_id, list);
+  }
+
   const learners = (learnersRes.data ?? []).map((l) => ({
     ...l,
-    summary: summarizeLearner(assignments, submissionsByUser.get(l.id) ?? [], stumbleCounts.get(l.id) ?? 0),
+    summary: summarizeLearner(assignments, submissionsByUser.get(l.id) ?? [], stumbleCounts.get(l.id) ?? 0, {
+      phase: l.phase,
+      artifacts: artifactsByUser.get(l.id) ?? [],
+      reviews: reviewsByUser.get(l.id) ?? [],
+    }),
   }));
 
   return (
@@ -120,7 +154,11 @@ export default async function MentorPage() {
                     </td>
                     <td className="block sm:table-cell sm:px-4 sm:py-3">
                       <span className="meta sm:hidden">期: </span>
-                      {PHASE_LABEL[l.phase]}
+                      {l.summary.phase === "basics"
+                        ? PHASE_LABEL.basics
+                        : l.summary.nextDevelopmentPhase
+                          ? `開発期: 次は${getPhase(l.summary.nextDevelopmentPhase).title}`
+                          : "開発期: すべてレビュー済み"}
                     </td>
                   </tr>
                 ))}

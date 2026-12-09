@@ -7,6 +7,7 @@ import { loadAllAssignments } from "@/lib/content/load";
 import { loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
+import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
 import { isUuid } from "@/lib/mentor";
 import {
   sortAssignments,
@@ -23,6 +24,7 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
 import { CodeShown } from "./code-shown";
+import { DevelopmentSection } from "./development-section";
 
 export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
 // ログイン中のユーザー（メンター）を見るので、ビルド時に静的生成しない
@@ -33,6 +35,7 @@ interface LearnerRow {
   role: "learner" | "mentor";
   start_date: string | null;
   target_end_date: string | null;
+  phase: "basics" | "development";
 }
 
 type SubmissionRow = SubmissionHistoryRow &
@@ -76,14 +79,14 @@ export default async function LearnerPage(props: {
   const supabase = await createSupabaseServerClient();
   const { data: learner, error: learnerError } = await supabase
     .from("profiles")
-    .select("display_name, role, start_date, target_end_date")
+    .select("display_name, role, start_date, target_end_date, phase")
     .eq("id", id)
     .maybeSingle<LearnerRow>();
   if (learnerError)
     throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
   if (!learner || learner.role !== "learner") notFound();
 
-  const [subsRes, stumblesRes] = await Promise.all([
+  const [subsRes, stumblesRes, artifactsRes, reviewsRes] = await Promise.all([
     supabase
       .from("submissions")
       .select(`${HISTORY_COLUMNS}, assignment_id, reflection, html, css, js`)
@@ -99,6 +102,20 @@ export default async function LearnerPage(props: {
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .returns<StumbleRow[]>(),
+    supabase
+      .from("phase_artifacts")
+      .select("id, phase, body, created_at")
+      .eq("user_id", id)
+      .eq("app_no", 1)
+      .order("created_at", { ascending: true })
+      .returns<ArtifactRow[]>(),
+    supabase
+      .from("artifact_reviews")
+      .select("id, artifact_id, phase, status, result, model, created_at")
+      .eq("user_id", id)
+      .eq("app_no", 1)
+      .order("created_at", { ascending: true })
+      .returns<ReviewRow[]>(),
   ]);
   if (subsRes.error)
     throw new Error(`提出を読めませんでした: ${subsRes.error.message}`);
@@ -120,6 +137,10 @@ export default async function LearnerPage(props: {
     else subsByAssignment.set(r.assignment_id, [r]);
   }
   const stumbles = stumblesRes.data ?? [];
+  const devError = artifactsRes.error ?? reviewsRes.error;
+  if (devError)
+    console.error("load development failed", devError.code, devError.message);
+  const statuses = phaseStatuses(artifactsRes.data ?? [], reviewsRes.data ?? []);
 
   return (
     <>
@@ -224,6 +245,21 @@ export default async function LearnerPage(props: {
               );
             })}
           </div>
+        </section>
+
+        <section aria-labelledby="development">
+          <h2 id="development" className="section-title">
+            開発期
+          </h2>
+          {devError ? (
+            <p role="alert" className="text-ng">
+              開発期の記録を読み込めませんでした。時間をおいてもう一度お試しください
+            </p>
+          ) : learner.phase === "basics" ? (
+            <p className="text-fg-muted">まだ基礎期です</p>
+          ) : (
+            <DevelopmentSection statuses={statuses} />
+          )}
         </section>
 
         <section aria-labelledby="stumbles">
