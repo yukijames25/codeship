@@ -87,6 +87,17 @@ R1 のデータベースを作ったあとに、R3 の分を足す。追加だ�
    - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
 3. 「Table Editor」に `phase_artifacts` と `artifact_reviews` が出ていることを確認する。
 
+### 6-3. 実装期のテーブルを足す（R4 のとき1回だけ）
+
+R3 の分（6-2）を流したあとに、R4 の分を足す。これまでのデータは消えない
+（`profiles` に「開発期に入った日時」の列が増え、もう開発期の人は最初の成果物の日時で埋まる）。
+
+1. Supabase の「SQL Editor」→「New query」を開く。
+2. リポジトリの `supabase/migrations/20261210000000_r4_implementation.sql` の中身を全部貼って「Run」する。
+   - **1回だけ実行する**（2回目はエラーになる。エラーが出たら止めて Yuki／開発側に連絡）。
+   - 6-2 をまだ流していないときは、先に 6-2 を流す。
+3. 「Table Editor」に `projects` `project_versions` `ai_conversations` `ai_messages` `target_date_changes` の5つが出ていることを確認する。
+
 ### 7. メンター（Yuki）のアカウントを作る
 
 1. 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。パスワードはチャットに出さず、Yuki が自分で入力する。
