@@ -51,6 +51,12 @@ export function aiCheckMessage(outcome: AiCheckOutcome): { text: string; ok: boo
     case "rate_limited":
       return { text: "回数制限にかかりました（少し待ってもう一度）", ok: false };
     case "http_error":
+      if (outcome.status === 401) {
+        return {
+          text: "エラー（HTTP 401）: キーが正しくありません（Groq でキーを作り直し、Vercel の GROQ_API_KEY に貼り直して再デプロイしてください）",
+          ok: false,
+        };
+      }
       return { text: `エラー（HTTP ${outcome.status}）`, ok: false };
     case "exception":
       return { text: `エラー（${outcome.name}）`, ok: false };
