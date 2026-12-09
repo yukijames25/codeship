@@ -1,0 +1,218 @@
+# シフト管理アプリの作り方の道すじ（エディタの横に出す）
+# 完成したコードは書きません。考え方・使う部品・関係する基礎期の課題だけを書きます。
+# hints の ``` で囲んだ部分は 2 行まで（content:check で確かめます）。
+title: シフト管理アプリの作り方
+intro: >-
+  名前の暗号化と保存は、lib/ の部品がやってくれます。あなたが作るのは、画面と、部品をつなぐところです。
+  上のステップから順に進めます。1つのステップが終わったら、「できたと分かること」を確かめてから次へ進みましょう。
+  わからないときは、関係する基礎期の課題を見返したり、ヒント相談で聞いたりしてください。
+
+steps:
+  - id: skeleton
+    title: 画面の骨組みを作る
+    goal: >-
+      index.html に、メッセージを出す場所・入力欄・ボタン・シフトの表を並べます。
+      まだ動かなくてかまいません。ボタンを押すと、メッセージが変わるところまで作ります。
+    hints:
+      - >-
+        どんな画面がいるか、先に紙に書き出してみましょう。たとえば「合言葉を決める」「合言葉を入れる」「シフトの一覧と追加」の3つです。
+      - >-
+        画面ごとに `<section>` でまとめて、`id` をつけておくと、あとで JavaScript から見せたり隠したりできます。
+        隠すときは、その要素の `hidden` を `true` にします。
+      - >-
+        codeship のプレビューでは、`<form>` の送信が止められています。`<button>` と `click` のイベントを使いましょう（day14 の解説と同じです）。
+      - >-
+        `app.js` は `type="module"` で読みこんでいます。ふつうの script と同じように、`document.getElementById` で要素を取り出せます。
+      - >-
+        表は、見出しの行（`<thead>`）だけを書いておき、中身の行（`<tbody>`）はあとで JavaScript で足します。
+    parts: []
+    related:
+      assignments: [html-03-form, html-04-table, mini-02-shift, js-09-event]
+      lessons: [day7-form-table, day13-dom, day14-event]
+    done_check:
+      - プレビューに、入力欄・ボタン・表の見出しが出る。
+      - ボタンを押すと、メッセージの場所の文字が変わる。
+      - プレビューの幅をスマホくらいにしても、横にスクロールしない。
+
+  - id: trial-passphrase
+    title: お試しモードで、合言葉を決める・入れる
+    goal: >-
+      はじめて開いたときは「合言葉を決める」画面、2回目からは「合言葉を入れる」画面を出します。
+      合言葉が合っていたら、シフトの画面へ進みます。まずはブラウザの中だけに保存する「お試しモード」で作ります。
+    hints:
+      - >-
+        保存先（backend）は、`createLocalBackend(localStorage, "shift:")` で作れます。1回だけ作って、変数に入れておきます。
+      - >-
+        合言葉がもう決まっているかは、`backend.getWorkspace()` で分かります。まだなら `null` が返ってきます。
+      - >-
+        部品の関数は、終わるまで少し時間がかかります（合言葉から鍵を作るのに 1 秒くらい）。
+        呼ぶときは前に `await` をつけ、それを書く関数には `async` をつけます。`await` をつけると、結果が返ってくるまで次の行へ進みません。
+      - >-
+        合言葉が 12 文字より短いときは、決めさせずにメッセージを出します（`.length` と `if` を使います）。
+      - >-
+        返ってきた鍵（key）は、`let key = null;` のような変数に入れておくだけにします。
+        合言葉や鍵を localStorage に保存したり、画面に出したりしてはいけません。
+      - >-
+        ボタンの2回押しに気をつけましょう。待っているあいだに、もう一度押されると、合言葉を2回決めてしまいます。
+        押したらすぐ、そのボタンの `disabled` を `true` にして押せないようにし、終わったら `false` に戻します。
+    parts:
+      - name: createLocalBackend
+        from: lib/local-backend.js
+        call: createLocalBackend(localStorage, "shift:")
+        returns: 保存先（backend）。ステップ5の Supabase の保存先と同じ使い方ができます
+      - name: setupWorkspace
+        from: lib/store.js
+        call: await setupWorkspace(backend, 合言葉)
+        returns: 鍵（key）。もう決まっているときはエラーになります
+      - name: unlock
+        from: lib/store.js
+        call: await unlock(backend, 合言葉)
+        returns: 合っていれば鍵（key）、違えば null
+    related:
+      assignments: [js-04-if, js-09-event, js-10-storage]
+      lessons: [day9-if, day14-event, day15-storage, day17-shared-app]
+    done_check:
+      - 12 文字より短い合言葉は断られる。
+      - 合言葉を決めたあと、読みこみ直すと「合言葉を入れる」画面になる。
+      - 違う合言葉では先へ進めず、正しい合言葉で進める。
+      - ボタンを続けて2回押しても、エラーにならない。
+      - 開発者ツールで localStorage を見ても、合言葉がどこにも無い。
+
+  - id: add-staff
+    title: 名前（スタッフ）を足す
+    goal: >-
+      名前を入れてボタンを押すと、スタッフが足されます。足した名前を、シフトの入力欄の「名前」の選択肢に出します。
+    hints:
+      - >-
+        名前は、自分で暗号化しなくてかまいません。`addStaff` に渡すと、中で暗号化してから保存します。
+      - >-
+        名前の一覧は、`listStaffNames` で取り出します。返ってくるのは `{ id, name }` の配列です。
+        `id` はスタッフを見分ける番号、`name` は読める名前です。
+      - >-
+        選択肢を作るときは、名前を `textContent` で入れます（`innerHTML` は使いません）。名前に `<` などが入っていても、文字のまま出せます。
+      - >-
+        `<option>` の `value` には `id` を入れておくと、ステップ4でシフトを足すときに使えます。
+      - >-
+        足すたびに選択肢を作り直すときは、前の選択肢を消してから並べ直します。
+    parts:
+      - name: addStaff
+        from: lib/store.js
+        call: await addStaff(backend, key, 名前)
+        returns: 足した行（`id` と、暗号化した名前）。名前が空のときはエラーになります
+      - name: listStaffNames
+        from: lib/store.js
+        call: await listStaffNames(backend, key)
+        returns: "`{ id, name }` の配列"
+    related:
+      assignments: [js-05-array, js-06-object, js-08-dom]
+      lessons: [day10-array, day11-object, day13-dom]
+    done_check:
+      - 足した名前が、選択肢に出る。
+      - localStorage の中身には「v1.」から始まる読めない文字があり、足した名前はどこにも無い。
+      - 名前に `<b>テスト</b>` と入れても、太字にならず、そのままの文字で出る。
+
+  - id: shift-list
+    title: シフトを足して、一覧を出す
+    goal: >-
+      名前・日付・開始・終了を選んでボタンを押すと、シフトが足され、表に「日付・時間・名前」の行が出ます。
+    hints:
+      - >-
+        シフトは、`{ staffId, date, start, end }` の形のオブジェクトにして `addShift` に渡します。
+        日付は `type="date"`、時間は `type="time"` の入力欄の `value` をそのまま使えます。
+      - >-
+        シフトの一覧は `backend.listShifts()` で取り出せます。シフトには名前ではなく `staffId` が入っています。
+        `listStaffNames` の結果から、同じ `id` の人を探して名前を出しましょう。
+      - >-
+        表の行は、ステップ3の選択肢と同じように作ります。`<tr>` と `<td>` を作って、`textContent` で文字を入れます。
+      - >-
+        日付や時間が空のまま押されたときは、足さずにメッセージを出します。
+      - >-
+        同じ「表を作り直す」処理を、足したあとと、画面を開いたときの2か所で使います。関数にまとめておくと楽です。
+    parts:
+      - name: addShift
+        from: lib/store.js
+        call: "await addShift(backend, { staffId, date, start, end })"
+        returns: 足したシフト。いない staffId を渡すとエラーになります
+      - name: backend.listShifts
+        from: lib/local-backend.js
+        call: await backend.listShifts()
+        returns: "`{ id, staffId, date, start, end }` の配列"
+    related:
+      assignments: [html-04-table, js-01-loop, js-07-function, js-08-dom, mini-02-shift]
+      lessons: [day6-loop, day12-function, day13-dom]
+    done_check:
+      - 足したシフトが、表に「日付・時間・名前」で出る。
+      - 読みこみ直して合言葉を入れると、同じ表が出る。
+      - 日付が空のまま押すと、メッセージが出て、表は変わらない。
+
+  - id: supabase-login
+    title: Supabase でログインする
+    goal: >-
+      職場のみんなで同じシフトを見られるように、保存先を Supabase に切りかえます。
+      メールとパスワードでログインしてから、合言葉の画面へ進みます。
+    hints:
+      - >-
+        先に、Yuki さんと一緒に Supabase の準備をします（Supabase のプロジェクト・SQL・アカウント作り）。
+        準備ができたら、`config.js` に URL とキーを書きます。
+      - >-
+        `config.js` が空のあいだは、お試しモードのボタンを残しておくと、ログインしなくても練習できます。
+      - >-
+        ログインに成功したら、自分の職場を探します。見つかった職場の id を `createSupabaseBackend` に渡すと、
+        ステップ2〜4で作った処理が、そのまま Supabase で動きます（保存先の使い方が同じだからです）。
+      - >-
+        職場が見つからないのは、はじめての店長か、まだ職場に足されていない人です。
+        店長でない人には「店長に足してもらってください」と出しましょう。
+      - >-
+        ログアウトは `client.auth.signOut()` です。ログアウトしたら、鍵の変数も `null` に戻します。
+      - >-
+        ここでもボタンの2回押しに気をつけます。合言葉を2回決めると、職場が2つできてしまいます。
+    parts:
+      - name: createClient
+        from: supabase-js
+        call: createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        returns: Supabase につなぐもの（client）。1回だけ作ります
+      - name: client.auth.signInWithPassword
+        from: supabase-js
+        call: "await client.auth.signInWithPassword({ email, password })"
+        returns: "`{ data, error }`。失敗したときは error にわけが入ります"
+      - name: client.from
+        from: supabase-js
+        call: await client.from("workspaces").select("id")
+        returns: "`{ data, error }`。data は自分が入っている職場の配列（入っていなければ空）"
+      - name: createSupabaseBackend
+        from: lib/supabase-backend.js
+        call: createSupabaseBackend(client, 職場のid)
+        returns: 保存先（backend）。はじめての店長は、職場の id のかわりに null を渡します
+    related:
+      assignments: [web-01-where, web-02-shift]
+      lessons: [day16-web-app, day17-shared-app]
+    done_check:
+      - 店長のアカウントでログインして合言葉を決めると、Supabase の workspaces に1行できる。
+      - 職場の人のアカウントでログインして同じ合言葉を入れると、同じシフトの表が出る。
+      - Supabase の Table Editor で staff を見ても、名前が読めない。
+      - ログアウトすると、ログインの画面に戻る。
+
+  - id: publish
+    title: 公開して、職場の人に見てもらう
+    goal: >-
+      プロジェクトを公開して、出てきた URL を職場の人のスマホで開いてもらいます。
+    hints:
+      - >-
+        公開の前に、もう一度「職場の許可」を確かめます。許可が取れるまでは、仮の名前だけで試します。
+      - >-
+        `config.js` に書いてよいのは、URL と anon key だけです。公開すると、だれでも見られるからです。
+        service_role（secret）のキーは、ぜったいに書きません。
+      - >-
+        合言葉は、URL やチャットで送らずに、直接伝えます。
+      - >-
+        スマホで開いて、文字の大きさ・ボタンの押しやすさ・横にスクロールしないかを見ます。直したいところは style.css で直します。
+      - >-
+        使ってもらって気づいたこと（使いにくいところ・ほしい機能）をメモしておくと、振り返りに使えます。
+    parts: []
+    related:
+      assignments: [web-01-where]
+      lessons: [day16-web-app, day17-shared-app]
+    done_check:
+      - 公開した URL を、自分のスマホで開いてログインできる。
+      - 職場の人が、自分のスマホで同じシフトの表を見られる。
+      - config.js に service_role のキーが無い。

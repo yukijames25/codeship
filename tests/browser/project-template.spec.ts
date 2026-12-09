@@ -1,9 +1,11 @@
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import { buildPreviewHtml } from "../../src/lib/project/preview";
 import { loadProjectTemplate } from "../../src/lib/project/templates";
+import { loadShiftAnswer } from "../helpers/shift-answer";
 import { buildSrcdoc } from "../../src/lib/runner/srcdoc";
 
-// シフト管理のひな形を、本物のブラウザ（Chromium）で動かして確かめる。Supabase は使わない（お試しモード）。
+// シフト管理のメンター用の答え（templates/shift-app-answer）と、学習者に渡すひな形を、本物のブラウザ（Chromium）で確かめる。
+// Supabase は使わない（お試しモード）。
 // 1. codeship のプレビューと同じ組み立て（buildPreviewHtml → buildSrcdoc を sandbox の iframe の srcdoc に）
 // 2. ひな形のファイルを、決まったオリジンのパスにそのまま配る（公開ページと同じ形）
 const ORIGIN = "http://localhost:4391";
@@ -25,7 +27,7 @@ async function stubSupabase(page: Page) {
 
 /** ひな形のファイルと、iframe を置く親ページを配る */
 async function serveTemplate(page: Page) {
-  const files = loadProjectTemplate("shift");
+  const files = loadShiftAnswer();
   await stubSupabase(page);
   await page.route(`${ORIGIN}/**`, (route) => {
     const name = new URL(route.request().url()).pathname.slice(1);
@@ -46,14 +48,14 @@ async function serveTemplate(page: Page) {
 }
 
 /** codeship のプレビューと同じ組み立てで、sandbox="allow-scripts" の iframe に入れて、その frame を返す */
-async function openPreview(page: Page): Promise<Frame> {
+async function openPreview(page: Page, files: Record<string, string>, readySelector: string): Promise<Frame> {
   // crypto.subtle は安全なコンテキストでだけ使えるので、親は https にする（中身は route で返す）
   const parent = "https://codeship.test";
   await page.route(`${parent}/**`, (route) =>
     route.fulfill({ contentType: "text/html", body: "<!doctype html><title>parent</title><div id=box></div>" }),
   );
   await page.goto(`${parent}/projects/1/edit`);
-  const preview = buildPreviewHtml(loadProjectTemplate("shift"));
+  const preview = buildPreviewHtml(files);
   expect(preview.missing).toEqual([]);
   const srcdoc = buildSrcdoc({ html: preview.html, css: "", js: "" }, "preview-run");
   await page.evaluate((srcdoc) => {
@@ -63,7 +65,7 @@ async function openPreview(page: Page): Promise<Frame> {
     iframe.srcdoc = srcdoc;
     document.getElementById("box")!.appendChild(iframe);
   }, srcdoc);
-  await expect(page.frameLocator("iframe").getByText("お試しモードで使う")).toBeVisible();
+  await expect(page.frameLocator("iframe").locator(readySelector)).toBeVisible();
   const frame = page.frames().find((f) => f !== page.mainFrame());
   if (!frame) throw new Error("iframe が見つかりません");
   return frame;
@@ -112,14 +114,14 @@ async function dumpStorage(target: Page | Frame) {
   });
 }
 
-test.describe("シフト管理のひな形", () => {
+test.describe("シフト管理（メンター用の答え）", () => {
   test.setTimeout(60_000);
 
   test("codeship のプレビュー（buildPreviewHtml → srcdoc）で、お試しモードで名前を足して一覧に出せる", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await stubSupabase(page);
-    const frame = await openPreview(page);
+    const frame = await openPreview(page, loadShiftAnswer(), "#trial-button");
     await addShiftInTrial(frame, { doubleTapSetup: true });
     await expectNoHorizontalScroll(frame);
     // 名前と合言葉は、プレビューの保存（codeship が差しこむ localStorage の代わり）に平文で入らない
@@ -170,4 +172,20 @@ test.describe("シフト管理のひな形", () => {
     await page.getByRole("button", { name: "ログアウト" }).click();
     await expect(page.getByRole("button", { name: "お試しモードで使う" })).toBeVisible();
   });
+});
+
+test("学習者に渡すシフトのひな形は、プレビューでエラーなく開く（部品の import が解決できる）", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await stubSupabase(page);
+  const frame = await openPreview(page, loadProjectTemplate("shift"), "h1");
+  // 目印のコメントしかないので、画面には見出しだけが出る
+  await expect(frame.locator("h1")).toHaveText("シフト管理");
+  await expectNoHorizontalScroll(frame);
+  // モジュールの読みこみ（import の失敗はエラーとして出る）が終わるのを、少しだけ待つ
+  await frame.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  expect(errors).toEqual([]);
 });

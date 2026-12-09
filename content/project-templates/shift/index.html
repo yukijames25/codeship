@@ -8,74 +8,8 @@
 </head>
 <body>
   <main>
-    <header>
-      <h1>シフト管理</h1>
-      <button type="button" id="logout-button" hidden>ログアウト</button>
-    </header>
-    <p id="message" role="status"></p>
-
-    <!-- config.js が空のとき -->
-    <section id="config-screen" hidden>
-      <p>config.js に Supabase の URL とキーを書いてください。</p>
-      <p>先に動きを見たいときは、お試しモードで使えます。データはこのブラウザの中だけに入ります。</p>
-      <button type="button" id="trial-button">お試しモードで使う</button>
-    </section>
-
-    <!-- ログイン -->
-    <section id="login-screen" hidden>
-      <h2>ログイン</h2>
-      <div class="form">
-        <label>メールアドレス<input id="login-email" type="email" autocomplete="username"></label>
-        <label>パスワード<input id="login-password" type="password" autocomplete="current-password"></label>
-        <button type="button" id="login-button">ログインする</button>
-      </div>
-    </section>
-
-    <!-- はじめて: 合言葉を決める -->
-    <section id="setup-screen" hidden>
-      <h2>職場の合言葉を決めます</h2>
-      <p class="note">店長の方だけが行います。店長でない方は、店長に職場へ足してもらってから、ログインしなおしてください。</p>
-      <div class="form">
-        <label>合言葉（12文字以上）<input id="setup-pass1" type="password" autocomplete="new-password"></label>
-        <label>もう一度入れてください<input id="setup-pass2" type="password" autocomplete="new-password"></label>
-        <button type="button" id="setup-button">合言葉を決める</button>
-      </div>
-    </section>
-
-    <!-- 2回目から: 合言葉を入れる -->
-    <section id="unlock-screen" hidden>
-      <h2>合言葉を入れてください</h2>
-      <div class="form">
-        <label>合言葉<input id="unlock-pass" type="password" autocomplete="current-password"></label>
-        <button type="button" id="unlock-button">ひらく</button>
-      </div>
-    </section>
-
-    <!-- ひらいたあと -->
-    <section id="main-screen" hidden>
-      <h2>シフトの一覧</h2>
-      <div class="table-wrap">
-        <table id="shift-table">
-          <thead><tr><th>日付</th><th>時間</th><th>名前</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <h2>シフトを足す</h2>
-      <div class="form">
-        <label>名前<select id="shift-staff"></select></label>
-        <label>日付<input id="shift-date" type="date"></label>
-        <label>開始<input id="shift-start" type="time"></label>
-        <label>終了<input id="shift-end" type="time"></label>
-        <button type="button" id="shift-button">シフトを足す</button>
-      </div>
-
-      <h2>スタッフを足す</h2>
-      <div class="form">
-        <label>名前<input id="staff-name" type="text"></label>
-        <button type="button" id="staff-button">スタッフを足す</button>
-      </div>
-    </section>
+    <h1>シフト管理</h1>
+    <!-- ステップ1: ここに、画面の部品（メッセージ・入力欄・ボタン・表）を書きます -->
   </main>
   <script type="module" src="app.js"></script>
 </body>

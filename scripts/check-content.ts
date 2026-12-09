@@ -10,14 +10,26 @@ import {
   PhaseFileError,
 } from "../src/lib/content/phase";
 import { validateFiles } from "../src/lib/project/files";
-import { loadProjectTemplate, TEMPLATE_IDS } from "../src/lib/project/templates";
+import {
+  checkProjectGuide,
+  loadProjectGuide,
+  loadProjectTemplate,
+  ProjectGuideError,
+  TEMPLATE_IDS,
+} from "../src/lib/project/templates";
 
-/** ひな形のファイルが、プロジェクトのファイルの規則（validateFiles）に合うかを確かめる */
-function checkProjectTemplates(): string[] {
+/**
+ * ひな形のファイルが、プロジェクトのファイルの規則（validateFiles）に合うかと、
+ * 作り方の道すじ（guide.yaml）の中身を確かめる。
+ */
+function checkProjectTemplates(assignmentIds: Set<string>, lessonIds: Set<string>): string[] {
   const errors: string[] = [];
   for (const id of TEMPLATE_IDS) {
-    const result = validateFiles(loadProjectTemplate(id));
+    const files = loadProjectTemplate(id);
+    const result = validateFiles(files);
     if (!result.ok) errors.push(`ひな形 ${id}: ${result.message}`);
+    const guide = loadProjectGuide(id);
+    if (guide) errors.push(...checkProjectGuide(`ひな形 ${id}`, guide, { assignmentIds, lessonIds, files }));
   }
   return errors;
 }
@@ -44,7 +56,7 @@ try {
     ...checkMistakeRefs(banks, assignments),
     ...checkPhases(phases),
     ...checkPhaseEvals(phases, evals),
-    ...checkProjectTemplates(),
+    ...checkProjectTemplates(new Set(assignments.map((a) => a.id)), new Set(lessons.map((l) => l.id))),
   ];
   if (errors.length > 0) {
     for (const m of errors) console.error(m);
@@ -65,6 +77,10 @@ try {
   }
   if (e instanceof PhaseFileError) {
     console.error(`フェーズのファイルにエラーがあります: ${e.message}`);
+    process.exit(1);
+  }
+  if (e instanceof ProjectGuideError) {
+    console.error(`ひな形の道すじのファイルにエラーがあります: ${e.message}`);
     process.exit(1);
   }
   throw e;
