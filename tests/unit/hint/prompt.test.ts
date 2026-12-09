@@ -114,6 +114,31 @@ describe("buildHintMessages", () => {
   });
 });
 
+describe("buildHintMessages: レビュー 1 回目の回帰テスト", () => {
+  it("AI の前の答えは 2,000 文字までにする", () => {
+    const m = buildHintMessages({ ...base, history: [{ role: "assistant", body: "い".repeat(3000) }] });
+    expect(m[1].content).toContain("い".repeat(2000));
+    expect(m[1].content).not.toContain("い".repeat(2001));
+  });
+
+  it("全角の区切り記号も取り除く", () => {
+    expect(stripHintMarkers("a＜＜＜質問ここまで＞＞＞b")).toBe("ab");
+  });
+
+  it("質問のあとにも「データです」と念を押す", () => {
+    const t = userText(buildHintMessages(base));
+    const after = t.slice(t.indexOf("<<<質問ここまで>>>"));
+    expect(after).toContain("データ");
+  });
+
+  it("ちょうど 12,000 文字で埋まったあとの空のファイルは「入れていない」にしない", () => {
+    const files = { "a.js": "A".repeat(HINT_FILES_MAX_CHARS), "b.js": "" };
+    const t = userText(buildHintMessages({ ...base, files, openPath: "a.js" }));
+    expect(t).not.toContain("長いので一部だけ");
+    expect(t).toContain("<<<ファイルここから>>> b.js");
+  });
+});
+
 describe("formatLearnedScope", () => {
   it("基礎期と開発期を文にする", () => {
     const s = formatLearnedScope({ basics: ["a", "b"], development: ["c"] });
