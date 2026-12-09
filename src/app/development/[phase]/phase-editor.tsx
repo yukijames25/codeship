@@ -1,0 +1,416 @@
+"use client";
+
+import { useCallback, useEffect, useReducer, useRef } from "react";
+import {
+  reviewArtifact,
+  saveArtifact,
+  type ReviewArtifactResult,
+  type SaveArtifactResult,
+} from "@/app/development/actions";
+import type { PhaseId } from "@/lib/content/phase";
+import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
+import { useDebouncedCallback } from "@/lib/use-debounced-callback";
+import { ReviewView, type CriterionTitle } from "./review-view";
+
+const DRAFT_DELAY_MS = 500;
+const NOT_SAVED = "先に保存してください";
+
+export type ShownReview = Extract<ReviewArtifactResult, { ok: true }>["review"];
+
+function chars(n: number): string {
+  return `${n.toLocaleString("ja-JP")}字`;
+}
+
+/** 書く欄の最初の中身。保存版（無ければひな形）と違う下書きがあれば、下書きを出す。 */
+export function initialEditorBody(initial: string, draft: string | null): { body: string; restored: boolean } {
+  if (draft !== null && draft !== initial) return { body: draft, restored: true };
+  return { body: initial, restored: false };
+}
+
+/**
+ * 保存する。保存できたら、そのとき書く欄にある本文（currentBody）が送った本文と同じなら下書きを消す。
+ * 保存の返事を待つ間に書き足していたら、消さずに今の本文を下書きに書く（書き足した分を失わない）。
+ * 保存できなかったときは下書きを残す。
+ */
+export async function saveAndClearDraft(
+  phase: PhaseId,
+  body: string,
+  key: string,
+  currentBody: () => string,
+): Promise<SaveArtifactResult> {
+  const result = await saveArtifact(phase, body);
+  if (result.ok) {
+    const now = currentBody();
+    if (now === body) clearDraft(key);
+    else writeDraft(key, now);
+  }
+  return result;
+}
+
+/** レビューを頼めないときの文言（保存していない変更がある・長すぎる）。頼めるなら null。 */
+export function reviewBlockMessage(body: string, savedBody: string | null, max: number): string | null {
+  if (savedBody === null || body !== savedBody) return NOT_SAVED;
+  if (body.length > max) {
+    return `いまは ${chars(body.length)}あります。AI のレビューは ${chars(max)}までです。短くして保存してから、もう一度どうぞ`;
+  }
+  return null;
+}
+
+/**
+ * レビューを頼む。保存していない変更があるとき・長すぎるときは、サーバーを呼ばずに理由を返す。
+ * 返すのはレビュー（ok / unavailable）か、出す文言のどちらか。
+ */
+export async function reviewIfReady({
+  phase,
+  body,
+  savedBody,
+  max,
+}: {
+  phase: PhaseId;
+  body: string;
+  savedBody: string | null;
+  max: number;
+}): Promise<{ review: ShownReview } | { message: string }> {
+  const blocked = reviewBlockMessage(body, savedBody, max);
+  if (blocked) return { message: blocked };
+  const result = await reviewArtifact(phase);
+  if (!result.ok) return { message: result.message };
+  return { review: result.review };
+}
+
+type Busy = "save" | "review" | null;
+type Message = { text: string; tone: "info" | "error" } | null;
+
+const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
+const REVIEW_FAILED = "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください";
+
+/** 書く欄の状態。移り変わりは editorReducer だけで行う。 */
+export interface EditorState {
+  body: string;
+  /** 最新の保存版の本文。まだ保存していなければ null */
+  saved: string | null;
+  /** 最初の中身（保存版、無ければひな形）。マウント時の下書きと比べる */
+  initial: string;
+  restored: boolean;
+  busy: Busy;
+  message: Message;
+  review: ShownReview | null;
+}
+
+export type EditorAction =
+  | { type: "restore"; draft: string | null }
+  | { type: "change"; body: string }
+  | { type: "saveStart" }
+  | { type: "saveDone"; sent: string; result: SaveArtifactResult }
+  | { type: "saveError" }
+  | { type: "reviewBlocked"; message: string }
+  | { type: "reviewStart" }
+  | { type: "reviewDone"; outcome: { review: ShownReview } | { message: string } }
+  | { type: "reviewError" };
+
+export function initialEditorState(initial: string, saved: string | null): EditorState {
+  return { body: initial, saved, initial, restored: false, busy: null, message: null, review: null };
+}
+
+export function editorReducer(state: EditorState, action: EditorAction): EditorState {
+  switch (action.type) {
+    case "restore": {
+      const start = initialEditorBody(state.initial, action.draft);
+      return start.restored ? { ...state, body: start.body, restored: true } : state;
+    }
+    case "change":
+      return { ...state, body: action.body, message: null };
+    case "saveStart":
+      if (state.busy) return state;
+      return { ...state, busy: "save", message: null };
+    case "saveDone":
+      if (!action.result.ok) return { ...state, busy: null, message: { text: action.result.message, tone: "error" } };
+      return {
+        ...state,
+        busy: null,
+        saved: action.sent,
+        restored: false,
+        message: { text: "保存しました", tone: "info" },
+      };
+    case "saveError":
+      return { ...state, busy: null, message: { text: SAVE_FAILED, tone: "error" } };
+    // 頼めるかどうかは editorHandlers の onReview が1回だけ決める。reducer は決まったことを映すだけ
+    case "reviewBlocked":
+      return { ...state, message: { text: action.message, tone: "error" } };
+    case "reviewStart":
+      return { ...state, busy: "review", message: null, review: null };
+    case "reviewDone":
+      return "review" in action.outcome
+        ? { ...state, busy: null, review: action.outcome.review }
+        : { ...state, busy: null, message: { text: action.outcome.message, tone: "error" } };
+    case "reviewError":
+      return { ...state, busy: null, message: { text: REVIEW_FAILED, tone: "error" } };
+  }
+}
+
+/** 状態から、見た目に渡すもの（ボタンを押せるかは busy で決まる）。 */
+export function editorViewState(
+  state: EditorState,
+  template: string,
+): Pick<PhaseEditorViewProps, "body" | "dirty" | "restored" | "busy" | "message" | "review"> {
+  return {
+    body: state.body,
+    dirty: state.body !== (state.saved ?? template),
+    restored: state.restored,
+    busy: state.busy,
+    message: state.message,
+    review: state.review,
+  };
+}
+
+export interface PhaseEditorViewProps {
+  body: string;
+  /** 保存版と違う（保存していない変更がある） */
+  dirty: boolean;
+  locked: boolean;
+  restored: boolean;
+  busy: Busy;
+  message: Message;
+  review: ShownReview | null;
+  criteria: CriterionTitle[];
+  onChange: (value: string) => void;
+  onSave: () => void;
+  onReview: () => void;
+}
+
+/** 書く欄・ボタン・今回のレビュー（見た目だけ。状態は PhaseEditor が持つ） */
+export function PhaseEditorView({
+  body,
+  dirty,
+  locked,
+  restored,
+  busy,
+  message,
+  review,
+  criteria,
+  onChange,
+  onSave,
+  onReview,
+}: PhaseEditorViewProps) {
+  return (
+    <div className="space-y-4">
+      {restored && !locked && (
+        <p role="status" className="panel border-l-4 border-l-warn px-4 py-3">
+          保存していない下書きがあります
+        </p>
+      )}
+      <div>
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
+          <label htmlFor="phase-body" className="field-label">
+            本文（Markdown）
+          </label>
+          <span className="meta">
+            {chars(body.length)}
+            {dirty && !locked && "・保存していない変更があります"}
+          </span>
+        </div>
+        <textarea
+          id="phase-body"
+          value={body}
+          readOnly={locked}
+          onChange={(e) => onChange(e.target.value)}
+          rows={20}
+          spellCheck={false}
+          className={`field block w-full min-w-0 whitespace-pre-wrap ${locked ? "text-fg-muted" : ""}`}
+        />
+      </div>
+
+      {!locked && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn btn-primary" onClick={onSave} disabled={busy !== null}>
+            保存
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={onReview} disabled={busy !== null}>
+            AI にレビューしてもらう
+          </button>
+        </div>
+      )}
+
+      {busy === "review" && (
+        <p role="status" className="text-fg-muted">
+          レビュー中…（30秒ほどかかることがあります）
+        </p>
+      )}
+      {busy === "save" && (
+        <p role="status" className="text-fg-muted">
+          保存しています…
+        </p>
+      )}
+      {message && (
+        <p role={message.tone === "error" ? "alert" : "status"} className={message.tone === "error" ? "text-ng" : ""}>
+          {message.text}
+        </p>
+      )}
+
+      {review && (
+        <section aria-labelledby="review-now-heading" className="space-y-3">
+          <h3 id="review-now-heading" className="font-bold">
+            今回のレビュー
+          </h3>
+          {review.status === "ok" ? (
+            <ReviewView result={review.result} criteria={criteria} />
+          ) : (
+            <p className="panel px-4 py-3">{review.message}</p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+type Ref<T> = { current: T };
+
+/** イベントの中で読む最新の値。どれも描画を待たずに書き換える（passive effect の反映を待たない） */
+export interface EditorRefs {
+  /** 書く欄の本文（onChange ですぐ書き換える） */
+  body: Ref<string>;
+  /** 最新の保存版の本文（保存できたらすぐ書き換える） */
+  saved: Ref<string | null>;
+  /** 保存中・レビュー中（二重押しを防ぐ） */
+  busy: Ref<boolean>;
+}
+
+/**
+ * 保存とレビューのボタンの処理。レビューを頼めるかは refs から onReview で1回だけ決め、
+ * 断るなら reviewBlocked、頼むなら reviewStart を送る（reducer と判定が食い違って busy が残らないように）。
+ */
+export function editorHandlers({
+  phase,
+  draftKeyName,
+  reviewMax,
+  refs,
+  dispatch,
+  flushDraft,
+}: {
+  phase: PhaseId;
+  draftKeyName: string;
+  reviewMax: number;
+  refs: EditorRefs;
+  dispatch: (action: EditorAction) => void;
+  flushDraft: () => void;
+}): { onSave: () => Promise<void>; onReview: () => Promise<void> } {
+  async function onSave() {
+    if (refs.busy.current) return;
+    refs.busy.current = true;
+    // 保存に失敗しても書いた内容が残るよう、先に下書きを書いておく
+    flushDraft();
+    const sending = refs.body.current;
+    dispatch({ type: "saveStart" });
+    try {
+      const result = await saveAndClearDraft(phase, sending, draftKeyName, () => refs.body.current);
+      if (result.ok) refs.saved.current = sending;
+      dispatch({ type: "saveDone", sent: sending, result });
+    } catch {
+      dispatch({ type: "saveError" });
+    } finally {
+      refs.busy.current = false;
+    }
+  }
+
+  async function onReview() {
+    if (refs.busy.current) return;
+    const body = refs.body.current;
+    const saved = refs.saved.current;
+    // 呼ばずに断るときは「レビュー中…」を出さない
+    const blocked = reviewBlockMessage(body, saved, reviewMax);
+    if (blocked) {
+      dispatch({ type: "reviewBlocked", message: blocked });
+      return;
+    }
+    refs.busy.current = true;
+    dispatch({ type: "reviewStart" });
+    try {
+      // 同じ body・saved で決めたので、ここで断られることはない
+      const outcome = await reviewIfReady({ phase, body, savedBody: saved, max: reviewMax });
+      dispatch({ type: "reviewDone", outcome });
+    } catch {
+      dispatch({ type: "reviewError" });
+    } finally {
+      refs.busy.current = false;
+    }
+  }
+
+  return { onSave, onReview };
+}
+
+export interface PhaseEditorProps {
+  phase: PhaseId;
+  userId: string;
+  template: string;
+  /** 最新の保存版の本文。無ければ null */
+  savedBody: string | null;
+  /** 前のフェーズのレビューをまだ受けていない（読み取りのみ） */
+  locked: boolean;
+  /** レビューできる本文の上限（REVIEW_BODY_MAX。クライアントから development.ts を読まないため渡す） */
+  reviewMax: number;
+  criteria: CriterionTitle[];
+}
+
+/** フェーズの書く欄（クライアント）。保存していない変更は localStorage に下書きとして残す。 */
+export function PhaseEditor({ phase, userId, template, savedBody, locked, reviewMax, criteria }: PhaseEditorProps) {
+  const key = draftKey(userId, phase);
+  const [state, dispatch] = useReducer(editorReducer, null, () =>
+    initialEditorState(savedBody ?? template, savedBody),
+  );
+  // イベントの中で最新の値を読むための ref。本文は onChange で、保存版は保存できたときに、すぐ書き換える
+  // （保存の返事を待つ間の書き足しを見分けるため・保存直後のレビューを正しく判定するため）
+  const bodyRef = useRef(state.body);
+  const savedRef = useRef(state.saved);
+  // 二重押しを防ぐ（state の反映を待たずに分かるように ref で持つ）
+  const busyRef = useRef(false);
+  // 下書きの復元（reducer の restore）で変わった本文も拾う
+  useEffect(() => {
+    bodyRef.current = state.body;
+  }, [state.body]);
+
+  // 下書きを読むのは最初の1回だけ（localStorage はサーバーの描画では読めないので、マウントしてから）
+  useEffect(() => {
+    if (locked) return;
+    dispatch({ type: "restore", draft: readDraft(key) });
+  }, [key, locked]);
+
+  const persist = useCallback((value: string) => writeDraft(key, value), [key]);
+  const draft = useDebouncedCallback(persist, DRAFT_DELAY_MS);
+
+  const onChange = useCallback(
+    (value: string) => {
+      if (locked) return;
+      bodyRef.current = value;
+      dispatch({ type: "change", body: value });
+      draft.call(value);
+    },
+    [draft, locked],
+  );
+
+  // ref は押したとき（イベントの中）にだけ渡す。描画中には読まない
+  const handlers = useCallback(
+    () =>
+      editorHandlers({
+        phase,
+        draftKeyName: key,
+        reviewMax,
+        refs: { body: bodyRef, saved: savedRef, busy: busyRef },
+        dispatch,
+        flushDraft: () => draft.flush(),
+      }),
+    [draft, key, phase, reviewMax],
+  );
+  const onSave = useCallback(() => void handlers().onSave(), [handlers]);
+  const onReview = useCallback(() => void handlers().onReview(), [handlers]);
+
+  return (
+    <PhaseEditorView
+      {...editorViewState(state, template)}
+      locked={locked}
+      criteria={criteria}
+      onChange={onChange}
+      onSave={onSave}
+      onReview={onReview}
+    />
+  );
+}

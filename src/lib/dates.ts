@@ -20,6 +20,11 @@ export function daysRemaining(targetEndDate: string, now: Date = new Date()): nu
   return toDayNumber(targetEndDate) - toDayNumber(todayInTokyo(now));
 }
 
+/** 日本時間の今日 0:00 を UTC の ISO 文字列で返す（例: 日本時間 12/10 0:00 → "2026-12-09T15:00:00.000Z"）。 */
+export function tokyoDayStartIso(now: Date = new Date()): string {
+  return new Date(`${todayInTokyo(now)}T00:00:00+09:00`).toISOString();
+}
+
 const tokyoTimeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Tokyo",
   hour: "2-digit",

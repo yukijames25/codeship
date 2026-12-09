@@ -21,6 +21,8 @@ describe("summarizeLearner", () => {
       lastSubmittedAt: null,
       pendingCount: 0,
       stumbleCount: 0,
+      phase: "basics",
+      nextDevelopmentPhase: null,
     });
   });
 
@@ -54,6 +56,34 @@ describe("summarizeLearner", () => {
     const r = summarizeLearner(assignments, [row("zzz", "2026-12-01T00:00:00Z", "partial")], 0);
     expect(r.submitted).toBe(0);
     expect(r.pendingCount).toBe(0);
+  });
+});
+
+describe("summarizeLearner 開発期", () => {
+  it("開発期の学習者の次のフェーズを要約に入れる", () => {
+    const artifacts = [{ id: "x1", phase: "plan" as const, body: "b", created_at: "2026-12-02T00:00:00Z" }];
+    const reviews = [
+      {
+        id: "r1",
+        artifact_id: "x1",
+        phase: "plan" as const,
+        status: "unavailable" as const,
+        result: null,
+        model: "m",
+        created_at: "2026-12-02T00:01:00Z",
+      },
+    ];
+    const r = summarizeLearner(assignments, [], 0, { phase: "development", artifacts, reviews });
+    expect(r.phase).toBe("development");
+    expect(r.nextDevelopmentPhase).toBe("requirements");
+  });
+
+  it("開発期でまだ何も無ければ次は plan、基礎期なら null", () => {
+    expect(
+      summarizeLearner(assignments, [], 0, { phase: "development", artifacts: [], reviews: [] })
+        .nextDevelopmentPhase,
+    ).toBe("plan");
+    expect(summarizeLearner(assignments, [], 0).nextDevelopmentPhase).toBeNull();
   });
 });
 

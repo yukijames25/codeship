@@ -493,7 +493,9 @@ describe("日時列", () => {
     );
     expect(rows).toEqual(
       [
+        "artifact_reviews.created_at",
         "drafts.updated_at",
+        "phase_artifacts.created_at",
         "profiles.created_at",
         "stumbles.created_at",
         "submissions.created_at",
@@ -510,7 +512,9 @@ describe("全テーブル", () => {
        where n.nspname = 'public' and c.relkind = 'r' order by c.relname`,
     );
     expect(rows).toEqual(
-      [...TABLES].sort().map((relname) => ({ relname, relrowsecurity: true })),
+      [...TABLES, "phase_artifacts", "artifact_reviews"]
+        .sort()
+        .map((relname) => ({ relname, relrowsecurity: true })),
     );
   });
 });

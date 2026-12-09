@@ -7,6 +7,11 @@ const MIGRATION_URL = new URL(
   import.meta.url,
 );
 
+const R3_MIGRATION_URL = new URL(
+  "../../supabase/migrations/20261209000000_r3_development.sql",
+  import.meta.url,
+);
+
 export type TestDb = {
   db: PGlite;
   /** 認証済みユーザー（role authenticated, auth.uid() = id）として振る舞う */
@@ -29,6 +34,7 @@ export async function createTestDb(): Promise<TestDb> {
   const db = await PGlite.create();
   await db.exec(await readFile(SHIM_URL, "utf8"));
   await db.exec(await readFile(MIGRATION_URL, "utf8"));
+  await db.exec(await readFile(R3_MIGRATION_URL, "utf8"));
   return {
     db,
     asUser: (id) => switchRole(db, "authenticated", id),
