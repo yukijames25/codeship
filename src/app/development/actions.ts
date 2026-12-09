@@ -33,6 +33,7 @@ const REVIEW_TOO_LONG = "長すぎます。8,000字以内にしてからレビ�
 const DAILY_LIMIT = "今日のレビューは20回までです。明日またどうぞ";
 const RATE_LIMITED = "AI が混み合っています。しばらく待ってからもう一度どうぞ。先に進むことはできます";
 const UNAVAILABLE = "いまは AI のレビューを受けられませんでした。先に進めます。あとでもう一度レビューできます";
+const TIMED_OUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ。先に進むことはできます";
 const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
 const REVIEW_SAVE_FAILED = "AI のレビューを保存できませんでした。時間をおいてもう一度お試しください";
 const ENTER_FAILED = "開発期へ進めませんでした。時間をおいてもう一度お試しください";
@@ -212,7 +213,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     if (outcome.status === "ok") return { ok: true, review: { status: "ok", result: outcome.result } };
     return {
       ok: true,
-      review: { status: "unavailable", message: outcome.reason === "rate_limited" ? RATE_LIMITED : UNAVAILABLE },
+      review: { status: "unavailable", message: outcome.reason === "rate_limited" ? RATE_LIMITED : outcome.reason === "timeout" ? TIMED_OUT : UNAVAILABLE },
     };
   } catch (e) {
     console.error("reviewArtifact failed", e);

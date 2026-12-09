@@ -32,6 +32,10 @@ export const RUN_STEPS_MAX = 20;
 export const RUN_STEPS_MAX_RELOADS = 3;
 /** 台本の fill の value の最大文字数 */
 export const RUN_STEP_VALUE_MAX_CHARS = 200;
+/** 台本の wait の1手で待つ時間の上限（ミリ秒） */
+export const RUN_STEP_WAIT_MAX_MS = 2_000;
+/** 台本の wait の合計の上限（ミリ秒）。全体の時間の上限の半分にして、残りを操作と読み込みに残す */
+export const RUN_STEPS_WAIT_TOTAL_MAX_MS = 5_000;
 /** 台本のある実行の全体の時間の上限（ミリ秒） */
 export const RUN_STEPS_TIMEOUT_MS = 10_000;
 /** 各手のあとに待つ時間（ミリ秒） */

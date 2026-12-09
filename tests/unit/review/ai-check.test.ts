@@ -63,6 +63,15 @@ describe("checkAi（AI の接続確認）", () => {
     expect(await checkAi()).toEqual({ ok: false, message: "回数制限にかかりました（少し待ってもう一度）" });
   });
 
+  test("401 はキーが正しくないと伝え、鍵も応答本文も出さない", async () => {
+    fetchMock.mockResolvedValue(new Response(`invalid key ${KEY}`, { status: 401 }));
+    const r = await checkAi();
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("HTTP 401");
+    expect(r.message).toContain("キーが正しくありません");
+    expect(JSON.stringify(r)).not.toContain(KEY);
+  });
+
   test("500 は HTTP ステータスだけを出し、鍵も応答本文も出さない", async () => {
     fetchMock.mockResolvedValue(new Response(`internal detail ${KEY}`, { status: 500 }));
     const r = await checkAi();

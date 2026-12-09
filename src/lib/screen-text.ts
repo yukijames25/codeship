@@ -44,6 +44,8 @@ export function runStepsText(steps: RunStep[]): string[] {
         return `\`${step.selector}\` を押す`;
       case "reload":
         return "もう一度［実行］する（保存したデータはそのまま）";
+      case "wait":
+        return `${step.ms / 1000}秒待つ`;
     }
   });
 }

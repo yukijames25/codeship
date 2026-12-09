@@ -1,0 +1,2680 @@
+assignment: js-11-async
+entries:
+  - id: correct-without-error-message
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 空のメモで押したら、ボタンが薄いまま押せなくなりました。slowSave がエラーを投げると、try の残りは飛ばされて catch に行くので、try に書いた「戻す」行は動きません。finally ならエラーのときも必ず動くので、ボタンを戻すのは finally に書きます。
+    explain: 正解です。エラーのわけ（`error.message`）は、付けても付けなくてもかまいません。
+  - id: correct-const-arrow
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      const button = document.getElementById("save");
+      const message = document.getElementById("message");
+
+      button.addEventListener("click", async () => {
+        const text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (e) {
+          message.textContent = "保存できませんでした";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    explain: 正解です。`const` と `async () => { … }`（アロー関数）も、同じように動きます。この講座では `let` と `async function` で書きます。
+  - id: correct-named-function
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      async function onSave() {
+        let button = document.getElementById("save");
+        let message = document.getElementById("message");
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(document.getElementById("memo").value);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした（" + error.message + "）";
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      document.getElementById("save").addEventListener("click", onSave);
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    explain: 正解です。押したときの動きに名前を付けて、`addEventListener("click", onSave)` のように `()` なしで渡しています。
+  - id: correct-enable-in-both
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+          button.disabled = false;
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    explain: 正解です。`try` の最後と `catch` の両方で戻しても、同じように動きます。ただ、同じ行を2か所に書くと、片方を直し忘れやすくなります。かならず動く `finally` に1回だけ書くのがおすすめです。
+  - id: correct-enable-after-try
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        }
+        button.disabled = false;
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    explain: 正解です。`catch` でエラーを受け止めているので、`try … catch` のあとの行も動きます。ただ、`catch` の中でまたエラーが起きると動かないので、この講座では `finally` に書きます。
+  - id: correct-three-dots
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています...";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    explain: 正解です。`…`（三点リーダー）のかわりに `...` と書いても、かまいません。
+  - id: correct-then-catch-finally
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", function () {
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        slowSave(document.getElementById("memo").value)
+          .then(function () {
+            message.textContent = "保存しました";
+          })
+          .catch(function () {
+            message.textContent = "保存できませんでした";
+          })
+          .finally(function () {
+            button.disabled = false;
+          });
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    explain: 正解です。`.then` `.catch` `.finally` でつなぐ書き方も、同じように動きます。この講座では、上から順に読める `await` と `try` で書きます。
+  - id: correct-remove-attribute
+    type: correct
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.setAttribute("disabled", "");
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.removeAttribute("disabled");
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    explain: 正解です。`setAttribute("disabled", "")` と `removeAttribute("disabled")` も、押せなくする・戻す書き方です。この講座では `disabled = true` と `false` で書きます。
+  - id: no-await
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+    explain: "`await` が無いので、保存を待たずにすぐ「保存しました」と出し、`finally` でボタンを戻してしまいます。待っているあいだに2回目が押せて2回保存され、エラーも `catch` で受け止められません。"
+  - id: no-disable
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - no-double
+    explain: "`await` で待つのは、その関数の中だけです。待っているあいだもボタンは押せるので、2回押すと2回保存されます。押したらすぐ `disabled` を `true` にします。"
+  - id: enable-in-try
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+          button.disabled = false;
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - retry-after-error
+    explain: ボタンを戻す行が `try` の中にあるので、エラーのときは動きません。断られたあと、ボタンが押せないままになります。戻す行は `finally` に書きます。
+  - id: never-enable
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - retry-after-error
+    explain: ボタンを押せるように戻していないので、1回保存したあとは、もう押せません。`finally` で `disabled` を `false` に戻します。
+  - id: enable-in-catch-only
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - retry-after-error
+    explain: ボタンを戻す行が `catch` の中だけにあるので、うまくいったときは戻りません。1回保存すると、もう押せなくなります。うまくいってもエラーでも動く `finally` に書きます。
+  - id: no-try
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        await slowSave(text);
+        message.textContent = "保存しました";
+        button.disabled = false;
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - retry-after-error
+    explain: "`try` と `catch` が無いので、断られるとエラーでそこで止まり、メッセージも出ず、ボタンも押せないままになります。"
+  - id: try-finally-no-catch
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+    explain: "`catch` が無いので、断られたことを画面に出せていません。`catch (error) { … }` で受け止めて、`保存できませんでした` と出します。"
+  - id: await-outside-try
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        await slowSave(text);
+        try {
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - retry-after-error
+    explain: "`await slowSave(…)` が `try` の外にあるので、エラーは `catch` で受け止められず、`finally` も動きません。エラーが起きるかもしれない行を、`try` の中に入れます。"
+  - id: disabled-string-false
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = "false";
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - retry-after-error
+    explain: '`"false"` は文字なので、空でない文字として `true` と同じに扱われ、ボタンは押せないままです。`disabled = false` と、`"` を付けずに書きます。'
+  - id: disabled-reversed
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = false;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = true;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`true` と `false` が逆です。待つ前に `true`（押せない）、`finally` で `false`（押せる）にします。"
+  - id: disable-after-await
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          button.disabled = true;
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - no-double
+    explain: ボタンを押せなくするのが、保存が終わったあとになっています。待っているあいだに押せてしまうので、`await` より前に `disabled = true` にします。
+  - id: read-memo-outside
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+      let text = document.getElementById("memo").value;
+
+      button.addEventListener("click", async function () {
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - no-double
+      - retry-after-error
+    explain: メモを、押したときの関数の外で、最初に1回だけ読んでいます。そのときは空なので、何を入れても空のメモとして断られます。`.value` は、押したときの関数の中で読みます。
+  - id: missing-async
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`await` を中で使う関数に `async` が付いていないので、構文エラーになって何も動きません。`async function () { … }` と書きます。"
+  - id: typo-disable
+    type: typo
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disable = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - no-double
+    explain: "`disable` ではなく `disabled`（最後に d）です。名前がちがうと、エラーにならずにボタンが押せるままです。"
+  - id: typo-listener
+    type: typo
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListner("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`addEventListner` ではなく `addEventListener`（Listen**er**）です。"
+  - id: typo-message-id
+    type: typo
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("mesage");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`id` は `message`（s が2つ）です。見つからないと `null` になり、`textContent` に入れるところでエラーになります。"
+  - id: typo-click-capital
+    type: typo
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("Click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: イベントの名前は小文字の `"click"` です。
+  - id: typo-catch
+    type: typo
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } cacth (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`cacth` ではなく `catch` です。構文エラーになって、何も動きません。"
+  - id: typo-finally
+    type: typo
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finaly {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`finaly` ではなく `finally`（l が2つ）です。構文エラーになって、何も動きません。"
+  - id: fullwidth-quotes
+    type: fullwidth
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = ”保存しました”;
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: '`”` は全角の記号です。文字を囲むのは、半角の `"` です。'
+  - id: fullwidth-semicolon
+    type: fullwidth
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true；
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`；` は全角です。半角の `;` にします。"
+  - id: fullwidth-paren
+    type: fullwidth
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch （error） {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`（` `）` は全角です。半角の `(` `)` にします。"
+  - id: own-empty-check
+    type: misconception
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        if (text === "") {
+          message.textContent = "保存できませんでした";
+          return;
+        }
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - retry-after-error
+    explain: 空のメモを自分で調べて、`slowSave` を呼ばずに「保存できませんでした」と出しています。断るのはサーバー（`slowSave`）の仕事です。メモはそのまま `slowSave(メモ)` に渡し、投げられたエラーを `catch` で受け止めます。
+  - id: only-error-message
+    type: misread
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+    explain: わけ（`error.message`）だけでなく、`保存できませんでした` という言葉を出します。わけは、その後ろに付けてもかまいません。
+  - id: other-error-words
+    type: misread
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "エラーです";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+    explain: 断られたときは、`保存できませんでした` と出します。
+  - id: other-saving-words
+    type: misread
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存中です";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - messages
+    explain: 待っているあいだは、`保存しています…` と出します。
+  - id: other-done-words
+    type: misread
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存完了";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - messages
+    explain: 終わったら、`保存しました` と出します。
+  - id: no-text-arg
+    type: misread
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave();
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+    explain: "`slowSave()` にメモを渡していないので、いつも保存されてしまい、空のメモでも断られません。`slowSave(text)` のように、読んだメモを渡します。"
+  - id: edited-starter-wait
+    type: misread
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(0);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - no-double
+    explain: 最初から入っているコードの `wait(500)` を書きかえています。待つ時間がほぼ無くなると、待っているあいだに2回目を押されたときのことを確かめられません。`// ここまで` より上は、書きかえません。
+  - id: set-attribute-false
+    type: off-syllabus
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.setAttribute("disabled", false);
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - retry-after-error
+    explain: '`setAttribute("disabled", false)` は、`disabled` という印を付けたままにします（中身が `"false"` でも、印があれば押せません）。この講座では `button.disabled = false;` と書きます。'
+  - id: then-without-catch
+    type: off-syllabus
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", function () {
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        slowSave(document.getElementById("memo").value)
+          .then(function () {
+            message.textContent = "保存しました";
+          })
+          .finally(function () {
+            button.disabled = false;
+          });
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+    explain: "`.then` と `.finally` だけでは、断られたことを受け止めていません。この講座では、`await` と `try`・`catch` で書きます。"
+  - id: empty
+    type: incomplete
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+      - messages
+    explain: "`// ここに書きます` の下に、何も書かれていません。"
+  - id: await-only
+    type: incomplete
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      document.getElementById("save").addEventListener("click", async function () {
+        await slowSave(document.getElementById("memo").value);
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - messages
+    explain: 保存を呼ぶところまでです。押せなくする、メッセージを出す、`try`・`catch`・`finally` を足します。
+  - id: copied-lesson
+    type: copied
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("send");
+      let note = document.getElementById("note");
+
+      button.addEventListener("click", async function () {
+        button.disabled = true;
+        note.textContent = "送っています…";
+        try {
+          await wait(1000);
+          note.textContent = "送りました";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: 確かめ方の 3. で、空のメモで「保存」を押すと「保存できませんでした」は出ましたが、そのあとボタンが押せないままになりました。エラーが起きると、try の中の await より下の行は動かずに catch へ飛ぶので、try の中に移した disabled = false が動かなかったからです。finally は、うまくいってもエラーでもかならず動くので、ボタンを戻す行は finally に書きます。
+    hits:
+      - shows-error
+      - no-double
+      - retry-after-error
+      - messages
+    explain: 解説の例をそのまま写しています。この課題のボタンの `id` は `save`、メッセージの場所は `message` で、呼ぶのは `slowSave(メモ)` です。
+  - id: reflection-about-double
+    type: reflection-mismatch
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: すばやく2回押しても、2回目は押せませんでした。disabled を true にすると、ボタンが押せなくなるからです。
+    hits:
+      - reflection
+    explain: 考察が、2回押しを防ぐ話だけになっています。確かめ方の 3. で、エラーのあとボタンがどうなったか、なぜ `finally` に書くかを書きます。
+  - id: reflection-empty-words
+    type: reflection-mismatch
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: むずかしかったけれど、できました。
+    hits:
+      - reflection
+    explain: 考察に、何が起きたかと、そのわけが書かれていません。
+  - id: reflection-wrong-reason
+    type: reflection-mismatch
+    html: |
+      <h1>メモの保存</h1>
+      <p>
+        <label for="memo">メモ</label>
+        <input type="text" id="memo">
+      </p>
+      <button type="button" id="save">保存</button>
+      <p id="message"></p>
+
+      <h2>練習用のサーバー</h2>
+      <p id="saved-count">保存した回数: 0</p>
+      <p id="refused-count">断った回数: 0</p>
+    js: |
+      // 練習用の「時間のかかる保存」です。書きかえません。
+      let savedCount = 0;
+      let refusedCount = 0;
+
+      // ms ミリ秒（1000 で1秒）待つ関数です
+      function wait(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      // 0.5秒かかって保存します。text が空なら、エラーを投げて断ります
+      async function slowSave(text) {
+        await wait(500);
+        if (text === "") {
+          refusedCount = refusedCount + 1;
+          document.getElementById("refused-count").textContent = "断った回数: " + refusedCount;
+          throw new Error("空のメモは保存できません");
+        }
+        savedCount = savedCount + 1;
+        document.getElementById("saved-count").textContent = "保存した回数: " + savedCount;
+      }
+      // ここまで
+
+      // ここに書きます
+      let button = document.getElementById("save");
+      let message = document.getElementById("message");
+
+      button.addEventListener("click", async function () {
+        let text = document.getElementById("memo").value;
+        button.disabled = true;
+        message.textContent = "保存しています…";
+        try {
+          await slowSave(text);
+          message.textContent = "保存しました";
+        } catch (error) {
+          message.textContent = "保存できませんでした: " + error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    reflection: ボタンは押せました。finally は全部の処理が終わったあとに動くので、最後に書いただけです。
+    hits:
+      - reflection
+    explain: 考察のわけがちがいます。`finally` は「最後に1回だけ」動くのではなく、うまくいってもエラーでも、かならず動くところです。
