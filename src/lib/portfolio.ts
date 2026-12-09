@@ -108,12 +108,12 @@ export function versionSummary(versionDates: string[]): {
   return { count: versionDates.length, period: first === last ? first : `${first} 〜 ${last}` };
 }
 
-/** 書き出すファイルの名前（日本時間の日付）。例: codeship-portfolio-20261209.md */
 /** 基礎期の点数の「日」の表示（画面と書き出しで同じにする）。0日目は「はじめに」。 */
 export function scoreDayLabel(day: number): string {
   return day === 0 ? "はじめに" : `${day}日目`;
 }
 
+/** 書き出すファイルの名前（日本時間の日付）。例: codeship-portfolio-20261209.md */
 export function portfolioFileName(now: Date): string {
   return `codeship-portfolio-${todayInTokyo(now).replaceAll("-", "")}.md`;
 }

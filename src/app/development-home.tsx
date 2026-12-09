@@ -103,7 +103,7 @@ export function DevelopmentHome({ next, remaining, phases, projectSaved, retroRe
           </li>
         ))}
       </ol>
-      {!retroReviewed && (
+      {(next !== null || !retroReviewed) && (
         <p>
           <Link href="/portfolio" className={LINK}>
             ポートフォリオを見る

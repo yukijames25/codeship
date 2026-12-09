@@ -114,4 +114,10 @@ describe("DevelopmentHome", () => {
     expect(html.match(/ポートフォリオを見る/g)).toHaveLength(1);
     expect(html.indexOf("ポートフォリオを見る")).toBeLessThan(html.indexOf("<ol"));
   });
+
+  it("計画のレビューを飛ばして振り返りまで済ませても、ポートフォリオへのリンクは消えない", () => {
+    const html = home({ next: { id: "design", title: "設計" }, projectSaved: true, retroReviewed: true });
+    expect(html).toContain("次は設計");
+    expect(html.match(/ポートフォリオを見る/g)).toHaveLength(1);
+  });
 });
