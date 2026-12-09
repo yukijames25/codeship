@@ -7,6 +7,7 @@
 - かかる時間: 1 時間くらい。
 - ひな形: codeship で「シフト管理のひな形から始める」を選ぶと入るファイル。部品（`lib/` と `config.js`）と、ほぼ空の画面（`index.html`・`style.css`・`app.js`）です。画面は、学習者がエディタの横の「作り方の道すじ」（`content/project-templates/shift/guide.yaml`）に沿って作ります。
 - いつやるか: 道すじのステップ5（お試しモードで、シフトの一覧が出る）まで終わってから、ステップ6（Supabase でログインする）の前にやります。
+- 始まりの合図: 学習者が、メンター（Yuki）に「ステップ6に入ります」と伝えます。そこから、この手順書を始めます。
 - メンター用の答え: `templates/shift-app-answer/`（動く完成版。学習者には見せません）。学習者の画面がまだ途中で、Supabase の準備だけ先に確かめたいときは、Yuki がこれで確かめます。
 - 流す SQL: リポジトリの `templates/shift-privacy/schema.sql`。
 - くわしい仕組みと限界: `templates/shift-privacy/README.md`（Yuki は先に読んでおく）。
@@ -19,6 +20,7 @@
 
 - [ ] **職場（会社）の許可を取った。** 同僚の名前は個人情報です。許可が取れるまでは、本物の名前を入れません（テストは「テスト 一郎」のような仮の名前で行います）。
 - [ ] だれが**店長役（manager）**になるかを決めた。最初に合言葉を決める人です。合言葉を変えられるのも manager だけです。
+- [ ] 学習者のステップ6の前に、メンター用の答え（`templates/shift-app-answer/`）で、ダッシュボードに出ているキーの種類（anon public か、新しい画面の Publishable key か）でログインできることを、1 回確かめた（アプリは supabase-js 2.49.4 を読みこみます）。
 - [ ] ログイン用のメールアドレスの決め方を決めた。**名前の入っていないもの**にします（下の「なぜ名前を入れないか」）。
 - [ ] 職場の合言葉の案を、店長と決めた。12 文字以上で、関係のない言葉を 4 つ以上つなげたもの。誕生日や店の名前は使いません。合言葉はメールやチャットに書かず、手渡しで伝えます。
 
@@ -47,14 +49,16 @@
 - 1 週間ほど使われないと、プロジェクトが**一時停止**します。止まるとアプリが動かなくなります。ダッシュボードの「Restore」で戻せます（データは残ります）。店で毎日使うなら、まず止まりません。
 - 無料のプロジェクトは 2 つまでです。
 
-## 2. だれでも登録できる状態を止める
+## 2. アカウントの作り方と、だれでも登録できる状態を止める
 
-ログインは、店の人だけにします。
+ログインは、店の人だけにします。アカウントは、**メンターがダッシュボードで作ります**（手順 6・7）。作るときに「**Auto Confirm User**」にチェックを入れるので、確認メールは使いません。そのため、メールの確認に関する設定（Confirm email など）は、どちらでも動きます。
 
 1. 左のメニューの **Authentication** → **Sign In / Providers**（画面によっては **Settings**）を開きます。
 2. **Allow new users to sign up** をオフにして、保存します。
 
-これを止めないと、URL とキーを見た人がだれでもアカウントを作り、自分の職場を作れてしまいます（ほかの職場は読めませんが、DB を勝手に使われます）。
+（ダッシュボードのメニューや項目の名前は、変わることがあります。見つからないときは、近い名前を探します。）
+
+なぜオフにするか: ログインできる人なら、だれでも `create_workspace` を呼んで、自分の職場を作れます。1 人あたりの上限はありません。登録を開けたままだと、URL とキーを見た人がアカウントを作り、職場を作りつづけて DB を勝手に使えてしまいます（ほかの職場は読めませんが、容量が使われます）。
 
 ## 3. SQL を流す
 
@@ -72,21 +76,24 @@
 
 ## 5. config.js に URL とキーを書く
 
-1. 左のメニューの **Project Settings** → **API**（画面によっては **Data API** と **API Keys**）を開きます。
+メンターが 2 つの値を学習者に伝え、**学習者が自分で** `config.js` に打ちこみます（道すじのステップ6と同じ形です）。
+
+1. 左のメニューの **Project Settings** → **API**（画面によっては **Data API** と **API Keys**。名前は変わることがあります）を開きます。
 2. 次の 2 つを写します。
    - **Project URL**（`https://<プロジェクトのID>.supabase.co` の形）
-   - **anon**（**public**）のキー。画面に「Publishable key」として出ているときは、そちらを使います。
-3. codeship のプロジェクトの `config.js` を開き、`""` の中に書きます。
+   - anon public のキー（新しい画面では Publishable key。`sb_publishable_` から始まります）
+3. 学習者が、codeship のプロジェクトの `config.js` を開き、`""` の中に書きます。
 
 ```js
 export const SUPABASE_URL = "https://<プロジェクトのID>.supabase.co";
-export const SUPABASE_ANON_KEY = "<anon のキー>";
+export const SUPABASE_ANON_KEY = "<anon public のキー>";
 ```
 
 ここで書いてよいのは、この 2 つだけです。
 
-- anon key は、公開してよいキーです。アプリを公開すると、だれでも見られます。守りは RLS が受け持ちます（だから手順 4 が大切です）。
-- **service_role（secret）のキーは、ぜったいに書きません。** これは RLS を通りぬける鍵です。コード・チャット・スクリーンショットにも出しません。
+- URL と anon public のキーは、公開してよい値です。チャットで送ってかまいません。アプリを公開すると、だれでも見られます。守りは RLS が受け持ちます（だから手順 4 が大切です）。
+- **service_role / Secret key（`sb_secret_` から始まる）は、ぜったいに書きません。** RLS を通りぬける鍵です。
+- 次の 3 つは、コード・チャット・スクリーンショットのどこにも出しません: service_role / Secret key、手順 1 の Database Password、API の設定画面のスクリーンショット（キーが写るため）。
 
 書いたら、学習者が道すじのステップ6（ログインの画面）を作ります。手順 6 からは、そのログインの画面を使います（まだできていなければ、Yuki がメンター用の答えで確かめます）。
 
@@ -100,26 +107,38 @@ export const SUPABASE_ANON_KEY = "<anon のキー>";
    - 「**Auto Confirm User**」にチェックを入れます（確認メールを送らずに使えるようにします）。
 2. 店長が（その場で、店長の端末で）アプリを開き、そのメールとパスワードでログインします。
 3. 「職場の合言葉を決めます」の画面が出るので、店長が合言葉を 2 回入れて「合言葉を決める」を押します。ここで職場ができ、店長が manager になります。
-4. **Table Editor** → `workspaces` に 1 行できたことを確かめ、その行の `id`（職場の id）を控えます（手順 7 で使います）。
+4. **Table Editor** → `workspaces` に 1 行できたことを確かめます。この 1 行ができるまで、手順 7 には進みません。
 
 合言葉の決め方の画面は、職場ごとに 1 回だけ出ます。2 回目からは「合言葉を入れてください」の画面になります。
 
 ## 7. 職場の人を足す
 
+**店長が、ログインして合言葉を決めたあと（手順 6 が終わって、`workspaces` に 1 行できたあと）にだけ**行います。先に足してはいけません。
+
+もし足す前に、職場の人がログインしてしまうと、その人には「合言葉を決める」の画面が出ます。そこで合言葉を決めると、その人だけの 2 つ目の職場ができてしまいます。
+
+そうなったときの直し方:
+1. 下の SQL で、その人を正しい職場（店長の職場）に足します。
+2. その人に、ログインしなおしてもらいます（アプリは、いちばん古い職場を開くので、店長の職場が開きます）。
+3. まちがってできた職場は、SQL Editor で消してかまいません: `delete from public.workspaces where id = '<まちがって作った職場の id>';`（`workspaces` の行の `id` は、Table Editor で見ます）。
+
 1 人ずつ、次を行います。
 
 1. **Authentication** → **Users** → 「Add user」→「Create new user」で、アカウントを作ります（メールは名前の入っていないもの、「Auto Confirm User」にチェック）。
-2. Users の一覧で、その人の **UID**（`auth.users` の id）をコピーします。
-3. **SQL Editor** で、次を流します（`<…>` を置きかえます）。SQL Editor は管理者の権限で動くので、RLS を通らずに入れられます。
+2. **SQL Editor** で、次を流します（`<…>` を置きかえます）。SQL Editor は管理者の権限で動くので、RLS を通らずに入れられます。メールだけで足せます。
 
 ```sql
-insert into workspace_members (workspace_id, user_id, role)
-values ('<職場の id>', '<その人の UID>', 'member');
+insert into public.workspace_members (workspace_id, user_id, role)
+select w.id, u.id, 'member'
+from public.workspaces w, auth.users u
+where u.email = '<その人のログイン用メール>'
+  and w.id = (select id from public.workspaces order by created_at limit 1);
+
+select * from public.workspace_members;  -- 2 行になっていれば OK
 ```
 
-4. その人に、ログイン用のメールとパスワード、職場の合言葉を**手渡し**で伝えます（紙に書いて渡したら、覚えたあとで捨ててもらいます）。
-
-**足す前にログインした人**には、「職場の合言葉を決めます」の画面が出ます。ここで合言葉を決めると、その人だけの別の職場ができてしまいます。店長でない人には「足してもらってからログインしなおしてください」と伝えておきます。もし作ってしまったら、Yuki が SQL Editor でその職場を消します（`delete from workspaces where id = '<まちがえてできた職場の id>';`）。
+職場の人が 2 人目以降のときは、行が増えます（店長 1 行 + 職場の人の数）。`insert` が 0 行のときは、メールの書きまちがいです。
+3. その人に、ログイン用のメールとパスワード、職場の合言葉を**手渡し**で伝えます（紙に書いて渡したら、覚えたあとで捨ててもらいます）。
 
 ## 8. 動くか確かめる
 
@@ -136,15 +155,70 @@ values ('<職場の id>', '<その人の UID>', 'member');
 
 ## 9. 困ったとき
 
+ダッシュボードのメニュー名は変わることがあります。
+
 | 起きること | 見るところ |
 | --- | --- |
 | 「メールアドレスかパスワードが違います」 | Users にその人がいるか。「Auto Confirm User」にチェックを入れたか（入れ忘れたら、Users の一覧でその人を選んで確認済みにする） |
 | 合言葉は合っているのに「合言葉が違います」 | 全角・半角や、大文字・小文字のちがい。店長が合言葉を変えたあとなら、新しい合言葉を使う |
-| 店長でない人に「職場の合言葉を決めます」が出る | その人が `workspace_members` に入っていない（手順 7 の 3 をまだしていない）。入っていないと、職場の行が 0 件に見えます |
+| 店長でない人に「合言葉を決める」が出る | その人が `workspace_members` に入っていない（手順 7 をまだしていない）。入っていないと、職場の行が 0 件に見えます。ここで合言葉を決めさせない（手順 7 の「そうなったときの直し方」） |
 | 「ログインできませんでした: …」 | プロジェクトが一時停止していないか、ネットにつながっているか |
 | 「職場の作成に失敗しました」 | 手順 3 の SQL を流したか |
 | 何も読みこまれない・画面が止まる | プロジェクトが一時停止していないか（ダッシュボードで Restore） |
 | お試しモードのまま、Supabase に保存されない | `config.js` の 2 つが空のまま。または、保存先がまだ `createLocalBackend` のまま（道すじのステップ6） |
+
+### 9-a. 合言葉を、全員が忘れた
+
+名前は暗号化されているので、**合言葉がないと戻せません**（Yuki にも戻せません）。やり直すしかありません。SQL Editor で、次を流します。
+
+```sql
+delete from public.workspaces;
+```
+
+消えるもの: `workspaces`（職場）と、そこにつながる `workspace_members`（職場の人の紐づけ）・`staff`（暗号化した名前）・`shifts`（シフト）。`schema.sql` の `on delete cascade` で、まとめて消えます。消えないもの: Users のアカウント（`auth.users`）。ログイン用のメールとパスワードは、そのまま使えます。
+
+そのあと、手順 6（店長が新しい合言葉を決める）と手順 7（職場の人を足す）を、もう一度行います。スタッフとシフトは、入れなおしです。
+
+### 9-b. 表と関数を、まるごと作りなおす
+
+`schema.sql` を直したときなどに使います。**データは全部消えます。** 先に 9-c のバックアップを取ります。SQL Editor で、次を流します（表を先に消すと、RLS のポリシーとトリガーもいっしょに消えます）。
+
+```sql
+drop table if exists public.shifts cascade;
+drop table if exists public.staff cascade;
+drop table if exists public.workspace_members cascade;
+drop table if exists public.workspaces cascade;
+
+drop function if exists public.create_workspace(text, int, text);
+drop function if exists public.rotate_workspace(uuid, text, int, text, int, jsonb);
+drop function if exists public.check_staff_key_version();
+drop function if exists public.keep_a_manager();
+drop function if exists public.is_member(uuid);
+drop function if exists public.is_manager(uuid);
+```
+
+（トリガー `staff_key_version` と `members_keep_a_manager` は、表といっしょに消えます。）そのあと、手順 3 のとおり `schema.sql` をもう一度流し、手順 4 で RLS を確かめ、手順 6・7 をやりなおします。
+
+### 9-c. 無料プランの止まり方と、バックアップ
+
+- 1 週間ほど使われないと、プロジェクトが一時停止します。ダッシュボードの「Restore」で戻せます。
+- 無料プランには、自動のバックアップがありません。
+- 簡単なバックアップ: **Table Editor** で、表（`workspaces`・`workspace_members`・`staff`・`shifts`）を 1 つずつ開き、CSV で書き出して（Export）、学習者の管理する場所に置きます。名前は暗号文のままなので、合言葉がないと読めません。ファイルをチャットで送ったり、公開の場所に置いたりしません。
+
+### 9-d. RLS の簡単な自己チェック
+
+職場に入っていない人には、行が 0 件に見えることを確かめます。**手早い確認だけです**（くわしい確かめは `templates/shift-privacy/README.md` の「Supabase で使う手順」の 2）。SQL Editor で、次を流します。`<職場に入っていない人の UID>` は、Users にある、まだ職場に足していないアカウントの UID です。
+
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"<職場に入っていない人の UID>"}';
+select count(*) from public.workspaces;  -- 0
+select count(*) from public.staff;       -- 0
+rollback;
+```
+
+0 以外が出たら、先へ進まずに、手順 4 をやりなおします。
 
 ## 10. このあと学習者が作るところ
 

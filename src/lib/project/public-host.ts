@@ -85,6 +85,10 @@ export const PUBLIC_PAGE_HEADERS: Readonly<Record<string, string>> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Cache-Control": "no-store",
+  // 公開ページはリンクで開くだけで、どこにも埋め込まない（クリックジャッキング対策）。
+  // 学習者のページは CDN の supabase-js とインラインスクリプトを使うので、frame-ancestors 以外の CSP は付けない
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
 };
 
 /**
