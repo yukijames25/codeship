@@ -19,6 +19,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 /**
  * 台本（steps）どおりに操作しながら学習者のコードを動かし、結果を1つ返す（spec §5.1.1）。
  * - logs・bodyText は最後の iframe の今の中身、errors は全部の iframe の分（+ 手の問題の文）、dom は最初の iframe のもの。
+ * - wait は、iframe に何も送らず、親の側で ms だけ待つ（時間のかかる処理が終わるのを待つ）。
  * - reload は、今の iframe の保存の中身を新しい iframe に渡して、同じコードで読み込み直す。中身はメモリだけで受け渡す。
  * - 全体が timeoutMs を超えるか、どれかの iframe の最初の結果が時間切れか、stop()（同じ箱の次の実行を含む）なら、
  *   今の iframe を消して timedOut: true。
@@ -89,6 +90,10 @@ export function runWithSteps(
         // 同じ箱で新しい iframe を動かす（前の iframe は runInIframe が止めて消す）
         current = runInIframe(container, files, { probes: null, storage, onLateOutput });
         await firstResult(current);
+        continue;
+      }
+      if (step.kind === "wait") {
+        await settle(step.ms);
         continue;
       }
       const p = await ask(current.step(step));

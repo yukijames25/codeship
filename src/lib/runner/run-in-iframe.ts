@@ -38,7 +38,7 @@ export interface IframeRun {
   /** 最後に受け取った中身（まだ無ければ opts.storage ?? {}）の写し */
   storage: () => SandboxStorage;
   /** fill か click を1つ行う。問題が無ければ null。stop() されたら reject */
-  step: (step: Exclude<RunStep, { kind: "reload" }>) => Promise<StepProblem | null>;
+  step: (step: Extract<RunStep, { kind: "fill" | "click" }>) => Promise<StepProblem | null>;
   /** iframe の「今の」出力（読み込みからの全部。上限は今のまま） */
   collect: () => Promise<{ logs: string[]; errors: string[]; bodyText: string }>;
 }

@@ -1,7 +1,13 @@
 import { parse as parseHtml } from "node-html-parser";
 import postcss from "postcss";
 import { z } from "zod";
-import { RUN_STEPS_MAX, RUN_STEPS_MAX_RELOADS, RUN_STEP_VALUE_MAX_CHARS } from "@/config/limits";
+import {
+  RUN_STEP_VALUE_MAX_CHARS,
+  RUN_STEP_WAIT_MAX_MS,
+  RUN_STEPS_MAX,
+  RUN_STEPS_MAX_RELOADS,
+  RUN_STEPS_WAIT_TOTAL_MAX_MS,
+} from "@/config/limits";
 import type { RunStep } from "@/lib/runner/steps";
 
 export type FileKind = "html" | "css" | "js";
@@ -178,6 +184,10 @@ const runStepSchema = z.union([
     .object({ reload: z.literal(true) })
     .strict()
     .transform((): RunStep => ({ kind: "reload" })),
+  z
+    .object({ wait: z.number().int().min(1).max(RUN_STEP_WAIT_MAX_MS) })
+    .strict()
+    .transform(({ wait }): RunStep => ({ kind: "wait", ms: wait })),
 ]);
 
 const runStepsSchema = z
@@ -186,7 +196,11 @@ const runStepsSchema = z
   .max(RUN_STEPS_MAX, { message: `run_steps は${RUN_STEPS_MAX}手までです` })
   .refine((steps) => steps.filter((s) => s.kind === "reload").length <= RUN_STEPS_MAX_RELOADS, {
     message: `run_steps の reload は${RUN_STEPS_MAX_RELOADS}回までです`,
-  });
+  })
+  .refine(
+    (steps) => steps.reduce((n, s) => n + (s.kind === "wait" ? s.ms : 0), 0) <= RUN_STEPS_WAIT_TOTAL_MAX_MS,
+    { message: `run_steps の wait は合計${RUN_STEPS_WAIT_TOTAL_MAX_MS}ミリ秒までです` },
+  );
 
 /** YAML（snake_case）を検証し、camelCase の Assignment（contentVersion を除く）に変換する。 */
 export const assignmentFileSchema = z

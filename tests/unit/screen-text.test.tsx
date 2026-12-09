@@ -61,6 +61,9 @@ describe("screen-text", () => {
     expect(lines[6]).toBe("もう一度［実行］する（保存したデータはそのまま）");
     expect(lines[11]).toBe("もう一度［実行］する（保存したデータはそのまま）");
   });
+  it("runStepsText は wait を秒で書く", () => {
+    expect(runStepsText([{ kind: "wait", ms: 800 }])).toEqual(["0.8秒待つ"]);
+  });
   it("ResultView は共有ラベルを表示する", () => {
     const html = renderToStaticMarkup(
       <ResultView
