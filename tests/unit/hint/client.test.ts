@@ -28,6 +28,16 @@ describe("requestHint", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
+  it("AI_HINT_MODEL があれば、ヒントだけそのモデルを使う（空白だけなら使わない）", async () => {
+    const f = vi.fn().mockResolvedValue(res(hint));
+    const r = await requestHint(input, { fetch: f, env: { ...env, AI_REVIEW_MODEL: "m1", AI_HINT_MODEL: "h1" } });
+    expect(r).toEqual({ ok: true, text: hint, rejected: [], model: "h1" });
+    expect(JSON.parse(f.mock.calls[0][1].body).model).toBe("h1");
+    const g = vi.fn().mockResolvedValue(res(hint));
+    await requestHint(input, { fetch: g, env: { ...env, AI_REVIEW_MODEL: "m1", AI_HINT_MODEL: "  " } });
+    expect(JSON.parse(g.mock.calls[0][1].body).model).toBe("m1");
+  });
+
   it("コードが少なければそのまま返す", async () => {
     const f = vi.fn().mockResolvedValue(res(hint));
     const r = await requestHint(input, { fetch: f, env: { ...env, AI_REVIEW_MODEL: "m1" } });
@@ -48,6 +58,10 @@ describe("requestHint", () => {
     expect(msgs[msgs.length - 2]).toEqual({ role: "assistant", content: codey });
     expect(msgs[msgs.length - 1].role).toBe("user");
     expect(msgs[msgs.length - 1].content).toContain("コードが多すぎ");
+    // 1分の上限に収めるため、作り直しにはファイルを入れず、質問と 1 回目の答えだけ
+    expect(msgs.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
+    expect(msgs[1].content).toContain("<<<質問ここから>>>");
+    expect(msgs[1].content).not.toContain("<<<ファイルここから>>>");
   });
 
   it("2 回とも弾かれると code_only と弾いた 2 つの文（3 回目は呼ばない）", async () => {

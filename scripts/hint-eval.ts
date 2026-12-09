@@ -16,7 +16,7 @@
 // client.ts は `import "server-only"` を持つため、review:eval と同じく `tsx --conditions=react-server` で動かす。
 // 無料枠のため、例と例の間を --delay 秒（既定 25 秒）あける。429 なら 60 秒待って、その呼び出しを 1 回だけやり直す
 // （それでも rate_limited なら、さらに 60 秒待って、その例を 1 回だけやり直す）。
-// ファイルを 12,000 文字まで渡すので 1 回の呼び出しが大きく、無料枠では --delay 65 くらいにすると 429 が減る。
+// 1 回の相談で 3,000〜5,000 トークンほど使い、無料枠は 1 分 8,000 トークンなので、--delay 65 くらいにすると 429 が減る。
 // HTTPS のプロキシの内側では `NODE_USE_ENV_PROXY=1 npm run hint:eval` で動かす。
 import fs from "node:fs";
 import { hintEvalFiles, loadHintEvals } from "../src/lib/content/hint-evals";

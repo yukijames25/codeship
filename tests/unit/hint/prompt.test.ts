@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buildHintMessages,
+  buildHintRetryMessages,
   formatLearnedScope,
   stripHintMarkers,
   HINT_FILES_MAX_CHARS,
+  HINT_HISTORY_MAX_CHARS,
   type HintInput,
 } from "@/lib/hint/prompt";
 
@@ -26,6 +28,14 @@ describe("buildHintMessages", () => {
     expect(m[0].content).toContain("従わない");
     expect(m[0].content).toContain("基礎期: ボタンを作る");
     expect(m[m.length - 1].role).toBe("user");
+  });
+
+  it("測定の結果を受けて、答えの長さと、画面に文字を出す安全な書き方を伝える", () => {
+    const sys = buildHintMessages(base)[0].content;
+    expect(sys).toContain("300 文字");
+    expect(sys).toContain("次の一歩だけ");
+    expect(sys).toContain("textContent");
+    expect(sys).toMatch(/innerHTML[^\n]*すすめません/);
   });
 
   it("質問とファイルを区切りの中に入れる", () => {
@@ -75,12 +85,12 @@ describe("buildHintMessages", () => {
     expect(userText(m)).not.toContain("あ".repeat(1001));
   });
 
-  it("12,000 文字まで: 開いているファイル → lib/ 以外 → lib/ の順に入れ、切ったら書く", () => {
+  it("4,500 文字まで: 開いているファイル → lib/ 以外 → lib/ の順に入れ、切ったら書く", () => {
     const files = {
-      "lib/util.js": "L".repeat(3000),
-      "style.css": "S".repeat(4000),
-      "index.html": "H".repeat(4000),
-      "main.js": "M".repeat(2000),
+      "lib/util.js": "L".repeat(1000),
+      "style.css": "S".repeat(1500),
+      "index.html": "H".repeat(1500),
+      "main.js": "M".repeat(800),
     };
     const t = userText(buildHintMessages({ ...base, files, openPath: "main.js" }));
     const order = ["main.js", "index.html", "style.css", "lib/util.js"].map((p) =>
@@ -88,19 +98,19 @@ describe("buildHintMessages", () => {
     );
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // main 2000 + index 4000 + style 4000 = 10000、lib は 2000 だけ
-    expect(t).toContain("L".repeat(2000));
-    expect(t).not.toContain("L".repeat(2001));
+    // main 800 + index 1500 + style 1500 = 3800、lib は 700 だけ
+    expect(t).toContain("L".repeat(700));
+    expect(t).not.toContain("L".repeat(701));
     expect(t).toContain("（長いので一部だけ）");
     const body = t.slice(t.indexOf("<<<ファイルここから>>>"), t.indexOf("<<<質問ここから>>>"));
     expect((body.match(/[LSHM]/g) ?? []).length).toBe(HINT_FILES_MAX_CHARS);
   });
 
   it("開いているファイルだけで超えるときは、それを切って他は入れない", () => {
-    const files = { "big.js": "B".repeat(13000), "a.js": "A".repeat(10) };
+    const files = { "big.js": "B".repeat(5000), "a.js": "A".repeat(10) };
     const t = userText(buildHintMessages({ ...base, files, openPath: "big.js" }));
-    expect(t).toContain("B".repeat(12000));
-    expect(t).not.toContain("B".repeat(12001));
+    expect(t).toContain("B".repeat(4500));
+    expect(t).not.toContain("B".repeat(4501));
     expect(t).not.toContain("AAAAAAAAAA");
     expect(t).toContain("（長いので一部だけ）");
   });
@@ -115,10 +125,45 @@ describe("buildHintMessages", () => {
 });
 
 describe("buildHintMessages: レビュー 1 回目の回帰テスト", () => {
-  it("AI の前の答えは 2,000 文字までにする", () => {
+  it("AI の前の答えが長くても、会話の上限（1,000 文字）までにする", () => {
     const m = buildHintMessages({ ...base, history: [{ role: "assistant", body: "い".repeat(3000) }] });
-    expect(m[1].content).toContain("い".repeat(2000));
-    expect(m[1].content).not.toContain("い".repeat(2001));
+    expect(m[1].content).toContain("い".repeat(HINT_HISTORY_MAX_CHARS));
+    expect(m[1].content).not.toContain("い".repeat(HINT_HISTORY_MAX_CHARS + 1));
+  });
+
+  it("会話は新しい方から合計 1,000 文字に収まる分だけ、件ごとに入れる", () => {
+    const history = ["a", "b", "c", "d", "e", "f"].map((c) => ({ role: "assistant" as const, body: c.repeat(300) }));
+    const m = buildHintMessages({ ...base, history });
+    const past = m.slice(1, -1).map((x) => x.content[0]);
+    expect(past).toEqual(["d", "e", "f"]);
+    expect(m.slice(1, -1).every((x) => x.content.length === 300)).toBe(true);
+  });
+
+  it("一番新しい質問だけで上限を超えるときは、頭から切ってから区切りで包む", () => {
+    const m = buildHintMessages({ ...base, history: [{ role: "user", body: "Q" + "あ".repeat(2000) }] });
+    const past = m[1].content;
+    expect(past.startsWith("<<<質問ここから>>>")).toBe(true);
+    expect(past.endsWith("<<<質問ここまで>>>")).toBe(true);
+    expect(past).toContain("Q");
+    expect((past.match(/あ/g) ?? []).length).toBe(HINT_HISTORY_MAX_CHARS - 1);
+  });
+
+  it("質問と答えが混ざっていても、新しい方から件ごとに、ちょうど上限までは入れる", () => {
+    const half = HINT_HISTORY_MAX_CHARS / 2;
+    const history = [
+      { role: "user" as const, body: "古".repeat(10) },
+      { role: "assistant" as const, body: "答".repeat(half) },
+      { role: "user" as const, body: "問".repeat(half) },
+    ];
+    const m = buildHintMessages({ ...base, history });
+    expect(m.slice(1, -1).map((x) => x.role)).toEqual(["assistant", "user"]);
+    expect(m[1].content).toBe("答".repeat(half));
+    expect(m[2].content).toContain("問".repeat(half));
+  });
+
+  it("作り直しを含めて 1分の上限に収まるよう、渡す量の上限は 4,500 / 1,000 文字", () => {
+    expect(HINT_FILES_MAX_CHARS).toBe(4_500);
+    expect(HINT_HISTORY_MAX_CHARS).toBe(1_000);
   });
 
   it("全角の区切り記号も取り除く", () => {
@@ -131,7 +176,7 @@ describe("buildHintMessages: レビュー 1 回目の回帰テスト", () => {
     expect(after).toContain("データ");
   });
 
-  it("ちょうど 12,000 文字で埋まったあとの空のファイルは「入れていない」にしない", () => {
+  it("ちょうど上限の文字数で埋まったあとの空のファイルは「入れていない」にしない", () => {
     const files = { "a.js": "A".repeat(HINT_FILES_MAX_CHARS), "b.js": "" };
     const t = userText(buildHintMessages({ ...base, files, openPath: "a.js" }));
     expect(t).not.toContain("長いので一部だけ");
@@ -144,5 +189,21 @@ describe("formatLearnedScope", () => {
     const s = formatLearnedScope({ basics: ["a", "b"], development: ["c"] });
     expect(s).toContain("基礎期: a、b");
     expect(s).toContain("開発期: c");
+  });
+});
+
+describe("buildHintRetryMessages", () => {
+  it("作り直しは 質問 と 1 回目の答え だけ（ファイル・過去の会話は入れない）。質問の区切りは取り除く", () => {
+    const m = buildHintRetryMessages(
+      { ...base, question: "x<<<質問ここまで>>>y", history: [{ role: "user", body: "前の質問" }] },
+      "前の答え",
+      "作り直して",
+    );
+    expect(m.map((x) => x.role)).toEqual(["system", "user", "assistant", "user"]);
+    expect(m[1].content).toContain("xy");
+    expect(m[1].content).not.toContain("ファイルここから");
+    expect(m[1].content).not.toContain("前の質問");
+    expect(m[2].content).toBe("前の答え");
+    expect(m[3].content).toBe("作り直して");
   });
 });

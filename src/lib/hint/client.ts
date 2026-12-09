@@ -1,7 +1,7 @@
 import "server-only";
 import { reviewConfig } from "@/lib/review/client";
 import { codeCheck } from "./code-check";
-import { buildHintMessages, type HintInput, type HintMessage } from "./prompt";
+import { buildHintMessages, buildHintRetryMessages, type HintInput, type HintMessage } from "./prompt";
 
 export type HintOutcome =
   | { ok: true; text: string; rejected: string[]; model: string }
@@ -37,7 +37,10 @@ export async function requestHint(
 ): Promise<HintOutcome> {
   const env = deps.env ?? process.env;
   const doFetch = deps.fetch ?? fetch;
-  const { url, model, key } = reviewConfig(env);
+  const config = reviewConfig(env);
+  const { url, key } = config;
+  // ヒントだけ別のモデルの枠を使いたいときは AI_HINT_MODEL（無ければレビューと同じモデル）
+  const model = env.AI_HINT_MODEL?.trim() || config.model;
   if (!key) return { ok: false, reason: "no_key", rejected: [] };
   const deadline = Date.now() + (deps.budgetMs ?? HINT_TOTAL_BUDGET_MS);
   const minCallMs = deps.minCallMs ?? MIN_CALL_MS;
@@ -78,11 +81,7 @@ export async function requestHint(
   if (codeCheck(first.text, input.files).ok) return { ok: true, text: first.text, rejected, model };
   rejected.push(first.text);
 
-  const second = await call([
-    ...messages,
-    { role: "assistant", content: first.text },
-    { role: "user", content: REGENERATE },
-  ]);
+  const second = await call(buildHintRetryMessages(input, first.text, REGENERATE));
   if (second.kind !== "text") return { ok: false, reason: second.kind, rejected };
   if (codeCheck(second.text, input.files).ok) return { ok: true, text: second.text, rejected, model };
   rejected.push(second.text);
