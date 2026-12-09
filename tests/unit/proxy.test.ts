@@ -34,6 +34,8 @@ describe("shouldRedirectToLogin", () => {
   });
   test("/api/* は送らない（API が 401 の JSON を返す）", () => {
     expect(shouldRedirectToLogin("/api/submissions", false)).toBe(false);
+    expect(shouldRedirectToLogin("/api/hint", false)).toBe(false);
+    expect(shouldRedirectToLogin("/api/hint", true)).toBe(false);
     expect(shouldRedirectToLogin("/api", false)).toBe(false);
   });
   test("/api で始まるだけのページは送る", () => {
