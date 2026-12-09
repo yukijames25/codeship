@@ -410,3 +410,30 @@ a.text-link:visited,
 .prose-ja a:visited {
   color: var(--color-accent);
 }
+
+/*
+ * 印刷（ポートフォリオを「PDF に保存」するときなど）: 白い紙に黒い文字で、メニューは出さない。
+ * 色は意味の名前（--color-*）で使っているので、ここで値だけを差しかえる。
+ */
+@media print {
+  :root {
+    color-scheme: light;
+    --color-surface: #fff;
+    --color-surface-raised: #fff;
+    --color-surface-line: #eee;
+    --color-fg: #000;
+    --color-fg-muted: #444;
+    --color-line: #bbb;
+    --color-line-strong: #888;
+    --color-link: #000;
+    --color-accent: #000;
+    --color-warn: #8a4b00;
+  }
+  nav[aria-label="メインメニュー"] {
+    display: none;
+  }
+  /* 節の見出しだけがページの最後に残らないように */
+  h2 {
+    break-after: avoid;
+  }
+}

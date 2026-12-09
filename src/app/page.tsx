@@ -100,6 +100,13 @@ export default async function HomePage() {
               <EnterDevelopmentLink />
             </p>
           )}
+          {inDevelopment && (
+            <p className="mt-2">
+              <Link href="/portfolio" className="text-link underline underline-offset-4">
+                ポートフォリオを見る
+              </Link>
+            </p>
+          )}
         </section>
       </main>
     </>
