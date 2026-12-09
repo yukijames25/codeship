@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -88,5 +88,16 @@ describe("requestReview", () => {
     const body = JSON.parse(init.body);
     expect(body.temperature).toBe(0.2);
     expect(body.response_format).toEqual({ type: "json_object" });
+  });
+});
+
+describe("reviewConfig のキー", () => {
+  test("前後の空白と改行を取りのぞく", async () => {
+    const { reviewConfig } = await import("@/lib/review/client");
+    expect(reviewConfig({ GROQ_API_KEY: "  gsk_abc\n" }).key).toBe("gsk_abc");
+  });
+  test("空白だけなら設定なし", async () => {
+    const { reviewConfig } = await import("@/lib/review/client");
+    expect(reviewConfig({ GROQ_API_KEY: " \n" }).key).toBeUndefined();
   });
 });

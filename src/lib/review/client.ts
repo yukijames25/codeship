@@ -23,7 +23,8 @@ export function reviewConfig(env: Record<string, string | undefined>): {
   return {
     url: env.AI_REVIEW_URL || DEFAULT_URL,
     model: env.AI_REVIEW_MODEL || DEFAULT_MODEL,
-    key: env.GROQ_API_KEY || undefined,
+    // 貼りつけたときの前後の空白・改行で 401 になるのを防ぐ
+    key: env.GROQ_API_KEY?.trim() || undefined,
   };
 }
 
