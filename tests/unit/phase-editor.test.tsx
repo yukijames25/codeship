@@ -7,13 +7,17 @@ import { reviewArtifact, saveArtifact } from "@/app/development/actions";
 import {
   PhaseEditor,
   PhaseEditorView,
+  editorReducer,
+  editorViewState,
   initialEditorBody,
+  initialEditorState,
+  type EditorState,
   reviewIfReady,
   saveAndClearDraft,
   type PhaseEditorViewProps,
 } from "@/app/development/[phase]/phase-editor";
 import { REVIEW_BODY_MAX } from "@/lib/development";
-import { draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
+import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
 
 const criteria = [
   { id: "problem", title: "誰の何の困りごとかが一文で書かれている" },
@@ -68,6 +72,17 @@ function renderView(props: Partial<PhaseEditorViewProps> = {}) {
   );
 }
 
+function viewProps(s: EditorState): PhaseEditorViewProps {
+  return {
+    ...editorViewState(s, "# ひな形"),
+    locked: false,
+    criteria,
+    onChange: () => {},
+    onSave: () => {},
+    onReview: () => {},
+  };
+}
+
 /** ボタンの開始タグ（名前で探す） */
 function buttonTag(html: string, name: string): string | null {
   const m = [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].find((b) => b[1].includes(name));
@@ -106,15 +121,108 @@ describe("PhaseEditor", () => {
     const key = draftKey("u1", "plan");
     writeDraft(key, "新しい本文");
     vi.mocked(saveArtifact).mockResolvedValue({ ok: true, id: "a1" });
-    await expect(saveAndClearDraft("plan", "新しい本文", key)).resolves.toEqual({ ok: true, id: "a1" });
+    await expect(saveAndClearDraft("plan", "新しい本文", key, () => "新しい本文")).resolves.toEqual({ ok: true, id: "a1" });
     expect(saveArtifact).toHaveBeenCalledWith("plan", "新しい本文");
     expect(readDraft(key)).toBeNull();
 
     // 保存できなかったときは下書きを残す
     writeDraft(key, "まだの本文");
     vi.mocked(saveArtifact).mockResolvedValue({ ok: false, message: "保存できませんでした" });
-    await saveAndClearDraft("plan", "まだの本文", key);
+    await saveAndClearDraft("plan", "まだの本文", key, () => "まだの本文");
     expect(readDraft(key)).toBe("まだの本文");
+  });
+
+  it("保存中に書き足した下書きは、保存のあとも新しい本文で残る", async () => {
+    const key = draftKey("u1", "plan");
+    let current = "送った本文";
+    writeDraft(key, current);
+    vi.mocked(saveArtifact).mockImplementation(async () => {
+      // 保存の返事を待つ間に書き足し、500ms の下書きが書かれた
+      current = "送った本文と、書き足した文";
+      writeDraft(key, current);
+      return { ok: true, id: "a1" };
+    });
+    await saveAndClearDraft("plan", "送った本文", key, () => current);
+    expect(readDraft(key)).toBe("送った本文と、書き足した文");
+
+    // 書き足した分がまだ下書きに書かれていなくても（500ms 前）、今の本文を残す
+    vi.mocked(saveArtifact).mockImplementation(async () => {
+      current = "さらに書き足した";
+      return { ok: true, id: "a2" };
+    });
+    clearDraft(key);
+    await saveAndClearDraft("plan", "送った本文と、書き足した文", key, () => current);
+    expect(readDraft(key)).toBe("さらに書き足した");
+  });
+
+  it("マウント時の下書きの復元を状態に反映する", () => {
+    const start = initialEditorState("保存版", "保存版");
+    const restored = editorReducer(start, { type: "restore", draft: "下書き" });
+    expect(restored.body).toBe("下書き");
+    expect(restored.restored).toBe(true);
+    const view = renderToStaticMarkup(
+      <PhaseEditorView {...viewProps(restored)} />,
+    );
+    expect(view).toContain("保存していない下書きがあります");
+    expect(view).toContain("保存していない変更があります");
+
+    expect(editorReducer(start, { type: "restore", draft: "保存版" })).toBe(start);
+    expect(editorReducer(start, { type: "restore", draft: null })).toBe(start);
+    // 保存版が無ければ、ひな形と比べる
+    const fresh = initialEditorState("# ひな形", null);
+    expect(editorReducer(fresh, { type: "restore", draft: "# ひな形" })).toBe(fresh);
+    expect(editorReducer(fresh, { type: "restore", draft: "書いた" }).body).toBe("書いた");
+  });
+
+  it("レビューの開始から終了まで、busy とボタンが移り変わる", () => {
+    let s = initialEditorState("本文", "本文");
+    s = editorReducer(s, { type: "reviewRequest", max: REVIEW_BODY_MAX });
+    expect(s.busy).toBe("review");
+    let html = renderToStaticMarkup(<PhaseEditorView {...viewProps(s)} />);
+    expect(buttonTag(html, "保存")).toContain("disabled");
+    expect(buttonTag(html, "AI にレビューしてもらう")).toContain("disabled");
+    expect(html).toContain("レビュー中…（30秒ほどかかることがあります）");
+
+    // レビュー中にもう一度押しても、保存を押しても変わらない
+    expect(editorReducer(s, { type: "reviewRequest", max: REVIEW_BODY_MAX })).toBe(s);
+    expect(editorReducer(s, { type: "saveStart" })).toBe(s);
+
+    s = editorReducer(s, { type: "reviewDone", outcome: { review: { status: "unavailable", message: "いまは無理" } } });
+    expect(s.busy).toBeNull();
+    html = renderToStaticMarkup(<PhaseEditorView {...viewProps(s)} />);
+    expect(buttonTag(html, "保存")).not.toContain("disabled");
+    expect(buttonTag(html, "AI にレビューしてもらう")).not.toContain("disabled");
+    expect(html).not.toContain("レビュー中…");
+    expect(html).toContain("いまは無理");
+
+    // 断られたとき（未保存）は busy にならず、文言だけ出す
+    const dirty = editorReducer(initialEditorState("本文", "本文"), { type: "change", body: "書き足した" });
+    const blocked = editorReducer(dirty, { type: "reviewRequest", max: REVIEW_BODY_MAX });
+    expect(blocked.busy).toBeNull();
+    expect(blocked.message).toEqual({ text: "先に保存してください", tone: "error" });
+  });
+
+  it("保存の開始から終了まで、busy と保存版が移り変わる", () => {
+    let s = editorReducer(initialEditorState("# ひな形", null), { type: "change", body: "企画A" });
+    s = editorReducer(s, { type: "saveStart" });
+    expect(s.busy).toBe("save");
+    expect(buttonTag(renderToStaticMarkup(<PhaseEditorView {...viewProps(s)} />), "保存")).toContain("disabled");
+    // 保存中に書き足す
+    s = editorReducer(s, { type: "change", body: "企画AB" });
+    s = editorReducer(s, { type: "saveDone", sent: "企画A", result: { ok: true, id: "a1" } });
+    expect(s.busy).toBeNull();
+    expect(s.saved).toBe("企画A");
+    expect(s.body).toBe("企画AB");
+    expect(editorViewState(s, "# ひな形").dirty).toBe(true);
+
+    const failed = editorReducer(editorReducer(s, { type: "saveStart" }), {
+      type: "saveDone",
+      sent: "企画AB",
+      result: { ok: false, message: "保存できませんでした" },
+    });
+    expect(failed.busy).toBeNull();
+    expect(failed.saved).toBe("企画A");
+    expect(failed.message).toEqual({ text: "保存できませんでした", tone: "error" });
   });
 
   it("未保存の変更があればレビューを呼ばない", async () => {

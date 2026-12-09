@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import {
   reviewArtifact,
   saveArtifact,
@@ -27,10 +27,23 @@ export function initialEditorBody(initial: string, draft: string | null): { body
   return { body: initial, restored: false };
 }
 
-/** 保存する。保存できたら下書きを消す（保存できなかったときは下書きを残す）。 */
-export async function saveAndClearDraft(phase: PhaseId, body: string, key: string): Promise<SaveArtifactResult> {
+/**
+ * 保存する。保存できたら、そのとき書く欄にある本文（currentBody）が送った本文と同じなら下書きを消す。
+ * 保存の返事を待つ間に書き足していたら、消さずに今の本文を下書きに書く（書き足した分を失わない）。
+ * 保存できなかったときは下書きを残す。
+ */
+export async function saveAndClearDraft(
+  phase: PhaseId,
+  body: string,
+  key: string,
+  currentBody: () => string,
+): Promise<SaveArtifactResult> {
   const result = await saveArtifact(phase, body);
-  if (result.ok) clearDraft(key);
+  if (result.ok) {
+    const now = currentBody();
+    if (now === body) clearDraft(key);
+    else writeDraft(key, now);
+  }
   return result;
 }
 
@@ -67,6 +80,89 @@ export async function reviewIfReady({
 
 type Busy = "save" | "review" | null;
 type Message = { text: string; tone: "info" | "error" } | null;
+
+const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
+const REVIEW_FAILED = "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください";
+
+/** 書く欄の状態。移り変わりは editorReducer だけで行う。 */
+export interface EditorState {
+  body: string;
+  /** 最新の保存版の本文。まだ保存していなければ null */
+  saved: string | null;
+  /** 最初の中身（保存版、無ければひな形）。マウント時の下書きと比べる */
+  initial: string;
+  restored: boolean;
+  busy: Busy;
+  message: Message;
+  review: ShownReview | null;
+}
+
+export type EditorAction =
+  | { type: "restore"; draft: string | null }
+  | { type: "change"; body: string }
+  | { type: "saveStart" }
+  | { type: "saveDone"; sent: string; result: SaveArtifactResult }
+  | { type: "saveError" }
+  | { type: "reviewRequest"; max: number }
+  | { type: "reviewDone"; outcome: { review: ShownReview } | { message: string } }
+  | { type: "reviewError" };
+
+export function initialEditorState(initial: string, saved: string | null): EditorState {
+  return { body: initial, saved, initial, restored: false, busy: null, message: null, review: null };
+}
+
+export function editorReducer(state: EditorState, action: EditorAction): EditorState {
+  switch (action.type) {
+    case "restore": {
+      const start = initialEditorBody(state.initial, action.draft);
+      return start.restored ? { ...state, body: start.body, restored: true } : state;
+    }
+    case "change":
+      return { ...state, body: action.body, message: null };
+    case "saveStart":
+      if (state.busy) return state;
+      return { ...state, busy: "save", message: null };
+    case "saveDone":
+      if (!action.result.ok) return { ...state, busy: null, message: { text: action.result.message, tone: "error" } };
+      return {
+        ...state,
+        busy: null,
+        saved: action.sent,
+        restored: false,
+        message: { text: "保存しました", tone: "info" },
+      };
+    case "saveError":
+      return { ...state, busy: null, message: { text: SAVE_FAILED, tone: "error" } };
+    case "reviewRequest": {
+      if (state.busy) return state;
+      // 呼ばずに断るときは「レビュー中…」を出さない
+      const blocked = reviewBlockMessage(state.body, state.saved, action.max);
+      if (blocked) return { ...state, message: { text: blocked, tone: "error" } };
+      return { ...state, busy: "review", message: null, review: null };
+    }
+    case "reviewDone":
+      return "review" in action.outcome
+        ? { ...state, busy: null, review: action.outcome.review }
+        : { ...state, busy: null, message: { text: action.outcome.message, tone: "error" } };
+    case "reviewError":
+      return { ...state, busy: null, message: { text: REVIEW_FAILED, tone: "error" } };
+  }
+}
+
+/** 状態から、見た目に渡すもの（ボタンを押せるかは busy で決まる）。 */
+export function editorViewState(
+  state: EditorState,
+  template: string,
+): Pick<PhaseEditorViewProps, "body" | "dirty" | "restored" | "busy" | "message" | "review"> {
+  return {
+    body: state.body,
+    dirty: state.body !== (state.saved ?? template),
+    restored: state.restored,
+    busy: state.busy,
+    message: state.message,
+    review: state.review,
+  };
+}
 
 export interface PhaseEditorViewProps {
   body: string;
@@ -184,24 +280,24 @@ export interface PhaseEditorProps {
 /** フェーズの書く欄（クライアント）。保存していない変更は localStorage に下書きとして残す。 */
 export function PhaseEditor({ phase, userId, template, savedBody, locked, reviewMax, criteria }: PhaseEditorProps) {
   const key = draftKey(userId, phase);
-  const initial = savedBody ?? template;
-  const [body, setBody] = useState(initial);
-  const [saved, setSaved] = useState<string | null>(savedBody);
-  const [restored, setRestored] = useState(false);
-  const [busy, setBusy] = useState<Busy>(null);
-  const [message, setMessage] = useState<Message>(null);
-  const [review, setReview] = useState<ShownReview | null>(null);
+  const [state, dispatch] = useReducer(editorReducer, null, () =>
+    initialEditorState(savedBody ?? template, savedBody),
+  );
+  // イベントの中で最新の状態を読むための ref。本文は onChange で、すぐにも書き換える
+  // （保存の返事を待つ間の書き足しを見分けるため）
+  const bodyRef = useRef(state.body);
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+    bodyRef.current = state.body;
+  }, [state]);
+  // 二重押しを防ぐ（state の反映を待たずに分かるように ref で持つ）
+  const busyRef = useRef(false);
 
-  // 下書きを読むのは最初の1回だけ（保存のあとサーバーから新しい保存版が届いても読み直さない）
-  const initialRef = useRef(initial);
+  // 下書きを読むのは最初の1回だけ（localStorage はサーバーの描画では読めないので、マウントしてから）
   useEffect(() => {
     if (locked) return;
-    const start = initialEditorBody(initialRef.current, readDraft(key));
-    if (start.restored) {
-      // localStorage はサーバーの描画では読めないので、マウントしてから出す
-      setBody(start.body);
-      setRestored(true);
-    }
+    dispatch({ type: "restore", draft: readDraft(key) });
   }, [key, locked]);
 
   const persist = useCallback((value: string) => writeDraft(key, value), [key]);
@@ -210,67 +306,52 @@ export function PhaseEditor({ phase, userId, template, savedBody, locked, review
   const onChange = useCallback(
     (value: string) => {
       if (locked) return;
-      setBody(value);
-      setMessage(null);
+      bodyRef.current = value;
+      dispatch({ type: "change", body: value });
       draft.call(value);
     },
     [draft, locked],
   );
 
   const onSave = useCallback(async () => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     // 保存に失敗しても書いた内容が残るよう、先に下書きを書いておく
     draft.flush();
-    const sending = body;
-    setBusy("save");
-    setMessage(null);
+    const sending = bodyRef.current;
+    dispatch({ type: "saveStart" });
     try {
-      const result = await saveAndClearDraft(phase, sending, key);
-      if (result.ok) {
-        setSaved(sending);
-        setRestored(false);
-        setMessage({ text: "保存しました", tone: "info" });
-      } else {
-        setMessage({ text: result.message, tone: "error" });
-      }
+      const result = await saveAndClearDraft(phase, sending, key, () => bodyRef.current);
+      dispatch({ type: "saveDone", sent: sending, result });
     } catch {
-      setMessage({ text: "保存できませんでした。時間をおいてもう一度お試しください", tone: "error" });
+      dispatch({ type: "saveError" });
     } finally {
-      setBusy(null);
+      busyRef.current = false;
     }
-  }, [body, busy, draft, key, phase]);
+  }, [draft, key, phase]);
 
   const onReview = useCallback(async () => {
-    if (busy) return;
-    setMessage(null);
-    // 呼ばずに断るときは「レビュー中…」を出さない
-    const blocked = reviewBlockMessage(body, saved, reviewMax);
-    if (blocked) {
-      setMessage({ text: blocked, tone: "error" });
-      return;
-    }
-    setBusy("review");
-    setReview(null);
+    if (busyRef.current) return;
+    const body = bodyRef.current;
+    const saved = stateRef.current.saved;
+    dispatch({ type: "reviewRequest", max: reviewMax });
+    // reducer と同じ判定。断るときはサーバーを呼ばない
+    if (reviewBlockMessage(body, saved, reviewMax)) return;
+    busyRef.current = true;
     try {
       const outcome = await reviewIfReady({ phase, body, savedBody: saved, max: reviewMax });
-      if ("review" in outcome) setReview(outcome.review);
-      else setMessage({ text: outcome.message, tone: "error" });
+      dispatch({ type: "reviewDone", outcome });
     } catch {
-      setMessage({ text: "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください", tone: "error" });
+      dispatch({ type: "reviewError" });
     } finally {
-      setBusy(null);
+      busyRef.current = false;
     }
-  }, [body, busy, phase, reviewMax, saved]);
+  }, [phase, reviewMax]);
 
   return (
     <PhaseEditorView
-      body={body}
-      dirty={body !== (saved ?? template)}
+      {...editorViewState(state, template)}
       locked={locked}
-      restored={restored}
-      busy={busy}
-      message={message}
-      review={review}
       criteria={criteria}
       onChange={onChange}
       onSave={onSave}
