@@ -55,4 +55,21 @@ describe("buildReviewMessages", () => {
       }
     }
   });
+
+  it("前のフェーズの本文は専用の区切りの内側だけに入る", () => {
+    const msgs = buildReviewMessages({
+      ...base,
+      previous: { title: "前の企画フェーズ", body: "前の本文PREV" },
+    });
+    const user = msgs.find((x) => x.role === "user")!;
+    const sys = msgs.find((x) => x.role === "system")!;
+    const s = user.content.indexOf("<<<前のフェーズここから>>>");
+    const e = user.content.indexOf("<<<前のフェーズここまで>>>");
+    expect(s).toBeGreaterThanOrEqual(0);
+    expect(e).toBeGreaterThan(s);
+    expect(user.content.split("前の本文PREV")).toHaveLength(2);
+    expect(user.content.slice(s, e)).toContain("前の本文PREV");
+    expect(sys.content).not.toContain("前の本文PREV");
+    expect(sys.content).toContain("前のフェーズの文章");
+  });
 });
