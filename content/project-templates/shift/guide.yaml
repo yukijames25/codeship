@@ -84,6 +84,7 @@ steps:
         （`async` と `await` は、基礎期の最後の解説で学びます）。
       - >-
         合言葉が 12 文字より短いときや、2回の入力がちがうときは、決めさせずにメッセージを出します（`.length` と `if` を使います）。
+        `.length` は、配列なら入っている数ですが、文字（文字列）につけると文字の数が分かります（`合言葉.length` で、合言葉が何文字かが分かります）。
       - >-
         返ってきた鍵（key）は、`let key = null;` のような変数に入れておくだけにします。
         合言葉や鍵を localStorage に保存したり、画面に出したりしてはいけません。
@@ -205,7 +206,8 @@ steps:
       名前・日付・開始・終了を選んでボタンを押すと、シフトが足され、表に「日付・時間・名前」の行が出ます。
     hints:
       - >-
-        シフトは、`{ staffId, date, start, end }` の形のオブジェクトにして `addShift` に渡します。
+        シフトは、`staffId`・`date`・`start`・`end` の4つのキーを持つオブジェクトにして `addShift` に渡します（day11 のオブジェクトと同じ形です）。
+        たとえば `{ staffId: 選んだ人のid, date: 日付, start: 開始, end: 終了 }` のように、`キー: 値` を4つ並べます。キーの名前は、この4つのとおりに書きます。
         日付は `type="date"`、時間は `type="time"` の入力欄の `value` をそのまま使えます。
       - >-
         保存は、部品（`addShift`）にまかせます。自分で `localStorage` に書くと、名前が読める形で残ってしまいます。
@@ -229,7 +231,7 @@ steps:
     parts:
       - name: addShift
         from: lib/store.js
-        call: "await addShift(backend, { staffId, date, start, end })"
+        call: "await addShift(backend, { staffId: スタッフのid, date: 日付, start: 開始, end: 終了 })"
         returns: 足したシフト。いない staffId を渡すとエラーになります
       - name: backend.listShifts
         from: backend
@@ -259,8 +261,9 @@ steps:
         この部品はネットから読みこみます。ネットにつながっていないと読みこみに失敗し、`app.js` 全体が動かなくなります（お試しモードも動きません）。
       - >-
         supabase-js の関数は、`{ data, error }` の形のオブジェクトを返します。
-        `const { data, error } = await client.from("workspaces").select("id").order("created_at");` のように書くと、`data` と `error` を2つの変数に同時に取り出せます。
-        `error` が `null` でなければ失敗です。`error.message` をメッセージに出します（エラーを投げないので、`catch` ではなく `if` で調べます）。
+        `let result = await client.from("workspaces").select("id").order("created_at");` のように、いつもの `let` で1つの変数に入れます。
+        中身は `result.data`（取り出したもの）と `result.error`（失敗したわけ）の2つです。
+        `result.error` が `null` でなければ失敗です。`result.error.message` をメッセージに出します（エラーを投げないので、`catch` ではなく `if` で調べます）。
       - >-
         index.html に足す部品は、「ログインの画面」（メールとパスワードの入力欄・ログインのボタン・お試しモードのボタン）と、ログアウトのボタンです。
         ログインの画面も `<section>` にして、ほかの画面と同じように `hidden` で切りかえます。パスワードの入力欄は `type="password"` にすると、文字が隠れます。
@@ -269,11 +272,11 @@ steps:
         ここからは、保存先が「お試し」か「Supabase」かで変わります。backend の変数は `let` にして、ログインできたあと（またはお試しモードのボタンを押したあと）に中身を入れ、それから `start()` を呼ぶ形に直します。
       - >-
         `config.js` が空のあいだは、`createClient` を呼ばないようにします（空のまま呼ぶとエラーになり、お試しモードも動かなくなります）。
-        `if` で、URL とキーが両方入っているときだけ呼びます。空のときは、お試しモードのボタンを出しておくと、ログインしなくても練習できます。
+        `if` で、URL とキーが両方入っているときだけ呼びます。`if` の中にもう1つ `if` を書いて、1つずつ調べれば大丈夫です。空のときは、お試しモードのボタンを出しておくと、ログインしなくても練習できます。
       - >-
         ログインに成功したら、自分の職場を探します。いくつも見つかったときは、いちばん古い職場を選びます
-        （`created_at`（その行を作った日時）の順に並べて、1つ目の `data[0].id` を使います）。毎回同じ職場がひらくようにするためです。
-        1つも無いときは `data.length` が `0` です。
+        （`created_at`（その行を作った日時）の順に並べて、1つ目の `result.data[0].id` を使います）。毎回同じ職場がひらくようにするためです。
+        1つも無いときは `result.data.length` が `0` です。
       - >-
         見つかった職場の id を `createSupabaseBackend` に渡すと、ステップ2〜5で作った処理が、そのまま Supabase で動きます（保存先の使い方が同じだからです）。
       - >-
@@ -297,12 +300,12 @@ steps:
         returns: Supabase につなぐもの（client）。1回だけ作ります。config.js が空のときは呼びません
       - name: client.auth.signInWithPassword
         from: supabase-js
-        call: "await client.auth.signInWithPassword({ email, password })"
-        returns: "`{ data, error }`。失敗したときは error にわけが入ります"
+        call: "await client.auth.signInWithPassword({ email: メール, password: パスワード })"
+        returns: "`data` と `error` の2つのキーを持つオブジェクト。失敗したときは error にわけが入ります"
       - name: client.from
         from: supabase-js
         call: await client.from("workspaces").select("id").order("created_at")
-        returns: "`{ data, error }`。data は自分が入っている職場の配列（古い順。入っていなければ空）"
+        returns: "`data` と `error` の2つのキーを持つオブジェクト。data は自分が入っている職場の配列（古い順。入っていなければ空）"
       - name: createSupabaseBackend
         from: lib/supabase-backend.js
         call: createSupabaseBackend(client, 職場のid)
