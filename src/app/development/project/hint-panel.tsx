@@ -1,29 +1,38 @@
 "use client";
 
 import { useEffect, useId, useReducer, useRef, useState } from "react";
-import type { askHint, hintRemaining, loadHintConversation } from "@/app/development/project/hint-actions";
+import type { hintRemaining, loadHintConversation } from "@/app/development/project/hint-actions";
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import { HINT_QUESTION_MAX } from "@/config/limits";
+import type { AskHintInput, AskHintResult } from "@/lib/hint/ask";
+import { AI_TIMEOUT, CONVERSATION_NOT_FOUND, SEND_FAILED } from "@/lib/hint/messages";
 
 // 開発期の「相談」の欄。AI にヒントだけを聞く。
 
-/** 画面が使う相談のサーバーの処理（page.tsx から Server Actions を渡す。テストでは代わりのものを渡す） */
+/**
+ * 画面が使う相談のサーバーの処理（page.tsx から Server Actions を渡す。テストでは代わりのものを渡す）。
+ * 相談を送るのは Server Action ではなく /api/hint（postHint）。Server Action は 1 つずつ順に送られるので、
+ * 長い相談が自動保存などを待たせないようにするため。
+ */
 export interface HintActions {
-  askHint: typeof askHint;
   loadHintConversation: typeof loadHintConversation;
   hintRemaining: typeof hintRemaining;
 }
 
+/** 相談を 1 つ送る（signal で取りやめられる） */
+export type HintAsk = (input: AskHintInput, signal: AbortSignal) => Promise<AskHintResult>;
+
+export const HINT_API_PATH = "/api/hint";
 export const HINT_INTRO = "AI はヒントだけを出します。コードは自分で書きます";
 export const HINT_THINKING = "考えています…";
-export const HINT_SEND_FAILED = "相談を送れませんでした。時間をおいてもう一度お試しください";
-export const HINT_CLIENT_TIMEOUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ";
+export const HINT_SEND_FAILED = SEND_FAILED;
+export const HINT_CLIENT_TIMEOUT = AI_TIMEOUT;
 
 /** 送る前に書きかけの保存を待つ時間の上限（待ちきれなくても相談は送る） */
 export const HINT_FLUSH_WAIT_MS = 10_000;
 /**
- * 返事を待つ時間の上限。サーバーは AI を約 45 秒で打ち切り、ページの制限は 60 秒なので、それより少し長くする。
- * 通信が途切れても「考えています…」のまま止まらないようにするため。
+ * 返事を待つ時間の上限。サーバーは AI を約 45 秒で打ち切り、/api/hint の制限は 60 秒なので、それより少し長くする。
+ * 通信が途切れても「考えています…」のまま止まらないようにするため。過ぎたらリクエストを取りやめる。
  */
 export const HINT_ANSWER_WAIT_MS = 75_000;
 
@@ -42,6 +51,8 @@ export interface HintState {
   pending: number | null;
   /** 次に使う番号（画面の中の id と、遅れて届いた結果を見分けるため） */
   seq: number;
+  /** 画面読み上げに伝える、いま届いた返事・お知らせ（読みこんだ前の相談は読み上げない） */
+  announce: string;
 }
 
 export type HintAction =
@@ -52,7 +63,14 @@ export type HintAction =
   | { type: "loaded"; conversationId: string; messages: { id: string; role: "user" | "assistant"; body: string }[] }
   | { type: "reset" };
 
-export const initialHintState: HintState = { items: [], conversationId: null, remaining: null, pending: null, seq: 1 };
+export const initialHintState: HintState = {
+  items: [],
+  conversationId: null,
+  remaining: null,
+  pending: null,
+  seq: 1,
+  announce: "",
+};
 
 export function hintReducer(state: HintState, action: HintAction): HintState {
   switch (action.type) {
@@ -64,6 +82,7 @@ export function hintReducer(state: HintState, action: HintAction): HintState {
         items: [...state.items, { id: `local-${request}-q`, kind: "user", body: action.question }],
         pending: request,
         seq: request + 1,
+        announce: "",
       };
     }
     case "answered":
@@ -74,6 +93,7 @@ export function hintReducer(state: HintState, action: HintAction): HintState {
         conversationId: action.conversationId,
         remaining: action.remaining,
         pending: null,
+        announce: `AI のヒント: ${action.answer}`,
       };
     case "failed":
       if (action.request !== state.pending) return state;
@@ -84,6 +104,7 @@ export function hintReducer(state: HintState, action: HintAction): HintState {
         conversationId: action.conversationId ?? state.conversationId,
         remaining: typeof action.remaining === "number" ? action.remaining : state.remaining,
         pending: null,
+        announce: action.message,
       };
     case "remaining":
       // 分からない（null）ときに、知っている数を消さない
@@ -114,7 +135,39 @@ export function canSend(text: string, sending: boolean): boolean {
   return !sending && trimmed !== "" && questionLength(trimmed) <= HINT_QUESTION_MAX;
 }
 
-/** 決まった時間で打ち切る。打ち切ったら fallback を返す（元の約束はそのまま放っておく） */
+/** 結果の形をしているか（ok と message / answer の型だけ見る） */
+function isAskHintResult(x: unknown): x is AskHintResult {
+  if (!x || typeof x !== "object") return false;
+  const r = x as Record<string, unknown>;
+  if (r.ok === true) {
+    return typeof r.answer === "string" && typeof r.conversationId === "string" && typeof r.remaining === "number";
+  }
+  return r.ok === false && typeof r.message === "string";
+}
+
+/**
+ * /api/hint に相談を送る。サーバーの結果（ok: false も含む。401・400 の本文も同じ形）をそのまま返す。
+ * 本文が結果の形でなければ「送れませんでした」。通信の失敗・取りやめは例外のまま投げる。
+ */
+export async function postHint(input: AskHintInput, signal: AbortSignal): Promise<AskHintResult> {
+  const res = await fetch(HINT_API_PATH, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+    signal,
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  return isAskHintResult(body) ? body : { ok: false, message: HINT_SEND_FAILED };
+}
+
+/** 決まった時間で打ち切る。打ち切ったら fallback を返す */
 function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => resolve(fallback), ms);
@@ -134,7 +187,8 @@ function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 /**
  * 相談を 1 つ送る流れ（React を使わないのでテストできる）。
  * 1. 送ったことにする（送るボタンが止まる） 2. 書きかけの保存を待つ（失敗・衝突・時間切れでも先へ進む）
- * 3. AI に聞く 4. 結果でもエラーでも、必ず answered か failed を 1 回 dispatch する（送るボタンが戻る）
+ * 3. AI に聞く（answerWaitMs を過ぎたらリクエストを取りやめる）
+ * 4. 結果でもエラーでも、必ず answered か failed を 1 回 dispatch する（送るボタンが戻る）
  */
 export async function sendHint({
   question,
@@ -150,7 +204,7 @@ export async function sendHint({
   /** 送る直前の状態（会話と、この相談の番号を決める） */
   state: HintState;
   dispatch: (action: HintAction) => void;
-  ask: HintActions["askHint"];
+  ask: HintAsk;
   /** 書きかけの保存を送り、終わるまで待つ */
   flush: () => Promise<unknown>;
   openPath: string | null;
@@ -162,23 +216,38 @@ export async function sendHint({
   const request = state.seq;
   const conversationId = state.conversationId;
   dispatch({ type: "send", question: trimmed });
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | null = null;
   try {
     try {
       await withTimeout(flush(), flushWaitMs, false);
     } catch {
       // 保存できなくても相談は送る（AI は最後に保存できた中身を見る）
     }
-    const timedOut = { ok: false as const, message: HINT_CLIENT_TIMEOUT };
-    const r = await withTimeout(ask({ question: trimmed, openPath, conversationId }), answerWaitMs, timedOut);
+    // 取りやめたら、ask が signal を見ていなくても待つのをやめる
+    const aborted = new Promise<never>((_, reject) => {
+      controller.signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+    });
+    aborted.catch(() => {});
+    timer = setTimeout(() => controller.abort(), answerWaitMs);
+    const r = await Promise.race([ask({ question: trimmed, openPath, conversationId }, controller.signal), aborted]);
+    if (controller.signal.aborted) throw new Error("aborted");
     if (r.ok) {
       dispatch({ type: "answered", request, conversationId: r.conversationId, answer: r.answer, remaining: r.remaining });
       return "answered";
     }
     dispatch({ type: "failed", request, message: r.message, remaining: r.remaining, conversationId: r.conversationId });
   } catch {
-    dispatch({ type: "failed", request, message: HINT_SEND_FAILED });
+    dispatch({ type: "failed", request, message: controller.signal.aborted ? HINT_CLIENT_TIMEOUT : HINT_SEND_FAILED });
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
   return "failed";
+}
+
+/** 前の相談を読めなかったとき、覚えた id を忘れるか。「見つからない」（消えた・ほかの人の）ときだけ忘れる */
+export function shouldForgetConversation(message: string): boolean {
+  return message === CONVERSATION_NOT_FOUND;
 }
 
 /** 会話の id を覚えておくキー（ユーザーごと）。再読みこみしても同じ相談を続けられる */
@@ -246,7 +315,10 @@ export function HintPanelView({
   onReset: () => void;
 }) {
   const inputId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const wasSending = useRef(false);
   const sending = state.pending !== null;
   const left = HINT_QUESTION_MAX - questionLength(draft.trim());
   const last = state.items[state.items.length - 1];
@@ -257,8 +329,21 @@ export function HintPanelView({
     if (el) el.scrollTop = el.scrollHeight;
   }, [state.items.length, sending, last?.id]);
 
+  // 送るボタンは送っているあいだ押せなくなり、フォーカスが外れる（ページの先頭に戻る）。
+  // 送り始めたらやりとりの一覧へ、終わったら入力欄へ、フォーカスを移す。
+  // ほかの場所（エディタなど）へ自分で移っていたら、そのままにする
+  useEffect(() => {
+    if (sending === wasSending.current) return;
+    wasSending.current = sending;
+    const active = document.activeElement;
+    const lost = active === null || active === document.body || Boolean(sectionRef.current?.contains(active));
+    if (!lost) return;
+    if (sending) listRef.current?.focus({ preventScroll: true });
+    else inputRef.current?.focus({ preventScroll: true });
+  }, [sending]);
+
   return (
-    <section aria-labelledby="hint-heading" className="panel min-w-0 space-y-3 px-4 py-3">
+    <section ref={sectionRef} aria-labelledby="hint-heading" className="panel min-w-0 space-y-3 px-4 py-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 id="hint-heading" className="mr-auto text-lg font-bold">
           AI に相談
@@ -271,9 +356,9 @@ export function HintPanelView({
 
       <div
         ref={listRef}
-        role="log"
+        role="region"
         aria-label="相談のやりとり"
-        aria-live="polite"
+        tabIndex={0}
         className="max-h-[28rem] min-h-24 space-y-3 overflow-y-auto rounded border border-line bg-surface p-3"
       >
         {state.items.length === 0 && !sending && (
@@ -296,6 +381,10 @@ export function HintPanelView({
           </div>
         )}
       </div>
+      {/* 届いた返事・お知らせだけを読み上げる（読みこんだ前の相談を、開いたとたんに全部読み上げない） */}
+      <p aria-live="polite" className="sr-only">
+        {state.announce}
+      </p>
 
       <form
         onSubmit={(e) => {
@@ -308,6 +397,7 @@ export function HintPanelView({
           質問
         </label>
         <textarea
+          ref={inputRef}
           id={inputId}
           value={draft}
           onChange={(e) => onDraft(e.target.value)}
@@ -317,9 +407,12 @@ export function HintPanelView({
           className="field block min-h-24 w-full resize-y"
         />
         <div className="flex flex-wrap items-center gap-2">
+          {/* 残りの文字数は入力のたびに変わるので読み上げない（入力欄の説明として読める）。超えたときだけ知らせる */}
+          <p aria-live="polite" className="sr-only">
+            {left < 0 ? `${HINT_QUESTION_MAX} 文字を超えています` : ""}
+          </p>
           <p
             id={`${inputId}-count`}
-            aria-live="polite"
             className={`mr-auto text-sm ${left < 0 ? "font-bold text-ng" : "text-fg-muted"}`}
           >
             {left < 0 ? `${-left} 文字多すぎます（${HINT_QUESTION_MAX} 文字まで）` : `あと ${left} 文字`}
@@ -372,11 +465,14 @@ function HintBubble({ item }: { item: HintItem }) {
 export function HintPanel({
   userId,
   actions,
+  ask = postHint,
   flush,
   getOpenPath,
 }: {
   userId: string;
   actions: HintActions;
+  /** 相談を送る（ふつうは /api/hint。画面の確認では代わりのものを渡す） */
+  ask?: HintAsk;
   /** 書きかけの保存を送り、終わるまで待つ（sync.settle） */
   flush: () => Promise<unknown>;
   /** いま開いているファイル */
@@ -404,7 +500,8 @@ export function HintPanel({
         const r = await actions.loadHintConversation(stored);
         if (cancelled) return;
         if (r.ok) dispatch({ type: "loaded", conversationId: stored, messages: r.messages });
-        else writeStoredConversation(storageKey, null);
+        // 一時的な失敗（読みこみ・ログイン切れ）では覚えたままにする
+        else if (shouldForgetConversation(r.message)) writeStoredConversation(storageKey, null);
       } catch {
         // 読めなければ新しい相談から始める
       }
@@ -425,7 +522,7 @@ export function HintPanel({
     const question = draft;
     setDraft("");
     try {
-      const r = await sendHint({ question, state, dispatch, ask: actions.askHint, flush, openPath: getOpenPath() });
+      const r = await sendHint({ question, state, dispatch, ask, flush, openPath: getOpenPath() });
       // 送れなかった質問は、入力欄が空なら戻す（もう一度送りやすくする）
       if (r === "failed") setDraft((now) => (now === "" ? question : now));
     } finally {

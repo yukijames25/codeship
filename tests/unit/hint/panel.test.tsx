@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AskHintInput, AskHintResult } from "@/app/development/project/hint-actions";
+import type { AskHintInput, AskHintResult } from "@/lib/hint/ask";
 import {
   HINT_CLIENT_TIMEOUT,
   HINT_INTRO,
@@ -10,6 +10,8 @@ import {
   HintPanelView,
   canSend,
   hintReducer,
+  postHint,
+  shouldForgetConversation,
   initialHintState,
   questionLength,
   sendHint,
@@ -17,6 +19,7 @@ import {
   type HintState,
 } from "@/app/development/project/hint-panel";
 import { HINT_QUESTION_MAX } from "@/config/limits";
+import { CONVERSATION_NOT_FOUND, LOAD_FAILED, SESSION_EXPIRED } from "@/lib/hint/messages";
 
 const CONV = "11111111-2222-3333-4444-555555555555";
 const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
@@ -157,7 +160,7 @@ describe("sendHint（送る流れ）", () => {
     flush.resolve(true);
     expect(await done).toBe("answered");
     expect(order).toEqual(["flush", "ask"]);
-    expect(ask).toHaveBeenCalledWith({ question: "なぜ？", openPath: "app.js", conversationId: CONV });
+    expect(ask.mock.calls[0][0]).toEqual({ question: "なぜ？", openPath: "app.js", conversationId: CONV });
     expect(sending(st.get())).toBe(false);
     expect(st.get().items.at(-1)).toMatchObject({ kind: "assistant", body: "答え:なぜ？" });
   });
@@ -230,11 +233,15 @@ describe("sendHint（送る流れ）", () => {
   it("返事が来ないままでも、時間で打ち切って送るボタンを戻す。あとで届いた結果は無視する", async () => {
     const st = store();
     const late = deferred<AskHintResult>();
+    let signal: AbortSignal | null = null;
     const done = sendHint({
       question: "q",
       state: st.get(),
       dispatch: st.dispatch,
-      ask: () => late.promise,
+      ask: (_input, s) => {
+        signal = s;
+        return late.promise;
+      },
       flush: async () => true,
       openPath: null,
       answerWaitMs: 5000,
@@ -243,6 +250,8 @@ describe("sendHint（送る流れ）", () => {
     expect(sending(st.get())).toBe(true);
     await vi.advanceTimersByTimeAsync(1);
     expect(await done).toBe("failed");
+    // リクエストそのものを取りやめる
+    expect(signal!.aborted).toBe(true);
     expect(sending(st.get())).toBe(false);
     expect(st.get().items.at(-1)).toMatchObject({ kind: "notice", body: HINT_CLIENT_TIMEOUT });
     const before = st.get();
@@ -305,5 +314,81 @@ describe("HintPanelView", () => {
     const block = renderToStaticMarkup(<HintAnswerText text={"例:\n```js\nconst a = 1;\n```\nです"} />);
     expect(block).toContain("<pre");
     expect(block).toContain("const a = 1;");
+  });
+});
+
+describe("postHint（/api/hint に送る）", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubFetch(status: number, body: string) {
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(body, { status }));
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("JSON で POST し、signal を渡し、結果の形をそのまま返す", async () => {
+    const ok = { ok: true, conversationId: CONV, answer: "a", remaining: 2 };
+    const fetchMock = stubFetch(200, JSON.stringify(ok));
+    const controller = new AbortController();
+    const input = { question: "q", openPath: "app.js", conversationId: null };
+    expect(await postHint(input, controller.signal)).toEqual(ok);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/hint");
+    expect(init.method).toBe("POST");
+    expect(init.signal).toBe(controller.signal);
+    expect(JSON.parse(String(init.body))).toEqual(input);
+  });
+
+  it("400・401 の本文（ok: false）もそのまま返す", async () => {
+    stubFetch(401, JSON.stringify({ ok: false, message: SESSION_EXPIRED }));
+    expect(await postHint({ question: "q", openPath: null, conversationId: null }, new AbortController().signal)).toEqual({
+      ok: false,
+      message: SESSION_EXPIRED,
+    });
+  });
+
+  it("本文が結果の形でなければ（HTML・壊れた JSON）「送れませんでした」", async () => {
+    for (const body of ["<html>error</html>", JSON.stringify({ ok: true }), "null"]) {
+      stubFetch(500, body);
+      expect(await postHint({ question: "q", openPath: null, conversationId: null }, new AbortController().signal)).toEqual({
+        ok: false,
+        message: HINT_SEND_FAILED,
+      });
+    }
+  });
+});
+
+describe("覚えた相談を忘れるとき", () => {
+  it("見つからないときだけ忘れ、一時的な失敗では覚えたまま", () => {
+    expect(shouldForgetConversation(CONVERSATION_NOT_FOUND)).toBe(true);
+    expect(shouldForgetConversation(LOAD_FAILED)).toBe(false);
+    expect(shouldForgetConversation(SESSION_EXPIRED)).toBe(false);
+  });
+});
+
+describe("読み上げ", () => {
+  it("残りの文字数は入力のたびに読み上げない。超えたときだけ知らせる", () => {
+    const html = view(initialHintState, "abc");
+    expect(html).toMatch(/<p id="[^"]*-count" class="[^"]*">あと 997 文字<\/p>/);
+    expect(view(initialHintState, "あ".repeat(HINT_QUESTION_MAX + 1))).toContain(
+      `<p aria-live="polite" class="sr-only">${HINT_QUESTION_MAX} 文字を超えています</p>`,
+    );
+  });
+
+  it("届いた返事だけを読み上げ、読みこんだ前の相談は読み上げない", () => {
+    const loaded = hintReducer(initialHintState, {
+      type: "loaded",
+      conversationId: CONV,
+      messages: [{ id: "m1", role: "assistant", body: "前の返事" }],
+    });
+    expect(loaded.announce).toBe("");
+    expect(view(loaded)).not.toContain('role="log"');
+    let s = hintReducer(loaded, { type: "send", question: "q" });
+    s = hintReducer(s, { type: "answered", request: 1, conversationId: CONV, answer: "新しい返事", remaining: 1 });
+    expect(s.announce).toBe("AI のヒント: 新しい返事");
+    s = hintReducer(s, { type: "send", question: "q2" });
+    expect(s.announce).toBe("");
+    s = hintReducer(s, { type: "failed", request: 2, message: CODE_ONLY });
+    expect(s.announce).toBe(CODE_ONLY);
   });
 });

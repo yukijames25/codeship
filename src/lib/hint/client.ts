@@ -10,7 +10,7 @@ export type HintOutcome =
 /** AI 1 回の呼び出しの制限時間 */
 const TIMEOUT_MS = 30_000;
 /**
- * 作り直しも含めた AI の呼び出し全体の制限時間。ページの maxDuration（60 秒）より短くして、
+ * 作り直しも含めた AI の呼び出し全体の制限時間。/api/hint の maxDuration（60 秒）より短くして、
  * 前後の DB の読み書きの時間を残す（途中で打ち切られると、弾いた応答が保存されず、画面にも結果が返らない）
  */
 export const HINT_TOTAL_BUDGET_MS = 45_000;

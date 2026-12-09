@@ -116,7 +116,9 @@ vi.mock("@/lib/content/phase", async (importOriginal) => {
   return { ...actual, loadLearnedScope: () => ({ basics: ["HTML"], development: ["Supabase"] }) };
 });
 
-const { askHint, loadHintConversation, hintRemaining } = await import("@/app/development/project/hint-actions");
+// 相談を送る本体（/api/hint から呼ぶ）と、読み出しの Server Action
+const { askHint } = await import("@/lib/hint/ask");
+const { loadHintConversation, hintRemaining } = await import("@/app/development/project/hint-actions");
 
 const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
 const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";

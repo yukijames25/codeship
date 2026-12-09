@@ -348,7 +348,6 @@ const fakeActions: ProjectActions = {
   restoreProjectVersion: vi.fn(),
   publishProject: vi.fn(),
   unpublishProject: vi.fn(),
-  askHint: vi.fn(),
   loadHintConversation: vi.fn(),
   hintRemaining: vi.fn(),
 };
