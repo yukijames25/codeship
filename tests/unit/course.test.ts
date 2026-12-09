@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildCourse, lessonsBefore, nextAfterLesson, writeInLabel, writeTabsOf } from "@/lib/course";
+import {
+  buildCourse,
+  lessonsBefore,
+  nextAfterAssignment,
+  nextAfterLesson,
+  writeInLabel,
+  writeTabsOf,
+} from "@/lib/course";
 import type { Lesson } from "@/lib/content/lesson";
 import type { Assignment } from "@/lib/content/schema";
 
@@ -42,6 +49,29 @@ describe("nextAfterLesson", () => {
   });
   it("returns null for an unknown lesson", () => {
     expect(nextAfterLesson(course, "nope")).toBeNull();
+  });
+});
+
+describe("nextAfterAssignment", () => {
+  const course = buildCourse([A("a1", 1, 2), A("a2", 2, 1)], [L("l0", 0, 1), L("l1", 1, 3)]);
+  it("returns the following lesson on the same day", () => {
+    expect(nextAfterAssignment(course, "a1")).toEqual({ kind: "lesson", id: "l1", title: "T-l1" });
+  });
+  it("crosses a day boundary", () => {
+    expect(nextAfterAssignment(buildCourse([A("a1", 1, 1), A("a2", 2, 1)], []), "a1")).toEqual({
+      kind: "assignment",
+      id: "a2",
+      title: "T-a2",
+    });
+  });
+  it("returns null on the last item", () => {
+    expect(nextAfterAssignment(course, "a2")).toBeNull();
+  });
+  it("does not match a lesson with the same id", () => {
+    expect(nextAfterAssignment(course, "l0")).toBeNull();
+  });
+  it("returns null for an unknown assignment", () => {
+    expect(nextAfterAssignment(course, "nope")).toBeNull();
   });
 });
 
