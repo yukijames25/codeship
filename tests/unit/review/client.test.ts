@@ -101,3 +101,79 @@ describe("reviewConfig のキー", () => {
     expect(reviewConfig({ GROQ_API_KEY: " \n" }).key).toBeUndefined();
   });
 });
+
+describe("requestReview の時間予算", () => {
+  const timeoutErr = () => Object.assign(new Error("t"), { name: "TimeoutError" });
+  const timedOut = { status: "unavailable", reason: "timeout" };
+
+  it("1 回目が時間切れなら timeout を返し、投げない", async () => {
+    const f = vi.fn().mockRejectedValue(timeoutErr());
+    const r = await requestReview(input, { fetch: f as unknown as typeof fetch, env });
+    expect(r).toMatchObject(timedOut);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("2 回目は残り時間までしか待たない", async () => {
+    vi.useFakeTimers();
+    try {
+      const spy = vi.spyOn(AbortSignal, "timeout");
+      const f = vi
+        .fn()
+        .mockImplementationOnce(async () => {
+          vi.advanceTimersByTime(30_000);
+          return res("not json");
+        })
+        .mockRejectedValueOnce(timeoutErr());
+      const r = await requestReview(input, { fetch: f as unknown as typeof fetch, env });
+      expect(f).toHaveBeenCalledTimes(2);
+      expect(spy.mock.calls.map((c) => c[0])).toEqual([30_000, 15_000]);
+      expect(r).toMatchObject(timedOut);
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
+  it("AbortError も時間切れとして扱う", async () => {
+    const f = vi.fn().mockRejectedValue(Object.assign(new Error("a"), { name: "AbortError" }));
+    expect(await requestReview(input, { fetch: f as unknown as typeof fetch, env })).toMatchObject(timedOut);
+  });
+
+  it("時間切れ以外の例外は error のまま", async () => {
+    const f = vi.fn().mockRejectedValue(new TypeError("network"));
+    expect(await requestReview(input, { fetch: f as unknown as typeof fetch, env })).toMatchObject({
+      status: "unavailable",
+      reason: "error",
+    });
+  });
+
+  it("2 回目の呼び出し前に予算が尽きていたら fetch しない", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = vi.fn().mockImplementationOnce(async () => {
+        vi.advanceTimersByTime(46_000);
+        return res("not json");
+      });
+      const r = await requestReview(input, { fetch: f as unknown as typeof fetch, env });
+      expect(r).toMatchObject(timedOut);
+      expect(f).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("残りが 3 秒未満なら 2 回目を呼ばない", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = vi.fn().mockImplementationOnce(async () => {
+        vi.advanceTimersByTime(43_000);
+        return res("not json");
+      });
+      const r = await requestReview(input, { fetch: f as unknown as typeof fetch, env });
+      expect(r).toMatchObject(timedOut);
+      expect(f).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

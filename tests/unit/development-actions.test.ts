@@ -272,6 +272,24 @@ describe("reviewArtifact", () => {
     expect(admin.state.inserts).toHaveLength(1);
   });
 
+  test("AI の時間切れでも unavailable の行を残し、時間切れの文言を返す", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    requestReview.mockResolvedValue({ status: "unavailable", reason: "timeout", model: "test-model" });
+    expect(await reviewArtifact("plan")).toEqual({
+      ok: true,
+      review: {
+        status: "unavailable",
+        message: "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ。先に進むことはできます",
+      },
+    });
+    expect(admin.state.inserts).toEqual([
+      {
+        table: "artifact_reviews",
+        row: expect.objectContaining({ status: "unavailable", result: null, artifact_id: "a1" }),
+      },
+    ]);
+  });
+
   test("成功したら ok の行を残す", async () => {
     user.state.tables.phase_artifacts = [
       art("b2", "requirements", "2026-12-09T03:00:00.000Z", "要件の最新"),

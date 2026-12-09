@@ -6,13 +6,17 @@ export type ReviewOutcome =
   | { status: "ok"; result: ReviewResult; model: string }
   | {
       status: "unavailable";
-      reason: "no_key" | "rate_limited" | "error" | "invalid";
+      reason: "no_key" | "rate_limited" | "error" | "invalid" | "timeout";
       model: string;
     };
 
 const DEFAULT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const TIMEOUT_MS = 30_000;
+/** AI 呼び出し全体の持ち時間（関数の上限 60 秒に、DB の処理の分を残す） */
+export const TOTAL_BUDGET_MS = 45_000;
+/** 2 回目はこれより残りが少なければ呼ばない */
+export const MIN_SECOND_CALL_MS = 3_000;
 
 /** レビューと接続確認で使う、AI の呼び先・モデル・鍵（環境変数から。URL とモデルには既定値がある） */
 export function reviewConfig(env: Record<string, string | undefined>): {
@@ -29,7 +33,7 @@ export function reviewConfig(env: Record<string, string | undefined>): {
 }
 
 type Message = { role: "system" | "user" | "assistant"; content: string };
-type Call = { kind: "text"; text: string } | { kind: "rate_limited" } | { kind: "error" };
+type Call = { kind: "text"; text: string } | { kind: "rate_limited" } | { kind: "error" } | { kind: "timeout" };
 
 export async function requestReview(
   input: ReviewInput,
@@ -40,7 +44,11 @@ export async function requestReview(
   const { url, model, key } = reviewConfig(env);
   if (!key) return { status: "unavailable", reason: "no_key", model };
 
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+
   async function call(messages: Message[]): Promise<Call> {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return { kind: "timeout" };
     try {
       const res = await doFetch(url, {
         method: "POST",
@@ -54,7 +62,7 @@ export async function requestReview(
           temperature: 0.2,
           response_format: { type: "json_object" },
         }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remaining)),
       });
       if (res.status === 429) return { kind: "rate_limited" };
       if (!res.ok) return { kind: "error" };
@@ -63,8 +71,9 @@ export async function requestReview(
       };
       const text = data.choices?.[0]?.message?.content;
       return typeof text === "string" ? { kind: "text", text } : { kind: "error" };
-    } catch {
-      return { kind: "error" };
+    } catch (e) {
+      const name = (e as { name?: string } | null)?.name;
+      return name === "TimeoutError" || name === "AbortError" ? { kind: "timeout" } : { kind: "error" };
     }
   }
 
@@ -73,6 +82,7 @@ export async function requestReview(
 
   const first = await call(messages);
   if (first.kind === "rate_limited") return { status: "unavailable", reason: "rate_limited", model };
+  if (first.kind === "timeout") return { status: "unavailable", reason: "timeout", model };
   if (first.kind === "error") return { status: "unavailable", reason: "error", model };
   const r1 = parseReviewText(first.text, ids, input.body);
   if (r1) return { status: "ok", result: r1, model };
@@ -86,7 +96,9 @@ export async function requestReview(
         "前の出力は形が違うか、本文を書き写していました。指定した JSON の形で、すべての基準を入れ、本文を書き写さないで、もう一度だけ出力してください。",
     },
   ];
+  if (deadline - Date.now() < MIN_SECOND_CALL_MS) return { status: "unavailable", reason: "timeout", model };
   const second = await call(retry);
+  if (second.kind === "timeout") return { status: "unavailable", reason: "timeout", model };
   if (second.kind === "rate_limited") return { status: "unavailable", reason: "rate_limited", model };
   if (second.kind === "error") return { status: "unavailable", reason: "error", model };
   const r2 = parseReviewText(second.text, ids, input.body);
