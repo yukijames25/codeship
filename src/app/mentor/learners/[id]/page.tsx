@@ -181,15 +181,19 @@ export default async function LearnerPage(props: {
   let hintLog: HintConversation[] = [];
   let hintError = false;
   let hintTruncated = false;
+  let hintOlder = false;
   {
     const convRes = await supabase
       .from("ai_conversations")
       .select("id, created_at")
       .eq("user_id", id)
       .order("created_at", { ascending: false })
-      .limit(HINT_LOG_LIMIT)
+      // 1 件多く読み、もっと古い会話があるかを知る（あればメンターに伝える）
+      .limit(HINT_LOG_LIMIT + 1)
       .returns<HintConversationRow[]>();
-    const convs = convRes.data ?? [];
+    const fetched = convRes.data ?? [];
+    hintOlder = fetched.length > HINT_LOG_LIMIT;
+    const convs = fetched.slice(0, HINT_LOG_LIMIT);
     let msgs: HintMessageRow[] = [];
     let msgError = null;
     if (!convRes.error && convs.length > 0) {
@@ -366,7 +370,7 @@ export default async function LearnerPage(props: {
               相談ログを読み込めませんでした。時間をおいてもう一度お試しください
             </p>
           ) : (
-            <HintLogSection log={hintLog} truncated={hintTruncated} />
+            <HintLogSection log={hintLog} truncated={hintTruncated} olderConversations={hintOlder} />
           )}
         </section>
 

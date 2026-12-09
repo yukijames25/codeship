@@ -1,13 +1,19 @@
 import { dateTimeInTokyo } from "@/lib/dates";
-import type { HintConversation } from "./hint-log";
+import { HINT_LOG_LIMIT, type HintConversation } from "./hint-log";
+
+export const HINT_OLDER_NOTE = `これより古い相談は表示していません（新しい ${HINT_LOG_LIMIT} 件まで）`;
 
 /** 学習者の AI ヒント相談ログをメンターが読む。質問も応答も文字のまま出す（HTML として描かない） */
 export function HintLogSection({
   log,
   truncated = false,
+  olderConversations = false,
 }: {
   log: HintConversation[];
+  /** メッセージの読み出しの上限に達し、古いメッセージが欠けている */
   truncated?: boolean;
+  /** 新しい 50 件より古い会話がある */
+  olderConversations?: boolean;
 }) {
   if (log.length === 0) {
     return <p className="text-fg-muted">まだ相談がありません。</p>;
@@ -17,6 +23,7 @@ export function HintLogSection({
       {truncated && (
         <p className="mb-2 text-warn">古い相談の一部は表示していません</p>
       )}
+      {olderConversations && <p className="mb-2 text-warn">{HINT_OLDER_NOTE}</p>}
       <ul className="panel divide-y divide-line">
         {log.map((c) => (
           <li key={c.id} className="px-4 py-3">

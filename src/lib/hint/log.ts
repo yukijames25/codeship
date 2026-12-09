@@ -62,22 +62,20 @@ export async function isOwnConversation(
 }
 
 /**
- * 会話のメッセージを新しいほうから最新 40 件読み、古い順に並べて返す。
- * `includeRejected` が false なら弾いた応答を除く（学習者の画面に出さない）。読めなければ例外。
+ * 会話のメッセージのうち弾いていないもの（rejected = false）を新しいほうから最新 40 件読み、古い順に並べて返す。
+ * 学習者の RLS（R4b の migration）でも弾いた応答は読めないが、ここでも除いておく。読めなければ例外。
  */
 export async function loadConversationMessages(
   supabase: SupabaseClient,
   userId: string,
   conversationId: string,
-  { includeRejected }: { includeRejected: boolean },
 ): Promise<HintMessageRow[]> {
-  let query = supabase
+  const { data, error } = await supabase
     .from("ai_messages")
     .select("id, role, body, rejected, created_at")
     .eq("conversation_id", conversationId)
-    .eq("user_id", userId);
-  if (!includeRejected) query = query.eq("rejected", false);
-  const { data, error } = await query
+    .eq("user_id", userId)
+    .eq("rejected", false)
     .order("created_at", { ascending: false })
     .limit(HINT_CONVERSATION_LOAD_MAX)
     .returns<HintMessageRow[]>();

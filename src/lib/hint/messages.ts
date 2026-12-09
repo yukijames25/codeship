@@ -10,6 +10,8 @@ export const QUESTION_TOO_LONG = `質問は${HINT_QUESTION_MAX}文字までで�
 export const DAILY_LIMIT = `今日の相談は${HINT_DAILY_LIMIT}回までです。明日またどうぞ`;
 export const CONVERSATION_NOT_FOUND = "その相談が見つかりません";
 export const AI_UNAVAILABLE = "いまは AI に相談できません。少し待ってからもう一度どうぞ";
+/** 前の相談を読みこんだとき、返事の無い質問の下に出す（弾いた応答・失敗の文は保存した会話に出てこない） */
+export const NO_REPLY = "この質問には、ヒントを出せませんでした";
 export const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
 export const AI_TIMEOUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ";
 export const SEND_FAILED = "相談を送れませんでした。時間をおいてもう一度お試しください";

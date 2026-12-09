@@ -45,6 +45,46 @@ export interface ProjectActions extends HintActions {
 
 export type MobileTab = "editor" | "preview" | "guide" | "hint";
 
+/** スマホで「相談」を開いていないあいだに返事が届いたときの、切りかえの印の読み上げ */
+export const HINT_UNREAD_LABEL = "返事が届きました";
+
+/** スマホの幅の、表示する欄の切りかえボタン。unread なら点と「返事が届きました」を付ける */
+export function MobileTabButton({
+  label,
+  pressed,
+  unread = false,
+  onClick,
+}: {
+  label: string;
+  pressed: boolean;
+  unread?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`relative min-h-11 flex-1 rounded border px-2 text-sm font-bold ${
+        pressed
+          ? "border-accent bg-accent text-on-accent"
+          : "border-line-strong bg-surface-raised text-fg-muted hover:bg-surface-line hover:text-fg"
+      }`}
+    >
+      {label}
+      {unread && (
+        <>
+          <span
+            aria-hidden="true"
+            className="absolute top-1 right-1 inline-block size-2.5 rounded-full bg-accent ring-2 ring-surface-raised"
+          />
+          <span className="sr-only">（{HINT_UNREAD_LABEL}）</span>
+        </>
+      )}
+    </button>
+  );
+}
+
 export function removeConfirmText(path: string): string {
   return `「${path}」を消します。中身も消えます（前に保存した版には残ります）。\n消しますか？`;
 }
@@ -108,6 +148,26 @@ export function ProjectEditor({
   const [tab, setTab] = useState<MobileTab>(guide || initialMobileTab !== "guide" ? initialMobileTab : "editor");
   const skipUnloadPrompt = useRef(false);
   const noteId = useId();
+  /** スマホで「相談」を開いていないあいだに、返事かお知らせが届いた */
+  const [hintUnread, setHintUnread] = useState(false);
+  const [unreadAnnounce, setUnreadAnnounce] = useState("");
+  const hintBoxRef = useRef<HTMLDivElement>(null);
+
+  function selectTab(key: MobileTab) {
+    setTab(key);
+    if (key === "hint") {
+      setHintUnread(false);
+      setUnreadAnnounce("");
+    }
+  }
+
+  /** 返事が届いたとき、相談の欄が見えていなければ（スマホで別の欄を開いている）印をつけて知らせる */
+  const onHintArrive = useCallback(() => {
+    const box = hintBoxRef.current;
+    if (!box || box.getClientRects().length > 0) return;
+    setHintUnread(true);
+    setUnreadAnnounce(`相談に${HINT_UNREAD_LABEL}`);
+  }, []);
 
   /** filesReducer を通して状態を変え、中身が変わったら自動保存に渡す */
   const apply = useCallback(
@@ -285,21 +345,19 @@ export function ProjectEditor({
         {/* スマホの幅では、エディタ・プレビュー・道すじ・相談を切りかえて見る */}
         <div role="group" aria-label="表示する欄" className="flex gap-1 lg:hidden">
           {tabs.map((t) => (
-            <button
+            <MobileTabButton
               key={t.key}
-              type="button"
-              aria-pressed={tab === t.key}
-              onClick={() => setTab(t.key)}
-              className={`min-h-11 flex-1 rounded border px-2 text-sm font-bold ${
-                tab === t.key
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line-strong bg-surface-raised text-fg-muted hover:bg-surface-line hover:text-fg"
-              }`}
-            >
-              {t.label}
-            </button>
+              label={t.label}
+              pressed={tab === t.key}
+              unread={t.key === "hint" && hintUnread && tab !== "hint"}
+              onClick={() => selectTab(t.key)}
+            />
           ))}
         </div>
+        {/* 相談の欄が隠れていると、その中の読み上げは届かないので、ここで知らせる */}
+        <p aria-live="polite" className="sr-only">
+          {unreadAnnounce}
+        </p>
 
         {guide && (
           <section aria-labelledby="guide-heading" className={shownOnMobile("guide")}>
@@ -358,8 +416,14 @@ export function ProjectEditor({
             <div className={shownOnMobile("preview")}>
               <PreviewPane userId={userId} getFiles={getFiles} />
             </div>
-            <div className={shownOnMobile("hint")}>
-              <HintPanel userId={userId} actions={actions} flush={sync.settle} getOpenPath={getOpenPath} />
+            <div ref={hintBoxRef} className={shownOnMobile("hint")}>
+              <HintPanel
+                userId={userId}
+                actions={actions}
+                flush={sync.settle}
+                getOpenPath={getOpenPath}
+                onArrive={onHintArrive}
+              />
             </div>
           </div>
         </div>

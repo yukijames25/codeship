@@ -11,6 +11,8 @@ import { createProjectSync, type DraftSaveResult, type SyncStatus } from "@/app/
 import { GuidePanel, joinJapaneseLines, partSource } from "@/app/development/project/guide-panel";
 import { MissingFiles } from "@/app/development/project/preview-pane";
 import {
+  HINT_UNREAD_LABEL,
+  MobileTabButton,
   ProjectEditor,
   UNPUBLISH_CONFIRM_TEXT,
   removeConfirmText,
@@ -546,6 +548,19 @@ describe("ProjectEditor", () => {
     expect(html).not.toContain("今日あと");
     const onHint = renderEditor({ initialMobileTab: "hint" });
     expect(onHint).toMatch(/aria-pressed="true"[^>]*>相談</);
+    // 最初は届いた印は無い
+    expect(html).not.toContain(HINT_UNREAD_LABEL);
+  });
+
+  it("「相談」を開いていないあいだに返事が届いたら、切りかえに点と「返事が届きました」を付ける", () => {
+    const unread = renderToStaticMarkup(<MobileTabButton label="相談" pressed={false} unread onClick={() => {}} />);
+    expect(unread).toContain(">相談<");
+    expect(unread).toMatch(/<span aria-hidden="true" class="[^"]*rounded-full[^"]*"><\/span>/);
+    expect(unread).toContain(`<span class="sr-only">（${HINT_UNREAD_LABEL}）</span>`);
+    expect(HINT_UNREAD_LABEL).toBe("返事が届きました");
+    const read = renderToStaticMarkup(<MobileTabButton label="相談" pressed={false} onClick={() => {}} />);
+    expect(read).not.toContain(HINT_UNREAD_LABEL);
+    expect(read).not.toContain("rounded-full");
   });
 
   it("消す・戻す・公開をやめるの確かめの文は、何が起きるかを書く", () => {

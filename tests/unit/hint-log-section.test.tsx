@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HintLogSection } from "@/app/mentor/learners/[id]/hint-log-section";
+import { HINT_OLDER_NOTE, HintLogSection } from "@/app/mentor/learners/[id]/hint-log-section";
 import { groupHintLog, HINT_LOG_LIMIT } from "@/app/mentor/learners/[id]/hint-log";
 
 const conv = (id: string, at: string) => ({ id, created_at: at });
@@ -51,6 +51,13 @@ describe("HintLogSection", () => {
     const log = groupHintLog([conv("c1", "2026-12-01T00:00:00Z")], []);
     expect(renderToStaticMarkup(<HintLogSection log={log} truncated />)).toContain("古い相談の一部は表示していません");
     expect(renderToStaticMarkup(<HintLogSection log={log} />)).not.toContain("古い相談の一部");
+  });
+
+  it("新しい 50 件より古い会話があるときは、そう伝える", () => {
+    const log = groupHintLog([conv("c1", "2026-12-01T00:00:00Z")], []);
+    expect(HINT_OLDER_NOTE).toBe("これより古い相談は表示していません（新しい 50 件まで）");
+    expect(renderToStaticMarkup(<HintLogSection log={log} olderConversations />)).toContain(HINT_OLDER_NOTE);
+    expect(renderToStaticMarkup(<HintLogSection log={log} />)).not.toContain("これより古い相談");
   });
 
   it("ログがなければその旨を出す", () => {

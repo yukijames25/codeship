@@ -23,7 +23,7 @@ export async function loadHintConversation(conversationId: string): Promise<Load
     if (!(await isOwnConversation(supabase, userId, conversationId))) {
       return { ok: false, message: CONVERSATION_NOT_FOUND };
     }
-    const rows = await loadConversationMessages(supabase, userId, conversationId, { includeRejected: false });
+    const rows = await loadConversationMessages(supabase, userId, conversationId);
     return {
       ok: true,
       messages: rows.map((m) => ({ id: m.id, role: m.role, body: m.body, createdAt: m.created_at })),

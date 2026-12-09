@@ -1,9 +1,8 @@
+import { HINT_QUESTION_MAX } from "@/config/limits";
 import type { LearnedScope } from "@/lib/content/phase";
 
 /** AI に渡すプロジェクトのファイルの合計文字数 */
 export const HINT_FILES_MAX_CHARS = 12_000;
-/** AI に渡す質問の文字数（画面と Server Action でも同じ上限で止める） */
-export const HINT_PROMPT_QUESTION_MAX = 1_000;
 /** AI に渡す直前の会話の件数 */
 export const HINT_HISTORY_MAX = 6;
 /** AI に渡す前の答え 1 件の文字数 */
@@ -62,8 +61,9 @@ function chars(s: string): string[] {
   return Array.from(s);
 }
 
+/** 質問は画面と /api/hint で HINT_QUESTION_MAX 文字までに止めている。念のため AI に渡すときも同じ長さで切る */
 function question(text: string): string {
-  const q = chars(stripHintMarkers(text)).slice(0, HINT_PROMPT_QUESTION_MAX).join("");
+  const q = chars(stripHintMarkers(text)).slice(0, HINT_QUESTION_MAX).join("");
   return `<<<質問ここから>>>\n${q}\n<<<質問ここまで>>>`;
 }
 

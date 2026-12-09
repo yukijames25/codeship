@@ -5,7 +5,8 @@ import type { hintRemaining, loadHintConversation } from "@/app/development/proj
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import { HINT_QUESTION_MAX } from "@/config/limits";
 import type { AskHintInput, AskHintResult } from "@/lib/hint/ask";
-import { AI_TIMEOUT, CONVERSATION_NOT_FOUND, SEND_FAILED } from "@/lib/hint/messages";
+import { todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
+import { AI_TIMEOUT, CONVERSATION_NOT_FOUND, DAILY_LIMIT, NO_REPLY, SEND_FAILED } from "@/lib/hint/messages";
 
 // 開発期の「相談」の欄。AI にヒントだけを聞く。
 
@@ -27,6 +28,9 @@ export const HINT_INTRO = "AI はヒントだけを出します。コードは�
 export const HINT_THINKING = "考えています…";
 export const HINT_SEND_FAILED = SEND_FAILED;
 export const HINT_CLIENT_TIMEOUT = AI_TIMEOUT;
+export const HINT_DAILY_LIMIT_TEXT = DAILY_LIMIT;
+/** 読みこんだ前の相談で、返事（弾いていない AI の答え）が無い質問の下に出すお知らせ */
+export const HINT_NO_REPLY = NO_REPLY;
 
 /** 送る前に書きかけの保存を待つ時間の上限（待ちきれなくても相談は送る） */
 export const HINT_FLUSH_WAIT_MS = 10_000;
@@ -60,6 +64,8 @@ export type HintAction =
   | { type: "answered"; request: number; conversationId: string; answer: string; remaining: number }
   | { type: "failed"; request: number; message: string; remaining?: number; conversationId?: string }
   | { type: "remaining"; remaining: number | null }
+  /** 日本時間の日が変わって読み直した回数。分からない（null）なら前の日の数は消す（昨日の 0 で止めない） */
+  | { type: "newDay"; remaining: number | null }
   | { type: "loaded"; conversationId: string; messages: { id: string; role: "user" | "assistant"; body: string }[] }
   | { type: "reset" };
 
@@ -110,13 +116,15 @@ export function hintReducer(state: HintState, action: HintAction): HintState {
       // 分からない（null）ときに、知っている数を消さない
       if (action.remaining === null) return state;
       return { ...state, remaining: action.remaining };
+    case "newDay":
+      return { ...state, remaining: action.remaining };
     case "loaded":
       // 読みこむ前に相談を始めていたら、そちらを優先する
       if (state.items.length > 0 || state.pending !== null) return state;
       return {
         ...state,
         conversationId: action.conversationId,
-        items: action.messages.map((m) => ({ id: m.id, kind: m.role, body: m.body })),
+        items: loadedItems(action.messages),
       };
     case "reset":
       if (state.pending !== null) return state;
@@ -124,15 +132,37 @@ export function hintReducer(state: HintState, action: HintAction): HintState {
   }
 }
 
+/**
+ * 読みこんだ前の相談を一覧の形にする。返事の無い質問（次の質問の前・最後に AI の答えが無いもの）の下には
+ * 「ヒントを出せませんでした」を入れる。弾いた応答と失敗の文は保存した会話に出てこないので、
+ * そのままだと質問だけが空白で残り、AI に無視されたように見えるため。
+ */
+export function loadedItems(messages: { id: string; role: "user" | "assistant"; body: string }[]): HintItem[] {
+  const items: HintItem[] = [];
+  messages.forEach((m, i) => {
+    items.push({ id: m.id, kind: m.role, body: m.body });
+    const next = messages[i + 1];
+    if (m.role === "user" && (next === undefined || next.role === "user")) {
+      items.push({ id: `${m.id}-no-reply`, kind: "notice", body: HINT_NO_REPLY });
+    }
+  });
+  return items;
+}
+
 /** 質問の文字数（サーバーと同じく、絵文字なども 1 文字と数える） */
 export function questionLength(text: string): number {
   return Array.from(text).length;
 }
 
-/** 送れる質問か（空白だけ・長すぎるものは送らない） */
-export function canSend(text: string, sending: boolean): boolean {
+/** 送れる質問か（空白だけ・長すぎるもの・今日の回数を使いきったときは送らない。回数が分からない null なら止めない） */
+export function canSend(text: string, sending: boolean, remaining: number | null = null): boolean {
   const trimmed = text.trim();
-  return !sending && trimmed !== "" && questionLength(trimmed) <= HINT_QUESTION_MAX;
+  return !sending && remaining !== 0 && trimmed !== "" && questionLength(trimmed) <= HINT_QUESTION_MAX;
+}
+
+/** 日本時間の次の 0:00 までのミリ秒（日本に夏時間は無いので、今日の 0:00 の 24 時間後） */
+export function msUntilNextTokyoDay(now: Date = new Date()): number {
+  return Date.parse(tokyoDayStartIso(now)) + 86_400_000 - now.getTime();
 }
 
 /** 結果の形をしているか（ok と message / answer の型だけ見る） */
@@ -320,6 +350,7 @@ export function HintPanelView({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const wasSending = useRef(false);
   const sending = state.pending !== null;
+  const limitReached = state.remaining === 0;
   const left = HINT_QUESTION_MAX - questionLength(draft.trim());
   const last = state.items[state.items.length - 1];
 
@@ -425,10 +456,20 @@ export function HintPanelView({
           >
             新しい相談
           </button>
-          <button type="submit" disabled={!canSend(draft, sending)} className="btn btn-primary min-h-11 px-6">
+          <button
+            type="submit"
+            disabled={!canSend(draft, sending, state.remaining)}
+            aria-describedby={limitReached ? `${inputId}-limit` : undefined}
+            className="btn btn-primary min-h-11 px-6"
+          >
             {sending ? "送っています…" : "送る"}
           </button>
         </div>
+        {limitReached && !sending && (
+          <p id={`${inputId}-limit`} className="text-sm font-bold text-warn">
+            {HINT_DAILY_LIMIT_TEXT}
+          </p>
+        )}
         <p className="meta text-xs">Enter で改行します。送るときは「送る」を押してください。</p>
       </form>
     </section>
@@ -468,6 +509,7 @@ export function HintPanel({
   ask = postHint,
   flush,
   getOpenPath,
+  onArrive,
 }: {
   userId: string;
   actions: HintActions;
@@ -477,6 +519,8 @@ export function HintPanel({
   flush: () => Promise<unknown>;
   /** いま開いているファイル */
   getOpenPath: () => string | null;
+  /** 返事かお知らせが届いたとき（スマホで「相談」を開いていなければ、切りかえに印をつけるため） */
+  onArrive?: () => void;
 }) {
   const [state, dispatch] = useReducer(hintReducer, initialHintState);
   const [draft, setDraft] = useState("");
@@ -484,13 +528,20 @@ export function HintPanel({
   const sendingRef = useRef(false);
   const storageKey = hintConversationKey(userId);
 
+  /** 残りの回数を読んだ日（日本時間）。日が変わったら読み直す */
+  const remainingDayRef = useRef<string | null>(null);
+
   // 最初に、残りの回数と、前に続けていた相談を読む
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        const day = todayInTokyo();
         const remaining = await actions.hintRemaining();
-        if (!cancelled) dispatch({ type: "remaining", remaining });
+        if (!cancelled) {
+          remainingDayRef.current = day;
+          dispatch({ type: "remaining", remaining });
+        }
       } catch {
         // 分からなければ回数を出さない
       }
@@ -511,18 +562,58 @@ export function HintPanel({
     };
   }, [actions, storageKey]);
 
+  // 日本時間の日が変わったら（0 時・開いたままのページに戻ってきたとき）、残りの回数を読み直す。
+  // 戻ってくるたびには読まない（Server Action は 1 つずつ送られ、自動保存を待たせるため）
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const refresh = async () => {
+      const day = todayInTokyo();
+      if (remainingDayRef.current === day) return;
+      try {
+        const remaining = await actions.hintRemaining();
+        if (cancelled) return;
+        remainingDayRef.current = day;
+        dispatch({ type: "newDay", remaining });
+      } catch {
+        // 読めなければ前の数のまま（次に戻ってきたときにまた読む。送ればサーバーが確かめる）
+      }
+    };
+    const schedule = () => {
+      // 0 時ちょうどだとサーバーの時計がまだ前の日のことがあるので、少し遅らせる
+      timer = setTimeout(() => {
+        void refresh().finally(() => {
+          if (!cancelled) schedule();
+        });
+      }, msUntilNextTokyoDay() + 5_000);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    schedule();
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      if (timer !== null) clearTimeout(timer);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [actions]);
+
   // 続けている相談を覚えておく
   useEffect(() => {
     if (state.conversationId) writeStoredConversation(storageKey, state.conversationId);
   }, [state.conversationId, storageKey]);
 
   async function send() {
-    if (sendingRef.current || !canSend(draft, state.pending !== null)) return;
+    if (sendingRef.current || !canSend(draft, state.pending !== null, state.remaining)) return;
     sendingRef.current = true;
     const question = draft;
     setDraft("");
     try {
       const r = await sendHint({ question, state, dispatch, ask, flush, openPath: getOpenPath() });
+      if (r !== "skipped") onArrive?.();
       // 送れなかった質問は、入力欄が空なら戻す（もう一度送りやすくする）
       if (r === "failed") setDraft((now) => (now === "" ? question : now));
     } finally {

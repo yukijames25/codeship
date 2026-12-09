@@ -121,7 +121,7 @@ export async function askHint(input: unknown): Promise<AskHintResult> {
         return { ok: false, message: CONVERSATION_NOT_FOUND };
       }
       convId = conversationId;
-      previous = await loadConversationMessages(supabase, userId, convId, { includeRejected: true });
+      previous = await loadConversationMessages(supabase, userId, convId);
     } else {
       const { data, error } = await admin
         .from("ai_conversations")

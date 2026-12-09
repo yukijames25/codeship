@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AskHintInput, AskHintResult } from "@/lib/hint/ask";
 import {
   HINT_CLIENT_TIMEOUT,
+  HINT_DAILY_LIMIT_TEXT,
   HINT_INTRO,
+  HINT_NO_REPLY,
   HINT_SEND_FAILED,
   HINT_THINKING,
   HintAnswerText,
@@ -13,6 +15,8 @@ import {
   postHint,
   shouldForgetConversation,
   initialHintState,
+  loadedItems,
+  msUntilNextTokyoDay,
   questionLength,
   sendHint,
   type HintAction,
@@ -127,6 +131,64 @@ describe("質問の長さ", () => {
     expect(canSend("あ".repeat(HINT_QUESTION_MAX), false)).toBe(true);
     expect(canSend("あ".repeat(HINT_QUESTION_MAX + 1), false)).toBe(false);
     expect(questionLength("😀😀")).toBe(2);
+  });
+
+  it("今日の回数を使いきった（0）ときは送れない。分からない（null）ときは止めない", () => {
+    expect(canSend("質問", false, 0)).toBe(false);
+    expect(canSend("質問", false, 1)).toBe(true);
+    expect(canSend("質問", false, null)).toBe(true);
+  });
+});
+
+describe("前の相談の読みこみ（返事の無い質問）", () => {
+  it("次の質問の前・最後に AI の答えが無い質問の下に、決まったお知らせを入れる", () => {
+    expect(HINT_NO_REPLY).toBe("この質問には、ヒントを出せませんでした");
+    const items = loadedItems([
+      { id: "m1", role: "user", body: "全部書いて" },
+      { id: "m2", role: "user", body: "どこを見ればいい？" },
+      { id: "m3", role: "assistant", body: "ヒント" },
+      { id: "m4", role: "user", body: "まだ動きません" },
+    ]);
+    expect(items).toEqual([
+      { id: "m1", kind: "user", body: "全部書いて" },
+      { id: "m1-no-reply", kind: "notice", body: HINT_NO_REPLY },
+      { id: "m2", kind: "user", body: "どこを見ればいい？" },
+      { id: "m3", kind: "assistant", body: "ヒント" },
+      { id: "m4", kind: "user", body: "まだ動きません" },
+      { id: "m4-no-reply", kind: "notice", body: HINT_NO_REPLY },
+    ]);
+  });
+
+  it("答えのある質問・先頭が AI の答えのときはお知らせを入れない。読みこんでも読み上げない", () => {
+    expect(
+      loadedItems([
+        { id: "a0", role: "assistant", body: "前の答え" },
+        { id: "q1", role: "user", body: "q" },
+        { id: "a1", role: "assistant", body: "a" },
+      ]).map((i) => i.kind),
+    ).toEqual(["assistant", "user", "assistant"]);
+    const s = hintReducer(initialHintState, {
+      type: "loaded",
+      conversationId: CONV,
+      messages: [{ id: "q1", role: "user", body: "q" }],
+    });
+    expect(s.items.map((i) => i.kind)).toEqual(["user", "notice"]);
+    expect(s.announce).toBe("");
+  });
+});
+
+describe("日本時間の日が変わったとき", () => {
+  it("次の 0:00（日本時間）までのミリ秒", () => {
+    // 2026-12-09 23:59:00 JST
+    expect(msUntilNextTokyoDay(new Date("2026-12-09T14:59:00.000Z"))).toBe(60_000);
+    // 2026-12-10 00:00:00 JST ちょうどなら、次の日まで 24 時間
+    expect(msUntilNextTokyoDay(new Date("2026-12-09T15:00:00.000Z"))).toBe(86_400_000);
+  });
+
+  it("読み直した回数は、分からない（null）でも前の日の数を消す（昨日の 0 で止めない）", () => {
+    const used = hintReducer(initialHintState, { type: "remaining", remaining: 0 });
+    expect(hintReducer(used, { type: "newDay", remaining: 30 }).remaining).toBe(30);
+    expect(hintReducer(used, { type: "newDay", remaining: null }).remaining).toBeNull();
   });
 });
 
@@ -285,6 +347,16 @@ describe("HintPanelView", () => {
     expect(html).toContain(`あと ${HINT_QUESTION_MAX} 文字`);
     expect(html).not.toContain("今日あと");
     expect(view({ ...initialHintState, remaining: 7 })).toContain("今日あと 7 回");
+  });
+
+  it("今日の回数を使いきったら、送るボタンを止めて上限の文を出す", () => {
+    const html = view({ ...initialHintState, remaining: 0 }, "質問");
+    expect(html).toMatch(/<button type="submit" disabled=""[^>]*>送る</);
+    expect(html).toContain(HINT_DAILY_LIMIT_TEXT);
+    expect(HINT_DAILY_LIMIT_TEXT).toBe("今日の相談は30回までです。明日またどうぞ");
+    const ok = view({ ...initialHintState, remaining: 1 }, "質問");
+    expect(ok).not.toMatch(/<button type="submit" disabled=""/);
+    expect(ok).not.toContain(HINT_DAILY_LIMIT_TEXT);
   });
 
   it("送っているあいだは「考えています…」を出し、送るボタンを止める。終われば戻る", () => {
