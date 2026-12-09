@@ -11,8 +11,6 @@ export const HINT_FILES_MAX_CHARS = 4_500;
 export const HINT_HISTORY_MAX_CHARS = 1_000;
 /** AI に渡す直前の会話の件数 */
 export const HINT_HISTORY_MAX = 6;
-/** AI に渡す前の答え 1 件の文字数 */
-export const HINT_HISTORY_ANSWER_MAX = 2_000;
 
 export interface HintInput {
   question: string;
@@ -120,27 +118,24 @@ function filesBlock(files: Record<string, string>, openPath: string | null): str
   return `${head}\n${parts.join("\n")}`;
 }
 
-/** 直前 HINT_HISTORY_MAX 件のうち、新しい方から合計 HINT_HISTORY_MAX_CHARS 文字に収まる分だけ（件ごと）。一番新しい 1 件が長ければ切って入れる */
+/**
+ * 直前 HINT_HISTORY_MAX 件のうち、新しい方から本文の合計 HINT_HISTORY_MAX_CHARS 文字に収まる分だけ（件ごと）。
+ * 一番新しい 1 件だけで超えるときは、その本文の頭から上限まで切って入れる（区切りで包むのは切ったあと）。
+ */
 function historyMessages(items: HintInput["history"]): HintMessage[] {
-  const all: HintMessage[] = items.slice(-HINT_HISTORY_MAX).map((h) =>
-    h.role === "user"
-      ? { role: "user", content: question(h.body) }
-      : {
-          role: "assistant",
-          content: chars(stripHintMarkers(h.body)).slice(0, HINT_HISTORY_ANSWER_MAX).join(""),
-        },
-  );
   const kept: HintMessage[] = [];
   let left = HINT_HISTORY_MAX_CHARS;
-  for (let i = all.length - 1; i >= 0; i--) {
-    const len = chars(all[i].content).length;
-    if (len <= left) {
-      kept.unshift(all[i]);
-      left -= len;
-    } else {
-      if (kept.length === 0) kept.unshift({ ...all[i], content: chars(all[i].content).slice(-left).join("") });
-      break;
+  const recent = items.slice(-HINT_HISTORY_MAX);
+  for (let i = recent.length - 1; i >= 0; i--) {
+    let body = chars(stripHintMarkers(recent[i].body));
+    if (body.length > left) {
+      if (kept.length > 0) break;
+      body = body.slice(0, left);
     }
+    left -= body.length;
+    const text = body.join("");
+    kept.unshift(recent[i].role === "user" ? { role: "user", content: question(text) } : { role: "assistant", content: text });
+    if (left <= 0) break;
   }
   return kept;
 }

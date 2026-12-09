@@ -139,6 +139,28 @@ describe("buildHintMessages: レビュー 1 回目の回帰テスト", () => {
     expect(m.slice(1, -1).every((x) => x.content.length === 300)).toBe(true);
   });
 
+  it("一番新しい質問だけで上限を超えるときは、頭から切ってから区切りで包む", () => {
+    const m = buildHintMessages({ ...base, history: [{ role: "user", body: "Q" + "あ".repeat(2000) }] });
+    const past = m[1].content;
+    expect(past.startsWith("<<<質問ここから>>>")).toBe(true);
+    expect(past.endsWith("<<<質問ここまで>>>")).toBe(true);
+    expect(past).toContain("Q");
+    expect((past.match(/あ/g) ?? []).length).toBe(HINT_HISTORY_MAX_CHARS - 1);
+  });
+
+  it("質問と答えが混ざっていても、新しい方から件ごとに、ちょうど上限までは入れる", () => {
+    const half = HINT_HISTORY_MAX_CHARS / 2;
+    const history = [
+      { role: "user" as const, body: "古".repeat(10) },
+      { role: "assistant" as const, body: "答".repeat(half) },
+      { role: "user" as const, body: "問".repeat(half) },
+    ];
+    const m = buildHintMessages({ ...base, history });
+    expect(m.slice(1, -1).map((x) => x.role)).toEqual(["assistant", "user"]);
+    expect(m[1].content).toBe("答".repeat(half));
+    expect(m[2].content).toContain("問".repeat(half));
+  });
+
   it("作り直しを含めて 1分の上限に収まるよう、渡す量の上限は 4,500 / 1,000 文字", () => {
     expect(HINT_FILES_MAX_CHARS).toBe(4_500);
     expect(HINT_HISTORY_MAX_CHARS).toBe(1_000);
