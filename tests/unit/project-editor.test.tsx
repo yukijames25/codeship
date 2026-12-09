@@ -348,6 +348,9 @@ const fakeActions: ProjectActions = {
   restoreProjectVersion: vi.fn(),
   publishProject: vi.fn(),
   unpublishProject: vi.fn(),
+  askHint: vi.fn(),
+  loadHintConversation: vi.fn(),
+  hintRemaining: vi.fn(),
 };
 
 function renderEditor(props: Partial<Parameters<typeof ProjectEditor>[0]> = {}) {
@@ -445,6 +448,17 @@ describe("ProjectEditor", () => {
     expect(html).toContain("プレビュー");
     expect(html).toContain("まだ版はありません");
     expect(html).toContain("まだ公開していません");
+  });
+
+  it("スマホの切りかえに「相談」があり、相談の欄（ヒントだけの説明と送るボタン）を出す", () => {
+    const html = renderEditor();
+    expect(html).toContain(">相談<");
+    expect(html).toContain("AI はヒントだけを出します。コードは自分で書きます");
+    expect(html).toContain(">送る<");
+    // 最初は回数が分からないので出さない
+    expect(html).not.toContain("今日あと");
+    const onHint = renderEditor({ initialMobileTab: "hint" });
+    expect(onHint).toMatch(/aria-pressed="true"[^>]*>相談</);
   });
 
   it("消す・戻す・公開をやめるの確かめの文は、何が起きるかを書く", () => {

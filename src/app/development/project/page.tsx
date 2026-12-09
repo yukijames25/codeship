@@ -16,6 +16,7 @@ import {
   saveProjectVersion,
   unpublishProject,
 } from "./actions";
+import { askHint, hintRemaining, loadHintConversation } from "./hint-actions";
 import { ProjectEditor } from "./project-editor";
 import { StartForm } from "./start-form";
 import { VersionView } from "./version-view";
@@ -30,7 +31,16 @@ export const maxDuration = 60;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const actions = { saveProjectDraft, saveProjectVersion, restoreProjectVersion, publishProject, unpublishProject };
+const actions = {
+  saveProjectDraft,
+  saveProjectVersion,
+  restoreProjectVersion,
+  publishProject,
+  unpublishProject,
+  askHint,
+  loadHintConversation,
+  hintRemaining,
+};
 
 /** 道すじを読む。読めなくても（guide.yaml の形の誤り）エディタは使えるよう、null にして記録だけ残す */
 function loadGuideOrNull(id: TemplateId): ProjectGuide | null {

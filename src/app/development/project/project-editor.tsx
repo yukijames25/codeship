@@ -17,6 +17,7 @@ import type { ProjectGuide } from "@/lib/project/templates";
 import { FileList } from "./file-list";
 import { filesReducer, initialFilesState, languageOf, sortedPaths, type FilesAction, type FilesState } from "./files-reducer";
 import { GuidePanel, type RelatedTitles } from "./guide-panel";
+import { HintPanel, type HintActions } from "./hint-panel";
 import { PreviewPane } from "./preview-pane";
 import { createProjectSync, type SyncStatus } from "./project-sync";
 import { PublishPanelView, type Busy, type Message } from "./publish-panel";
@@ -34,7 +35,7 @@ const SAVE_DELAY_MS = 1000;
 const SAVE_RETRY_MS = 5000;
 
 /** 画面が使うサーバーの処理（page.tsx から Server Actions を渡す。テストでは代わりのものを渡す） */
-export interface ProjectActions {
+export interface ProjectActions extends HintActions {
   saveProjectDraft: typeof saveProjectDraft;
   saveProjectVersion: typeof saveProjectVersion;
   restoreProjectVersion: typeof restoreProjectVersion;
@@ -42,7 +43,7 @@ export interface ProjectActions {
   unpublishProject: typeof unpublishProject;
 }
 
-export type MobileTab = "editor" | "preview" | "guide";
+export type MobileTab = "editor" | "preview" | "guide" | "hint";
 
 export function removeConfirmText(path: string): string {
   return `「${path}」を消します。中身も消えます（前に保存した版には残ります）。\n消しますか？`;
@@ -217,12 +218,14 @@ export function ProjectEditor({
   }
 
   const getFiles = useCallback(() => stateRef.current.files, []);
+  const getOpenPath = useCallback(() => stateRef.current.active, []);
   const paths = sortedPaths(filesState.files);
   const active = filesState.active;
   const tabs: { key: MobileTab; label: string }[] = [
     { key: "editor", label: "エディタ" },
     { key: "preview", label: "プレビュー" },
     ...(guide ? [{ key: "guide" as const, label: "道すじ" }] : []),
+    { key: "hint", label: "相談" },
   ];
   const shownOnMobile = (key: MobileTab) => (tab === key ? "" : "hidden lg:block");
 
@@ -279,7 +282,7 @@ export function ProjectEditor({
       </div>
 
       <div className="space-y-4">
-        {/* スマホの幅では、エディタ・プレビュー・道すじを切りかえて見る */}
+        {/* スマホの幅では、エディタ・プレビュー・道すじ・相談を切りかえて見る */}
         <div role="group" aria-label="表示する欄" className="flex gap-1 lg:hidden">
           {tabs.map((t) => (
             <button
@@ -349,8 +352,14 @@ export function ProjectEditor({
             </div>
           </section>
 
-          <div className={`min-w-0 ${shownOnMobile("preview")}`}>
-            <PreviewPane userId={userId} getFiles={getFiles} />
+          {/* PC ではプレビューの下に相談を出す。スマホではどちらかだけ */}
+          <div className={`min-w-0 space-y-6 ${tab === "preview" || tab === "hint" ? "" : "hidden lg:block"}`}>
+            <div className={shownOnMobile("preview")}>
+              <PreviewPane userId={userId} getFiles={getFiles} />
+            </div>
+            <div className={shownOnMobile("hint")}>
+              <HintPanel userId={userId} actions={actions} flush={sync.settle} getOpenPath={getOpenPath} />
+            </div>
           </div>
         </div>
       </div>
