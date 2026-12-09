@@ -42,18 +42,39 @@ export function shouldRedirectToLogin(
 }
 
 /**
+ * `//`・`\` で始まるパス、または `\` を含むパスか。
+ * こうしたパスから転送先を作ると、`//evil.com` のようにブラウザが別のホストとして読む（オープンリダイレクト）。
+ * Next.js が先に重ねたスラッシュを直すことに頼らず、ここで 404 にする。
+ */
+function isAmbiguousPath(pathname: string): boolean {
+  return pathname.startsWith("//") || pathname.includes("\\");
+}
+
+/**
+ * 同じオリジンのまま、パスだけを差しかえた 308。
+ * URL の pathname に代入するので、パスの中身でホストが変わることはない。
+ */
+function samePathRedirect(request: NextRequest, pathname: string): NextResponse {
+  const url = new URL(request.url);
+  url.pathname = pathname;
+  url.search = request.nextUrl.search;
+  return NextResponse.redirect(url, 308);
+}
+
+/**
  * 公開ホスト（PUBLIC_APP_HOST）へのリクエスト。Supabase のセッション処理はしない（Cookie を読まず、付けない）。
  * `/p/<id>` は `/p/<id>/` へ 308（相対パスの `style.css` などが `/p/<id>/style.css` になるように）。
  * ほかの `/p/` はそのまま Route Handler へ。`/p/` 以外は 404。
  */
 function handlePublicHost(request: NextRequest): Response {
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
+  if (isAmbiguousPath(pathname)) return publicNotFoundResponse();
   const parsed = parsePublicPath(pathname);
   if (!parsed) return publicNotFoundResponse();
   if (parsed.kind === "redirect") {
     // ID の形でなければ転送しない（転送先も 404 になるだけなので、ここで同じ 404 を返す）
     if (!PUBLIC_ID_RE.test(parsed.publicId)) return publicNotFoundResponse();
-    return NextResponse.redirect(new URL(`${pathname}/${search}`, request.url), 308);
+    return samePathRedirect(request, `/p/${parsed.publicId}/`);
   }
   return NextResponse.next();
 }
@@ -68,14 +89,16 @@ function handlePublicHost(request: NextRequest): Response {
 export async function proxy(request: NextRequest) {
   if (isPublicAppHost(request.headers.get("host"))) return handlePublicHost(request);
 
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   // 公開ページは公開ホストだけ。本体のホストでは、公開・非公開を問わず同じ 404
   if (isPublicPagePath(pathname)) return publicNotFoundResponse();
+  // ふつうは Next.js が先に直す。直らずに届いたときも、転送先を作らずに 404
+  if (isAmbiguousPath(pathname)) return publicNotFoundResponse();
 
   // next.config の skipTrailingSlashRedirect で Next.js の「末尾の / を外す 308」を止めている
   // （公開ページの /p/<id>/ を残すため）。本体はこれまでどおり外す。
   if (pathname !== "/" && pathname.endsWith("/")) {
-    return NextResponse.redirect(new URL(`${pathname.replace(/\/+$/, "") || "/"}${search}`, request.url), 308);
+    return samePathRedirect(request, pathname.replace(/\/+$/, "") || "/");
   }
 
   const env = readSupabasePublicEnv();

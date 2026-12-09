@@ -172,6 +172,62 @@ describe("proxy: 公開ホスト", () => {
     expect(res.status).toBe(404);
   });
 
+  describe("転送先がほかのオリジンにならない（オープンリダイレクトにしない）", () => {
+    // URL の解析で /\evil.com/ は //evil.com/ になる。new URL("//evil.com", base) は https://evil.com/ に化ける
+    const tricky = ["//evil.com/", "/\\evil.com/", "///evil.com/", "//evil.com/p/x/", "/%2F%2Fevil.com/", "/%5Cevil.com/"];
+
+    function expectSameOriginOr404(res: Response, host: string, path: string) {
+      const location = res.headers.get("location");
+      if (res.status === 404 || location === null) {
+        expect(location, path).toBeNull();
+        return;
+      }
+      expect(location.startsWith("//"), `${path} → ${location}`).toBe(false);
+      expect(location.includes("\\"), `${path} → ${location}`).toBe(false);
+      const resolved = new URL(location, `https://${host}/`);
+      expect(resolved.origin, `${path} → ${location}`).toBe(`https://${host}`);
+      // 相対にしたときも、ブラウザが別のホストとして読まない
+      expect(resolved.pathname.startsWith("//"), `${path} → ${location}`).toBe(false);
+    }
+
+    test("本体のホスト: 転送しても同じオリジンのまま（か 404）", async () => {
+      for (const path of tricky) {
+        expectSameOriginOr404(await proxy(req(path, "codeship.example")), "codeship.example", path);
+      }
+    });
+
+    test("本体のホスト: // や \\ で始まるパスは 404", async () => {
+      for (const path of ["//evil.com/", "/\\evil.com/", "///evil.com/", "//evil.com"]) {
+        const res = await proxy(req(path, "codeship.example"));
+        expect(res.status, path).toBe(404);
+        expect(res.headers.get("location"), path).toBeNull();
+      }
+      expect(getClaims).not.toHaveBeenCalled();
+    });
+
+    test("本体のホスト: エンコードした / や \\ は、同じオリジンのパスのまま", async () => {
+      const res = await proxy(req("/%2F%2Fevil.com/?a=1", "codeship.example"));
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe("https://codeship.example/%2F%2Fevil.com?a=1");
+      const bs = await proxy(req("/%5Cevil.com/", "codeship.example"));
+      expect(bs.headers.get("location")).toBe("https://codeship.example/%5Cevil.com");
+    });
+
+    test("公開ホスト: どれも 404（転送しない）", async () => {
+      for (const path of [...tricky, "//evil.com", "/p//evil.com", "/p/\\evil.com", `//p/${ID}`]) {
+        const res = await proxy(req(path, "pub.example"));
+        expect(res.status, path).toBe(404);
+        expect(res.headers.get("location"), path).toBeNull();
+      }
+    });
+
+    test("公開ホスト: /p/<id> の転送先は同じオリジンの /p/<id>/", async () => {
+      const res = await proxy(req(`/p/${ID}?next=//evil.com`, "pub.example"));
+      expect(res.headers.get("location")).toBe(`https://pub.example/p/${ID}/?next=//evil.com`);
+      expectSameOriginOr404(res, "pub.example", `/p/${ID}`);
+    });
+  });
+
   test("codeship 本体は、末尾の / を外す 308 を続ける（skipTrailingSlashRedirect の代わり）", async () => {
     const res = await proxy(req("/assignments/x/?a=1", "codeship.example"));
     expect(res.status).toBe(308);
