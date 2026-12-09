@@ -99,7 +99,12 @@ export default async function MentorPage() {
     <>
       <Nav profile={profile} width="wide" />
       <main className="page max-w-wide space-y-8">
-        <h1 className="page-title">進捗</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h1 className="page-title">進捗</h1>
+          <Link href="/mentor/ai-check" className="meta text-link underline underline-offset-4">
+            AI の接続を確かめる
+          </Link>
+        </div>
         {error ? (
           <p role="alert" className="text-ng">
             学習者の情報を読み込めませんでした。時間をおいてもう一度お試しください

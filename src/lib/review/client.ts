@@ -14,6 +14,19 @@ const DEFAULT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const TIMEOUT_MS = 30_000;
 
+/** レビューと接続確認で使う、AI の呼び先・モデル・鍵（環境変数から。URL とモデルには既定値がある） */
+export function reviewConfig(env: Record<string, string | undefined>): {
+  url: string;
+  model: string;
+  key: string | undefined;
+} {
+  return {
+    url: env.AI_REVIEW_URL || DEFAULT_URL,
+    model: env.AI_REVIEW_MODEL || DEFAULT_MODEL,
+    key: env.GROQ_API_KEY || undefined,
+  };
+}
+
 type Message = { role: "system" | "user" | "assistant"; content: string };
 type Call = { kind: "text"; text: string } | { kind: "rate_limited" } | { kind: "error" };
 
@@ -23,10 +36,8 @@ export async function requestReview(
 ): Promise<ReviewOutcome> {
   const env = deps.env ?? process.env;
   const doFetch = deps.fetch ?? fetch;
-  const model = env.AI_REVIEW_MODEL || DEFAULT_MODEL;
-  const key = env.GROQ_API_KEY;
+  const { url, model, key } = reviewConfig(env);
   if (!key) return { status: "unavailable", reason: "no_key", model };
-  const url = env.AI_REVIEW_URL || DEFAULT_URL;
 
   async function call(messages: Message[]): Promise<Call> {
     try {
