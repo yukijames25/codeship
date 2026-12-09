@@ -21,10 +21,19 @@ import {
   toSubmissionSummary,
   type SubmissionHistoryRow,
 } from "@/lib/submissions/history";
+import type { ProjectFiles } from "@/lib/project/files";
+import {
+  listVersions,
+  loadOwnProject,
+  loadVersion,
+  type ProjectRow,
+  type VersionSummary,
+} from "@/lib/project/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
 import { CodeShown } from "./code-shown";
 import { DevelopmentSection } from "./development-section";
+import { ProjectSection } from "./project-section";
 
 export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
 // ログイン中のユーザー（メンター）を見るので、ビルド時に静的生成しない
@@ -141,6 +150,25 @@ export default async function LearnerPage(props: {
   if (devError)
     console.error("load development failed", devError.code, devError.message);
   const statuses = phaseStatuses(artifactsRes.data ?? [], reviewsRes.data ?? []);
+
+  // プロジェクト（メンターは RLS で読める）。読めなくても他の画面は出す
+  let project: ProjectRow | null = null;
+  let versions: VersionSummary[] = [];
+  let latestFiles: ProjectFiles | null = null;
+  let projectError = false;
+  try {
+    project = await loadOwnProject(supabase, id);
+    if (project) {
+      versions = await listVersions(supabase, project.id);
+      const latest = versions[0] ? await loadVersion(supabase, versions[0].id) : null;
+      latestFiles = latest && latest.project_id === project.id ? latest.files : null;
+    }
+  } catch (e) {
+    projectError = true;
+    console.error("load project failed", e);
+  }
+  const host = process.env.PUBLIC_APP_HOST?.trim();
+  const publishedUrl = host && project?.public_id ? `https://${host}/p/${project.public_id}/` : null;
 
   return (
     <>
@@ -259,6 +287,24 @@ export default async function LearnerPage(props: {
             <p className="text-fg-muted">まだ基礎期です</p>
           ) : (
             <DevelopmentSection statuses={statuses} />
+          )}
+        </section>
+
+        <section aria-labelledby="project">
+          <h2 id="project" className="section-title">
+            プロジェクト
+          </h2>
+          {projectError ? (
+            <p role="alert" className="text-ng">
+              プロジェクトを読み込めませんでした。時間をおいてもう一度お試しください
+            </p>
+          ) : (
+            <ProjectSection
+              project={project}
+              versions={versions}
+              latestFiles={latestFiles}
+              publishedUrl={publishedUrl}
+            />
           )}
         </section>
 
