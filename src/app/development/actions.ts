@@ -31,6 +31,8 @@ const REVIEW_TOO_LONG = "長すぎます。8,000字以内にしてからレビ�
 const DAILY_LIMIT = "今日のレビューは20回までです。明日またどうぞ";
 const RATE_LIMITED = "AI が混み合っています。しばらく待ってからもう一度どうぞ。先に進むことはできます";
 const UNAVAILABLE = "いまは AI のレビューを受けられませんでした。先に進めます。あとでもう一度レビューできます";
+const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
+const REVIEW_SAVE_FAILED = "AI のレビューを保存できませんでした。時間をおいてもう一度お試しください";
 const ENTER_FAILED = "開発期へ進めませんでした。時間をおいてもう一度お試しください";
 
 type Fail = { ok: false; message: string };
@@ -67,6 +69,20 @@ async function loadOwnRows(
   };
 }
 
+type OwnProfile = { phase: string; target_end_date: string | null };
+
+/** 自分のプロフィール（期と終了日）を、ユーザーのクライアント（RLS あり）で読む。読めなければ例外。 */
+async function loadOwnProfile(supabase: SupabaseClient, userId: string): Promise<OwnProfile> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("phase, target_end_date")
+    .eq("id", userId)
+    .single<OwnProfile>();
+  if (error) throw new Error(`profiles: ${error.message}`);
+  if (!data) throw new Error("profiles: not found");
+  return data;
+}
+
 const PREVIOUS_TRUNCATED_NOTE = "（長いので、ここまでを参考にしています）";
 
 /** 前のフェーズの本文も AI に送るので、レビューする本文と同じ上限で切る（無料枠を守る）。 */
@@ -89,6 +105,8 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
     if (body.length > SAVE_BODY_MAX) return { ok: false, message: SAVE_TOO_LONG };
 
     const supabase = await createSupabaseServerClient();
+    const profile = await loadOwnProfile(supabase, userId);
+    if (profile.phase !== "development") return { ok: false, message: NOT_IN_DEVELOPMENT };
     const { artifacts, reviews } = await loadOwnRows(supabase, userId);
     const status = statusOf(phaseStatuses(artifacts, reviews), phase);
     if (!status.unlocked) return { ok: false, message: LOCKED };
@@ -123,6 +141,8 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     if (typeof phase !== "string" || !isPhaseId(phase)) return { ok: false, message: NOT_FOUND };
 
     const supabase = await createSupabaseServerClient();
+    const profile = await loadOwnProfile(supabase, userId);
+    if (profile.phase !== "development") return { ok: false, message: NOT_IN_DEVELOPMENT };
     const { artifacts, reviews } = await loadOwnRows(supabase, userId);
     const statuses = phaseStatuses(artifacts, reviews);
     const status = statusOf(statuses, phase);
@@ -135,13 +155,16 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     const todayCount = reviews.filter((r) => Date.parse(r.created_at) >= dayStart).length;
     if (todayCount >= DAILY_REVIEW_LIMIT) return { ok: false, message: DAILY_LIMIT };
 
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("target_end_date")
-      .eq("id", userId)
-      .single<{ target_end_date: string | null }>();
-    if (profileError) throw new Error(`profiles: ${profileError.message}`);
-    const targetEndDate = profile?.target_end_date ?? null;
+    const targetEndDate = profile.target_end_date;
+
+    // 結果を書く管理用クライアントを先に作る。作れない（設定の不備）なら AI を呼ばずに断る（無料枠を使わない）
+    let admin: SupabaseClient;
+    try {
+      admin = createSupabaseAdminClient();
+    } catch (e) {
+      console.error("reviewArtifact admin client failed", e);
+      return { ok: false, message: REVIEW_SAVE_FAILED };
+    }
 
     const content = getPhase(phase);
     const index = PHASE_IDS.indexOf(phase);
@@ -158,19 +181,24 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       body: latest.body,
     });
 
-    const admin = createSupabaseAdminClient();
-    const { error } = await admin.from("artifact_reviews").insert({
-      user_id: userId,
-      app_no: APP_NO,
-      artifact_id: latest.id,
-      phase,
-      status: outcome.status,
-      result: outcome.status === "ok" ? outcome.result : null,
-      model: outcome.model,
-    });
-    if (error) {
-      console.error("reviewArtifact insert failed", error.code, error.message);
-      return { ok: false, message: SAVE_FAILED };
+    // AI を呼んだあとで行を書けなかったときは、保存の失敗ではなくレビューを残せなかったと伝える
+    try {
+      const { error } = await admin.from("artifact_reviews").insert({
+        user_id: userId,
+        app_no: APP_NO,
+        artifact_id: latest.id,
+        phase,
+        status: outcome.status,
+        result: outcome.status === "ok" ? outcome.result : null,
+        model: outcome.model,
+      });
+      if (error) {
+        console.error("reviewArtifact insert failed", error.code, error.message);
+        return { ok: false, message: REVIEW_SAVE_FAILED };
+      }
+    } catch (e) {
+      console.error("reviewArtifact insert failed", e);
+      return { ok: false, message: REVIEW_SAVE_FAILED };
     }
     revalidatePath("/development/" + phase);
     revalidatePath("/");

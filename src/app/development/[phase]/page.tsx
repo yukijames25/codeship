@@ -15,6 +15,10 @@ import { ReviewView } from "./review-view";
 // ログイン中のユーザーの成果物を見るので、ビルド時に静的生成しない
 export const dynamic = "force-dynamic";
 
+// このページから呼ぶ Server Action（AI レビュー）の制限時間。AI は1回30秒で打ち切り、形が崩れたら1回だけ頼み直すので
+// 最長でおよそ60秒かかる（Next の maxDuration はページ単位で、そのページの Server Action すべてに効く）
+export const maxDuration = 60;
+
 const AI_NOTICE = "保存した文章は AI レビューのために外部の AI（Groq）に送られます。同僚の実名は書かないでください";
 
 export async function generateMetadata(props: { params: Promise<{ phase: string }> }): Promise<Metadata> {
