@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { requestReview } from "@/lib/review/client";
+import type { ReviewInput } from "@/lib/review/prompt";
+
+const input: ReviewInput = {
+  phaseTitle: "企画",
+  purpose: "p",
+  criteria: [{ id: "c1", title: "t", looks_for: "l", good_example: "g", bad_example: "b" }],
+  remainingDays: null,
+  scope: { basics: [], development: [] },
+  previous: null,
+  body: "本文",
+};
+const good = {
+  criteria: [{ id: "c1", verdict: "ok", reason: "よいです。" }],
+  summary: "よいです。",
+};
+const env = { GROQ_API_KEY: "test-key" };
+
+function res(content: string, status = 200) {
+  return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status });
+}
+const goodRes = () => res(JSON.stringify(good));
+
+describe("requestReview", () => {
+  it("キーが無ければ fetch しない", async () => {
+    const f = vi.fn();
+    const r = await requestReview(input, { fetch: f as unknown as typeof fetch, env: {} });
+    expect(r).toMatchObject({ status: "unavailable", reason: "no_key" });
+    expect(f).toHaveBeenCalledTimes(0);
+  });
+
+  it("正しい応答なら ok と model を返す", async () => {
+    const f = vi.fn().mockResolvedValue(goodRes());
+    const r = await requestReview(input, { fetch: f, env });
+    expect(r).toEqual({ status: "ok", result: good, model: "openai/gpt-oss-120b" });
+    const r2 = await requestReview(input, {
+      fetch: vi.fn().mockResolvedValue(goodRes()),
+      env: { ...env, AI_REVIEW_MODEL: "custom-model" },
+    });
+    expect(r2).toMatchObject({ status: "ok", model: "custom-model" });
+  });
+
+  it("1回目が崩れていれば作り直し、2回目が正しければ ok", async () => {
+    const f = vi.fn().mockResolvedValueOnce(res("broken")).mockResolvedValueOnce(goodRes());
+    const r = await requestReview(input, { fetch: f, env });
+    expect(r.status).toBe("ok");
+    expect(f).toHaveBeenCalledTimes(2);
+    const body2 = JSON.parse(f.mock.calls[1][1].body);
+    expect(JSON.stringify(body2.messages)).toContain("broken");
+  });
+
+  it("2回とも崩れていれば invalid", async () => {
+    const f = vi.fn().mockImplementation(async () => res("broken"));
+    const r = await requestReview(input, { fetch: f, env });
+    expect(r).toMatchObject({ status: "unavailable", reason: "invalid" });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("429 なら rate_limited で作り直さない", async () => {
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 429 }));
+    const r = await requestReview(input, { fetch: f, env });
+    expect(r).toMatchObject({ status: "unavailable", reason: "rate_limited" });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("その他の HTTP エラーは error", async () => {
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 500 }));
+    const r = await requestReview(input, { fetch: f, env });
+    expect(r).toMatchObject({ status: "unavailable", reason: "error" });
+  });
+
+  it("fetch が例外なら error", async () => {
+    const f = vi.fn().mockRejectedValue(new Error("boom"));
+    const r = await requestReview(input, { fetch: f, env });
+    expect(r).toMatchObject({ status: "unavailable", reason: "error" });
+  });
+
+  it("URL とキーは env から", async () => {
+    const f = vi.fn().mockResolvedValue(goodRes());
+    await requestReview(input, { fetch: f, env: { ...env, AI_REVIEW_URL: "https://example.test/chat" } });
+    expect(f.mock.calls[0][0]).toBe("https://example.test/chat");
+    const init = f.mock.calls[0][1];
+    expect(init.headers.Authorization).toBe("Bearer test-key");
+    const body = JSON.parse(init.body);
+    expect(body.temperature).toBe(0.2);
+    expect(body.response_format).toEqual({ type: "json_object" });
+  });
+});
