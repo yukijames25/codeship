@@ -95,6 +95,23 @@ HTML に書いてあった2行は消えて、「本棚を作り直しました�
 
 ほかの人のコードで、`innerHTML` を使った書き方を見かけることがあります。やりたいことは同じようなものです。このコースでは、`textContent` で書きます。
 
+## hidden で隠す・見せる
+
+部品を消さずに、**見えなくするだけ**のこともできます。HTML のタグに `hidden` と書くと、その部品は最初から隠れます。JavaScript では、`部品.hidden = false;` で見せ、`部品.hidden = true;` で隠します。
+
+```try
+--- html
+<p id="open">本棚は開いています</p>
+<p id="closed" hidden>本棚は閉まっています</p>
+--- js
+let open = document.getElementById("open");
+let closed = document.getElementById("closed");
+open.hidden = true;
+closed.hidden = false;
+```
+
+HTML では「開いています」が見えていましたが、JS で入れかえたので、「閉まっています」だけが出ます。いくつかの画面を切りかえるアプリは、この方法で作れます。
+
 ## やってみよう
 
 1. 「データから画面を作る」の例の `titles` に、4冊目の本を足して動かし、行が1つ増えることを見ましょう。見たら元に戻します。

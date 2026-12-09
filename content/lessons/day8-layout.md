@@ -88,6 +88,33 @@ CSS では、`.done` のように、class の名前の前に `.`（ドット）�
 
 本と本の間に、同じ幅のすきまができました。`gap` は箱と箱の**間**だけにでき、一番左と一番右のはしにはできません。値は `16px` のように、数と `px` で書きます。`gap: 16` のように `px` が無いと、ブラウザに捨てられます。
 
+スマホのように画面の幅がせまいと、横に並べた箱が画面からはみ出すことがあります。外側の箱に `flex-wrap: wrap;` を足すと、入りきらない箱は次の行へ回ります。
+
+```try
+--- html
+<div class="shelf">
+  <div class="book">星の王子さま</div>
+  <div class="book">走れメロス</div>
+  <div class="book">坊っちゃん</div>
+  <div class="book">吾輩は猫である</div>
+  <div class="book">銀河鉄道の夜</div>
+</div>
+--- css
+.book {
+  background-color: lightyellow;
+  padding: 10px;
+}
+
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 300px;
+}
+```
+
+幅 300px の本棚に入りきらない本が、2段目に回りました。`flex-wrap: wrap;` の行を消して動かすと、1段のままはみ出すことが見られます。
+
 ## 表の枠線と border-collapse
 
 表に線を引くときは、4日目の `border` を使います。`table`・`th`・`td` に、まとめて注文します。セレクタを `,`（カンマ）で区切ると、1つの `{ }` で、いくつものタグに同じ注文が届きます。
