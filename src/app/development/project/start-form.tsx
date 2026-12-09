@@ -14,7 +14,7 @@ const CHOICES: { id: TemplateId; title: string; body: string }[] = [
   {
     id: "empty",
     title: "空から始める",
-    body: "index.html だけの状態から、自分で全部作ります。",
+    body: "ほぼ空の index.html・style.css・app.js から、自分で全部作ります。",
   },
 ];
 

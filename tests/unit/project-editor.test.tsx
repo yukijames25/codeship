@@ -407,7 +407,7 @@ describe("ProjectEditor", () => {
     const html = renderEditor();
     expect(html).toMatch(/class="btn btn-primary[^"]*"[^>]*>保存（版にする）</);
     expect(html).not.toMatch(/class="btn btn-primary[^"]*"[^>]*>公開する</);
-    expect(html).toContain("書いた内容は自動で保存されます");
+    expect(html).toContain("自動保存: オン");
     expect(html).toContain("lib/store.js");
     expect(html).toContain("プレビュー");
     expect(html).toContain("まだ版はありません");

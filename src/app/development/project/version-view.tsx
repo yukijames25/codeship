@@ -67,8 +67,11 @@ export function VersionView({
             ファイル（{paths.length}）
           </h2>
           {paths.map((p) => (
-            <details key={p} className="panel" open={p === "index.html"}>
-              <summary className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-sm break-all">{p}</summary>
+            <details key={p} className="group panel" open={p === "index.html"}>
+              <summary className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-sm break-all">
+                <span aria-hidden="true" className="mr-2 inline-block text-xs text-accent transition-transform group-open:rotate-90">▶</span>
+                {p}
+              </summary>
               <pre className="max-h-96 overflow-auto border-t border-line p-3 text-sm">
                 <code>{version.files[p]}</code>
               </pre>

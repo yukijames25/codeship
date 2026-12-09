@@ -165,7 +165,7 @@ export function ProjectEditor({
     if (r.ok) {
       setUrl(r.url);
       setPublishedId(r.versionId);
-      setPublishMessage({ text: "公開しました。下の URL で見られます", tone: "info" });
+      setPublishMessage({ text: "公開しました", tone: "info" });
     } else {
       setPublishMessage({ text: r.message, tone: "error" });
     }
@@ -231,7 +231,7 @@ export function ProjectEditor({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* 保存 */}
-        <section aria-labelledby="save-heading" className="panel space-y-3 px-4 py-3">
+        <section aria-labelledby="save-heading" className="panel min-w-0 space-y-3 px-4 py-3">
           <div className="flex flex-wrap items-baseline gap-x-3">
             <h2 id="save-heading" className="font-bold">
               保存
@@ -240,23 +240,24 @@ export function ProjectEditor({
               <SyncStatusText status={status} />
             </p>
           </div>
-          <p className="meta text-sm">
-            書いた内容は、入力が止まると自動で保存されます（書きかけ）。区切りのよいところで「保存（版にする）」を押すと、その時点の内容が「版」として残り、あとで戻せます。
+          <p id={`${noteId}-help`} className="meta text-sm">
+            書きかけは自動で保存されます。区切りのよいところで「保存（版にする）」を押すと、今の内容が「版」として残り、あとで戻せます。
           </p>
           <form onSubmit={saveVersion} className="space-y-2">
             <label htmlFor={noteId} className="block text-sm font-bold">
               ひとこと（なくてもかまいません）
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2">
               <input
                 id={noteId}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={PROJECT_NOTE_MAX_CHARS}
-                placeholder="例: ログイン画面ができた"
-                className="field min-h-11 min-w-0 flex-1 basis-48"
+                placeholder="例: 一覧が出た"
+                aria-describedby={`${noteId}-help`}
+                className="field min-h-11 min-w-0 flex-1"
               />
-              <button type="submit" disabled={busy !== null || conflict} className="btn btn-primary min-h-11 px-6">
+              <button type="submit" disabled={busy !== null || conflict} className="btn btn-primary min-h-11 shrink-0 px-4">
                 {busy === "version" ? "保存しています…" : "保存（版にする）"}
               </button>
             </div>
@@ -297,16 +298,19 @@ export function ProjectEditor({
         </div>
 
         {guide && (
-          <div className={shownOnMobile("guide")}>
-            <details open className="panel px-4 py-3">
-              <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-                作り方の道すじ（{guide.steps.length} ステップ）を開く・閉じる
+          <section aria-labelledby="guide-heading" className={shownOnMobile("guide")}>
+            <details open className="group/guide panel px-4 py-2">
+              <summary className="flex min-h-11 cursor-pointer items-center">
+                <span aria-hidden="true" className="mr-2 inline-block text-xs text-accent transition-transform group-open/guide:rotate-90">▶</span>
+                <h2 id="guide-heading" className="inline text-lg font-bold">
+                  作り方の道すじ（{guide.steps.length} ステップ）
+                </h2>
               </summary>
-              <div className="mt-2">
-                <GuidePanel guide={guide} relatedLinks={relatedLinks} />
+              <div className="mt-1 mb-2">
+                <GuidePanel guide={guide} relatedLinks={relatedLinks} showHeading={false} />
               </div>
             </details>
-          </div>
+          </section>
         )}
 
         <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,1fr)]">
@@ -357,7 +361,7 @@ export function ProjectEditor({
 function SyncStatusText({ status }: { status: SyncStatus }) {
   switch (status.kind) {
     case "idle":
-      return <span className="text-fg-muted">書いた内容は自動で保存されます</span>;
+      return <span className="text-fg-muted">自動保存: オン</span>;
     case "saving":
       return <span className="text-fg-muted">保存しています…</span>;
     case "saved":

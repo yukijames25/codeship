@@ -7,12 +7,19 @@ import type { ProjectGuide } from "@/lib/project/guide-types";
  */
 export type RelatedLinks = Record<string, { href: string; title: string }>;
 
-export function GuidePanel({ guide, relatedLinks }: { guide: ProjectGuide; relatedLinks: RelatedLinks }) {
+export function GuidePanel({
+  guide,
+  relatedLinks,
+  showHeading = true,
+}: {
+  guide: ProjectGuide;
+  relatedLinks: RelatedLinks;
+  /** 見出しを出す（外側に見出しがあるときは false） */
+  showHeading?: boolean;
+}) {
   return (
-    <section aria-labelledby="guide-heading" className="space-y-3">
-      <h2 id="guide-heading" className="text-lg font-bold">
-        作り方の道すじ
-      </h2>
+    <div className="space-y-3">
+      {showHeading && <h2 className="text-lg font-bold">作り方の道すじ</h2>}
       <p className="meta">上から順に進めると、アプリが少しずつできあがります。ステップを押すと中身が開きます。</p>
       {guide.steps.length === 0 ? (
         <p className="meta">道すじはまだありません</p>
@@ -20,8 +27,9 @@ export function GuidePanel({ guide, relatedLinks }: { guide: ProjectGuide; relat
         <ol className="space-y-2">
           {guide.steps.map((step, i) => (
             <li key={step.id}>
-              <details className="panel group">
+              <details className="group/step panel">
                 <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 font-bold">
+                  <span aria-hidden="true" className="inline-block text-xs text-accent transition-transform group-open/step:rotate-90">▶</span>
                   <span className="meta font-normal">{i + 1}.</span>
                   <span>{step.title}</span>
                 </summary>
@@ -78,6 +86,6 @@ export function GuidePanel({ guide, relatedLinks }: { guide: ProjectGuide; relat
           ))}
         </ol>
       )}
-    </section>
+    </div>
   );
 }

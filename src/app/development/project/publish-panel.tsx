@@ -37,12 +37,12 @@ export function PublishPanelView({
   }
 
   return (
-    <section aria-labelledby="publish-heading" className="panel space-y-3 px-4 py-3">
+    <section aria-labelledby="publish-heading" className="panel min-w-0 space-y-3 px-4 py-3">
       <h2 id="publish-heading" className="font-bold">
         公開
       </h2>
       <p className="meta text-sm">
-        「公開」を押すと、いまの内容を版として保存し、その版をだれでも見られる URL で公開します。あとで書きかえても、もう一度「公開」を押すまで公開中のページは変わりません。
+        今の内容を版にして、だれでも見られる URL で公開します。あとで書きかえても、もう一度公開するまで公開中のページは変わりません。
       </p>
       {url ? (
         <div className="space-y-2">
