@@ -36,6 +36,23 @@ describe("groupHintLog", () => {
 });
 
 describe("HintLogSection", () => {
+  it("新しい順に読んだメッセージも古い順に直す", () => {
+    const log = groupHintLog(
+      [conv("c1", "2026-12-01T00:00:00Z")],
+      [
+        msg("m3", "c1", "assistant", "c", "2026-12-01T00:00:03Z"),
+        msg("m2", "c1", "user", "b", "2026-12-01T00:00:02Z"),
+      ],
+    );
+    expect(log[0].messages.map((m) => m.id)).toEqual(["m2", "m3"]);
+  });
+
+  it("上限に達したときは注記を出す", () => {
+    const log = groupHintLog([conv("c1", "2026-12-01T00:00:00Z")], []);
+    expect(renderToStaticMarkup(<HintLogSection log={log} truncated />)).toContain("古い相談の一部は表示していません");
+    expect(renderToStaticMarkup(<HintLogSection log={log} />)).not.toContain("古い相談の一部");
+  });
+
   it("ログがなければその旨を出す", () => {
     expect(renderToStaticMarkup(<HintLogSection log={[]} />)).toContain("まだ相談がありません");
   });

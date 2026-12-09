@@ -1,4 +1,6 @@
 export const HINT_LOG_LIMIT = 50;
+/** ai_messages を一度に読む上限。新しい順に読み、上限に達したら古い分が欠けている */
+export const HINT_MESSAGE_LIMIT = 1000;
 
 export interface HintConversationRow {
   id: string;

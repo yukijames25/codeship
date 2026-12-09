@@ -36,6 +36,7 @@ import { DevelopmentSection } from "./development-section";
 import {
   groupHintLog,
   HINT_LOG_LIMIT,
+  HINT_MESSAGE_LIMIT,
   type HintConversation,
   type HintConversationRow,
   type HintMessageRow,
@@ -178,6 +179,7 @@ export default async function LearnerPage(props: {
   // AI ヒント相談ログ（メンターは RLS で読める）。読めなくても他の画面は出す
   let hintLog: HintConversation[] = [];
   let hintError = false;
+  let hintTruncated = false;
   {
     const convRes = await supabase
       .from("ai_conversations")
@@ -197,9 +199,11 @@ export default async function LearnerPage(props: {
           "conversation_id",
           convs.map((c) => c.id),
         )
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
+        .limit(HINT_MESSAGE_LIMIT)
         .returns<HintMessageRow[]>();
       msgs = msgRes.data ?? [];
+      hintTruncated = msgs.length >= HINT_MESSAGE_LIMIT;
       msgError = msgRes.error;
     }
     const err = convRes.error ?? msgError;
@@ -360,7 +364,7 @@ export default async function LearnerPage(props: {
               相談ログを読み込めませんでした。時間をおいてもう一度お試しください
             </p>
           ) : (
-            <HintLogSection log={hintLog} />
+            <HintLogSection log={hintLog} truncated={hintTruncated} />
           )}
         </section>
 
