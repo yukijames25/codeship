@@ -62,3 +62,29 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isUuid(s: string): boolean {
   return UUID.test(s);
 }
+
+/** drafts の1行（コードの列は null になりうる） */
+export interface DraftRow {
+  assignment_id: string;
+  html: string | null;
+  css: string | null;
+  js: string | null;
+  updated_at: string;
+}
+
+/**
+ * メンターに見せる書きかけ。最新の提出より新しく（または提出がまだ無く）、中身があるときだけ返す。
+ * 提出と同じコードをくり返し出さないため。
+ */
+export function draftToShow(
+  draft: DraftRow | undefined,
+  latestSubmittedAt: string | undefined,
+): { html: string; css: string; js: string; updated_at: string } | null {
+  if (!draft) return null;
+  const html = typeof draft.html === "string" ? draft.html : "";
+  const css = typeof draft.css === "string" ? draft.css : "";
+  const js = typeof draft.js === "string" ? draft.js : "";
+  if (html.trim() === "" && css.trim() === "" && js.trim() === "") return null;
+  if (latestSubmittedAt && !(Date.parse(draft.updated_at) > Date.parse(latestSubmittedAt))) return null;
+  return { html, css, js, updated_at: draft.updated_at };
+}

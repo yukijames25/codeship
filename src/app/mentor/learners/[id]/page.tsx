@@ -8,7 +8,7 @@ import { loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
 import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
-import { isUuid } from "@/lib/mentor";
+import { draftToShow, isUuid, type DraftRow } from "@/lib/mentor";
 import {
   sortAssignments,
   summarizeProgress,
@@ -105,7 +105,7 @@ export default async function LearnerPage(props: {
     throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
   if (!learner || learner.role !== "learner") notFound();
 
-  const [subsRes, stumblesRes, artifactsRes, reviewsRes] = await Promise.all([
+  const [subsRes, stumblesRes, artifactsRes, reviewsRes, draftsRes] = await Promise.all([
     supabase
       .from("submissions")
       .select(`${HISTORY_COLUMNS}, assignment_id, reflection, html, css, js`)
@@ -135,6 +135,12 @@ export default async function LearnerPage(props: {
       .eq("app_no", 1)
       .order("created_at", { ascending: true })
       .returns<ReviewRow[]>(),
+    // 提出前の書きかけ（メンターは RLS で読める）
+    supabase
+      .from("drafts")
+      .select("assignment_id, html, css, js, updated_at")
+      .eq("user_id", id)
+      .returns<DraftRow[]>(),
   ]);
   if (subsRes.error)
     throw new Error(`提出を読めませんでした: ${subsRes.error.message}`);
@@ -156,6 +162,11 @@ export default async function LearnerPage(props: {
     else subsByAssignment.set(r.assignment_id, [r]);
   }
   const stumbles = stumblesRes.data ?? [];
+  // 書きかけは読めなくても他の画面は出す（書きかけを出さないだけ）
+  if (draftsRes.error)
+    console.error("load drafts failed", draftsRes.error.code, draftsRes.error.message);
+  const draftsByAssignment = new Map<string, DraftRow>();
+  for (const d of draftsRes.data ?? []) draftsByAssignment.set(d.assignment_id, d);
   const devError = artifactsRes.error ?? reviewsRes.error;
   if (devError)
     console.error("load development failed", devError.code, devError.message);
@@ -263,6 +274,10 @@ export default async function LearnerPage(props: {
                     {dayAssignments.map((a) => {
                       const all = subsByAssignment.get(a.id) ?? [];
                       const subs = all.slice(0, HISTORY_LIMIT);
+                      const draft = draftToShow(
+                        draftsByAssignment.get(a.id),
+                        all[0]?.created_at,
+                      );
                       return (
                         <li key={a.id} className="px-4 py-3">
                           <details>
@@ -274,6 +289,22 @@ export default async function LearnerPage(props: {
                                 {progressLabel(byId[a.id])}
                               </span>
                             </summary>
+                            {draft && (
+                              <div className="mt-3 space-y-3">
+                                <p className="meta">
+                                  {"書きかけ（最終更新 "}
+                                  <time dateTime={draft.updated_at}>
+                                    {dateTimeInTokyo(draft.updated_at)}
+                                  </time>
+                                  {"）"}
+                                </p>
+                                <CodeShown
+                                  html={draft.html}
+                                  css={draft.css}
+                                  js={draft.js}
+                                />
+                              </div>
+                            )}
                             {subs.length === 0 ? (
                               <p className="mt-3 text-fg-muted">
                                 まだ提出がありません。
@@ -355,6 +386,8 @@ export default async function LearnerPage(props: {
               project={project}
               versions={versions}
               latestFiles={latestFiles}
+              workingFiles={project?.files ?? null}
+              workingUpdatedAt={project?.updated_at ?? null}
               publishedUrl={publishedUrl}
               publishedVersionId={project?.published_version_id ?? null}
             />
