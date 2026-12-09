@@ -3,3 +3,7 @@
 body { margin: 0; font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.6; }
 main { max-width: 640px; margin: 0 auto; padding: 16px; }
 input, select, button { font: inherit; max-width: 100%; }
+/* hidden と書いた部品は、display を変えても必ず隠れるようにします（消さないでください） */
+[hidden] { display: none !important; }
+/* 入力欄を横に並べる箱に display: flex; を使うときは、flex-wrap: wrap; も足すと、はみ出さずに次の行へ回ります */
+/* 表が画面からはみ出すときは、table { width: 100%; } を足します */
