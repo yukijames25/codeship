@@ -8,11 +8,16 @@ type CreatedLink = Extract<CreateInviteResult, { ok: true }>;
 
 const NETWORK_ERROR = "リンクを作成できませんでした。通信状態を確かめて、もう一度お試しください（入力した内容は残っています）";
 
-export function InviteForm() {
+export interface InviteFormProps {
+  /** 開始日の初期値（日本時間の今日。YYYY-MM-DD） */
+  defaultStartDate: string;
+}
+
+export function InviteForm({ defaultStartDate }: InviteFormProps) {
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [purpose, setPurpose] = useState<InviteInput["purpose"]>("job_hunting");
-  const [startDate, setStartDate] = useState("");
+  const [startDate, setStartDate] = useState(defaultStartDate);
   const [created, setCreated] = useState<CreatedLink | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
@@ -41,7 +46,7 @@ export function InviteForm() {
         setCreated(result);
         setEmail("");
         setDisplayName("");
-        setStartDate("");
+        setStartDate(defaultStartDate);
       } else {
         setMessage(result.message);
       }
@@ -103,18 +108,19 @@ export function InviteForm() {
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="invite-start-date" className="field-label">
-            開始日（任意）
+            開始日
           </label>
           <input
             id="invite-start-date"
             type="date"
+            required
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             aria-describedby="invite-start-date-help"
             className="field"
           />
           <p id="invite-start-date-help" className="meta">
-            入力すると、終了予定日（開始日から60日後）も設定されます。
+            終了予定日（開始日から60日後）も設定されます。あとから学習者の画面で直せます。
           </p>
         </div>
         {message && (
