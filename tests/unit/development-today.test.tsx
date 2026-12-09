@@ -2,9 +2,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { developmentDay, parseTaskTable, todayRow } from "@/lib/development-today";
 
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: vi.fn() }));
+const createSupabaseServerClient = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
 
-const { DevelopmentTodayView, todayComesFirst, todayViewProps } = await import("@/app/development-today");
+const { DevelopmentTodayView, loadTodayInputs, todayComesFirst, todayViewProps } = await import(
+  "@/app/development-today"
+);
 
 const TABLE = `# タスク分解
 
@@ -78,7 +81,7 @@ describe("developmentDay", () => {
   // 日本時間 2026/12/10 0:00 は UTC 2026-12-09T15:00:00Z
   const started = "2026-12-09T14:59:59Z"; // 日本時間 12/9 23:59:59
 
-  test("開発期に入った日（日本時間）が1日目", () => {
+  test("タスク分解を最初に保存した日（日本時間）が1日目", () => {
     expect(developmentDay(started, new Date("2026-12-09T14:59:59Z"))).toBe(1);
   });
   test("日本時間の 0:00 で2日目になる", () => {
@@ -107,7 +110,8 @@ describe("todayRow", () => {
 });
 
 describe("todayViewProps", () => {
-  const started = "2026-12-08T01:00:00Z"; // 日本時間 12/8 → 12/9 は2日目
+  // タスク分解を最初に保存した日時。日本時間 12/8 → 12/9 は2日目
+  const started = "2026-12-08T01:00:00Z";
   const now = new Date("2026-12-09T03:00:00Z");
 
   test("今日の行がある", () => {
@@ -118,7 +122,7 @@ describe("todayViewProps", () => {
     });
   });
   test("タスク分解が無い", () => {
-    expect(todayViewProps(started, null, now)).toMatchObject({ kind: "fallback", reason: "noTasks", day: 2 });
+    expect(todayViewProps(null, null, now)).toEqual({ kind: "fallback", reason: "noTasks", day: null, lastDay: null });
   });
   test("表が読めない", () => {
     expect(todayViewProps(started, "表がありません", now)).toMatchObject({ kind: "fallback", reason: "unreadable" });
@@ -131,7 +135,7 @@ describe("todayViewProps", () => {
       lastDay: 3,
     });
   });
-  test("1日目より前・開発期に入った日時が無い", () => {
+  test("1日目より前・最初に保存した日時が無い", () => {
     expect(todayViewProps("2026-12-10T01:00:00Z", TABLE, now)).toMatchObject({ kind: "fallback", day: null });
     expect(todayViewProps(null, TABLE, now)).toMatchObject({ kind: "fallback", reason: "outOfRange", day: null });
   });
@@ -147,6 +151,7 @@ describe("DevelopmentTodayView", () => {
     expect(html).toContain("一覧を出す");
     expect(html).toContain("できたと分かること");
     expect(html).toContain("3件並ぶ");
+    expect(html).toContain("予定とずれたら、タスク分解の表を直して保存しましょう");
   });
   test("読めないときは「タスク分解を開く」", () => {
     const html = renderToStaticMarkup(
@@ -154,14 +159,69 @@ describe("DevelopmentTodayView", () => {
     );
     expect(html).toMatch(/href="\/development\/tasks"[^>]*>タスク分解を開く</);
     expect(html).toContain("表は3日目まで");
-    expect(html).toContain("13日目");
+    expect(html).toContain("タスク分解を書いてから13日目です");
+    expect(html).not.toContain("開発期の13日目");
+    expect(html).toContain("予定とずれたら、タスク分解の表を直して保存しましょう");
+  });
+  test("表が読めないときは、ずれの案内は出さない", () => {
+    const html = renderToStaticMarkup(
+      <DevelopmentTodayView kind="fallback" reason="unreadable" day={2} lastDay={null} />,
+    );
+    expect(html).not.toContain("予定とずれたら");
   });
   test("タスク分解がまだ無いときは、閉じているページへのリンクを出さない", () => {
     const html = renderToStaticMarkup(
-      <DevelopmentTodayView kind="fallback" reason="noTasks" day={1} lastDay={null} />,
+      <DevelopmentTodayView kind="fallback" reason="noTasks" day={null} lastDay={null} />,
     );
     expect(html).toContain("タスク分解を書くと、ここに今日やることが出ます");
     expect(html).not.toContain("href=");
+  });
+});
+
+describe("loadTodayInputs", () => {
+  /** phase_artifacts だけを返す、最小の偽クライアント。並び順で「最初」と「最新」を分ける。 */
+  function fakeClient(rows: { created_at: string; body: string }[]) {
+    const tables: string[] = [];
+    const filters: [string, unknown][] = [];
+    const client = {
+      from(table: string) {
+        tables.push(table);
+        let ascending = false;
+        const q = {
+          select: () => q,
+          eq: (col: string, v: unknown) => (filters.push([col, v]), q),
+          order: (_col: string, o: { ascending: boolean }) => ((ascending = o.ascending), q),
+          limit: () => q,
+          maybeSingle: async () => {
+            const sorted = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
+            return { data: (ascending ? sorted[0] : sorted[sorted.length - 1]) ?? null, error: null };
+          },
+        };
+        return q;
+      },
+    };
+    return { client, tables, filters };
+  }
+
+  test("起点は最初に保存したタスク分解の日時、本文は最新のもの", async () => {
+    const f = fakeClient([
+      { created_at: "2026-12-10T01:00:00Z", body: "直した表" },
+      { created_at: "2026-12-08T01:00:00Z", body: "最初の表" },
+    ]);
+    createSupabaseServerClient.mockResolvedValueOnce(f.client);
+    expect(await loadTodayInputs("u1")).toEqual({ tasksStartedAt: "2026-12-08T01:00:00Z", tasksBody: "直した表" });
+    // 開発期に入った日（profiles）は読まない
+    expect(f.tables).toEqual(["phase_artifacts", "phase_artifacts"]);
+    expect(f.filters).toContainEqual(["phase", "tasks"]);
+    expect(f.filters).toContainEqual(["user_id", "u1"]);
+  });
+  test("タスク分解が無い・読めない", async () => {
+    createSupabaseServerClient.mockResolvedValueOnce(fakeClient([]).client);
+    expect(await loadTodayInputs("u1")).toEqual({ tasksStartedAt: null, tasksBody: null });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    createSupabaseServerClient.mockRejectedValueOnce(new Error("down"));
+    expect(await loadTodayInputs("u1")).toEqual({ tasksStartedAt: null, tasksBody: null });
+    error.mockRestore();
   });
 });
 

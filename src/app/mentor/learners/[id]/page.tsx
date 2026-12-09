@@ -14,7 +14,7 @@ import {
   summarizeProgress,
   type SubmissionSummaryRow,
 } from "@/lib/progress";
-import { dayHeading, progressLabel, scoreLabel } from "@/lib/screen-text";
+import { dayHeading, judgmentText, progressLabel, scoreLabel } from "@/lib/screen-text";
 import {
   HISTORY_COLUMNS,
   HISTORY_LIMIT,
@@ -43,6 +43,7 @@ import {
   type HintMessageRow,
 } from "./hint-log";
 import { HintLogSection } from "./hint-log-section";
+import { JudgeForm } from "./judge-form";
 import { ProjectSection } from "./project-section";
 
 export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
@@ -305,6 +306,16 @@ export default async function LearnerPage(props: {
                                             {s.reflection || "（なし）"}
                                           </p>
                                         </div>
+                                        {summary.judgments
+                                          .filter((j) => j.status === "pending")
+                                          .map((j) => (
+                                            <JudgeForm
+                                              key={j.criterionId}
+                                              submissionId={s.id}
+                                              criterionId={j.criterionId}
+                                              text={judgmentText(j)}
+                                            />
+                                          ))}
                                         <CodeShown
                                           html={s.html}
                                           css={s.css}

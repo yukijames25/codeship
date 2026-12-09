@@ -36,7 +36,7 @@ async function DevelopmentArea({ userId, targetEndDate }: { userId: string; targ
     loadTodayInputs(userId),
   ]);
   const nextId = nextPhase(statuses);
-  const todayProps = todayViewProps(todayInputs.startedAt, todayInputs.tasksBody, new Date());
+  const todayProps = todayViewProps(todayInputs.tasksStartedAt, todayInputs.tasksBody, new Date());
   const today = <DevelopmentTodayView {...todayProps} />;
   const first = todayComesFirst(todayProps);
   return (

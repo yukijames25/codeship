@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { gradeSubmission } from "@/lib/grading/grade";
+import { gradeSubmission, scoreFromJudgments } from "@/lib/grading/grade";
 import type { CheckInput } from "@/lib/grading/checks";
 import { getAssignment } from "@/lib/content/load";
 import type { Assignment } from "@/lib/content/schema";
@@ -66,5 +66,22 @@ describe("gradeSubmission", () => {
     expect(r.score).toBe(10);
     expect(r.maxScore).toBe(20);
     expect(r.status).toBe("partial");
+  });
+});
+
+describe("scoreFromJudgments", () => {
+  test("violated の deduct だけを引き、0点で止まる", () => {
+    const js = [
+      { status: "ok" as const, deduct: 3 },
+      { status: "violated" as const, deduct: 4 },
+    ];
+    expect(scoreFromJudgments(js, 10)).toEqual({ score: 6, status: "graded" });
+    expect(scoreFromJudgments(js, 2)).toEqual({ score: 0, status: "graded" });
+  });
+  test("保留が残れば partial、保留の deduct は引かない", () => {
+    expect(scoreFromJudgments([{ status: "pending", deduct: 5 }], 10)).toEqual({ score: 10, status: "partial" });
+  });
+  test("判定が無ければ満点の graded", () => {
+    expect(scoreFromJudgments([], 10)).toEqual({ score: 10, status: "graded" });
   });
 });
