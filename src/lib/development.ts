@@ -80,3 +80,9 @@ export function phaseStatusLabel(status: PhaseStatus): "未着手" | "保存済�
   if (status.versions > 0) return "保存済み";
   return "未着手";
 }
+
+/** そのフェーズのレビューを受けたあとに進む先。最後（タスク分解）のあとは実装の画面。 */
+export function nextStepAfter(phase: PhaseId): { kind: "phase"; phase: PhaseId } | { kind: "project"; href: string } {
+  const next = PHASE_IDS[PHASE_IDS.indexOf(phase) + 1];
+  return next ? { kind: "phase", phase: next } : { kind: "project", href: "/development/project" };
+}

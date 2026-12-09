@@ -7,6 +7,7 @@ import { getUserIdOrNull } from "@/lib/auth";
 import { PROJECT_DAILY_SAVE_LIMIT, PROJECT_NOTE_MAX_CHARS } from "@/config/limits";
 import { todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
 import { validateFiles, type ProjectFiles } from "@/lib/project/files";
+import { PROJECT_DRAFT_CONFLICT } from "@/lib/project/messages";
 import { PROJECT_APP_NO, loadOwnProject, loadVersion, type ProjectRow } from "@/lib/project/server";
 import { TEMPLATE_IDS, loadProjectTemplate, type TemplateId } from "@/lib/project/templates";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -18,7 +19,7 @@ const SAVE_FAILED = "保存できませんでした。時間をおいてもう�
 const CREATE_FAILED = "プロジェクトを作れませんでした。時間をおいてもう一度お試しください";
 const PUBLISH_FAILED = "公開できませんでした。時間をおいてもう一度お試しください";
 const UNPUBLISH_FAILED = "公開をやめられませんでした。時間をおいてもう一度お試しください";
-const CONFLICT = "別の画面で変わりました。読みこみ直してください";
+const CONFLICT = PROJECT_DRAFT_CONFLICT;
 const DAILY_LIMIT = `今日の保存は${PROJECT_DAILY_SAVE_LIMIT}回までです`;
 const NOT_READY = "公開の準備ができていません（メンターに伝えてください）";
 const NO_PROJECT = "先にプロジェクトを作ってください";

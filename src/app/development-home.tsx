@@ -30,7 +30,17 @@ export function DevelopmentHome({ next, remaining, phases }: DevelopmentHomeProp
           </Link>
         </p>
       ) : (
-        <p>4つのフェーズのレビューをすべて受けました。実装の画面は準備中です</p>
+        <div className="space-y-2">
+          <p>4つのフェーズのレビューをすべて受けました。ここからは、アプリのコードを書きます</p>
+          <p>
+            <Link
+              href="/development/project"
+              className="text-lg font-bold text-link underline underline-offset-4"
+            >
+              実装へ
+            </Link>
+          </p>
+        </div>
       )}
       <p className="meta">{remainingLine(remaining)}</p>
       <ol className="panel divide-y divide-line">

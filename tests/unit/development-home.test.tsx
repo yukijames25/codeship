@@ -39,12 +39,14 @@ describe("DevelopmentHome", () => {
       expect(html).toContain(`href="/development/${p.id}"`);
       expect(html).toContain(p.label);
     }
-    expect(html).not.toContain("実装の画面は準備中です");
+    expect(html).not.toContain("実装へ");
   });
 
-  it("全部済めば、準備中の文を出す", () => {
+  it("全部済めば（タスク分解のレビューを受けたら）、実装へのリンクを出す", () => {
     const html = renderToStaticMarkup(<DevelopmentHome next={null} remaining="未設定" phases={[...phases]} />);
-    expect(html).toContain("4つのフェーズのレビューをすべて受けました。実装の画面は準備中です");
+    expect(html).toContain("4つのフェーズのレビューをすべて受けました");
+    expect(html).toMatch(/href="\/development\/project"[^>]*>実装へ</);
+    expect(html).not.toContain("準備中");
     expect(html).not.toContain("次は");
     expect(html).toContain("残り日数: 未設定");
   });
