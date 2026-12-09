@@ -98,6 +98,18 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
    - 6-2 をまだ流していないときは、先に 6-2 を流す。
 3. 「Table Editor」に `projects` `project_versions` `ai_conversations` `ai_messages` `target_date_changes` の5つが出ていることを確認する。
 
+### 6-4. AI ヒントの弾いた応答を学習者から隠す（R4b のとき）
+
+6-3 を流したあとに足す。AI ヒントがコードを書きすぎて弾いた応答を、学習者が Supabase から直接読めないようにする。
+メンターは今までどおり全部読める。データは変わらない。
+
+1. Supabase の「SQL Editor」→「New query」を開く。
+2. リポジトリの `supabase/migrations/20261211000000_r4b_hide_rejected_hints.sql` の中身を全部貼って「Run」する。
+   - これは**2回流しても大丈夫**（前の決まりを消してから作り直す）。
+   - 6-3 をまだ流していないときは、先に 6-3 を流す（流していないとエラーになる）。
+3. 「Authentication」→「Policies」の `ai_messages` に「ai_messages: 自分の弾いていない行かメンター」が1つだけあり、
+   「ai_messages: 自分かメンターが読める」が無くなっていることを確認する。
+
 ### 7. メンター（Yuki）のアカウントを作る
 
 1. 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。パスワードはチャットに出さず、Yuki が自分で入力する。

@@ -34,6 +34,15 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
 import { CodeShown } from "./code-shown";
 import { DevelopmentSection } from "./development-section";
+import {
+  groupHintLog,
+  HINT_LOG_LIMIT,
+  HINT_MESSAGE_LIMIT,
+  type HintConversation,
+  type HintConversationRow,
+  type HintMessageRow,
+} from "./hint-log";
+import { HintLogSection } from "./hint-log-section";
 import { ProjectSection } from "./project-section";
 
 export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
@@ -167,6 +176,48 @@ export default async function LearnerPage(props: {
   } catch (e) {
     projectError = true;
     console.error("load project failed", e);
+  }
+  // AI ヒント相談ログ（メンターは RLS で読める）。読めなくても他の画面は出す
+  let hintLog: HintConversation[] = [];
+  let hintError = false;
+  let hintTruncated = false;
+  let hintOlder = false;
+  {
+    const convRes = await supabase
+      .from("ai_conversations")
+      .select("id, created_at")
+      .eq("user_id", id)
+      .order("created_at", { ascending: false })
+      // 1 件多く読み、もっと古い会話があるかを知る（あればメンターに伝える）
+      .limit(HINT_LOG_LIMIT + 1)
+      .returns<HintConversationRow[]>();
+    const fetched = convRes.data ?? [];
+    hintOlder = fetched.length > HINT_LOG_LIMIT;
+    const convs = fetched.slice(0, HINT_LOG_LIMIT);
+    let msgs: HintMessageRow[] = [];
+    let msgError = null;
+    if (!convRes.error && convs.length > 0) {
+      const msgRes = await supabase
+        .from("ai_messages")
+        .select("id, conversation_id, role, body, rejected, created_at")
+        .in(
+          "conversation_id",
+          convs.map((c) => c.id),
+        )
+        .order("created_at", { ascending: false })
+        .limit(HINT_MESSAGE_LIMIT)
+        .returns<HintMessageRow[]>();
+      msgs = msgRes.data ?? [];
+      hintTruncated = msgs.length >= HINT_MESSAGE_LIMIT;
+      msgError = msgRes.error;
+    }
+    const err = convRes.error ?? msgError;
+    if (err) {
+      hintError = true;
+      console.error("load hint log failed", err.code, err.message);
+    } else {
+      hintLog = groupHintLog(convs, msgs);
+    }
   }
   const host = configuredPublicAppHost();
   const publishedUrl = host && project?.public_id ? publicProjectUrl(host, project.public_id) : null;
@@ -307,6 +358,19 @@ export default async function LearnerPage(props: {
               publishedUrl={publishedUrl}
               publishedVersionId={project?.published_version_id ?? null}
             />
+          )}
+        </section>
+
+        <section aria-labelledby="hint-log">
+          <h2 id="hint-log" className="section-title">
+            AI への相談ログ
+          </h2>
+          {hintError ? (
+            <p role="alert" className="text-ng">
+              相談ログを読み込めませんでした。時間をおいてもう一度お試しください
+            </p>
+          ) : (
+            <HintLogSection log={hintLog} truncated={hintTruncated} olderConversations={hintOlder} />
           )}
         </section>
 

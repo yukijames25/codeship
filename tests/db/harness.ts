@@ -17,6 +17,11 @@ const R4_MIGRATION_URL = new URL(
   import.meta.url,
 );
 
+const R4B_MIGRATION_URL = new URL(
+  "../../supabase/migrations/20261211000000_r4b_hide_rejected_hints.sql",
+  import.meta.url,
+);
+
 export type TestDb = {
   db: PGlite;
   /** 認証済みユーザー（role authenticated, auth.uid() = id）として振る舞う */
@@ -27,12 +32,14 @@ export type TestDb = {
   asAnon(): Promise<void>;
   /** 管理者（スーパーユーザー）に戻る。auth.users への登録などに使う */
   reset(): Promise<void>;
-  /** R4 の migration を流す（withoutR4 で作ったときだけ使う。本番と同じく R3 のデータの上に流す） */
+  /** R4 と R4b の migration を流す（withoutR4 で作ったときだけ使う。本番と同じく R3 のデータの上に流す） */
   applyR4(): Promise<void>;
+  /** R4b の migration（弾いた応答を学習者から隠す）だけをもう一度流す（何回流してもよいかを確かめる） */
+  applyR4b(): Promise<void>;
 };
 
 export type CreateTestDbOptions = {
-  /** true なら R3 までで止める（R4 の埋め戻しを確かめるため） */
+  /** true なら R3 までで止める（R4 の埋め戻しを確かめるため。R4b も流さない） */
   withoutR4?: boolean;
 };
 
@@ -47,9 +54,14 @@ export async function createTestDb(options: CreateTestDbOptions = {}): Promise<T
   await db.exec(await readFile(SHIM_URL, "utf8"));
   await db.exec(await readFile(MIGRATION_URL, "utf8"));
   await db.exec(await readFile(R3_MIGRATION_URL, "utf8"));
+  const applyR4b = async () => {
+    await switchRole(db, "", "");
+    await db.exec(await readFile(R4B_MIGRATION_URL, "utf8"));
+  };
   const applyR4 = async () => {
     await switchRole(db, "", "");
     await db.exec(await readFile(R4_MIGRATION_URL, "utf8"));
+    await applyR4b();
   };
   if (!options.withoutR4) await applyR4();
   return {
@@ -59,5 +71,6 @@ export async function createTestDb(options: CreateTestDbOptions = {}): Promise<T
     asAnon: () => switchRole(db, "anon", ""),
     reset: () => switchRole(db, "", ""),
     applyR4,
+    applyR4b,
   };
 }

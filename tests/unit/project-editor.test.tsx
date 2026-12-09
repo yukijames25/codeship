@@ -11,6 +11,8 @@ import { createProjectSync, type DraftSaveResult, type SyncStatus } from "@/app/
 import { GuidePanel, joinJapaneseLines, partSource } from "@/app/development/project/guide-panel";
 import { MissingFiles } from "@/app/development/project/preview-pane";
 import {
+  HINT_UNREAD_LABEL,
+  MobileTabButton,
   ProjectEditor,
   UNPUBLISH_CONFIRM_TEXT,
   removeConfirmText,
@@ -436,6 +438,8 @@ const fakeActions: ProjectActions = {
   restoreProjectVersion: vi.fn(),
   publishProject: vi.fn(),
   unpublishProject: vi.fn(),
+  loadHintConversation: vi.fn(),
+  hintRemaining: vi.fn(),
 };
 
 function renderEditor(props: Partial<Parameters<typeof ProjectEditor>[0]> = {}) {
@@ -533,6 +537,30 @@ describe("ProjectEditor", () => {
     expect(html).toContain("プレビュー");
     expect(html).toContain("まだ版はありません");
     expect(html).toContain("まだ公開していません");
+  });
+
+  it("スマホの切りかえに「相談」があり、相談の欄（ヒントだけの説明と送るボタン）を出す", () => {
+    const html = renderEditor();
+    expect(html).toContain(">相談<");
+    expect(html).toContain("AI はヒントだけを出します。コードは自分で書きます");
+    expect(html).toContain(">送る<");
+    // 最初は回数が分からないので出さない
+    expect(html).not.toContain("今日あと");
+    const onHint = renderEditor({ initialMobileTab: "hint" });
+    expect(onHint).toMatch(/aria-pressed="true"[^>]*>相談</);
+    // 最初は届いた印は無い
+    expect(html).not.toContain(HINT_UNREAD_LABEL);
+  });
+
+  it("「相談」を開いていないあいだに返事が届いたら、切りかえに点と「返事が届きました」を付ける", () => {
+    const unread = renderToStaticMarkup(<MobileTabButton label="相談" pressed={false} unread onClick={() => {}} />);
+    expect(unread).toContain(">相談<");
+    expect(unread).toMatch(/<span aria-hidden="true" class="[^"]*rounded-full[^"]*"><\/span>/);
+    expect(unread).toContain(`<span class="sr-only">（${HINT_UNREAD_LABEL}）</span>`);
+    expect(HINT_UNREAD_LABEL).toBe("返事が届きました");
+    const read = renderToStaticMarkup(<MobileTabButton label="相談" pressed={false} onClick={() => {}} />);
+    expect(read).not.toContain(HINT_UNREAD_LABEL);
+    expect(read).not.toContain("rounded-full");
   });
 
   it("消す・戻す・公開をやめるの確かめの文は、何が起きるかを書く", () => {
