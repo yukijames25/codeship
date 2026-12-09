@@ -247,8 +247,8 @@ steps:
     hints:
       - >-
         このステップは、メンターと一緒に始めます。メンターに「ステップ6に入ります」と伝えると、Supabase の準備（プロジェクト・SQL・ログイン用のアカウント作り）をしてくれます。
-        準備ができたら、メンターから聞いた URL と anon key（公開してよいキー。Supabase の画面では「anon public」）を `config.js` に書きます。
-        「service_role」または「secret」と書かれたキーは、ぜったいに書きません（ステップ7でもう一度確かめます）。
+        準備ができたら、メンターから聞いた URL と、anon public のキー（新しい画面では Publishable key。`sb_publishable_` から始まります）を、自分で `config.js` に打ちこみます（公開してよいキーです）。
+        service_role / Secret key（`sb_secret_` から始まる）は、ぜったいに書きません（ステップ7でもう一度確かめます）。
       - >-
         `app.js` の「ステップ6」のところにある、supabase-js の `import` の行の `//` を消して、ファイルのいちばん上の `import` の並びに移します（`import` は、ファイルの最初にまとめて書く決まりだからです）。
         この部品はネットから読みこみます。ネットにつながっていないと読みこみに失敗し、`app.js` 全体が動かなくなります（お試しモードも動きません）。
@@ -324,9 +324,9 @@ steps:
         許可が取れるまでは、「テスト1」のような仮の名前だけで試します。
       - >-
         `config.js` に書いてよいのは、URL と anon key だけです。公開すると、だれでも見られるからです。
-        Supabase には、RLS の守りを飛びこえて何でもできる service_role（secret）というキーもあります。これは、ぜったいに書きません。
+        Supabase には、RLS の守りを飛びこえて何でもできる service_role / Secret key（`sb_secret_` から始まる）というキーもあります。これは、ぜったいに書きません。
         `config.js` を開いて、`""` の中に書いてあるのが、`https://` から始まる URL と、anon key の2つだけかを見ます。
-        キーが anon のものかどうかは、Supabase の画面（Project Settings > API）の「anon public」の欄と見くらべて、同じ文字なら大丈夫です。迷ったら、メンターに見てもらいます。
+        キーが anon のものかどうかは、Supabase の画面（Project Settings > API）の「anon public」（新しい画面では Publishable key）の欄と見くらべて、同じ文字なら大丈夫です。迷ったら、メンターに見てもらいます。
       - >-
         合言葉は、URL やチャットで送らずに、直接伝えます。
       - >-
