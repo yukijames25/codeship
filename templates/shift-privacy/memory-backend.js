@@ -1,49 +1,65 @@
 // @ts-check
-// テスト用のバックエンド。データはメモリの中だけに置く。
+// テスト用のバックエンド。データはメモリの中だけに置く。学習者の lib/ には入れない。
+// 決まりを1か所にするため、Map の上の Storage に createLocalBackend をかぶせる。
 
+import { createLocalBackend } from "./local-backend.js";
+
+/** @typedef {import("./local-backend.js").LocalExtra} LocalExtra */
 /** @typedef {import("./store.js").Backend} Backend */
 
 /**
- * メモリの中だけに保存するバックエンドをつくる。
- * @returns {Backend}
+ * Map を使った Storage。
+ * @returns {Storage}
  */
-export function createMemoryBackend() {
-  /** @type {import("./store.js").Workspace | null} */
-  let workspace = null;
-  /** @type {import("./store.js").StaffRow[]} */
-  let staff = [];
-  /** @type {import("./store.js").ShiftRow[]} */
-  const shifts = [];
+function mapStorage() {
+  /** @type {Map<string, string>} */
+  const map = new Map();
+  return /** @type {Storage} */ (
+    /** @type {unknown} */ ({
+      getItem(/** @type {string} */ k) {
+        const v = map.get(k);
+        return v === undefined ? null : v;
+      },
+      setItem(/** @type {string} */ k, /** @type {string} */ v) {
+        map.set(k, String(v));
+      },
+      removeItem(/** @type {string} */ k) {
+        map.delete(k);
+      },
+    })
+  );
+}
 
+const PREFIX = "memory:";
+
+/**
+ * メモリの中だけに保存するバックエンドをつくる。
+ * @param {{ role?: "manager" | "member", staffId?: string | null, now?: () => Date }} [options]
+ *   role と staffId は、はじめの役とえらんだ名前。now はテスト用の時計。
+ * @returns {Omit<Backend, "listShifts"> & LocalExtra & { __setMe: (role: "manager" | "member", staffId: string | null) => void }}
+ */
+export function createMemoryBackend({ role = "manager", staffId = null, now } = {}) {
+  const storage = mapStorage();
+  /**
+   * @param {"manager" | "member"} r
+   * @param {string | null} s
+   */
+  function writeMe(r, s) {
+    const text = storage.getItem(`${PREFIX}extra`);
+    const extra = text === null ? {} : JSON.parse(text);
+    storage.setItem(`${PREFIX}extra`, JSON.stringify({ ...extra, role: r, myStaffId: s }));
+  }
+  writeMe(role, staffId);
+  const backend = createLocalBackend(storage, PREFIX, now === undefined ? {} : { now });
   return {
-    async getWorkspace() {
-      return workspace ? { ...workspace } : null;
-    },
-    async putWorkspace(w) {
-      workspace = { ...w };
-    },
-    async listStaff() {
-      return staff.map((row) => ({ ...row }));
-    },
-    async putStaff(rows) {
-      for (const row of rows) {
-        const index = staff.findIndex((s) => s.id === row.id);
-        if (index >= 0) {
-          staff[index] = { ...row };
-        } else {
-          staff.push({ ...row });
-        }
-      }
-    },
-    async listShifts() {
-      return shifts.map((row) => ({ ...row }));
-    },
-    async putShift(row) {
-      shifts.push({ ...row });
-    },
-    async replaceAll(w, rows) {
-      workspace = { ...w };
-      staff = rows.map((row) => ({ ...row }));
+    ...backend,
+    /**
+     * テストから役と名前を変える（setTrialRole とちがい、名前も入れられる）。
+     * @param {"manager" | "member"} r
+     * @param {string | null} s
+     */
+    __setMe(r, s) {
+      writeMe(r, s);
     },
   };
 }
