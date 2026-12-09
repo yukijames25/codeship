@@ -288,6 +288,33 @@ describe("reviewArtifact", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/development/requirements");
   });
 
+  test("前のフェーズの長い本文は 8,000 字で切って AI に送る", async () => {
+    const note = "（長いので、ここまでを参考にしています）";
+    user.state.tables.phase_artifacts = [
+      art("b1", "requirements", "2026-12-09T03:00:00.000Z", "要件"),
+      art("a1", "plan", "2026-12-09T00:00:00.000Z", "あ".repeat(50001)),
+    ];
+    user.state.tables.artifact_reviews = [rev("r1", "a1", "plan", "2026-12-01T01:00:00.000Z")];
+    const r = await reviewArtifact("requirements");
+    expect(r.ok).toBe(true);
+    expect(requestReview).toHaveBeenCalledTimes(1);
+    const prev = (requestReview.mock.calls[0][0] as { previous: { body: string } }).previous;
+    expect(prev.body.endsWith(note)).toBe(true);
+    expect(prev.body.length).toBeLessThanOrEqual(8000 + note.length + 1);
+    expect(prev.body.startsWith("あ".repeat(8000))).toBe(true);
+    expect(admin.state.inserts).toHaveLength(1);
+  });
+
+  test("前のフェーズが 8,000 字以内ならそのまま送る", async () => {
+    user.state.tables.phase_artifacts = [
+      art("b1", "requirements", "2026-12-09T03:00:00.000Z", "要件"),
+      art("a1", "plan", "2026-12-09T00:00:00.000Z", "い".repeat(8000)),
+    ];
+    user.state.tables.artifact_reviews = [rev("r1", "a1", "plan", "2026-12-01T01:00:00.000Z")];
+    await reviewArtifact("requirements");
+    expect((requestReview.mock.calls[0][0] as { previous: { body: string } }).previous.body).toBe("い".repeat(8000));
+  });
+
   test("終了日が無ければ remainingDays は null、plan に前のフェーズは無い", async () => {
     user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
     await reviewArtifact("plan");

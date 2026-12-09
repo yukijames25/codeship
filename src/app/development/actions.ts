@@ -67,6 +67,14 @@ async function loadOwnRows(
   };
 }
 
+const PREVIOUS_TRUNCATED_NOTE = "（長いので、ここまでを参考にしています）";
+
+/** 前のフェーズの本文も AI に送るので、レビューする本文と同じ上限で切る（無料枠を守る）。 */
+function capPrevious(body: string): string {
+  if (body.length <= REVIEW_BODY_MAX) return body;
+  return `${body.slice(0, REVIEW_BODY_MAX)}\n${PREVIOUS_TRUNCATED_NOTE}`;
+}
+
 function statusOf(statuses: PhaseStatus[], phase: PhaseId): PhaseStatus {
   return statuses[PHASE_IDS.indexOf(phase)];
 }
@@ -146,7 +154,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       criteria: content.criteria,
       remainingDays: targetEndDate ? daysRemaining(targetEndDate) : null,
       scope: loadLearnedScope(),
-      previous: prevId && prevLatest ? { title: getPhase(prevId).title, body: prevLatest.body } : null,
+      previous: prevId && prevLatest ? { title: getPhase(prevId).title, body: capPrevious(prevLatest.body) } : null,
       body: latest.body,
     });
 
