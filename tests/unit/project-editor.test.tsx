@@ -8,7 +8,7 @@ import {
   type FilesState,
 } from "@/app/development/project/files-reducer";
 import { createProjectSync, type DraftSaveResult, type SyncStatus } from "@/app/development/project/project-sync";
-import { GuidePanel } from "@/app/development/project/guide-panel";
+import { GuidePanel, joinJapaneseLines, partSource } from "@/app/development/project/guide-panel";
 import { MissingFiles } from "@/app/development/project/preview-pane";
 import {
   ProjectEditor,
@@ -17,8 +17,8 @@ import {
   restoreConfirmText,
   type ProjectActions,
 } from "@/app/development/project/project-editor";
-import { guideTemplateOf, relatedLinksFor } from "@/lib/project/guide-links";
-import type { ProjectGuide } from "@/lib/project/guide-types";
+import { guideTemplateOf, relatedTitlesFor } from "@/lib/project/guide-links";
+import { loadProjectGuide, type ProjectGuide } from "@/lib/project/templates";
 import { PublishPanelView } from "@/app/development/project/publish-panel";
 import { VersionListView } from "@/app/development/project/version-list";
 import { PROJECT_MAX_FILES } from "@/config/limits";
@@ -324,15 +324,20 @@ describe("createProjectSync（書きかけの自動保存）", () => {
 });
 
 const guide: ProjectGuide = {
+  title: "作り方の道すじ",
+  intro: "上から順に進めます。",
   steps: [
     {
       id: "s1",
       title: "画面を出す",
       goal: "index.html に見出しを出す",
-      hints: ["h1 を使う"],
-      parts: ["index.html"],
-      related: ["js-01-loop", "day0-what-is-programming", "unknown-id"],
-      done_check: "プレビューに見出しが出る",
+      hints: ["`<h1>` を使う", "例:\n```js\nconst a = 1;\n```\nのように書く"],
+      parts: [
+        { name: "setupWorkspace", from: "lib/store.js", call: "await setupWorkspace(backend, 合言葉)", returns: "鍵" },
+        { name: "backend.getWorkspace", from: "backend", call: "await backend.getWorkspace()", returns: "`null` かもの" },
+      ],
+      related: { assignments: ["js-01-loop", "no-such"], lessons: ["day0-what-is-programming"] },
+      done_check: ["プレビューに見出しが出る"],
     },
   ],
 };
@@ -355,7 +360,7 @@ function renderEditor(props: Partial<Parameters<typeof ProjectEditor>[0]> = {}) 
       publishedVersionId={null}
       publishedUrl={null}
       guide={null}
-      relatedLinks={{}}
+      relatedTitles={{ assignments: {}, lessons: {} }}
       actions={fakeActions}
       {...props}
     />,
@@ -368,28 +373,56 @@ describe("道すじ", () => {
     expect(guideTemplateOf({ "index.html": "" })).toBe("empty");
   });
 
-  it("related は課題なら /assignments、解説なら /lessons、どちらでもなければ入れない", () => {
-    const links = relatedLinksFor(guide, {
+  it("related の題名を、課題・解説ごとに引く（見つからない id は入れない）", () => {
+    const titles = relatedTitlesFor(guide, {
       assignment: (id) => (id === "js-01-loop" ? { title: "1から10" } : null),
       lesson: (id) => (id === "day0-what-is-programming" ? { title: "プログラミングとは" } : null),
     });
-    expect(links).toEqual({
-      "js-01-loop": { href: "/assignments/js-01-loop", title: "課題: 1から10" },
-      "day0-what-is-programming": { href: "/lessons/day0-what-is-programming", title: "解説: プログラミングとは" },
+    expect(titles).toEqual({
+      assignments: { "js-01-loop": "1から10" },
+      lessons: { "day0-what-is-programming": "プログラミングとは" },
     });
-    expect(relatedLinksFor(null, { assignment: () => null, lesson: () => null })).toEqual({});
+    expect(relatedTitlesFor(null, { assignment: () => null, lesson: () => null })).toEqual({
+      assignments: {},
+      lessons: {},
+    });
   });
 
-  it("道すじの中身と、リンクの無い id は文字だけで出す", () => {
+  it("道すじの中身（ヒントのコード・部品・関係する課題と解説・できたと分かること）を出す", () => {
     const html = renderToStaticMarkup(
-      <GuidePanel guide={guide} relatedLinks={{ "js-01-loop": { href: "/assignments/js-01-loop", title: "課題: 1から10" } }} />,
+      <GuidePanel guide={guide} relatedTitles={{ assignments: { "js-01-loop": "1から10" }, lessons: {} }} />,
     );
-    expect(html).toContain("作り方の道すじ");
+    expect(html).toContain("上から順に進めます。");
     expect(html).toContain("画面を出す");
-    expect(html).toContain("h1 を使う");
+    expect(html).toContain('<code class="code-inline">&lt;h1&gt;</code>');
+    expect(html).toContain("<pre");
+    expect(html).toContain("const a = 1;");
+    expect(html).toContain("setupWorkspace");
+    expect(html).toContain("lib/store.js");
+    expect(html).toContain("保存先（backend）のメソッド");
+    expect(html).toMatch(/href="\/assignments\/js-01-loop"[^>]*>課題: 1から10/);
+    // 題名が分からない id は id のまま
+    expect(html).toMatch(/href="\/assignments\/no-such"[^>]*>課題: no-such/);
+    expect(html).toMatch(/href="\/lessons\/day0-what-is-programming"[^>]*>解説: day0-what-is-programming/);
+    expect(html).toContain("できたと分かること");
     expect(html).toContain("プレビューに見出しが出る");
-    expect(html).toMatch(/href="\/assignments\/js-01-loop"[^>]*>課題: 1から10</);
-    expect(html).toContain("<li class=\"break-all\">unknown-id</li>");
+  });
+
+  it("YAML の折りたたみで入った、日本語のあいだの空白だけを取る", () => {
+    expect(joinJapaneseLines("並べます。 まだ動かなくて")).toBe("並べます。まだ動かなくて");
+    expect(joinJapaneseLines("`app.js` は type を見ます。 OK")).toBe("`app.js` は type を見ます。 OK");
+  });
+
+  it("部品の出どころを分かることばにする", () => {
+    expect(partSource("backend")).toBe("保存先（backend）のメソッド");
+    expect(partSource("supabase-js")).toContain("Supabase");
+    expect(partSource("lib/store.js")).toBe("lib/store.js");
+  });
+
+  it("本物の shift の道すじを出せる", () => {
+    const real = loadProjectGuide("shift") as ProjectGuide;
+    const html = renderToStaticMarkup(<GuidePanel guide={real} relatedTitles={{ assignments: {}, lessons: {} }} />);
+    for (const step of real.steps) expect(html).toContain(step.title);
   });
 
   it("guide が null なら道すじも「道すじ」の切りかえも出さない", () => {

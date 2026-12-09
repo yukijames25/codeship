@@ -13,10 +13,10 @@ import { PROJECT_NOTE_MAX_CHARS } from "@/config/limits";
 import { timeInTokyo } from "@/lib/dates";
 import { registerPendingSaves } from "@/lib/pending-saves";
 import type { ProjectFiles } from "@/lib/project/files";
-import type { ProjectGuide } from "@/lib/project/guide-types";
+import type { ProjectGuide } from "@/lib/project/templates";
 import { FileList } from "./file-list";
 import { filesReducer, initialFilesState, languageOf, sortedPaths, type FilesAction, type FilesState } from "./files-reducer";
-import { GuidePanel, type RelatedLinks } from "./guide-panel";
+import { GuidePanel, type RelatedTitles } from "./guide-panel";
 import { PreviewPane } from "./preview-pane";
 import { createProjectSync, type SyncStatus } from "./project-sync";
 import { PublishPanelView, type Busy, type Message } from "./publish-panel";
@@ -63,7 +63,7 @@ export function ProjectEditor({
   publishedVersionId,
   publishedUrl,
   guide,
-  relatedLinks,
+  relatedTitles,
   actions,
   initialMobileTab = "editor",
   confirm = (text: string) => window.confirm(text),
@@ -77,7 +77,8 @@ export function ProjectEditor({
   publishedUrl: string | null;
   /** 作り方の道すじ。無ければ出さない */
   guide: ProjectGuide | null;
-  relatedLinks: RelatedLinks;
+  /** 道すじに出てくる課題・解説の題名 */
+  relatedTitles: RelatedTitles;
   actions: ProjectActions;
   /** スマホの幅で最初に見せる欄（画面の確認用） */
   initialMobileTab?: MobileTab;
@@ -300,14 +301,20 @@ export function ProjectEditor({
         {guide && (
           <section aria-labelledby="guide-heading" className={shownOnMobile("guide")}>
             <details open className="group/guide panel px-4 py-2">
-              <summary className="flex min-h-11 cursor-pointer items-center">
-                <span aria-hidden="true" className="mr-2 inline-block text-xs text-accent transition-transform group-open/guide:rotate-90">▶</span>
-                <h2 id="guide-heading" className="inline text-lg font-bold">
-                  作り方の道すじ（{guide.steps.length} ステップ）
+              <summary className="flex min-h-11 cursor-pointer items-baseline py-2">
+                <span
+                  aria-hidden="true"
+                  className="mr-2 inline-block text-xs text-accent transition-transform group-open/guide:rotate-90"
+                >
+                  ▶
+                </span>
+                <h2 id="guide-heading" className="flex flex-wrap items-baseline gap-x-2 text-lg font-bold">
+                  {guide.title}
+                  <span className="meta text-sm font-normal whitespace-nowrap">{guide.steps.length} ステップ</span>
                 </h2>
               </summary>
               <div className="mt-1 mb-2">
-                <GuidePanel guide={guide} relatedLinks={relatedLinks} showHeading={false} />
+                <GuidePanel guide={guide} relatedTitles={relatedTitles} />
               </div>
             </details>
           </section>

@@ -1,6 +1,5 @@
 import type { ProjectFiles } from "./files";
-import type { ProjectGuide } from "./guide-types";
-import type { TemplateId } from "./templates";
+import type { ProjectGuide, TemplateId } from "./templates";
 
 /**
  * プロジェクトがどのひな形から始まったか。projects に列が無いので、中身から決める:
@@ -13,26 +12,21 @@ export function guideTemplateOf(files: ProjectFiles): TemplateId {
 
 type Lookup = (id: string) => { title: string } | null;
 
-/**
- * 道すじの related（基礎期の課題・解説の id）から、リンク先と題名を作る。
- * 課題にあれば /assignments/<id>、解説にあれば /lessons/<id>。どちらにも無い id は入れない（画面では文字だけで出す）。
- */
-export function relatedLinksFor(
+/** 道すじの related に出てくる課題・解説の題名（id → 題名）。見つからない id は入れない（画面では id のまま出す） */
+export function relatedTitlesFor(
   guide: ProjectGuide | null,
   { assignment, lesson }: { assignment: Lookup; lesson: Lookup },
-): Record<string, { href: string; title: string }> {
-  const out: Record<string, { href: string; title: string }> = {};
+): { assignments: Record<string, string>; lessons: Record<string, string> } {
+  const out = { assignments: {} as Record<string, string>, lessons: {} as Record<string, string> };
   if (!guide) return out;
   for (const step of guide.steps) {
-    for (const id of step.related) {
-      if (Object.hasOwn(out, id)) continue;
+    for (const id of step.related.assignments) {
       const a = assignment(id);
-      if (a) {
-        out[id] = { href: `/assignments/${encodeURIComponent(id)}`, title: `課題: ${a.title}` };
-        continue;
-      }
+      if (a) out.assignments[id] = a.title;
+    }
+    for (const id of step.related.lessons) {
       const l = lesson(id);
-      if (l) out[id] = { href: `/lessons/${encodeURIComponent(id)}`, title: `解説: ${l.title}` };
+      if (l) out.lessons[id] = l.title;
     }
   }
   return out;

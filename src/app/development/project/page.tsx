@@ -5,9 +5,9 @@ import { Nav } from "@/app/_components/nav";
 import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
 import { getLesson } from "@/lib/content/lesson";
-import { relatedLinksFor } from "@/lib/project/guide-links";
-import type { ProjectGuide } from "@/lib/project/guide-types";
+import { guideTemplateOf, relatedTitlesFor } from "@/lib/project/guide-links";
 import { listVersions, loadOwnProject, loadVersion } from "@/lib/project/server";
+import { loadProjectGuide, type ProjectGuide, type TemplateId } from "@/lib/project/templates";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   publishProject,
@@ -27,6 +27,16 @@ export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const actions = { saveProjectDraft, saveProjectVersion, restoreProjectVersion, publishProject, unpublishProject };
+
+/** 道すじを読む。読めなくても（guide.yaml の形の誤り）エディタは使えるよう、null にして記録だけ残す */
+function loadGuideOrNull(id: TemplateId): ProjectGuide | null {
+  try {
+    return loadProjectGuide(id);
+  } catch (e) {
+    console.error("loadProjectGuide failed", e);
+    return null;
+  }
+}
 
 export default async function ProjectPage(props: { searchParams: Promise<{ version?: string | string[] }> }) {
   const { userId, profile } = await requireUser();
@@ -55,8 +65,8 @@ export default async function ProjectPage(props: { searchParams: Promise<{ versi
     const versions = await listVersions(supabase, project.id);
     const host = process.env.PUBLIC_APP_HOST?.trim();
     const publishedUrl = host && project.public_id ? `https://${host}/p/${project.public_id}/` : null;
-    // 道すじの読みこみ（loadProjectGuide(guideTemplateOf(project.files))）は別のタスクでつなぐ
-    const guide: ProjectGuide | null = null;
+    // どのひな形から始めたかは保存していないので、中身から決める（guideTemplateOf）
+    const guide = loadGuideOrNull(guideTemplateOf(project.files));
     body = (
       <ProjectEditor
         userId={userId}
@@ -66,7 +76,7 @@ export default async function ProjectPage(props: { searchParams: Promise<{ versi
         publishedVersionId={project.published_version_id}
         publishedUrl={publishedUrl}
         guide={guide}
-        relatedLinks={relatedLinksFor(guide, { assignment: getAssignment, lesson: getLesson })}
+        relatedTitles={relatedTitlesFor(guide, { assignment: getAssignment, lesson: getLesson })}
         actions={actions}
       />
     );
