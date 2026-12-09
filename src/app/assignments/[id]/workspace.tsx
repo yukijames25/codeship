@@ -49,6 +49,7 @@ export type SubmitOutcome = { ok: true } | { ok: false; message: string };
 
 const SUBMIT_FAILED = "提出できませんでした。通信状態を確かめてもう一度試してください";
 const CONFLICT_FALLBACK = "別の画面（タブ）で新しい内容が保存されています。ページを再読み込みしてください";
+const SUBMIT_NEEDS_REFLECTION = "考察を書いてから提出しましょう。";
 const SUBMIT_BLOCKED_BY_CONFLICT = "提出する前に、ページを再読み込みしてください（別の画面で新しい内容が保存されています）";
 
 const TABS: { key: EditorLanguage; label: string }[] = [
@@ -286,6 +287,11 @@ export function Workspace({
     setSubmitting(true);
     setSubmitError(null);
     try {
+      // 考察が空（空白だけも含む）のままでは提出させない。送る値（latest）で確かめる
+      if (latest.current.reflection.trim() === "") {
+        setSubmitError(SUBMIT_NEEDS_REFLECTION);
+        return;
+      }
       // 先に下書きの保存を終わらせる（別の画面での保存との衝突を、提出の前に分かるように）
       await Promise.race([saver.settle(), new Promise((resolve) => setTimeout(resolve, SETTLE_BEFORE_SUBMIT_MS))]);
       if (versioned.inConflict()) {
@@ -408,7 +414,7 @@ export function Workspace({
       <section aria-labelledby="reflection-heading">
         <h2 id="reflection-heading" className="section-title">
           <label htmlFor="reflection">
-            考察：<InlineCodeText text={reflectionPrompt} />
+            考察（必須）：<InlineCodeText text={reflectionPrompt} />
           </label>
         </h2>
         <textarea
