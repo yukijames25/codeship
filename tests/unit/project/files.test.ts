@@ -24,6 +24,8 @@ describe("isAllowedPath", () => {
     ["%2e%2e/x.js", false],
     ["../lib/x.js", false],
     ["lib/.x.js", false],
+    ["a.js/b.js", false],
+    ["index.html/x.js", false],
     ["index.html\n", false],
   ])("%j → %s", (path, ok) => {
     expect(isAllowedPath(path)).toBe(ok);

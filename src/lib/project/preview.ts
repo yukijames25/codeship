@@ -19,6 +19,15 @@ import {
 const MODULE_KEY_PREFIX = "codeship-project/";
 
 /**
+ * 見つからない（プロジェクトの外を指す）相対 import を書きかえる先。map に無い裸の指定子なので、
+ * ブラウザは読みに行かずに「解決できない」エラーにする。書きかえないと、インラインのモジュールでは
+ * `./x.js` や `/x.js` が srcdoc の基準 URL（親＝codeship のページ）から読みに行ってしまう。
+ * 範囲外: 文字列リテラルでない動的 import（import(`./${name}.js`)）は書きかえられないので、
+ * map に無ければ親のオリジンに読みに行く（Cookie は送られない不透明なオリジンからの読み込み）。
+ */
+const MISSING_KEY_PREFIX = "codeship-missing/";
+
+/**
  * このプレビューでループガードに付ける番号の始まり。buildSrcdoc は JS 欄と HTML の中のスクリプトに 0 から
  * 番号を付けるので、重ならないよう大きくずらす（番号はループごとの反復回数を数えるのに使う）。
  */
@@ -37,7 +46,8 @@ const DATA_URL_PREFIX = "data:text/javascript;base64,";
  *   `export … from` / `import("…")`）は、map のキー（ルートからのパス）に書きかえる
  * - `http(s):` などの URL（CDN）はそのまま残す
  * - 見つからない（またはプロジェクトの外を指す）ファイルは `missing` に入れ、その `<link>` / `<script>` は
- *   取り除き、iframe の中で console.error にも出す
+ *   取り除き、iframe の中で console.error にも出す。モジュールの中の無い相対 import は、map に無い
+ *   裸の指定子に書きかえる（親のオリジンには読みに行かせない）
  *
  * モジュールの中のループにもガードを入れる（classic のものは buildSrcdoc が入れる）。
  */
@@ -106,7 +116,7 @@ export function buildPreviewHtml(files: ProjectFiles): { html: string; missing: 
     if (name === "link") {
       i = tag.end;
       const rel = attrValue(tag.attrs, "rel");
-      const href = attrValue(tag.attrs, "href");
+      const href = trimUrl(attrValue(tag.attrs, "href"));
       if (rel === null || href === null || !rel.toLowerCase().split(/\s+/).includes("stylesheet")) continue;
       if (isUrl(href)) continue;
       const path = resolveRelative(ENTRY_FILE, href);
@@ -127,7 +137,7 @@ export function buildPreviewHtml(files: ProjectFiles): { html: string; missing: 
       const closeEnd = close < 0 ? n : endOfTag(html, close);
       i = closeEnd;
       const kind = scriptKind(attrValue(tag.attrs, "type"));
-      const src = attrValue(tag.attrs, "src");
+      const src = trimUrl(attrValue(tag.attrs, "src"));
 
       if (kind === "module") {
         usesModules = true;
@@ -156,6 +166,11 @@ export function buildPreviewHtml(files: ProjectFiles): { html: string; missing: 
         continue;
       }
 
+      if (kind === "classic" && attrValue(tag.attrs, "nomodule") !== null) {
+        // モジュールに対応したブラウザは nomodule の script を動かさない（読みにも行かない）
+        edits.push({ start: lt, end: closeEnd, text: "" });
+        continue;
+      }
       if (kind === "classic" && src !== null) {
         if (isUrl(src)) continue;
         const path = resolveRelative(ENTRY_FILE, src);
@@ -250,6 +265,7 @@ function rewriteModule(
     const path = resolveRelative(fromPath, spec);
     if (path === null || !Object.hasOwn(files, path) || !path.endsWith(".js")) {
       missing.push(path ?? spec);
+      s.overwrite(source.start, source.end, JSON.stringify(MISSING_KEY_PREFIX + (path ?? spec)));
       continue;
     }
     s.overwrite(source.start, source.end, JSON.stringify(MODULE_KEY_PREFIX + path));
@@ -289,6 +305,11 @@ function scriptKind(type: string | null): "classic" | "module" | "other" {
   const t = type.trim().toLowerCase();
   if (t === "module") return "module";
   return CLASSIC_TYPES.has(t) ? "classic" : "other";
+}
+
+/** URL の属性の前後の空白（ASCII）を、ブラウザと同じく取り除く */
+function trimUrl(v: string | null): string | null {
+  return v === null ? null : v.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "");
 }
 
 /** スキームつきの URL か `//` で始まる URL（プロジェクトのファイルではない） */

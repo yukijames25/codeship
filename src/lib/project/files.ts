@@ -6,11 +6,10 @@ export type ProjectFiles = Record<string, string>;
 /** 入口のファイル（必須） */
 export const ENTRY_FILE = "index.html";
 
-const SEGMENT = "[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*";
-/** ファイル名（拡張子つき）。フォルダは1段まで */
-const PATH_RE = new RegExp(`^(?:${SEGMENT}/)?[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:html|css|js)$`);
+/** ファイル名（拡張子つき）。フォルダは1段までで、フォルダ名に `.` は使わない（`a.js/b.js` のようにファイルと紛れないように） */
+const PATH_RE = new RegExp(`^(?:[A-Za-z0-9_-]+/)?[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*\\.(?:html|css|js)$`);
 
-/** プロジェクトのファイルとして使えるパスか（英数字・`-`・`_`・`.`、フォルダは1段まで、拡張子は .html / .css / .js） */
+/** プロジェクトのファイルとして使えるパスか（英数字・`-`・`_`・`.`、フォルダは1段まで（名前に `.` なし）、拡張子は .html / .css / .js） */
 export function isAllowedPath(path: string): boolean {
   return PATH_RE.test(path);
 }

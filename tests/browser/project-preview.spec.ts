@@ -148,6 +148,42 @@ test("無いファイルは、学習者に分かるエラーになる", async ({
   expect(r.errors[0]).toBe("見つからないファイルがあります: nope.css, lib/none.js");
 });
 
+test("無い・外を指すファイルは、親のオリジンに読みに行かない", async ({ page }) => {
+  const requested: string[] = [];
+  page.on("request", (req) => {
+    if (req.url() !== `${ORIGIN}/projects/1/edit`) requested.push(req.url());
+  });
+  const r = await runProject(
+    page,
+    {
+      "index.html": [
+        '<link rel="stylesheet" href="nope.css"><link rel="stylesheet" href="/abs.css">',
+        '<script src="../secret.js"></script><script src="gone.js" defer></script>',
+        '<script type="module">import "./lib/none.js";</script>',
+        '<script type="module">import "/x.js";</script>',
+        '<script type="module">import "../outside.js";</script>',
+        '<script type="module">import("./dyn.js").catch((e) => console.log("dyn:" + e.name));</script>',
+        '<script type="module" src="app.js"></script>',
+      ].join("\n"),
+      "app.js": 'import "./lib/missing-from-file.js";',
+    },
+    1_500,
+  );
+  expect(r.missing).toEqual([
+    "nope.css",
+    "/abs.css",
+    "../secret.js",
+    "gone.js",
+    "lib/none.js",
+    "/x.js",
+    "../outside.js",
+    "dyn.js",
+    "lib/missing-from-file.js",
+  ]);
+  expect(r.logs).toContain("dyn:TypeError");
+  expect(requested).toEqual([]);
+});
+
 test("モジュールの中の無限ループも止まる", async ({ page }) => {
   const r = await runProject(
     page,

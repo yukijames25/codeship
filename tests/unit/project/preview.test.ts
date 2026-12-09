@@ -129,6 +129,55 @@ describe("buildPreviewHtml", () => {
     expect(r.html).toBe('<script>console.error("見つからないファイルがあります: ../secret.js, /x.css");</script>');
   });
 
+  test("インラインのモジュールの、無い・外を指す相対 import は、親のオリジンに読みに行かない指定子に書きかえる", () => {
+    const r = buildPreviewHtml({
+      "index.html":
+        '<script type="module">import "./lib/none.js"; import "/x.js"; import "../outside.js"; import("./gone.js"); import "https://cdn.jsdelivr.net/npm/a@1/+esm";</script>',
+    });
+    expect(r.missing).toEqual(["lib/none.js", "/x.js", "../outside.js", "gone.js"]);
+    const inline = /<script type="module">([\s\S]*?)<\/script>/.exec(r.html)![1];
+    const specs = [...inline.matchAll(/(?:import\s*|import\()"([^"]+)"/g)].map((m) => m[1]);
+    expect(specs).toHaveLength(5);
+    // CDN はそのまま。ほかは相対でも絶対パスでもなく（URL として解決されない裸の指定子）、map にも無い
+    expect(specs[4]).toBe("https://cdn.jsdelivr.net/npm/a@1/+esm");
+    const map = importMap(r.html);
+    for (const s of specs.slice(0, 4)) {
+      expect(s).not.toMatch(/^(\.{0,2}\/|[A-Za-z][A-Za-z0-9+.-]*:)/);
+      expect(map.imports[s]).toBeUndefined();
+    }
+    expect(specs[0]).toContain("lib/none.js");
+  });
+
+  test("モジュールのファイルの中の、無い相対 import も書きかえる", () => {
+    const r = buildPreviewHtml({
+      "index.html": '<script type="module" src="app.js"></script>',
+      "app.js": 'import "./none.js";\nexport * from "../up.js";',
+    });
+    expect(r.missing).toEqual(["none.js", "../up.js"]);
+    const app = decodeDataUrl(importMap(r.html).imports["./app.js"]);
+    expect(app).not.toContain('"./none.js"');
+    expect(app).not.toContain('"../up.js"');
+  });
+
+  test("href / src の前後の空白は、ブラウザと同じく無視する", () => {
+    const r = buildPreviewHtml({
+      "index.html": '<link rel="stylesheet" href=" a.css "><script src="\napp.js "></script>',
+      "a.css": "a{}",
+      "app.js": "x",
+    });
+    expect(r.missing).toEqual([]);
+    expect(r.html).toBe("<style>a{}</style><script>x</script>");
+  });
+
+  test("nomodule の classic script は、モジュールに対応したブラウザと同じく動かさない", () => {
+    const r = buildPreviewHtml({
+      "index.html": '<script nomodule src="old.js"></script><p>a</p>',
+      "old.js": "x",
+    });
+    expect(r.html).toBe("<p>a</p>");
+    expect(r.missing).toEqual([]);
+  });
+
   test("http(s) の URL（CDN）はそのまま残す", () => {
     const html =
       '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css">' +
