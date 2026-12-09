@@ -15,7 +15,7 @@ import {
 import { loadShiftAnswer } from "../../helpers/shift-answer";
 
 const ORIGINAL_DIR = path.join(process.cwd(), "templates/shift-privacy");
-const LIB_FILES = ["crypto.js", "store.js", "supabase-backend.js", "local-backend.js"];
+const LIB_FILES = ["crypto.js", "store.js", "supabase-backend.js", "local-backend.js", "rules.js"];
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/;
 
 describe("loadProjectTemplate", () => {
