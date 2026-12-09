@@ -9,6 +9,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // 本体のページを他サイトの iframe に入れさせない（クリックジャッキング対策）。
+        // プレビューは本体が srcdoc の iframe を「置く」側なので影響しない。
+        // /p/ は公開ホストの Route Handler（PUBLIC_PAGE_HEADERS）が同じヘッダーを付けるので、重ならないよう外す
+        source: "/((?!p/|p$).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+      {
         // 招待リンクの着地ページ: キャッシュ・検索登録・Referer でトークンが漏れないように
         source: "/auth/accept",
         headers: [
