@@ -109,12 +109,12 @@ export const MENTOR_NOTE_MAX = 500;
  * 該当する基準が無い・形が崩れているときは null。ほかの要素は触らない（deduct も保存されたものを使う）。
  * AI の判定を直すとき（設計書 §6.3）: aiVerdict に AI の判定を残す。メンターの判定が AI と同じ（確認）なら
  * AI の理由（note）を残し、違う（訂正）なら aiNote に移して note を消す。空の考察のルール（by: rule）の note は消す。
- * aiTries・aiRev などの記録はそのまま残す。
+ * aiTries・aiRev などの記録はそのまま残す。judgedAt を渡すと mentorJudgedAt に残す（画面には出さない）。
  */
 export function applyMentorJudgment(
   judgments: unknown,
   maxScore: number,
-  input: { criterionId: string; status: "ok" | "violated"; note: string },
+  input: { criterionId: string; status: "ok" | "violated"; note: string; judgedAt?: string },
 ): { judgments: unknown[]; score: number; status: GradeResult["status"] } | null {
   if (!Array.isArray(judgments)) return null;
   const index = judgments.findIndex((v) => toJudgment(v)?.criterionId === input.criterionId);
@@ -124,6 +124,8 @@ export function applyMentorJudgment(
   // 判定し直したとき、前のひとことを残さない
   if (input.note) judged.mentorNote = input.note;
   else delete judged.mentorNote;
+  // いつメンターが判定したか（あとで「どの操作で変わったか」を確かめられるように残す）
+  if (input.judgedAt) judged.mentorJudgedAt = input.judgedAt;
 
   // AI の判定（初めて直すときは今の status、確認・訂正のあとは残しておいた aiVerdict）
   const aiVerdict =

@@ -116,6 +116,12 @@ describe("toJudgment", () => {
 describe("applyMentorJudgment", () => {
   const pending = { ...ok, criterionId: "r", deduct: 3, status: "pending" };
 
+  test("judgedAt を渡すと、その1件だけに mentorJudgedAt を残し、ほかの要素は変えない", () => {
+    const at = "2026-12-10T09:00:00.000Z";
+    const r = applyMentorJudgment([violated, pending], 10, { criterionId: "r", status: "ok", note: "", judgedAt: at })!;
+    expect(r.judgments).toEqual([violated, { ...pending, status: "ok", by: "mentor", mentorJudgedAt: at }]);
+  });
+
   test("保留を ok にすると graded になり、点数は変わらない", () => {
     expect(applyMentorJudgment([violated, pending], 10, { criterionId: "r", status: "ok", note: "いいですね" })).toEqual({
       judgments: [violated, { ...pending, status: "ok", by: "mentor", mentorNote: "いいですね" }],
