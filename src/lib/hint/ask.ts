@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUserIdOrNull } from "@/lib/auth";
 import { HINT_DAILY_LIMIT, HINT_QUESTION_MAX } from "@/config/limits";
+import { errorDetail, logError, reasonDetail } from "@/lib/error-log";
 import { loadLearnedScope } from "@/lib/content/phase";
 import { requestHint, type HintOutcome } from "@/lib/hint/client";
 import {
@@ -84,10 +85,13 @@ function failMessage(outcome: Extract<HintOutcome, { ok: false }>): string {
  * AI が使えなくても、保存した質問は回数に数える。ai_* は学習者には書けないので、書くのは管理用クライアントだけ。
  */
 export async function askHint(input: unknown): Promise<AskHintResult> {
+  // 例外で終わったときに、誰の失敗かを記録するために持つ
+  let who: string | null = null;
   try {
     const session = await developmentSession();
     if (isFail(session)) return session;
     const { supabase, userId } = session;
+    who = userId;
 
     const project = await loadOwnProject(supabase, userId);
     if (!project) return { ok: false, message: NO_PROJECT };
@@ -113,6 +117,7 @@ export async function askHint(input: unknown): Promise<AskHintResult> {
       admin = createSupabaseAdminClient();
     } catch (e) {
       console.error("askHint admin client failed", e);
+      await logError(userId, "hint", errorDetail(e));
       return { ok: false, message: SEND_FAILED };
     }
 
@@ -133,6 +138,7 @@ export async function askHint(input: unknown): Promise<AskHintResult> {
         .single<{ id: string }>();
       if (error || !data) {
         console.error("askHint conversation insert failed", error?.code, error?.message);
+        await logError(userId, "hint", errorDetail(error ?? "ai_conversations insert: no row"));
         return { ok: false, message: SEND_FAILED };
       }
       convId = data.id;
@@ -145,6 +151,7 @@ export async function askHint(input: unknown): Promise<AskHintResult> {
         .insert({ conversation_id: convId, user_id: userId, role: "user", body: question });
       if (error) {
         console.error("askHint question insert failed", error.code, error.message);
+        await logError(userId, "hint", errorDetail(error));
         return { ok: false, message: SEND_FAILED, conversationId: convId };
       }
     }
@@ -153,6 +160,8 @@ export async function askHint(input: unknown): Promise<AskHintResult> {
     // 質問はもう保存して数えたので、ここから先で例外が出ても会話と残りの回数を返す。
     // requestHint は作り直しも含めて全体で約 45 秒で打ち切る（/api/hint の maxDuration は 60 秒）
     let outcome: HintOutcome;
+    // requestHint の例外の中身（記録には reason の "error" よりこちらを残す）
+    let thrown: string | null = null;
     try {
       outcome = await requestHint({
         question,
@@ -163,6 +172,7 @@ export async function askHint(input: unknown): Promise<AskHintResult> {
       });
     } catch (e) {
       console.error("askHint requestHint threw", e);
+      thrown = errorDetail(e);
       outcome = { ok: false, reason: "error", rejected: [] };
     }
 
@@ -190,12 +200,20 @@ export async function askHint(input: unknown): Promise<AskHintResult> {
     }
 
     if (!outcome.ok) {
-      if (outcome.reason !== "code_only") console.error("askHint AI unavailable", outcome.reason);
+      if (outcome.reason !== "code_only") {
+        console.error("askHint AI unavailable", outcome.reason);
+        await logError(
+          userId,
+          "hint",
+          thrown ?? reasonDetail(outcome.reason, outcome.reason === "rate_limited" ? outcome.scope : undefined),
+        );
+      }
       return { ok: false, message: failMessage(outcome), remaining, conversationId: convId };
     }
     return { ok: true, conversationId: convId, answer: outcome.text, remaining };
   } catch (e) {
     console.error("askHint failed", e);
+    await logError(who, "hint", errorDetail(e));
     return { ok: false, message: SEND_FAILED };
   }
 }

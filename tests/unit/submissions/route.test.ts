@@ -7,6 +7,11 @@ const createSubmissionDeps = vi.fn(() => ({ fake: true }));
 vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
 vi.mock("@/lib/submissions/handle", () => ({ handleSubmission }));
 vi.mock("@/lib/submissions/supabase-deps", () => ({ createSubmissionDeps }));
+const logError = vi.fn(async () => {});
+vi.mock("@/lib/error-log", () => ({
+  logError,
+  errorDetail: (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)),
+}));
 
 const route = await import("@/app/api/submissions/route");
 
@@ -37,6 +42,7 @@ beforeEach(() => {
   getUserIdOrNull.mockResolvedValue("user-1");
   handleSubmission.mockReset();
   createSubmissionDeps.mockClear();
+  logError.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -155,5 +161,27 @@ describe("POST /api/submissions", () => {
       post("{}", { origin: "https://evil.example", host: "internal.local", "x-forwarded-host": "codeship-ten.vercel.app" }),
     );
     expect(res.status).toBe(403);
+  });
+});
+
+describe("POST /api/submissions: 失敗の記録（error_logs）", () => {
+  test("500 のときは、学習者と例外の名前・文を submission として記録する", async () => {
+    handleSubmission.mockRejectedValue(new Error("提出を保存できませんでした: 57014 timeout"));
+    const res = await route.POST(post("{}"));
+    expect(res.status).toBe(500);
+    expect(logError).toHaveBeenCalledWith("user-1", "submission", "Error: 提出を保存できませんでした: 57014 timeout");
+  });
+
+  test("セッションの確認で失敗したときは、学習者なしで記録する", async () => {
+    getUserIdOrNull.mockRejectedValue(new Error("env missing"));
+    expect((await route.POST(post("{}"))).status).toBe(500);
+    expect(logError).toHaveBeenCalledWith(null, "submission", "Error: env missing");
+  });
+
+  test("うまくいったとき・断ったときは記録しない", async () => {
+    handleSubmission.mockResolvedValue({ status: 429, body: { message: "x" } });
+    await route.POST(post("{}"));
+    await route.POST(post("not json"));
+    expect(logError).not.toHaveBeenCalled();
   });
 });

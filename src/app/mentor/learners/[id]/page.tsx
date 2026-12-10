@@ -7,6 +7,7 @@ import { loadAllAssignments } from "@/lib/content/load";
 import { loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
+import { loadRecentErrors } from "@/lib/error-log";
 import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
 import { draftToShow, isUuid, learnerAccount, type DraftRow, type LearnerAccount } from "@/lib/mentor";
 import {
@@ -35,6 +36,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
 import { CodeShown } from "./code-shown";
 import { DevelopmentSection } from "./development-section";
+import { ErrorLogSection } from "./error-log-section";
 import {
   groupHintLog,
   HINT_LOG_LIMIT,
@@ -257,6 +259,8 @@ export default async function LearnerPage(props: {
       hintLog = groupHintLog(convs, msgs);
     }
   }
+  // 最近のエラー（メンターは RLS で読める）。テーブルをまだ作っていない・読めないときは空で、欄を出さない
+  const recentErrors = await loadRecentErrors(supabase, id);
   const host = configuredPublicAppHost();
   const publishedUrl = host && project?.public_id ? publicProjectUrl(host, project.public_id) : null;
 
@@ -493,6 +497,8 @@ export default async function LearnerPage(props: {
             <HintLogSection log={hintLog} truncated={hintTruncated} olderConversations={hintOlder} />
           )}
         </section>
+
+        <ErrorLogSection rows={recentErrors} />
 
         <section aria-labelledby="stumbles">
           <h2 id="stumbles" className="section-title">

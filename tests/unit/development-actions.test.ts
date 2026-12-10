@@ -59,6 +59,11 @@ vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/review/client", () => ({ requestReview }));
+const logError = vi.fn(async () => {});
+vi.mock("@/lib/error-log", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/error-log")>()),
+  logError,
+}));
 vi.mock("@/lib/content/phase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/content/phase")>();
   const titles = {
@@ -475,5 +480,51 @@ describe("振り返り（retro）", () => {
     expect(admin.state.inserts).toEqual([
       { table: "artifact_reviews", row: expect.objectContaining({ phase: "retro", artifact_id: "e1" }) },
     ]);
+  });
+});
+
+describe("失敗の記録（error_logs）", () => {
+  test("成果物を保存できなかったら、学習者・artifact_save・コードと文を記録する（本文は入れない）", async () => {
+    user.state.insertResult = { data: null, error: { code: "PGRST301", message: "JWT expired" } };
+    await saveArtifact("plan", "ひみつの企画");
+    expect(logError).toHaveBeenCalledWith("user-1", "artifact_save", "PGRST301 JWT expired");
+    expect(JSON.stringify(logError.mock.calls)).not.toContain("ひみつの企画");
+  });
+
+  test("保存が例外で終わったときも記録する", async () => {
+    user.state.singles.profiles = null;
+    await saveArtifact("plan", "本文");
+    expect(logError).toHaveBeenCalledWith("user-1", "artifact_save", expect.stringMatching(/^Error: profiles/));
+  });
+
+  test("AI のレビューを受けられなかった理由を記録する（1 日の枠なら day も）", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    requestReview.mockResolvedValue({ status: "unavailable", reason: "rate_limited", scope: "day", model: "test-model" });
+    await reviewArtifact("plan");
+    expect(logError).toHaveBeenCalledWith("user-1", "review", "rate_limited (day)");
+    logError.mockClear();
+    requestReview.mockResolvedValue({ status: "unavailable", reason: "no_key", model: "test-model" });
+    await reviewArtifact("plan");
+    expect(logError).toHaveBeenCalledWith("user-1", "review", "no_key");
+  });
+
+  test("レビューの行を書けなかったとき・管理用クライアントを作れないときも記録する", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    admin.state.insertResult = { data: null, error: { code: "23514", message: "check violation" } };
+    await reviewArtifact("plan");
+    expect(logError).toHaveBeenCalledWith("user-1", "review", "23514 check violation");
+    logError.mockClear();
+    createSupabaseAdminClient.mockImplementationOnce(() => {
+      throw new Error("no env");
+    });
+    await reviewArtifact("plan");
+    expect(logError).toHaveBeenCalledWith("user-1", "review", "Error: no env");
+  });
+
+  test("レビューを受けられたとき・保存できたときは記録しない", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    await reviewArtifact("plan");
+    await saveArtifact("plan", "新しい本文");
+    expect(logError).not.toHaveBeenCalled();
   });
 });

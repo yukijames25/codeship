@@ -17,6 +17,7 @@ const TABLES = [
   "ai_conversations",
   "ai_messages",
   "target_date_changes",
+  "error_logs",
 ] as const;
 
 let t: TestDb;
@@ -509,6 +510,7 @@ describe("日時列", () => {
         "ai_messages.created_at",
         "artifact_reviews.created_at",
         "drafts.updated_at",
+        "error_logs.created_at",
         "phase_artifacts.created_at",
         "profiles.created_at",
       ].map((col) => ({ col, is_nullable: "NO", column_default: "now()" })),
