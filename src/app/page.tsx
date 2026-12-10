@@ -107,7 +107,7 @@ export default async function HomePage() {
           {/* 開発期では、残り日数は「開発期」の欄に出す */}
           {!inDevelopment && remaining !== null && (
             <p className="mt-1">
-              {remaining < 0 ? `目標日を${-remaining}日過ぎています` : `残り${remaining}日`}
+              {remaining < 0 ? `目標の終了日を${-remaining}日過ぎています` : `残り${remaining}日`}
             </p>
           )}
           {inDevelopment && <BasicsNextLink next={next ? { id: next.id, title: next.title, day: next.day } : null} />}
