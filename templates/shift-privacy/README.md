@@ -37,6 +37,8 @@ Yuki さん向けの説明書です。学習者に渡す前に、ここを読ん
 | `schema.sql` | 新しく入れるときの SQL。いつも最後の形（版2） |
 | `upgrade-002-requests.sql` | 前の版（版1）の DB を版2へ上げる SQL。2回流しても安全。合わない行があれば何も変えずに止まる |
 | `verify-002.sql` | 流したあとの確かめの SQL。なりかわって決まりを確かめ、最後に rollback する |
+| `upgrade-003-function-grants.sql` | 版2の DB で、`is_member`・`is_manager` をログインした人だけが呼べるようにする SQL。行に触らない。2回流しても安全。アプリは流す前も後も同じに動く |
+| `verify-003.sql` | upgrade-003 のあとの確かめ。読むだけ（`has_function_privilege` の4行を出す） |
 | `demo/` | 動く見本（localStorage で動く） |
 
 `crypto.js`・`rules.js`・`store.js`・`local-backend.js`・`supabase-backend.js` は、ひな形（`content/project-templates/shift/lib/`）とメンター用の答え（`templates/shift-app-answer/lib/`）に、1字も同じ中身で写してあります（`tests/unit/project/templates.test.ts` で確かめる）。直すときは3か所とも直します。
@@ -131,6 +133,7 @@ npm run templates:check
 
 - 新しく入れるなら `schema.sql` だけ。前の版の DB があるなら `upgrade-002-requests.sql`（2回流しても安全。合わない行があれば何も変えずに止まる）。
 - 流したあとは `verify-002.sql` で確かめる。ログインした人になりかわって守るべきことを確かめ、最後に rollback する。
+- 版2の DB がもうあるなら、`upgrade-003-function-grants.sql` を流して `verify-003.sql` で確かめる（`is_member`・`is_manager` を anon が呼べないようにする。`schema.sql` にはもう入っている）。
 
 0. Supabase のプロジェクトを作ったら、まず**公開のサインアップを止める**（Authentication の設定で「Allow new users to sign up」をオフにする）。ログインは招待制です。新しい人は、ダッシュボードの Authentication > Users から、メールで招待します。止めないと、だれでもアカウントをつくって、職場をつくれてしまいます。
 1. SQL エディタで `schema.sql`（前の版からなら `upgrade-002-requests.sql`）を流す。

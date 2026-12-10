@@ -28,15 +28,26 @@ export function MissingFiles({ missing }: { missing: string[] }) {
 type RunState = { kind: "idle" } | { kind: "running" } | { kind: "done"; result: RunResult };
 type Late = { logs: string[]; errors: string[] };
 
-/** プレビュー。「実行」で今の中身を sandbox の iframe に表示する */
-export function PreviewPane({ userId, getFiles }: { userId: string; getFiles: () => ProjectFiles }) {
+/**
+ * プレビュー。「実行」で今の中身を sandbox の iframe に表示する。
+ * storageKey は、プレビューの localStorage を残すときのキー（省けば学習者のプロジェクトの PROJECT_SANDBOX_KEY）
+ */
+export function PreviewPane({
+  userId,
+  getFiles,
+  storageKey = PROJECT_SANDBOX_KEY,
+}: {
+  userId: string;
+  getFiles: () => ProjectFiles;
+  storageKey?: string;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stopRef = useRef<(() => void) | null>(null);
   const seq = useRef(0);
   const [missing, setMissing] = useState<string[]>([]);
   const [state, setState] = useState<RunState>({ kind: "idle" });
   const [late, setLate] = useState<Late>({ logs: [], errors: [] });
-  const sandbox = useSandboxStorage(userId, PROJECT_SANDBOX_KEY);
+  const sandbox = useSandboxStorage(userId, storageKey);
 
   async function run() {
     const container = containerRef.current;
