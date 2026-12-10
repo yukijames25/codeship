@@ -59,6 +59,7 @@ entries:
 
   - id: correct-a-missing-slash-at-end
     type: correct
+    example: true
     html: |
       <h2>好きなもの</h2>
       <ul>
@@ -583,6 +584,7 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-mismatch-reversed-roles
     type: reflection-mismatch
+    example: true
     html: |
       <ul>
         <li>えんぴつ</li>
@@ -597,6 +599,7 @@ entries:
 
   - id: reflection-mismatch-href-is-text
     type: reflection-mismatch
+    example: true
     html: |
       <ul>
         <li>えんぴつ</li>

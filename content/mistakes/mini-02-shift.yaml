@@ -59,6 +59,7 @@ entries:
 
   - id: correct-for-of-const
     type: correct
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>12月のシフト</h1>
@@ -2863,6 +2864,7 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-describes-code
     type: reflection-mismatch
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>12月のシフト</h1>

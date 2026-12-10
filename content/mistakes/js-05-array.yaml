@@ -37,6 +37,7 @@ entries:
 
   - id: correct-answer-in-comment
     type: correct
+    example: true
     js: |
       // 今週の出費（円）
       let prices = [480, 1200, 350];
@@ -738,6 +739,7 @@ entries:
 
   - id: reflection-says-total-unchanged
     type: reflection-mismatch
+    example: true
     js: |
       // 今週の出費（円）
       let prices = [480, 1200, 350];

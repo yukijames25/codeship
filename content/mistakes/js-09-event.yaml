@@ -496,6 +496,7 @@ entries:
 
   - id: correct-alert-also
     type: correct
+    example: true
     html: |
       <h1>出費メモ</h1>
       <p>
@@ -2845,6 +2846,7 @@ entries:
 
   - id: reflection-empty-feeling
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <p>
@@ -2887,6 +2889,7 @@ entries:
 
   - id: reflection-blames-button
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <p>

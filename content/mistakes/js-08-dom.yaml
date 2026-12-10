@@ -209,6 +209,7 @@ entries:
 
   - id: correct-console-too
     type: correct
+    example: true
     html: |
       <h1>出費メモ</h1>
       <ul id="list"></ul>
@@ -1993,6 +1994,7 @@ entries:
 
   - id: reflection-console-same
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <ul id="list"></ul>
@@ -2020,6 +2022,7 @@ entries:
 
   - id: reflection-empty-feeling
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <ul id="list"></ul>

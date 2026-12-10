@@ -43,6 +43,7 @@ entries:
 
   - id: correct-button-without-type
     type: correct
+    example: true
     html: |
       <h1>出費メモ</h1>
       <!-- ここに書きます -->
@@ -597,6 +598,7 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-mismatch-letters-entered
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <!-- ここに書きます -->

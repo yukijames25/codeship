@@ -4,8 +4,8 @@ const nextConfig: NextConfig = {
   // 公開ページは /p/<公開ID>/ のように末尾の / が要る（相対パスの style.css などを解決するため）。
   // Next.js の「末尾の / を外す 308」を止め、本体の分は src/proxy.ts で同じ転送をする。
   skipTrailingSlashRedirect: true,
-  // 課題 YAML・解説 Markdown・フェーズ YAML・プロジェクトのひな形は実行時に fs で読むので、トレースに明示的に含める
-  outputFileTracingIncludes: { "/*": ["./content/assignments/**/*", "./content/lessons/**/*", "./content/phases/**/*", "./content/project-templates/**/*"] },
+  // 課題 YAML・解説 Markdown・フェーズ YAML・プロジェクトのひな形・間違い方の保存庫（考察の AI 採点の手本と候補）は実行時に fs で読むので、トレースに明示的に含める
+  outputFileTracingIncludes: { "/*": ["./content/assignments/**/*", "./content/lessons/**/*", "./content/phases/**/*", "./content/project-templates/**/*", "./content/mistakes/**/*"] },
   async headers() {
     return [
       {

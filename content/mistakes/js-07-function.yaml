@@ -188,6 +188,7 @@ entries:
 
   - id: correct-answer-in-comment
     type: correct
+    example: true
     js: |
       let wage = 1100; // 時給（円）
       let shifts = [
@@ -1424,6 +1425,7 @@ entries:
 
   - id: reflection-describes-code-only
     type: reflection-mismatch
+    example: true
     js: |
       let wage = 1100; // 時給（円）
       let shifts = [
@@ -1448,6 +1450,7 @@ entries:
 
   - id: reflection-says-many-places
     type: reflection-mismatch
+    example: true
     js: |
       let wage = 1100; // 時給（円）
       let shifts = [
