@@ -419,7 +419,7 @@ export default async function LearnerPage(props: {
                                           {" ・ "}
                                           {scoreLabel(summary)}
                                         </p>
-                                        <ResultView result={summary} />
+                                        <ResultView result={summary} viewer="mentor" />
                                         <div>
                                           <h4 className="meta">考察</h4>
                                           <p className="whitespace-pre-wrap break-words">
