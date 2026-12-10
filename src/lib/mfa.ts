@@ -117,3 +117,8 @@ export async function needsMfaForPasswordChange(
     return "error";
   }
 }
+
+/** 認証アプリのコードとして送ってよい形か（半角の数字ちょうど 6 けた）。ちがえば Supabase に送らない。 */
+export function isSixDigits(code: string): boolean {
+  return /^\d{6}$/.test(code);
+}
