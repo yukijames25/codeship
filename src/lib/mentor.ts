@@ -1,5 +1,6 @@
 import type { Assignment } from "@/lib/content/schema";
 import type { PhaseId } from "@/lib/content/phase";
+import type { Judgment } from "@/lib/grading/grade";
 import { nextPhase, phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
 import { summarizeProgress, type SubmissionSummaryRow } from "@/lib/progress";
 
@@ -54,6 +55,32 @@ export function summarizeLearner(
     nextDevelopmentPhase: development.phase === "development" ? nextPhase(statuses) : null,
     retroReviewed: statuses.some((s) => s.phase === "retro" && s.reviewed),
   };
+}
+
+/**
+ * 学習者ページの上に出す、課題ごとの最新の提出の考察の数（設計書 §11）。
+ * aiViolatedCount は AI が ✗ にして、メンターがまだ確認・訂正していないもの（by: "ai"）。
+ * aiUnknownCount はそのうち、保存庫に無い間違い（aiUnknown）。
+ */
+export function countAiReflection(latestJudgmentsByAssignment: Judgment[][]): {
+  aiViolatedCount: number;
+  aiUnknownCount: number;
+} {
+  let aiViolatedCount = 0;
+  let aiUnknownCount = 0;
+  for (const judgments of latestJudgmentsByAssignment) {
+    for (const j of judgments) {
+      if (j.by !== "ai" || j.status !== "violated") continue;
+      aiViolatedCount++;
+      if (j.aiUnknown) aiUnknownCount++;
+    }
+  }
+  return { aiViolatedCount, aiUnknownCount };
+}
+
+/** メンターの判定のフォームを出す判定か。保留と、AI・空の考察のルールが決めた判定（§11） */
+export function showJudgeForm(j: Pick<Judgment, "status" | "by">): boolean {
+  return j.status === "pending" || j.by === "ai" || j.by === "rule";
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
