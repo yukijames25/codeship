@@ -8,7 +8,7 @@ import { loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
 import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
-import { draftToShow, isUuid, type DraftRow } from "@/lib/mentor";
+import { draftToShow, isUuid, learnerAccount, type DraftRow, type LearnerAccount } from "@/lib/mentor";
 import {
   sortAssignments,
   summarizeProgress,
@@ -30,6 +30,7 @@ import {
   type VersionSummary,
 } from "@/lib/project/server";
 import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
 import { CodeShown } from "./code-shown";
@@ -46,6 +47,7 @@ import { HintLogSection } from "./hint-log-section";
 import { JudgeForm } from "./judge-form";
 import { ProfileForm } from "./profile-form";
 import { ProjectSection } from "./project-section";
+import { RecoveryLinkForm } from "./recovery-link-form";
 import { MentorTargetDateHistory } from "./target-date-history";
 import type { TargetDateChange } from "@/app/target-date/target-date-section";
 
@@ -109,6 +111,16 @@ export default async function LearnerPage(props: {
   if (learnerError)
     throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
   if (!learner || learner.role !== "learner") notFound();
+
+  // 登録のメールと招待の状態（auth は service role でしか読めない）。読めなければこの欄だけ出さない
+  let account: LearnerAccount | null = null;
+  try {
+    const { data, error } = await createSupabaseAdminClient().auth.admin.getUserById(id);
+    if (error) console.error("load account failed", error.status, error.code);
+    else if (data.user) account = learnerAccount(data.user);
+  } catch (e) {
+    console.error("load account failed", e instanceof Error ? e.name : typeof e);
+  }
 
   const [subsRes, stumblesRes, artifactsRes, reviewsRes, draftsRes, targetDateRes] = await Promise.all([
     supabase
@@ -269,6 +281,40 @@ export default async function LearnerPage(props: {
             {ymd(learner.target_end_date)} ・ 目的{" "}
             {learner.purpose === "job_hunting" ? "就活" : "その他"}
           </p>
+          {account && (
+            <div className="space-y-2">
+              <p className="meta break-words">
+                {"メール "}
+                {account.email ?? "（なし）"}
+                {" ・ 招待 "}
+                {account.accepted ? (
+                  <>
+                    {"承諾済み"}
+                    {account.lastSignInAt && (
+                      <>
+                        {"（最後のログイン "}
+                        <time dateTime={account.lastSignInAt}>{dateTimeInTokyo(account.lastSignInAt)}</time>
+                        {"）"}
+                      </>
+                    )}
+                  </>
+                ) : (
+                  "未承諾（招待リンクをまだ開いていません）"
+                )}
+              </p>
+              {account.accepted ? (
+                <RecoveryLinkForm learnerId={id} />
+              ) : (
+                <p className="meta">
+                  {"招待リンクの期限が切れたら、"}
+                  <Link href="/mentor/invite" className="text-link underline underline-offset-4">
+                    招待の画面
+                  </Link>
+                  {"で同じメールアドレスからもう一度招待してください。"}
+                </p>
+              )}
+            </div>
+          )}
           <MentorTargetDateHistory
             history={targetDateRes.data ?? []}
             error={Boolean(targetDateRes.error)}
@@ -430,6 +476,7 @@ export default async function LearnerPage(props: {
               workingUpdatedAt={project?.updated_at ?? null}
               publishedUrl={publishedUrl}
               publishedVersionId={project?.published_version_id ?? null}
+              learnerId={id}
             />
           )}
         </section>

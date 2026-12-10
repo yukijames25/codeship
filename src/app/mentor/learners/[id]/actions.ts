@@ -5,7 +5,8 @@ import { z } from "zod";
 import { requireMentor } from "@/lib/auth";
 import { applyMentorJudgment, MENTOR_NOTE_MAX } from "@/lib/submissions/history";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { learnerProfileInputSchema, type LearnerProfileInput } from "@/lib/invite";
+import { buildAcceptUrl, learnerProfileInputSchema, type LearnerProfileInput } from "@/lib/invite";
+import { isUuid, learnerAccount } from "@/lib/mentor";
 
 export type JudgeCriterionResult = { ok: true } | { ok: false; message: string };
 
@@ -114,4 +115,95 @@ export async function updateLearnerProfile(input: LearnerProfileInput): Promise<
   revalidatePath("/mentor");
   revalidatePath(`/mentor/learners/${id}`);
   return { ok: true };
+}
+
+export type UnpublishLearnerProjectResult = { ok: true } | { ok: false; message: string };
+
+const UNPUBLISH_FAILED = "公開を止められませんでした。時間をおいてもう一度お試しください";
+const PROJECT_NOT_FOUND = "この学習者のプロジェクトが見つかりません。画面を読み込み直してください";
+
+/**
+ * メンターが、学習者の公開ページを止める（学習者に連絡がつかないときの非常用）。
+ * `public_id`・`published_version_id` は学習者にもメンターにも RLS で書けないので、service role で null にする。
+ * 学習者は「公開」をもう一度押せば公開できる（URL は新しくなる）。
+ */
+export async function unpublishLearnerProject(learnerId: string): Promise<UnpublishLearnerProjectResult> {
+  await requireMentor();
+  if (!isUuid(learnerId)) return { ok: false, message: PROJECT_NOT_FOUND };
+
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("projects")
+      .update({ public_id: null, published_version_id: null })
+      .eq("user_id", learnerId)
+      .eq("app_no", 1)
+      .select("id");
+    if (error) {
+      console.error("unpublishLearnerProject failed", error.code);
+      return { ok: false, message: UNPUBLISH_FAILED };
+    }
+    if (!data || data.length === 0) return { ok: false, message: PROJECT_NOT_FOUND };
+  } catch (e) {
+    console.error("unpublishLearnerProject failed", e instanceof Error ? e.name : typeof e);
+    return { ok: false, message: UNPUBLISH_FAILED };
+  }
+
+  revalidatePath(`/mentor/learners/${learnerId}`);
+  revalidatePath("/development/project");
+  return { ok: true };
+}
+
+export type CreateRecoveryLinkResult = { ok: true; url: string } | { ok: false; message: string };
+
+const RECOVERY_FAILED = "パスワード再設定リンクを作成できませんでした。時間をおいてもう一度お試しください";
+const NOT_ACCEPTED =
+  "この学習者はまだ招待を受けていません。/mentor/invite で同じメールアドレスからもう一度招待してください";
+
+/**
+ * メンターが、学習者のパスワード再設定リンクを作る（メールは送らない。メンターが LINE で渡す）。
+ * メールアドレスは auth から読むので、メンターが打ち直さなくてよい（打ちまちがいで別のユーザーを招待しない）。
+ * まだ招待を受けていない学習者には作らない（招待のし直しを案内する）。
+ */
+export async function createRecoveryLink(learnerId: string): Promise<CreateRecoveryLinkResult> {
+  await requireMentor();
+  if (!isUuid(learnerId)) return { ok: false, message: PROFILE_NOT_FOUND };
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) {
+    return { ok: false, message: "サイトの URL（NEXT_PUBLIC_SITE_URL）が設定されていません" };
+  }
+
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", learnerId)
+      .maybeSingle<{ role: string }>();
+    if (profileError) {
+      console.error("createRecoveryLink profile failed", profileError.code);
+      return { ok: false, message: RECOVERY_FAILED };
+    }
+    if (!profile || profile.role !== "learner") return { ok: false, message: PROFILE_NOT_FOUND };
+
+    const { data: found, error: userError } = await admin.auth.admin.getUserById(learnerId);
+    if (userError || !found?.user) {
+      console.error("createRecoveryLink getUserById failed", userError?.status, userError?.code);
+      return { ok: false, message: RECOVERY_FAILED };
+    }
+    const account = learnerAccount(found.user);
+    if (!account.email) return { ok: false, message: RECOVERY_FAILED };
+    if (!account.accepted) return { ok: false, message: NOT_ACCEPTED };
+
+    const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email: account.email });
+    if (error || !data) {
+      console.error("createRecoveryLink generateLink failed", error?.status, error?.code);
+      return { ok: false, message: RECOVERY_FAILED };
+    }
+    return { ok: true, url: buildAcceptUrl(siteUrl, data.properties.hashed_token, "recovery") };
+  } catch (e) {
+    console.error("createRecoveryLink failed", e instanceof Error ? e.name : typeof e);
+    return { ok: false, message: RECOVERY_FAILED };
+  }
 }

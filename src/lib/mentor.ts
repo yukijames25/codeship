@@ -63,6 +63,29 @@ export function isUuid(s: string): boolean {
   return UUID.test(s);
 }
 
+/** 認証ユーザー（auth.users）のうち、メンターの画面で使う列 */
+export interface AuthUserFields {
+  email?: string | null;
+  email_confirmed_at?: string | null;
+  last_sign_in_at?: string | null;
+}
+
+export interface LearnerAccount {
+  email: string | null;
+  /** 招待を受けたか（メールの確認かログインがあれば受けたとみなす） */
+  accepted: boolean;
+  lastSignInAt: string | null;
+}
+
+/** メンターの学習者ページに出す、登録のメールと招待の状態 */
+export function learnerAccount(user: AuthUserFields): LearnerAccount {
+  return {
+    email: user.email || null,
+    accepted: Boolean(user.email_confirmed_at || user.last_sign_in_at),
+    lastSignInAt: user.last_sign_in_at || null,
+  };
+}
+
 /** drafts の1行（コードの列は null になりうる） */
 export interface DraftRow {
   assignment_id: string;

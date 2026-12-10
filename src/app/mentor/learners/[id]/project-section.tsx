@@ -1,6 +1,7 @@
 import { dateTimeInTokyo } from "@/lib/dates";
 import type { ProjectFiles } from "@/lib/project/files";
 import type { VersionSummary } from "@/lib/project/server";
+import { UnpublishButton } from "./unpublish-button";
 
 /** ファイルの形（キーと値の組）か。files は学習者が DB に直接入れられるので、形がおかしいこともある */
 function isFilesObject(v: unknown): v is ProjectFiles {
@@ -43,6 +44,7 @@ export function ProjectSection({
   workingUpdatedAt = null,
   publishedUrl,
   publishedVersionId = null,
+  learnerId,
 }: {
   project: { name: string } | null;
   versions: VersionSummary[];
@@ -55,6 +57,8 @@ export function ProjectSection({
   publishedUrl: string | null;
   /** 公開中の版の id（公開していなければ null） */
   publishedVersionId?: string | null;
+  /** 学習者の id。あれば、公開中のときにメンターが公開を止めるボタンを出す */
+  learnerId?: string;
 }) {
   if (!project) return <p className="text-fg-muted">まだプロジェクトはありません</p>;
   const newest = versions[0];
@@ -86,6 +90,7 @@ export function ProjectSection({
           "公開していません"
         )}
       </p>
+      {publishedUrl && learnerId && <UnpublishButton learnerId={learnerId} />}
       {versions.length === 0 ? (
         <p className="text-fg-muted">まだ版がありません</p>
       ) : (
