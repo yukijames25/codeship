@@ -7,7 +7,7 @@ export default function NotFound() {
     <main className="page max-w-page">
       <p className="mb-4">このページは見つかりませんでした。</p>
       <Link href="/" className="btn btn-secondary">
-        ホームにもどる
+        ホームへ戻る
       </Link>
     </main>
   );

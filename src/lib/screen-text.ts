@@ -38,7 +38,7 @@ export const RUN_TEXT = {
 export const RUN_STEPS_NOTICE = "採点のために、自動で入力してボタンを押しました";
 
 /** 採点結果に ✗ の行があるとき、結果の下に出す次の一歩 */
-export const FIX_AND_RESUBMIT = "✗ の行を直して、もう一度［提出］できます";
+export const FIX_AND_RESUBMIT = "✗ の行を直して、もう一度「提出」できます";
 
 /** 台本の1手を1行の説明にする（セレクタは `コード` で囲む） */
 export function runStepsText(steps: RunStep[]): string[] {
@@ -49,7 +49,7 @@ export function runStepsText(steps: RunStep[]): string[] {
       case "click":
         return `\`${step.selector}\` を押す`;
       case "reload":
-        return "もう一度［実行］する（保存したデータはそのまま）";
+        return "もう一度「実行」する（保存したデータはそのまま）";
       case "wait":
         return `${step.ms / 1000}秒待つ`;
     }

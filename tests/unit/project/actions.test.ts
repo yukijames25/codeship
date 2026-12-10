@@ -171,7 +171,7 @@ const { loadProjectTemplate } = await import("@/lib/project/templates");
 
 const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
 const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
-const CONFLICT = "別の画面で変わりました。読みこみ直してください";
+const CONFLICT = "別の画面で変わりました。ページを読みこみ直してください";
 const DAILY_LIMIT = "今日の保存は200回までです";
 const NOT_READY = "公開の準備ができていません（メンターに伝えてください）";
 

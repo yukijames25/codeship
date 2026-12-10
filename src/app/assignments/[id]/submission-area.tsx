@@ -67,21 +67,21 @@ export function SubmissionArea({
   const resultRef = useRef<HTMLElement>(null);
   // 提出履歴を押して選んだ回が変わったことを、スクリーンリーダーに伝える
   const [announcement, setAnnouncement] = useState("");
-  // 古い内容を表示しないよう、ページを読み込み直している
+  // 古い内容を表示しないよう、ページを読みこみ直している
   const [reloading, setReloading] = useState(false);
   const renderChecked = useRef<string | null>(null);
 
   // ブラウザの「戻る・進む」では、Next.js が前に受け取った描画（＝その時点の下書きと提出履歴）を使い回す。
-  // そのまま編集すると古い内容から書き直すことになるので、同じ描画を2回目に見たら読み込み直す。
+  // そのまま編集すると古い内容から書き直すことになるので、同じ描画を2回目に見たら読みこみ直す。
   useEffect(() => {
     // 同じ描画は1回だけ確かめる（StrictMode の2回実行対策）。サーバーアクションで描画が変わったら、新しい描画も記録する
     if (renderChecked.current === renderId) return;
     renderChecked.current = renderId;
-    // 読み込み直すまでの一瞬に編集されても、古い基準の保存はサーバーが衝突として断る
+    // 読みこみ直すまでの一瞬に編集されても、古い基準の保存はサーバーが衝突として断る
     if (markRenderSeen(renderId)) window.location.reload();
   }, [renderId]);
 
-  // ブラウザの戻る・進むのキャッシュ（bfcache）から復元されたときも、未保存の変更が無ければ読み込み直す。
+  // ブラウザの戻る・進むのキャッシュ（bfcache）から復元されたときも、未保存の変更が無ければ読みこみ直す。
   // 未保存の変更があるときは消さない（別の画面で新しく保存されていれば、保存のときに衝突として分かる）
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
@@ -165,7 +165,7 @@ export function SubmissionArea({
             <p className="meta">
               {history.length > 0
                 ? "提出履歴を押すと、その回の採点結果が出ます"
-                : "［提出］を押すと、ここに採点結果が出ます"}
+                : "「提出」を押すと、ここに採点結果が出ます"}
             </p>
           )}
         </section>
@@ -175,7 +175,7 @@ export function SubmissionArea({
             提出履歴
           </h2>
           {historyError && (
-            <p className="mb-2 text-sm text-ng">提出履歴を読めませんでした。ページを読み込み直してください</p>
+            <p className="mb-2 text-sm text-ng">提出履歴を読めませんでした。ページを読みこみ直してください</p>
           )}
           {history.length === 0 ? (
             !historyError && <p className="meta">まだ提出していません</p>

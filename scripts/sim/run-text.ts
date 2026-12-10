@@ -11,7 +11,7 @@ function pageLines(bodyText: string): string[] {
   return [PAGE_HEADING, bodyText.trim() === "" ? NOTHING_ON_PAGE : bodyText.replace(/\n+$/, "")];
 }
 
-/** 課題画面の［実行］の結果。出力の欄は workspace.tsx の RunOutput と同じ分かれ方 */
+/** 課題画面の「実行」の結果。出力の欄は workspace.tsx の RunOutput と同じ分かれ方 */
 export function formatRunOutput(r: RunResult): string {
   const output: string[] = r.timedOut
     ? [RUN_TEXT.timedOut]
