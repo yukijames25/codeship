@@ -3,6 +3,8 @@ import {
   nextPhase,
   canWriteRetro,
   nextStepAfter,
+  nextStepLink,
+  reviewFirstLink,
   phaseStatusLabel,
   phaseStatuses,
   remainingDaysLabel,
@@ -166,6 +168,37 @@ describe("nextStepAfter", () => {
   });
   test("振り返りのあとはホーム", () => {
     expect(nextStepAfter("retro")).toEqual({ kind: "home", href: "/" });
+  });
+});
+
+describe("nextStepLink", () => {
+  const titleOf = (id: string) => ({ requirements: "要件定義", tasks: "タスク分解" })[id] ?? id;
+  test("次のフェーズ・実装・ホームへのリンク（ページの上とレビューの下で同じものを出す）", () => {
+    expect(nextStepLink("plan", titleOf)).toEqual({ href: "/development/requirements", label: "次は要件定義へ" });
+    expect(nextStepLink("tasks", titleOf)).toEqual({ href: "/development/project", label: "次は実装へ" });
+    expect(nextStepLink("retro", titleOf)).toEqual({ href: "/", label: "ホームへ戻る" });
+  });
+  test("フェーズの名前は、ふだんはフェーズの YAML から読む", () => {
+    expect(nextStepLink("plan").label).toMatch(/^次は.+へ$/);
+  });
+});
+
+describe("reviewFirstLink", () => {
+  const titleOf = (id: string) => ({ plan: "企画", tasks: "タスク分解" })[id] ?? id;
+  test("実装の前で、まだレビューを受けていない最初のフェーズへ案内する", () => {
+    expect(reviewFirstLink(phaseStatuses([], []), titleOf)).toEqual({
+      href: "/development/plan",
+      text: "先に企画のレビューを受けましょう",
+      label: "企画へ",
+    });
+  });
+  test("タスク分解までレビュー済みなら、何も出さない", () => {
+    const ids = ["plan", "requirements", "design", "tasks"] as const;
+    const done = phaseStatuses(
+      ids.map((p, i) => art(`a${i}`, p, "2026-12-09T00:00:00.000Z")),
+      ids.map((p, i) => rev(`r${i}`, `a${i}`, p, "ok")),
+    );
+    expect(reviewFirstLink(done, titleOf)).toBeNull();
   });
 });
 
