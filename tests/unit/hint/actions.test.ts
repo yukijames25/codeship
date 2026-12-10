@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { HintInput } from "@/lib/hint/prompt";
+import type { HintInput, PhaseConsultInput } from "@/lib/hint/prompt";
 import type { HintOutcome } from "@/lib/hint/client";
 
 vi.mock("server-only", () => ({}));
@@ -46,6 +46,15 @@ function fakeDb() {
       };
       b.eq = (col: string, val: unknown) => {
         filters.push((r) => r[col] === val);
+        return b;
+      };
+      b.is = (col: string, val: null) => {
+        filters.push((r) => (r[col] ?? null) === val);
+        return b;
+      };
+      b.not = (col: string, op: string, val: null) => {
+        if (op !== "is") throw new Error(`not(${op}) is not faked`);
+        filters.push((r) => (r[col] ?? null) !== val);
         return b;
       };
       b.gte = (col: string, val: string) => {
@@ -106,11 +115,12 @@ const createSupabaseServerClient = vi.fn(async () => db.user.client);
 const createSupabaseAdminClient = vi.fn(() => db.admin.client);
 const getUserIdOrNull = vi.fn<() => Promise<string | null>>(async () => "user-1");
 const requestHint = vi.fn<(input: HintInput) => Promise<HintOutcome>>();
+const requestPhaseConsult = vi.fn<(input: PhaseConsultInput) => Promise<HintOutcome>>();
 
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
 vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
-vi.mock("@/lib/hint/client", () => ({ requestHint }));
+vi.mock("@/lib/hint/client", () => ({ requestHint, requestPhaseConsult }));
 vi.mock("@/lib/content/phase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/content/phase")>();
   return { ...actual, loadLearnedScope: () => ({ basics: ["HTML"], development: ["Supabase"] }) };
@@ -135,6 +145,10 @@ const AI_TIMEOUT = "AI の返事に時間がかかりすぎました。少し待
 const CONV = "11111111-1111-4111-8111-111111111111";
 const OTHER_CONV = "22222222-2222-4222-8222-222222222222";
 const HINT = "「addEventListener」で調べてみましょう。";
+const CONSULT = "いちばん困っている人は誰ですか？";
+const PHASE_CONV = "33333333-3333-4333-8333-333333333333";
+const PHASE_LOCKED = "先に前の段階のレビューを受けましょう";
+const BAD_REQUEST = "相談の形が正しくありません。ページを読みこみ直してください";
 const CODEY = ["```js", "a();", "b();", "c();", "d();", "e();", "```"].join("\n");
 
 /** 2026-12-09 12:00 JST */
@@ -181,6 +195,7 @@ beforeEach(() => {
   );
   getUserIdOrNull.mockResolvedValue("user-1");
   requestHint.mockResolvedValue({ ok: true, text: HINT, rejected: [], model: "test-model" });
+  requestPhaseConsult.mockResolvedValue({ ok: true, text: CONSULT, rejected: [], model: "test-model" });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -429,6 +444,132 @@ describe("askHint: 保存と AI", () => {
   test("長すぎる openPath は開いていないとして扱う", async () => {
     await askHint({ question: "q", openPath: "a".repeat(500), conversationId: null });
     expect(requestHint.mock.calls[0][0].openPath).toBeNull();
+  });
+});
+
+describe("askHint: 企画などの相談（phase 付き）", () => {
+  function askPhase(phase: unknown, question = "作るものをどう絞ればいい？", conversationId: string | null = null) {
+    return askHint({ question, openPath: null, conversationId, phase });
+  }
+
+  beforeEach(() => {
+    db.tables.ai_conversations.push({
+      id: PHASE_CONV,
+      user_id: "user-1",
+      project_id: null,
+      kind: "hint",
+      created_at: "2026-12-09T00:00:00.000Z",
+    });
+    db.tables.phase_artifacts = [
+      { id: "a1", user_id: "user-1", app_no: 1, phase: "plan", body: "# 企画 古い版", created_at: "2026-12-08T00:00:00.000Z" },
+      { id: "a2", user_id: "user-1", app_no: 1, phase: "plan", body: "# 企画 新しい版", created_at: "2026-12-09T00:00:00.000Z" },
+      { id: "a3", user_id: "user-2", app_no: 1, phase: "plan", body: "ほかの人", created_at: "2026-12-09T01:00:00.000Z" },
+    ];
+    db.tables.artifact_reviews = [];
+  });
+
+  test("プロジェクトが無くても相談でき、会話は project_id = null で作る", async () => {
+    db.tables.projects = [];
+    const r = await askPhase("plan");
+    expect(r).toEqual({ ok: true, conversationId: expect.any(String), answer: CONSULT, remaining: 29 });
+    expect(db.admin.inserts[0]).toMatchObject({
+      table: "ai_conversations",
+      row: { user_id: "user-1", project_id: null, kind: "hint" },
+    });
+    expect(requestHint).not.toHaveBeenCalled();
+    const input = requestPhaseConsult.mock.calls[0][0];
+    expect(input).toMatchObject({
+      question: "作るものをどう絞ればいい？",
+      draft: "# 企画 新しい版",
+      history: [],
+      learnedScope: "基礎期: HTML\n開発期: Supabase",
+      remainingDays: "未設定",
+    });
+    expect(input.phase.title).toBe("企画");
+    expect(input.phase.purpose).not.toBe("");
+    expect(input.phase.criteria.length).toBeGreaterThan(0);
+  });
+
+  test("目標日があれば残り日数を渡す", async () => {
+    db.tables.profiles[0].target_end_date = "2026-12-21";
+    await askPhase("plan");
+    expect(requestPhaseConsult.mock.calls[0][0].remainingDays).toBe("残り 12 日");
+  });
+
+  test("まだ保存していなければ draft は null", async () => {
+    db.tables.phase_artifacts = [];
+    await askPhase("plan");
+    expect(requestPhaseConsult.mock.calls[0][0].draft).toBeNull();
+  });
+
+  test("まだ開いていない段階では断る（何も書かず、AI も呼ばない）", async () => {
+    expect(await askPhase("requirements")).toEqual({ ok: false, message: PHASE_LOCKED });
+    expect(db.admin.inserts).toHaveLength(0);
+    expect(requestPhaseConsult).not.toHaveBeenCalled();
+    // 企画のレビューを受けると、要件定義でも相談できる
+    db.tables.artifact_reviews.push({
+      id: "r1", user_id: "user-1", app_no: 1, artifact_id: "a2", phase: "plan", status: "ok", created_at: "2026-12-09T02:00:00.000Z",
+    });
+    expect((await askPhase("requirements")).ok).toBe(true);
+    expect(requestPhaseConsult.mock.calls[0][0].draft).toBeNull();
+  });
+
+  test.each(["retro", "nope", 3, ""])("相談できない段階（%s）は断る", async (phase) => {
+    expect(await askPhase(phase)).toEqual({ ok: false, message: BAD_REQUEST });
+    expect(db.admin.inserts).toHaveLength(0);
+    expect(requestPhaseConsult).not.toHaveBeenCalled();
+  });
+
+  test("自分の企画の会話を続ける", async () => {
+    db.tables.ai_messages.push(
+      { id: "p1", conversation_id: PHASE_CONV, user_id: "user-1", role: "user", body: "q1", rejected: false, created_at: "2026-12-09T01:00:00.000Z" },
+      { id: "p2", conversation_id: PHASE_CONV, user_id: "user-1", role: "assistant", body: "a1", rejected: false, created_at: "2026-12-09T01:00:01.000Z" },
+    );
+    const r = await askPhase("plan", "q2", PHASE_CONV);
+    expect(r).toMatchObject({ ok: true, conversationId: PHASE_CONV });
+    expect(requestPhaseConsult.mock.calls[0][0].history).toEqual([
+      { role: "user", body: "q1" },
+      { role: "assistant", body: "a1" },
+    ]);
+  });
+
+  test("企画の相談で実装の会話を続けない。実装の相談で企画の会話も続けない", async () => {
+    expect(await askPhase("plan", "q", CONV)).toEqual({ ok: false, message: NOT_FOUND });
+    expect(await ask("q", PHASE_CONV)).toEqual({ ok: false, message: NOT_FOUND });
+    expect(db.admin.inserts).toHaveLength(0);
+  });
+
+  test("回数は実装の相談と同じ 1 日 30 回を分け合う", async () => {
+    seedMessages(29, "2026-12-09T01:00:00.000Z");
+    expect(await askPhase("plan")).toMatchObject({ ok: true, remaining: 0 });
+    expect(await ask()).toEqual({ ok: false, message: DAILY_LIMIT, remaining: 0 });
+    expect(await askPhase("plan")).toEqual({ ok: false, message: DAILY_LIMIT, remaining: 0 });
+  });
+
+  test("弾いた応答も rejected = true で保存する", async () => {
+    requestPhaseConsult.mockResolvedValueOnce({ ok: false, reason: "code_only", rejected: [CODEY, CODEY] });
+    const r = await askPhase("plan");
+    expect(r).toEqual({ ok: false, message: CODE_ONLY, remaining: 29, conversationId: expect.any(String) });
+    expect(db.tables.ai_messages.filter((m) => m.role === "assistant").map((m) => m.rejected)).toEqual([true, true]);
+  });
+});
+
+describe("loadHintConversation: 相談の種類", () => {
+  beforeEach(() => {
+    db.tables.ai_conversations.push({
+      id: PHASE_CONV,
+      user_id: "user-1",
+      project_id: null,
+      kind: "hint",
+      created_at: "2026-12-09T00:00:00.000Z",
+    });
+  });
+
+  test("企画の画面では企画の会話だけ、実装の画面では実装の会話だけを読む", async () => {
+    expect((await loadHintConversation(PHASE_CONV, "plan")).ok).toBe(true);
+    expect(await loadHintConversation(CONV, "plan")).toEqual({ ok: false, message: NOT_FOUND });
+    expect((await loadHintConversation(CONV)).ok).toBe(true);
+    expect(await loadHintConversation(PHASE_CONV)).toEqual({ ok: false, message: NOT_FOUND });
   });
 });
 

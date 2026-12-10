@@ -1,6 +1,6 @@
 import { HINT_QUESTION_MAX } from "@/config/limits";
 import { getUserIdOrNull } from "@/lib/auth";
-import { askHint, type AskHintResult } from "@/lib/hint/ask";
+import { askHint, type AskHintInput, type AskHintResult } from "@/lib/hint/ask";
 import { BAD_REQUEST, QUESTION_TOO_LONG, SEND_FAILED, SESSION_EXPIRED } from "@/lib/hint/messages";
 import { isCrossOrigin } from "@/lib/same-origin";
 
@@ -24,16 +24,22 @@ function json(status: RouteStatus, body: AskHintResult): Response {
 
 const bad = () => json(400, { ok: false, message: BAD_REQUEST });
 
-/** 本文の形を確かめる。question は文字列、openPath・conversationId は文字列か null（無くてもよい） */
-function parseInput(raw: unknown): { question: string; openPath: string | null; conversationId: string | null } | null {
+/**
+ * 本文の形を確かめる。question は文字列、openPath・conversationId・phase は文字列か null（無くてもよい）。
+ * phase（企画などの相談）は、文字列のときだけ渡す（どのフェーズで相談できるかは askHint が確かめる）。
+ */
+function parseInput(raw: unknown): AskHintInput | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const optional = (v: unknown) => v === undefined || v === null || typeof v === "string";
-  if (typeof r.question !== "string" || !optional(r.openPath) || !optional(r.conversationId)) return null;
+  if (typeof r.question !== "string" || !optional(r.openPath) || !optional(r.conversationId) || !optional(r.phase)) {
+    return null;
+  }
   return {
     question: r.question,
     openPath: typeof r.openPath === "string" ? r.openPath : null,
     conversationId: typeof r.conversationId === "string" ? r.conversationId : null,
+    ...(typeof r.phase === "string" ? { phase: r.phase } : {}),
   };
 }
 

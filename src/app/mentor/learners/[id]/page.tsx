@@ -223,7 +223,7 @@ export default async function LearnerPage(props: {
   {
     const convRes = await supabase
       .from("ai_conversations")
-      .select("id, created_at")
+      .select("id, created_at, project_id")
       .eq("user_id", id)
       .order("created_at", { ascending: false })
       // 1 件多く読み、もっと古い会話があるかを知る（あればメンターに伝える）
