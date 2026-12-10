@@ -180,7 +180,7 @@ describe("submit", () => {
   it("ai の基準があると暫定の点数になる", async () => {
     const h = await setup("fx-ai", { html: "<h1>やあ</h1>" });
     const r = await runCommand(["submit", "fx-ai", "fx-ai"], h.deps);
-    expect(r.output.split("\n")[0]).toBe("暫定 10/10点（考察の採点は準備中です）");
+    expect(r.output.split("\n")[0]).toBe("暫定 10/10点（考察はメンターが読んで判定します）");
     expect(r.output).toContain("保留　考察が書けている");
   });
 

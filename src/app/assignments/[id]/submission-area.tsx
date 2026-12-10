@@ -9,7 +9,7 @@ import { HISTORY_LIMIT, type SubmissionSummary } from "@/lib/submissions/history
 import type { DomProbes } from "@/lib/runner/dom";
 import type { RunStep } from "@/lib/runner/steps";
 import type { EditorLanguage } from "@/app/_components/code-editor";
-import { ResultView, RunStepsNotice, scoreLabel } from "./result-view";
+import { NextStep, ResultView, RunStepsNotice, scoreLabel } from "./result-view";
 import { Workspace, type Files, type SubmissionInput, type SubmitOutcome } from "./workspace";
 
 const RESULT_HEADING_ID = "result-score";
@@ -28,6 +28,7 @@ export function SubmissionArea({
   runSteps,
   initialHistory,
   historyError,
+  next,
 }: {
   /** サーバーが描画のたびに作る ID。戻る・進むで古い描画が使い回されたかを見分ける */
   renderId: string;
@@ -44,6 +45,8 @@ export function SubmissionArea({
   runSteps: RunStep[] | null;
   initialHistory: SubmissionSummary[];
   historyError: boolean;
+  /** 採点結果の下に出す「次へ」のリンク（コースの次の項目。最後の課題ならホーム） */
+  next: { href: string; label: string };
 }) {
   const [history, setHistory] = useState<SubmissionSummary[]>(initialHistory);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -142,6 +145,7 @@ export function SubmissionArea({
             <div className="space-y-4">
               {runSteps && runSteps.length > 0 && <RunStepsNotice steps={runSteps} />}
               <ResultView result={selected} headingId={RESULT_HEADING_ID} />
+              <NextStep judgments={selected.judgments} next={next} />
             </div>
           ) : (
             <p className="meta">

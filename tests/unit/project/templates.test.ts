@@ -267,6 +267,18 @@ describe("loadProjectGuide", () => {
     }
   });
 
+  it("道すじの書き方は、基礎期で習った形だけを使う（const・分割代入・オブジェクトの省略形を出さない）", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const text = JSON.stringify(guide);
+    expect(text).not.toMatch(/\bconst\b/);
+    // { staffId, date } のような省略形ではなく、{ staffId: ..., date: ... } と キー: 値 で書く
+    for (const step of guide.steps) {
+      for (const part of step.parts) expect(part.call, part.name).not.toMatch(/\{\s*\w+\s*,/);
+    }
+    // 文字列の .length は配列のときしか習っていないので、道すじで説明する
+    expect(text).toMatch(/文字（文字列）につけると文字の数/);
+  });
+
   it("形が違う guide.yaml は ProjectGuideError", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guide-"));
     fs.mkdirSync(path.join(dir, "shift"));

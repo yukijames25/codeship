@@ -1,11 +1,26 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ResultView, RunStepsNotice, type ResultViewData } from "@/app/assignments/[id]/result-view";
-import { RUN_STEPS_NOTICE } from "@/lib/screen-text";
+import { NextStep, ResultView, RunStepsNotice, type ResultViewData } from "@/app/assignments/[id]/result-view";
+import { FIX_AND_RESUBMIT, RUN_STEPS_NOTICE } from "@/lib/screen-text";
 
 function render(judgments: ResultViewData["judgments"]): string {
   return renderToStaticMarkup(<ResultView result={{ score: 7, maxScore: 10, status: "partial", judgments }} />);
 }
+
+describe("ResultView のメンターの判定", () => {
+  const base = { criterionId: "r", condition: "考察が合っていない", label: "考察が合っている", explain: "e", deduct: 2 };
+  it("メンターが判定した行には印とひとことを出す", () => {
+    const html = render([{ ...base, status: "ok", by: "mentor", mentorNote: "自分の言葉で書けています" }]);
+    expect(html).toContain("メンターが判定");
+    expect(html).toContain("自分の言葉で書けています");
+    const ng = render([{ ...base, status: "violated", by: "mentor", mentorNote: "もう一歩です" }]);
+    expect(ng).toContain("メンターが判定");
+    expect(ng).toContain("もう一歩です");
+  });
+  it("プログラムの判定には印を出さない", () => {
+    expect(render([{ ...base, status: "ok" }])).not.toContain("メンターが判定");
+  });
+});
 
 describe("ResultView の判定の行", () => {
   it("ok の行は label を出し、否定の condition を出さない", () => {
@@ -66,5 +81,37 @@ describe("RunStepsNotice", () => {
     const html = renderToStaticMarkup(<RunStepsNotice steps={[{ kind: "fill", selector: "#a", value: "<b>x</b>" }]} />);
     expect(html).not.toContain("<b>x</b>");
     expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
+  });
+});
+
+describe("NextStep", () => {
+  const next = { href: "/assignments/a2", label: "次へ: 課題『A2』" };
+  const j = (status: "ok" | "pending" | "violated") => ({
+    criterionId: status,
+    condition: "c",
+    explain: "e",
+    deduct: 1,
+    status,
+  });
+
+  it("✗ の行があれば、直して出し直せることを伝え、次へは控えめなリンクにする", () => {
+    const html = renderToStaticMarkup(<NextStep judgments={[j("ok"), j("violated")]} next={next} />);
+    expect(html).toContain(FIX_AND_RESUBMIT);
+    expect(html).toContain('href="/assignments/a2"');
+    expect(html).toContain("次へ: 課題『A2』");
+    expect(html).not.toContain("btn-primary");
+  });
+
+  it("全部できていれば、次へを主なボタンにする", () => {
+    const html = renderToStaticMarkup(<NextStep judgments={[j("ok")]} next={next} />);
+    expect(html).not.toContain(FIX_AND_RESUBMIT);
+    expect(html).toContain("btn-primary");
+    expect(html).toContain('href="/assignments/a2"');
+  });
+
+  it("保留（暫定）だけなら、失敗に見せず次へを主なボタンにする", () => {
+    const html = renderToStaticMarkup(<NextStep judgments={[j("ok"), j("pending")]} next={next} />);
+    expect(html).not.toContain(FIX_AND_RESUBMIT);
+    expect(html).toContain("btn-primary");
   });
 });

@@ -1,7 +1,16 @@
+import Link from "next/link";
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import type { GradeResult, Judgment } from "@/lib/grading/grade";
 import type { RunStep } from "@/lib/runner/steps";
-import { JUDGMENT_LABEL, judgmentText, RUN_STEPS_NOTICE, runStepsText, scoreLabel } from "@/lib/screen-text";
+import {
+  FIX_AND_RESUBMIT,
+  JUDGMENT_LABEL,
+  judgmentText,
+  MENTOR_JUDGED_LABEL,
+  RUN_STEPS_NOTICE,
+  runStepsText,
+  scoreLabel,
+} from "@/lib/screen-text";
 
 export { scoreLabel };
 
@@ -32,6 +41,36 @@ export function ResultView({ result, headingId }: { result: ResultViewData; head
   );
 }
 
+/**
+ * 採点結果の下に出す次の一歩。✗ の行があれば直して出し直せることを伝え、「次へ」は控えめなリンクにする。
+ * ✗ が無ければ（保留の「暫定」も含む）「次へ」を主なリンクにする（AI の採点待ちで先に進むのを止めない）
+ */
+export function NextStep({
+  judgments,
+  next,
+}: {
+  judgments: Judgment[];
+  next: { href: string; label: string };
+}) {
+  if (judgments.some((j) => j.status === "violated")) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <p className="font-bold">{FIX_AND_RESUBMIT}</p>
+        <Link href={next.href} className="text-link underline underline-offset-4">
+          {next.label}
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <p>
+      <Link href={next.href} className="btn btn-primary">
+        {next.label}
+      </Link>
+    </p>
+  );
+}
+
 /** 課題に台本（run_steps）があるとき、採点結果の上に出す説明（提出のときに自動で行った操作） */
 export function RunStepsNotice({ steps }: { steps: RunStep[] }) {
   return (
@@ -57,6 +96,17 @@ function splitLabel(label: string): [string, string] {
   return [label.slice(0, i), label.slice(i + 1)];
 }
 
+/** メンターが判定した行の印と、メンターのひとこと */
+function MentorJudged({ judgment: j }: { judgment: Judgment }) {
+  if (j.by !== "mentor") return null;
+  return (
+    <span className="block text-sm">
+      <span className="font-bold">{MENTOR_JUDGED_LABEL}</span>
+      {j.mentorNote && <span className="whitespace-pre-wrap break-words">{`: ${j.mentorNote}`}</span>}
+    </span>
+  );
+}
+
 function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
   switch (j.status) {
     case "ok":
@@ -67,6 +117,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
           </span>
           <span>
             <InlineCodeText text={judgmentText(j)} />
+            <MentorJudged judgment={j} />
           </span>
         </li>
       );
@@ -95,6 +146,7 @@ function JudgmentRow({ judgment: j }: { judgment: Judgment }) {
             <InlineCodeText text={j.explain} />
           </p>
           {j.note && <p className="text-sm text-ng">{j.note}</p>}
+          <MentorJudged judgment={j} />
         </li>
       );
   }

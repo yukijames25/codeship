@@ -6,7 +6,7 @@ import type { RunStep } from "@/lib/runner/steps";
 
 export function scoreLabel(r: { score: number; maxScore: number; status: "graded" | "partial" }): string {
   return r.status === "partial"
-    ? `暫定 ${r.score}/${r.maxScore}点（考察の採点は準備中です）`
+    ? `暫定 ${r.score}/${r.maxScore}点（考察はメンターが読んで判定します）`
     : `${r.score}/${r.maxScore}点`;
 }
 
@@ -15,6 +15,9 @@ export const JUDGMENT_LABEL = {
   pending: "保留",
   violated: "✗ できていません",
 } as const;
+
+/** メンターが判定を書きかえた行に付ける印 */
+export const MENTOR_JUDGED_LABEL = "メンターが判定";
 
 /** 判定の行の本文。減点の行は条件（否定の文）、ok・保留の行は肯定の label（無い古い判定は条件） */
 export function judgmentText(j: { status: CheckStatus; condition: string; label?: string }): string {
@@ -33,6 +36,9 @@ export const RUN_TEXT = {
 
 /** 提出の結果の上に出す、台本（run_steps）の説明の見出し */
 export const RUN_STEPS_NOTICE = "採点のために、自動で入力してボタンを押しました";
+
+/** 採点結果に ✗ の行があるとき、結果の下に出す次の一歩 */
+export const FIX_AND_RESUBMIT = "✗ の行を直して、もう一度［提出］できます";
 
 /** 台本の1手を1行の説明にする（セレクタは `コード` で囲む） */
 export function runStepsText(steps: RunStep[]): string[] {

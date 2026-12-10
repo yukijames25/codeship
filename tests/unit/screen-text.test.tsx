@@ -22,7 +22,7 @@ const MINI_03_STEPS: RunStep[] = [
 
 describe("screen-text", () => {
   it("scoreLabel", () => {
-    expect(scoreLabel({ score: 7, maxScore: 10, status: "partial" })).toBe("暫定 7/10点（考察の採点は準備中です）");
+    expect(scoreLabel({ score: 7, maxScore: 10, status: "partial" })).toBe("暫定 7/10点（考察はメンターが読んで判定します）");
     expect(scoreLabel({ score: 7, maxScore: 10, status: "graded" })).toBe("7/10点");
   });
   it("runErrorText", () => {

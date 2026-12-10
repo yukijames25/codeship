@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
-import { developmentStageLabel, isUuid, summarizeLearner } from "@/lib/mentor";
+import { developmentStageLabel, draftToShow, isUuid, summarizeLearner } from "@/lib/mentor";
 import type { SubmissionSummaryRow } from "@/lib/progress";
 
 const assignments = [
@@ -136,5 +136,38 @@ describe("isUuid", () => {
     expect(isUuid("abc")).toBe(false);
     expect(isUuid("../x")).toBe(false);
     expect(isUuid("")).toBe(false);
+  });
+});
+
+describe("draftToShow", () => {
+  const draft = {
+    assignment_id: "a1",
+    html: "<p>hi</p>",
+    css: null,
+    js: null,
+    updated_at: "2026-12-05T00:00:00Z",
+  };
+
+  it("書きかけが無ければ null", () => {
+    expect(draftToShow(undefined, undefined)).toBeNull();
+  });
+
+  it("提出がまだ無ければ、書きかけを出す（null の欄は空の文字にする）", () => {
+    expect(draftToShow(draft, undefined)).toEqual({
+      html: "<p>hi</p>",
+      css: "",
+      js: "",
+      updated_at: "2026-12-05T00:00:00Z",
+    });
+  });
+
+  it("最新の提出より新しければ出し、同じか古ければ出さない", () => {
+    expect(draftToShow(draft, "2026-12-04T00:00:00Z")).not.toBeNull();
+    expect(draftToShow(draft, "2026-12-05T00:00:00Z")).toBeNull();
+    expect(draftToShow(draft, "2026-12-06T00:00:00Z")).toBeNull();
+  });
+
+  it("中身が空白だけなら出さない", () => {
+    expect(draftToShow({ ...draft, html: "  \n", css: "", js: null }, undefined)).toBeNull();
   });
 });

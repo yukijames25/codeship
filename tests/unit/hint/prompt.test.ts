@@ -6,6 +6,8 @@ import {
   stripHintMarkers,
   HINT_FILES_MAX_CHARS,
   HINT_HISTORY_MAX_CHARS,
+  HINT_OPEN_HEAD_CHARS,
+  HINT_OPEN_MAX_CHARS,
   type HintInput,
 } from "@/lib/hint/prompt";
 
@@ -106,13 +108,45 @@ describe("buildHintMessages", () => {
     expect((body.match(/[LSHM]/g) ?? []).length).toBe(HINT_FILES_MAX_CHARS);
   });
 
-  it("開いているファイルだけで超えるときは、それを切って他は入れない", () => {
+  it("開いているファイルだけで超えるときは、先頭の少しと末尾を入れ、残りで他のファイルも入れる", () => {
     const files = { "big.js": "B".repeat(5000), "a.js": "A".repeat(10) };
     const t = userText(buildHintMessages({ ...base, files, openPath: "big.js" }));
-    expect(t).toContain("B".repeat(4500));
-    expect(t).not.toContain("B".repeat(4501));
-    expect(t).not.toContain("AAAAAAAAAA");
-    expect(t).toContain("（長いので一部だけ）");
+    // 他は 10 文字だけなので、開いているファイルは 4,490 文字（先頭 800 + 末尾 3,690）
+    expect(t).toContain(`${"B".repeat(HINT_OPEN_HEAD_CHARS)}\n（途中を省略）\n${"B".repeat(4490 - HINT_OPEN_HEAD_CHARS)}\n`);
+    expect(t).not.toContain("B".repeat(4490 - HINT_OPEN_HEAD_CHARS + 1));
+    expect(t).toContain("A".repeat(10));
+    expect(t).toContain("長いので一部だけ");
+    const body = t.slice(t.indexOf("<<<ファイルここから>>>"), t.indexOf("<<<質問ここから>>>"));
+    expect((body.match(/[AB]/g) ?? []).length).toBe(HINT_FILES_MAX_CHARS);
+  });
+
+  it("後半まで書いた長い app.js でも、書き足した末尾と index.html が入り、合計は 4,500 文字まで", () => {
+    const line = (s: string) => `${s.padEnd(39, ".")}\n`; // 1 行 40 文字
+    const app = [
+      line("const SUPABASE_URL = 1;"),
+      ...Array.from({ length: 300 }, (_, i) => line(`// step ${i}`)),
+      line("loginButton.onclick = login;"),
+    ].join("");
+    const html = Array.from({ length: 50 }, (_, i) => line(`<p id=p${i}>`)).join(""); // 2,000 文字
+    const files = { "app.js": app, "index.html": html, "style.css": "S".repeat(800) };
+    const t = userText(buildHintMessages({ ...base, files, openPath: "app.js" }));
+    expect(t).toContain("const SUPABASE_URL = 1;");
+    expect(t).toContain("loginButton.onclick = login;");
+    expect(t).toContain("（途中を省略）");
+    expect(t).not.toContain("// step 100.");
+    expect(t).toContain("<<<ファイルここから>>> index.html");
+    expect(t).toContain("<p id=p0>");
+    // 開いているファイルは 3,300 文字まで（行の頭で切って 3,280）。残り 1,220 文字の index.html は行の頭で切る（30 行）
+    expect(t).toContain("<p id=p29>");
+    expect(t).not.toContain("<p id=p30>");
+    expect(t).toContain(`${line("<p id=p29>")}\n（長いので一部だけ）`);
+    expect(t).toContain("入れていないファイル: style.css");
+    const fileTexts = [...t.matchAll(/<<<ファイルここから>>>[^\n]*\n([\s\S]*?)\n<<<ファイルここまで>>>/g)].map((m) =>
+      m[1].replace("\n（途中を省略）\n", "").replace("\n（長いので一部だけ）", ""),
+    );
+    const total = fileTexts.reduce((n, s) => n + Array.from(s).length, 0);
+    expect(total).toBeLessThanOrEqual(HINT_FILES_MAX_CHARS);
+    expect(Array.from(fileTexts[0]).length).toBeLessThanOrEqual(HINT_OPEN_MAX_CHARS);
   });
 
   it("開いているファイルが無ければ lib/ 以外 → lib/ の順", () => {
