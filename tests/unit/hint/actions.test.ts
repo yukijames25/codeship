@@ -121,6 +121,11 @@ vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
 vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
 vi.mock("@/lib/hint/client", () => ({ requestHint, requestPhaseConsult }));
+const logError = vi.fn(async () => {});
+vi.mock("@/lib/error-log", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/error-log")>()),
+  logError,
+}));
 vi.mock("@/lib/content/phase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/content/phase")>();
   return { ...actual, loadLearnedScope: () => ({ basics: ["HTML"], development: ["Supabase"] }) };
@@ -625,5 +630,50 @@ describe("hintRemaining", () => {
     seedMessages(3, "2026-12-09T01:00:00.000Z");
     seedMessages(5, "2026-12-08T01:00:00.000Z");
     expect(await hintRemaining()).toBe(27);
+  });
+});
+
+describe("askHint: 失敗の記録（error_logs）", () => {
+  test("AI が使えなかった理由を記録する（1 日の枠なら day も）。質問の文は入れない", async () => {
+    requestHint.mockResolvedValueOnce({ ok: false, reason: "rate_limited", scope: "day", rejected: [] });
+    await ask("ひみつの質問");
+    expect(logError).toHaveBeenCalledWith("user-1", "hint", "rate_limited (day)");
+    expect(JSON.stringify(logError.mock.calls)).not.toContain("ひみつの質問");
+  });
+
+  test("コードだけで弾いたとき（code_only）は失敗ではないので記録しない", async () => {
+    requestHint.mockResolvedValueOnce({ ok: false, reason: "code_only", rejected: [CODEY] });
+    await ask();
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  test("AI の呼び出しが例外なら、その名前と文を 1 回だけ記録する", async () => {
+    requestHint.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await ask();
+    expect(logError.mock.calls).toEqual([["user-1", "hint", "TypeError: fetch failed"]]);
+  });
+
+  test("質問を保存できなかったら記録する", async () => {
+    db.failInsert.add("ai_messages");
+    await ask();
+    expect(logError).toHaveBeenCalledWith("user-1", "hint", "XX000 fail");
+  });
+
+  test("会話を作れなかったときも記録する", async () => {
+    db.failInsert.add("ai_conversations");
+    await ask();
+    expect(logError).toHaveBeenCalledWith("user-1", "hint", "XX000 fail");
+  });
+
+  test("例外で終わったときも学習者を付けて記録する", async () => {
+    db.failRead.add("projects");
+    const r = await ask();
+    expect(r.ok).toBe(false);
+    expect(logError).toHaveBeenCalledWith("user-1", "hint", expect.stringMatching(/^Error: /));
+  });
+
+  test("答えられたときは記録しない", async () => {
+    await ask();
+    expect(logError).not.toHaveBeenCalled();
   });
 });
