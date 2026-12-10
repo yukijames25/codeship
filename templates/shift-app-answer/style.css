@@ -18,3 +18,26 @@ button:disabled { opacity: 0.5; cursor: wait; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: #fff; }
 th, td { border: 1px solid #d2d6dc; padding: 6px 8px; text-align: left; }
+/* hidden を付けた要素は、display を決めたクラス（.form・.row など）があっても隠す */
+[hidden] { display: none !important; }
+h3 { font-size: 1rem; margin-top: 20px; }
+/* 横に並べる行（入りきらなければ折り返す） */
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 10px 0; }
+.row select { min-width: 0; max-width: 100%; }
+label.inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.form + .form { margin-top: 16px; }
+/* 区切りのボタン */
+.tabs { display: flex; gap: 6px; margin: 12px 0; }
+.tabs button { flex: 1; background: #fff; color: #2563eb; }
+.tabs button.current { background: #2563eb; color: #fff; }
+/* わたしのシフト */
+#my-list { padding-left: 1.2em; }
+#my-list .state { margin-left: 8px; color: #b42318; font-size: 0.9rem; }
+/* みんなの表: 日付 64px・入る人は残り・不足 44px。名前は折り返す */
+#board-table { table-layout: fixed; }
+#board-table .day { width: 64px; }
+#board-table .diff { width: 44px; }
+#board-table td { overflow-wrap: anywhere; }
+/* 足りない日の数は赤 */
+.short { color: #b42318; font-weight: bold; }
+#shift-table td { overflow-wrap: anywhere; }
