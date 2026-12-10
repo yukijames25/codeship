@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dateTimeInTokyo } from "@/lib/dates";
-import { postSubmission } from "@/lib/submissions/client";
+import { postReflectionRetry, postSubmission } from "@/lib/submissions/client";
 import { hasUnsavedEdits } from "@/lib/pending-saves";
 import { markRenderSeen } from "@/lib/render-once";
 import { HISTORY_LIMIT, type SubmissionSummary } from "@/lib/submissions/history";
 import type { DomProbes } from "@/lib/runner/dom";
 import type { RunStep } from "@/lib/runner/steps";
 import type { EditorLanguage } from "@/app/_components/code-editor";
-import { NextStep, ResultView, RunStepsNotice, scoreLabel } from "./result-view";
+import { latestSubmissionId, NextStep, ResultView, RunStepsNotice, scoreLabel } from "./result-view";
 import { Workspace, type Files, type SubmissionInput, type SubmitOutcome } from "./workspace";
 
 const RESULT_HEADING_ID = "result-score";
@@ -70,6 +70,10 @@ export function SubmissionArea({
   // 古い内容を表示しないよう、ページを読みこみ直している
   const [reloading, setReloading] = useState(false);
   const renderChecked = useRef<string | null>(null);
+  // 考察の再採点: 押している間・失敗したときの文・成功したら結果を描き直す（状態の時刻も今に戻す）ための番号
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const [retryRev, setRetryRev] = useState(0);
 
   // ブラウザの「戻る・進む」では、Next.js が前に受け取った描画（＝その時点の下書きと提出履歴）を使い回す。
   // そのまま編集すると古い内容から書き直すことになるので、同じ描画を2回目に見たら読みこみ直す。
@@ -114,13 +118,36 @@ export function SubmissionArea({
       };
       setHistory((prev) => [item, ...prev.filter((h) => h.id !== id)].slice(0, HISTORY_LIMIT));
       setSelectedId(id);
+      setRetryError(null);
       setJustSubmitted((n) => n + 1);
       return { ok: true };
     },
     [assignmentId],
   );
 
+  const onRetry = useCallback(async (submissionId: string) => {
+    setRetrying(true);
+    setRetryError(null);
+    const out = await postReflectionRetry(submissionId);
+    setRetrying(false);
+    if (!out.ok) {
+      setRetryError(out.message);
+      return;
+    }
+    const { result } = out;
+    setHistory((prev) =>
+      prev.map((h) =>
+        h.id === submissionId
+          ? { ...h, score: result.score, maxScore: result.maxScore, status: result.status, judgments: result.judgments }
+          : h,
+      ),
+    );
+    setRetryRev((n) => n + 1);
+  }, []);
+
   const selected = history.find((h) => h.id === selectedId) ?? null;
+  // 再採点のボタンは、いちばん新しい提出を表示しているときだけ（古い提出で押しても断られるため）
+  const selectedIsLatest = selected !== null && selected.id === latestSubmissionId(history);
 
   if (reloading) {
     return (
@@ -158,7 +185,18 @@ export function SubmissionArea({
           {selected ? (
             <div className="space-y-4">
               {runSteps && runSteps.length > 0 && <RunStepsNotice steps={runSteps} />}
-              <ResultView result={selected} headingId={RESULT_HEADING_ID} />
+              <ResultView
+                key={`${selected.id}:${retryRev}`}
+                result={selected}
+                headingId={RESULT_HEADING_ID}
+                onRetry={selectedIsLatest ? () => void onRetry(selected.id) : undefined}
+                retrying={retrying}
+              />
+              {retryError && selectedIsLatest && (
+                <p role="alert" className="text-sm text-ng">
+                  {retryError}
+                </p>
+              )}
               <NextStep judgments={selected.judgments} next={next} />
             </div>
           ) : (
@@ -188,6 +226,7 @@ export function SubmissionArea({
                     onClick={() => {
                       // フォーカスは動かさない（キーボードで履歴を順に見比べられるように）
                       setSelectedId(h.id);
+                      setRetryError(null);
                       setAnnouncement(`${dateTimeInTokyo(h.createdAt)} の提出の採点結果を表示しました`);
                       revealResultIfStacked(resultRef.current, (q) => window.matchMedia(q));
                     }}

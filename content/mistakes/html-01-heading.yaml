@@ -46,6 +46,7 @@ entries:
 
   - id: correct-example-name-copied
     type: correct
+    example: true
     html: |
       <h1>名前</h1>
       <p>はじめまして。よろしくお願いします。</p>
@@ -443,6 +444,7 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-mismatch-sizes-reversed
     type: reflection-mismatch
+    example: true
     html: |
       <h1>えみ</h1>
       <p>お花が好きです。</p>
@@ -464,6 +466,7 @@ entries:
 
   - id: reflection-mismatch-off-topic
     type: reflection-mismatch
+    example: true
     html: |
       <h1>けんじ</h1>
       <p>よろしくね。</p>

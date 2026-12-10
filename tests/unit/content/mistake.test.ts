@@ -1,13 +1,20 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import { loadAllAssignments } from "@/lib/content/load";
 import type { Assignment } from "@/lib/content/schema";
 import type { GradeResult } from "@/lib/grading/grade";
 import {
+  checkMistakeExamples,
   checkMistakeRefs,
   compareLabels,
+  getMistakeBank,
   loadAllMistakeBanks,
   MistakeFileError,
+  reflectionCandidates,
+  reflectionExamples,
+  type MistakeBank,
   type MistakeEntry,
 } from "@/lib/content/mistake";
 
@@ -172,6 +179,103 @@ describe("compareLabels", () => {
       missing: ["c-1"],
       unexpected: ["c-2"],
     });
+  });
+});
+
+describe("example（手本）", () => {
+  const bank = () => loadAllMistakeBanks(fx("examples"))[0];
+
+  test("example: true を読み、無ければ undefined", () => {
+    const b = bank();
+    expect(b.entries.find((e) => e.id === "ok-a")!.example).toBe(true);
+    expect(b.entries.find((e) => e.id === "ok-b")!.example).toBeUndefined();
+  });
+
+  test("getMistakeBank は 1 課題だけ読み、2 回目はキャッシュ、無い課題は null（投げない）", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mistake-bank-"));
+    try {
+      fs.copyFileSync(path.join(fx("examples"), "a-1.yaml"), path.join(dir, "a-1.yaml"));
+      // ほかの課題のファイルが壊れていても、読むのは 1 ファイルだけ
+      fs.writeFileSync(path.join(dir, "a-9.yaml"), "assignment: [壊れて");
+      const first = getMistakeBank("a-1", dir);
+      expect(first?.assignmentId).toBe("a-1");
+      expect(first?.entries).toHaveLength(7);
+      fs.rmSync(path.join(dir, "a-1.yaml"));
+      expect(getMistakeBank("a-1", dir)).toBe(first);
+
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        expect(getMistakeBank("a-2", dir)).toBeNull();
+        expect(getMistakeBank("a-9", dir)).toBeNull();
+        expect(getMistakeBank("../a-1", dir)).toBeNull();
+        expect(getMistakeBank("a-1", fx("bad-type"))).toBeNull();
+        expect(getMistakeBank("a-2", fx("name-mismatch"))).toBeNull();
+        expect(spy).toHaveBeenCalled();
+      } finally {
+        spy.mockRestore();
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("reflectionCandidates はプログラムの基準にも当たる例と example を除き、id 順で max 件", () => {
+    expect(reflectionCandidates(bank(), ["c-ai"], 6)).toEqual([
+      { id: "refl-b", explain: "考察 b の説明です。" },
+      { id: "refl-c", explain: "考察 c の説明です。" },
+      { id: "refl-d", explain: "考察 d の説明です。" },
+    ]);
+    expect(reflectionCandidates(bank(), ["c-ai"], 2).map((c) => c.id)).toEqual(["refl-b", "refl-c"]);
+    expect(reflectionCandidates(bank(), ["c-ai", "c-1"], 6).map((c) => c.id)).toEqual([
+      "both-1",
+      "refl-b",
+      "refl-c",
+      "refl-d",
+    ]);
+    expect(reflectionCandidates(bank(), [], 6)).toEqual([]);
+  });
+
+  test("reflectionExamples は example: true だけ、max 件", () => {
+    expect(reflectionExamples(bank(), 3).map((e) => e.id)).toEqual(["ok-a", "refl-a"]);
+    expect(reflectionExamples(bank(), 1).map((e) => e.id)).toEqual(["ok-a"]);
+    expect(reflectionExamples(bank(), 0)).toEqual([]);
+  });
+
+  test("checkMistakeExamples: 4 件 / correct でも考察だけでもない example / 候補 0 件 をそれぞれエラーにする", () => {
+    const b = bank();
+    expect(checkMistakeExamples([b], [assignment()])).toEqual([]);
+
+    const mark = (ids: string[]): MistakeBank => ({
+      ...b,
+      entries: b.entries.map((e) => (ids.includes(e.id) ? { ...e, example: true } : e)),
+    });
+
+    const four = checkMistakeExamples([mark(["ok-b", "refl-b"])], [assignment()]);
+    expect(four).toHaveLength(1);
+    expect(four[0]).toContain("a-1");
+    expect(four[0]).toContain("3 件");
+
+    const wrongKind = checkMistakeExamples([mark(["both-1"])], [assignment()]);
+    expect(wrongKind).toHaveLength(1);
+    expect(wrongKind[0]).toContain("both-1");
+
+    const noCandidate = checkMistakeExamples([mark(["refl-b", "refl-c", "refl-d"])], [assignment()]);
+    expect(noCandidate.some((m) => m.includes("候補"))).toBe(true);
+  });
+
+  test("実際の content/mistakes で checkMistakeExamples が空", () => {
+    expect(checkMistakeExamples(loadAllMistakeBanks(), loadAllAssignments())).toEqual([]);
+  });
+
+  test("実際の content/mistakes は、どの課題にも correct の手本 1 件と考察だけの手本がある", () => {
+    const assignments = new Map(loadAllAssignments().map((a) => [a.id, a]));
+    for (const b of loadAllMistakeBanks()) {
+      const ex = b.entries.filter((e) => e.example);
+      expect(ex.filter((e) => e.type === "correct"), b.assignmentId).toHaveLength(1);
+      const ai = assignments.get(b.assignmentId)!.criteria.filter((c) => c.check.type === "ai").map((c) => c.id);
+      expect(ex.filter((e) => e.type !== "correct").length, b.assignmentId).toBeGreaterThanOrEqual(1);
+      expect(reflectionCandidates(b, ai, 6).length, b.assignmentId).toBeGreaterThanOrEqual(1);
+    }
   });
 });
 

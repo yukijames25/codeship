@@ -3,6 +3,7 @@ entries:
   # ---------- correct ----------
   - id: correct-and-condition
     type: correct
+    example: true
     js: |
       // ここに書きます
       for (let h = 5; h <= 9; h++) {
@@ -591,6 +592,7 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-skips-step-two
     type: reflection-mismatch
+    example: true
     js: |
       // ここに書きます
       for (let h = 5; h <= 9; h++) {

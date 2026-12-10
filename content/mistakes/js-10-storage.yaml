@@ -361,6 +361,7 @@ entries:
 
   - id: correct-clear-then-set
     type: correct
+    example: true
     html: |
       <h1>出費メモ</h1>
       <p>
@@ -2499,6 +2500,7 @@ entries:
 
   - id: reflection-no-why
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <p>
@@ -2550,6 +2552,7 @@ entries:
 
   - id: reflection-blames-browser
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <p>

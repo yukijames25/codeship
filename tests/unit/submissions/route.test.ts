@@ -51,6 +51,10 @@ describe("POST /api/submissions", () => {
     expect(route.dynamic).toBe("force-dynamic");
   });
 
+  test("maxDuration は 60（考察の AI 採点を待てるように）", () => {
+    expect(route.maxDuration).toBe(60);
+  });
+
   test("セッションが無ければ 401 で、処理しない", async () => {
     getUserIdOrNull.mockResolvedValue(null);
     const res = await route.POST(post("{}"));

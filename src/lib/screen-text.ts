@@ -1,14 +1,42 @@
 import type { CheckStatus } from "@/lib/grading/checks";
+import type { ReflectionAiState } from "@/lib/grading/reflection-state";
 import { LOOP_LIMIT_ERROR } from "@/lib/runner/srcdoc";
 import type { RunStep } from "@/lib/runner/steps";
 
 /** 画面と学習者シミュレータ（npm run sim）で共有する文言。純粋関数と定数だけ（React なし） */
 
-export function scoreLabel(r: { score: number; maxScore: number; status: "graded" | "partial" }): string {
-  return r.status === "partial"
-    ? `暫定 ${r.score}/${r.maxScore}点（考察はメンターが読んで判定します）`
-    : `${r.score}/${r.maxScore}点`;
+/**
+ * 点数の見出し。暫定のときは、考察の AI の状態（設計書 §7.2）で文を出し分ける。
+ * ai を省いたとき（シミュレータ）・none・mentor は、メンターが読む今の文
+ */
+export function scoreLabel(
+  r: { score: number; maxScore: number; status: "graded" | "partial" },
+  ai?: ReflectionAiState,
+): string {
+  if (r.status !== "partial") return `${r.score}/${r.maxScore}点`;
+  const head = `暫定 ${r.score}/${r.maxScore}点`;
+  switch (ai?.kind) {
+    case "minute":
+      return `${head}。AI が混んでいて、考察はまだ採点できていません。1 分ほど待ってから［${REFLECTION_RETRY_BUTTON}］を押してください`;
+    case "day":
+      return `${head}。今日は考察の自動の採点ができません。明日もう一度押すか、メンターが読むのを待ってください`;
+    case "retry":
+      return `${head}。考察の採点がまだです。［${REFLECTION_RETRY_BUTTON}］を押してください`;
+    case "running":
+      return `${head}。${REFLECTION_GRADING}`;
+    default:
+      return `${head}（考察はメンターが読んで判定します）`;
+  }
 }
+
+/** AI が判定した考察の行に付ける印 */
+export const AI_JUDGED_LABEL = "AI が読みました";
+/** AI が ✗ にした考察の行に、学習者向けに出す文 */
+export const AI_VIOLATED_HINT = "AI の判定です。おかしいと思ったら、メンターに伝えてください";
+/** 考察をもう一度 AI に採点してもらうボタン */
+export const REFLECTION_RETRY_BUTTON = "考察をもう一度採点する";
+/** 採点を待っている間の表示（提出の送信中・再採点の間） */
+export const REFLECTION_GRADING = "採点しています…";
 
 export const JUDGMENT_LABEL = {
   ok: "✓ できています",
@@ -27,6 +55,12 @@ export function judgmentText(j: { status: CheckStatus; condition: string; label?
 export function runErrorText(error: string): string {
   return error === LOOP_LIMIT_ERROR ? "ループが長すぎたので止めました（無限ループになっていませんか？）" : error;
 }
+
+/** 考察の AI 採点のひとことが使えなかったとき（長すぎる・書き写し等）に代わりに出す決まった文 */
+export const REFLECTION_FALLBACK_NOTE = {
+  ok: "考察が、課題と自分のコードに合っています。",
+  violated: "考察が、問いや自分のコードと合っていないところがあります。問いをもう一度読んでみましょう。",
+} as const;
 
 /** 課題画面の実行結果 */
 export const RUN_TEXT = {

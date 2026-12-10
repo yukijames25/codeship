@@ -1,3 +1,5 @@
+import { stripMarkers as stripMarkersIn } from "@/lib/ai/markers";
+
 export interface ReviewInput {
   /** フェーズの id（"retro" なら振り返りとして、規模・残り日数の判断を外す）。無ければ振り返り以外として扱う */
   phaseId?: string;
@@ -31,16 +33,16 @@ const SYSTEM = `あなたは、プログラミング初心者が書いた企画�
 {"criteria":[{"id":"基準のid","verdict":"ok","reason":"理由"},{"id":"基準のid","verdict":"improve","reason":"理由","question":"考えるための問い"}],"summary":"全体の感想"}
 criteria には、渡された基準をすべて、id を変えずに1つずつ入れます。`;
 
-const MARKERS = ["<<<本文ここから>>>", "<<<本文ここまで>>>", "<<<前のフェーズここから>>>", "<<<前のフェーズここまで>>>"];
+const REVIEW_MARKERS = [
+  "<<<本文ここから>>>",
+  "<<<本文ここまで>>>",
+  "<<<前のフェーズここから>>>",
+  "<<<前のフェーズここまで>>>",
+] as const;
 
 /** 学習者の文章から区切りの印を取り除く（区切りを偽ってデータの外に出られないように）。取り除いてできた印も消す。 */
 export function stripMarkers(text: string): string {
-  let out = text;
-  for (;;) {
-    const next = MARKERS.reduce((s, m) => s.split(m).join(""), out);
-    if (next === out) return out;
-    out = next;
-  }
+  return stripMarkersIn(text, REVIEW_MARKERS);
 }
 
 export function buildReviewMessages(

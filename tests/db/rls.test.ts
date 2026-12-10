@@ -233,6 +233,21 @@ describe("submissions", () => {
     expect(rows).toEqual([{ score: 10 }]);
   });
 
+  test("学習者は自分の judgments を update できない（考察の判定の偽造防止）", async () => {
+    const id = await insertSubmission(A, 10);
+    await t.asUser(A);
+    const forged = JSON.stringify([{ criterionId: "reflection", status: "ok", by: "ai", aiRev: 9 }]);
+    await expect(
+      t.db.query("update submissions set judgments = $1::jsonb, status = 'graded' where id = $2", [forged, id]),
+    ).rejects.toThrow(/permission denied/);
+    await t.reset();
+    const { rows } = await t.db.query<{ judgments: unknown; status: string }>(
+      "select judgments, status from submissions where id = $1",
+      [id],
+    );
+    expect(rows).toEqual([{ judgments: [], status: "graded" }]);
+  });
+
   test("学習者は submissions を delete / truncate できない", async () => {
     const id = await insertSubmission(A);
     await t.asUser(A);

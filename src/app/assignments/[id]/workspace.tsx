@@ -9,7 +9,7 @@ import { runForSubmission } from "@/lib/runner/run-submission";
 import type { RunResult } from "@/lib/runner/srcdoc";
 import type { RunStep } from "@/lib/runner/steps";
 import { useSandboxStorage } from "@/lib/use-sandbox-storage";
-import { RUN_TEXT, runErrorText } from "@/lib/screen-text";
+import { REFLECTION_GRADING, RUN_TEXT, runErrorText } from "@/lib/screen-text";
 import { useDraftSaver } from "@/lib/draft-saver";
 import { createVersionedSave } from "@/lib/draft-version";
 import { registerPendingSaves } from "@/lib/pending-saves";
@@ -433,7 +433,7 @@ export function Workspace({
           disabled={!onSubmit || submitting || conflict !== null}
           className="btn btn-ok px-8"
         >
-          {submitting ? "提出しています…" : "提出"}
+          {submitting ? REFLECTION_GRADING : "提出"}
         </button>
         <p role="alert" className="text-sm text-ng">
           {submitError && (

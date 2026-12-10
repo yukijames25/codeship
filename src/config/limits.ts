@@ -58,3 +58,25 @@ export const TARGET_DATE_REASON_MAX = 200;
 export const HINT_QUESTION_MAX = 1_000;
 /** AI ヒント相談の、1日（日本時間）の質問の回数の上限（作り直しは数えない） */
 export const HINT_DAILY_LIMIT = 30;
+/** 考察の AI 採点: AI に渡す学習者のコードの合計の最大文字数（先頭と末尾を残して途中を省く） */
+export const REFLECTION_AI_CODE_MAX_CHARS = 3_000;
+/** 考察の AI 採点: AI に渡す課題文・考察の最大文字数 */
+export const REFLECTION_AI_TEXT_MAX_CHARS = 1_500;
+/** 考察の AI 採点: AI に渡す手本の数の上限 */
+export const REFLECTION_AI_EXAMPLES_MAX = 3;
+/** 考察の AI 採点: AI に渡す候補（間違い方の例）の数の上限 */
+export const REFLECTION_AI_CANDIDATES_MAX = 6;
+/** 考察の AI 採点: 1人の1日（日本時間）の試行の回数の上限（初回も再採点も数える） */
+export const REFLECTION_AI_DAILY_LIMIT_PER_USER = 8;
+/** 考察の AI 採点: 全員の1日（日本時間）の試行の回数の上限（Groq の1日の枠をヒント・レビューと分け合う） */
+export const REFLECTION_AI_DAILY_LIMIT_ALL = 20;
+/** 考察の AI 採点: 1つの提出で数える試行の回数の上限 */
+export const REFLECTION_AI_MAX_TRIES_PER_SUBMISSION = 3;
+/** 考察の AI 採点: 1回の採点にかけてよい時間（ミリ秒） */
+export const REFLECTION_AI_BUDGET_MS = 20_000;
+/** 考察の AI 採点: running がこの時間（ミリ秒）を過ぎたら、関数が止まったものとみなす（maxDuration 60 秒より長い） */
+export const REFLECTION_AI_STALE_MS = 70_000;
+/** 考察の AI 採点: 1分の枠（429）に当たったあと、次に押せるまでの待ち（ミリ秒） */
+export const REFLECTION_AI_MINUTE_COOLDOWN_MS = 60_000;
+/** 考察の AI 採点: 再採点できる・1日の回数を数えるために読む、提出からの日数 */
+export const REFLECTION_AI_RETRY_WINDOW_DAYS = 7;

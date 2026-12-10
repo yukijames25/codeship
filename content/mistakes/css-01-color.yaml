@@ -85,6 +85,7 @@ entries:
 
   - id: correct-fullwidth-space-after-semicolon
     type: correct
+    example: true
     html: |
       <h1>今日のごはん</h1>
       <p>カレーライスを作りました。</p>
@@ -656,6 +657,7 @@ entries:
   # ---- reflection-mismatch（考察とコードが合っていない） ----
   - id: reflection-swapped-parts
     type: reflection-mismatch
+    example: true
     html: |
       <h1>今日のごはん</h1>
       <p>カレーライスを作りました。</p>
@@ -686,6 +688,7 @@ entries:
 
   - id: reflection-about-html
     type: reflection-mismatch
+    example: true
     html: |
       <h1>今日のごはん</h1>
       <p>カレーライスを作りました。</p>

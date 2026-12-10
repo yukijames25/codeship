@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { gradeSubmission, scoreFromJudgments } from "@/lib/grading/grade";
+import {
+  applyAiJudgments,
+  gradeSubmission,
+  scoreFromJudgments,
+  type AiTry,
+  type AiVerdict,
+  type Judgment,
+} from "@/lib/grading/grade";
 import type { CheckInput } from "@/lib/grading/checks";
 import { getAssignment } from "@/lib/content/load";
 import type { Assignment } from "@/lib/content/schema";
@@ -83,5 +90,59 @@ describe("scoreFromJudgments", () => {
   });
   test("判定が無ければ満点の graded", () => {
     expect(scoreFromJudgments([], 10)).toEqual({ score: 10, status: "graded" });
+  });
+});
+
+describe("applyAiJudgments", () => {
+  const run: AiTry = { at: "2026-12-10T00:00:00.000Z", on: "2026-12-10", result: "running" };
+  const okTry: AiTry = { at: "2026-12-10T00:00:05.000Z", on: "2026-12-10", result: "ok" };
+  const progOk: Judgment = { criterionId: "prog", condition: "p", explain: "e", deduct: 3, status: "ok" };
+  const reflPending: Judgment = {
+    criterionId: "reflection", condition: "r", explain: "e", deduct: 2, status: "pending", aiRev: 1, aiTries: [run],
+  };
+  const verdict = (o: Partial<AiVerdict> = {}): AiVerdict => ({
+    criterionId: "reflection", status: "violated", note: "n", mistakeId: "m1", unknown: false, noteReplaced: false, ...o,
+  });
+
+  test("考察を violated にすると deduct を引き、全部埋まれば graded", () => {
+    const r = applyAiJudgments([progOk, reflPending], 10, [verdict()], okTry, "test-model");
+    expect(r.score).toBe(8);
+    expect(r.status).toBe("graded");
+    expect(r.judgments[1]).toMatchObject({
+      status: "violated", by: "ai", note: "n", aiMistakeId: "m1", aiModel: "test-model", aiRev: 2, aiTries: [okTry],
+    });
+    expect(r.judgments[0]).toBe(progOk);
+  });
+  test("ok なら減点せず、mistakeId が null なら aiMistakeId を入れない", () => {
+    const r = applyAiJudgments([progOk, reflPending], 10, [verdict({ status: "ok", mistakeId: null })], okTry, "test-model");
+    expect(r.score).toBe(10);
+    expect(r.judgments[1].status).toBe("ok");
+    expect("aiMistakeId" in r.judgments[1]).toBe(false);
+  });
+  test("by のある要素（mentor・rule）には触らない", () => {
+    const mentor: Judgment = { ...reflPending, status: "ok", by: "mentor" };
+    const rule: Judgment = { ...reflPending, criterionId: "r2", status: "violated", by: "rule", note: "考察が書かれていません" };
+    const r = applyAiJudgments(
+      [progOk, mentor, rule], 10, [verdict(), verdict({ criterionId: "r2", status: "ok" })], okTry, "test-model",
+    );
+    expect(r.judgments[1]).toBe(mentor);
+    expect(r.judgments[2]).toBe(rule);
+    expect(r.score).toBe(8);
+  });
+  test("判定の無い pending の要素は pending のまま（partial）", () => {
+    const other: Judgment = { ...reflPending, criterionId: "r2" };
+    const r = applyAiJudgments([progOk, reflPending, other], 10, [verdict({ status: "ok" })], okTry, "test-model");
+    expect(r.judgments[2]).toBe(other);
+    expect(r.status).toBe("partial");
+  });
+  test("unknown が true のときだけ aiUnknown: true、noteReplaced のときだけ aiNoteReplaced: true", () => {
+    const a = applyAiJudgments([reflPending], 10, [verdict()], okTry, "test-model").judgments[0];
+    expect("aiUnknown" in a).toBe(false);
+    expect("aiNoteReplaced" in a).toBe(false);
+    const b = applyAiJudgments(
+      [reflPending], 10, [verdict({ unknown: true, noteReplaced: true, mistakeId: null })], okTry, "test-model",
+    ).judgments[0];
+    expect(b.aiUnknown).toBe(true);
+    expect(b.aiNoteReplaced).toBe(true);
   });
 });

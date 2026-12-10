@@ -9,7 +9,15 @@ import { buildCourse } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
 import { loadRecentErrors } from "@/lib/error-log";
 import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
-import { draftToShow, isUuid, learnerAccount, type DraftRow, type LearnerAccount } from "@/lib/mentor";
+import {
+  countAiReflection,
+  draftToShow,
+  isUuid,
+  learnerAccount,
+  showJudgeForm,
+  type DraftRow,
+  type LearnerAccount,
+} from "@/lib/mentor";
 import {
   sortAssignments,
   summarizeProgress,
@@ -187,6 +195,13 @@ export default async function LearnerPage(props: {
     if (list) list.push(r);
     else subsByAssignment.set(r.assignment_id, [r]);
   }
+  // 課題ごとの最新の提出（rows は新しい順）から、AI が ✗ にした考察を数える（設計書 §11）
+  const aiCounts = countAiReflection(
+    assignments.flatMap((a) => {
+      const latest = subsByAssignment.get(a.id)?.[0];
+      return latest ? [toSubmissionSummary(latest).judgments] : [];
+    }),
+  );
   const stumbles = stumblesRes.data ?? [];
   // 書きかけは読めなくても他の画面は出す（書きかけを出さないだけ）
   if (draftsRes.error)
@@ -319,6 +334,9 @@ export default async function LearnerPage(props: {
               )}
             </div>
           )}
+          <p className="meta">
+            {`AI が ✗ にした考察 ${aiCounts.aiViolatedCount} 件（うち保存庫に無い間違い ${aiCounts.aiUnknownCount} 件）`}
+          </p>
           <MentorTargetDateHistory
             history={targetDateRes.data ?? []}
             error={Boolean(targetDateRes.error)}
@@ -405,7 +423,7 @@ export default async function LearnerPage(props: {
                                           {" ・ "}
                                           {scoreLabel(summary)}
                                         </p>
-                                        <ResultView result={summary} />
+                                        <ResultView result={summary} viewer="mentor" />
                                         <div>
                                           <h4 className="meta">考察</h4>
                                           <p className="whitespace-pre-wrap break-words">
@@ -413,13 +431,22 @@ export default async function LearnerPage(props: {
                                           </p>
                                         </div>
                                         {summary.judgments
-                                          .filter((j) => j.status === "pending")
+                                          .filter(showJudgeForm)
                                           .map((j) => (
                                             <JudgeForm
                                               key={j.criterionId}
                                               submissionId={s.id}
                                               criterionId={j.criterionId}
                                               text={judgmentText(j)}
+                                              current={{
+                                                status: j.status,
+                                                by: j.by,
+                                                note: j.note,
+                                                aiMistakeId: j.aiMistakeId,
+                                                aiUnknown: j.aiUnknown,
+                                                aiNoteReplaced: j.aiNoteReplaced,
+                                                aiCopiedFrom: j.aiCopiedFrom,
+                                              }}
                                             />
                                           ))}
                                         <CodeShown

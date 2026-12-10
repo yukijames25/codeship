@@ -50,6 +50,7 @@ entries:
 
   - id: correct-database-word
     type: correct
+    example: true
     html: |
       <h1>シフト管理アプリの構成</h1>
       <!-- 2列目に、フロントエンド・バックエンド・DB のどれかを書き、3列目に、何をするかを書きます -->
@@ -926,6 +927,7 @@ entries:
 
   - id: reflection-mismatch-cost
     type: reflection-mismatch
+    example: true
     html: |
       <h1>シフト管理アプリの構成</h1>
       <!-- 2列目に、フロントエンド・バックエンド・DB のどれかを書き、3列目に、何をするかを書きます -->
@@ -977,6 +979,7 @@ entries:
 
   - id: reflection-mismatch-empty
     type: reflection-mismatch
+    example: true
     html: |
       <h1>シフト管理アプリの構成</h1>
       <!-- 2列目に、フロントエンド・バックエンド・DB のどれかを書き、3列目に、何をするかを書きます -->
