@@ -127,6 +127,8 @@ const TOO_LONG = "質問は1000文字までです";
 const DAILY_LIMIT = "今日の相談は30回までです。明日またどうぞ";
 const NOT_FOUND = "その相談が見つかりません";
 const AI_UNAVAILABLE = "いまは AI に相談できません。少し待ってからもう一度どうぞ";
+const AI_BUSY = "AI が混んでいます。1 分ほど待ってからもう一度どうぞ";
+const AI_DAY_EXHAUSTED = "今日は AI の無料枠を使い切りました。明日また使えます。急ぐときはメンターに聞いてください";
 const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
 const AI_TIMEOUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ";
 
@@ -365,7 +367,20 @@ describe("askHint: 保存と AI", () => {
     expect(assistant.every((m) => typeof m.model === "string")).toBe(true);
   });
 
-  test.each(["error", "rate_limited", "no_key"] as const)(
+  test("1 分の枠にかかったら、1 分ほど待つように伝える（質問は数える）", async () => {
+    requestHint.mockResolvedValueOnce({ ok: false, reason: "rate_limited", scope: "minute", rejected: [] });
+    const r = await ask();
+    expect(r).toEqual({ ok: false, message: AI_BUSY, remaining: 29, conversationId: expect.any(String) });
+    expect(await hintRemaining()).toBe(29);
+  });
+
+  test("1 日の枠を使い切ったら、明日また使えることとメンターに聞けることを伝える", async () => {
+    requestHint.mockResolvedValueOnce({ ok: false, reason: "rate_limited", scope: "day", rejected: [] });
+    const r = await ask();
+    expect(r).toEqual({ ok: false, message: AI_DAY_EXHAUSTED, remaining: 29, conversationId: expect.any(String) });
+  });
+
+  test.each(["error", "no_key"] as const)(
     "AI が使えない（%s）ときは ok:false で返し、質問は保存して数える",
     async (reason) => {
       requestHint.mockResolvedValueOnce({ ok: false, reason, rejected: [] });

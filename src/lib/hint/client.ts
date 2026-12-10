@@ -1,11 +1,13 @@
 import "server-only";
 import { reviewConfig } from "@/lib/review/client";
+import { rateLimitScope, type RateLimitScope } from "@/lib/review/rate-limit";
 import { codeCheck } from "./code-check";
 import { buildHintMessages, buildHintRetryMessages, type HintInput, type HintMessage } from "./prompt";
 
 export type HintOutcome =
   | { ok: true; text: string; rejected: string[]; model: string }
-  | { ok: false; reason: "no_key" | "rate_limited" | "error" | "timeout" | "code_only"; rejected: string[] };
+  | { ok: false; reason: "rate_limited"; scope: RateLimitScope; rejected: string[] }
+  | { ok: false; reason: "no_key" | "error" | "timeout" | "code_only"; rejected: string[] };
 
 /** AI 1 回の呼び出しの制限時間 */
 const TIMEOUT_MS = 30_000;
@@ -20,7 +22,17 @@ const MIN_CALL_MS = 3_000;
 const REGENERATE =
   "前の答えにはコードが多すぎました。コードの完成形や長いコードは書かないでください。考え方・調べるキーワード・エラー文の読み方・基礎期の関係する課題の案内だけで、短く、もう一度答えてください。コードを見せるなら 1〜2 行の一部だけにします。";
 
-type Call = { kind: "text"; text: string } | { kind: "rate_limited" } | { kind: "error" } | { kind: "timeout" };
+type Call =
+  | { kind: "text"; text: string }
+  | { kind: "rate_limited"; scope: RateLimitScope }
+  | { kind: "error" }
+  | { kind: "timeout" };
+
+function failure(c: Exclude<Call, { kind: "text" }>, rejected: string[]): Extract<HintOutcome, { ok: false }> {
+  return c.kind === "rate_limited"
+    ? { ok: false, reason: "rate_limited", scope: c.scope, rejected }
+    : { ok: false, reason: c.kind, rejected };
+}
 
 /**
  * ヒントを AI に頼む。コードが多い応答は弾いて 1 回だけ作り直させる。弾いた応答は rejected に入れて返す。
@@ -59,7 +71,7 @@ export async function requestHint(
         body: JSON.stringify({ model, messages, temperature: 0.3 }),
         signal,
       });
-      if (res.status === 429) return { kind: "rate_limited" };
+      if (res.status === 429) return { kind: "rate_limited", scope: rateLimitScope(res.headers) };
       if (!res.ok) return { kind: "error" };
       const data = (await res.json()) as {
         choices?: { message?: { content?: unknown } }[];
@@ -77,12 +89,12 @@ export async function requestHint(
   const rejected: string[] = [];
 
   const first = await call(messages);
-  if (first.kind !== "text") return { ok: false, reason: first.kind, rejected };
+  if (first.kind !== "text") return failure(first, rejected);
   if (codeCheck(first.text, input.files).ok) return { ok: true, text: first.text, rejected, model };
   rejected.push(first.text);
 
   const second = await call(buildHintRetryMessages(input, first.text, REGENERATE));
-  if (second.kind !== "text") return { ok: false, reason: second.kind, rejected };
+  if (second.kind !== "text") return failure(second, rejected);
   if (codeCheck(second.text, input.files).ok) return { ok: true, text: second.text, rejected, model };
   rejected.push(second.text);
   return { ok: false, reason: "code_only", rejected };
