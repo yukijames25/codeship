@@ -34,20 +34,27 @@ export function TargetDateView({ targetEndDate, history, today }: TargetDateView
       {history.length > 0 && (
         <div className="space-y-2">
           <h3 className="font-bold">延ばした記録（新しい順・最大{HISTORY_LIMIT}件）</h3>
-          <ul className="panel divide-y divide-line">
-            {history.map((h) => (
-              <li key={h.id} className="space-y-1 px-4 py-2">
-                <p>
-                  {h.old_date ? slashDate(h.old_date) : "未設定"} → {slashDate(h.new_date)}
-                </p>
-                <p className="meta">{dateTimeInTokyo(h.created_at)} に変更</p>
-                {h.reason && <p className="text-sm break-words whitespace-pre-wrap">理由: {h.reason}</p>}
-              </li>
-            ))}
-          </ul>
+          <TargetDateHistoryList history={history} />
         </div>
       )}
     </section>
+  );
+}
+
+/** 延ばした記録の一覧（表示だけ）。学習者のホームとメンター画面で使う。延ばすフォームは含めない。 */
+export function TargetDateHistoryList({ history }: { history: TargetDateChange[] }) {
+  return (
+    <ul className="panel divide-y divide-line">
+      {history.map((h) => (
+        <li key={h.id} className="space-y-1 px-4 py-2">
+          <p>
+            {h.old_date ? slashDate(h.old_date) : "未設定"} → {slashDate(h.new_date)}
+          </p>
+          <p className="meta">{dateTimeInTokyo(h.created_at)} に変更</p>
+          {h.reason && <p className="text-sm break-words whitespace-pre-wrap">理由: {h.reason}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
