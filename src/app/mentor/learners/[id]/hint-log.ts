@@ -5,6 +5,8 @@ export const HINT_MESSAGE_LIMIT = 1000;
 export interface HintConversationRow {
   id: string;
   created_at: string;
+  /** null なら企画などの相談（またはプロジェクトを消した会話）。読まなかったときは undefined */
+  project_id?: string | null;
 }
 
 export interface HintMessageRow {

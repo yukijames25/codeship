@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HINT_OLDER_NOTE, HintLogSection } from "@/app/mentor/learners/[id]/hint-log-section";
+import { HINT_NO_PROJECT_LABEL, HINT_OLDER_NOTE, HintLogSection } from "@/app/mentor/learners/[id]/hint-log-section";
 import { groupHintLog, HINT_LOG_LIMIT } from "@/app/mentor/learners/[id]/hint-log";
 
 const conv = (id: string, at: string) => ({ id, created_at: at });
@@ -80,5 +80,18 @@ describe("HintLogSection", () => {
     expect(html).toContain("whitespace-pre-wrap");
     expect(html.match(/弾いた応答/g)).toHaveLength(1);
     expect(html).toContain("考え方です");
+  });
+
+  it("プロジェクトに付いていない会話（企画などの相談）には札をつける", () => {
+    const log = groupHintLog(
+      [
+        { id: "c1", created_at: "2026-12-01T00:00:00Z", project_id: null },
+        { id: "c2", created_at: "2026-12-02T00:00:00Z", project_id: "p1" },
+      ],
+      [],
+    );
+    const html = renderToStaticMarkup(<HintLogSection log={log} />);
+    expect(HINT_NO_PROJECT_LABEL).toBe("企画などの相談（プロジェクトなし）");
+    expect(html.match(new RegExp(HINT_NO_PROJECT_LABEL.replace(/[()（）]/g, "."), "g"))).toHaveLength(1);
   });
 });

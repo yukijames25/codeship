@@ -2,7 +2,15 @@ import "server-only";
 import { reviewConfig } from "@/lib/review/client";
 import { rateLimitScope, type RateLimitScope } from "@/lib/review/rate-limit";
 import { codeCheck } from "./code-check";
-import { buildHintMessages, buildHintRetryMessages, type HintInput, type HintMessage } from "./prompt";
+import {
+  buildHintMessages,
+  buildHintRetryMessages,
+  buildPhaseConsultMessages,
+  buildPhaseConsultRetryMessages,
+  type HintInput,
+  type HintMessage,
+  type PhaseConsultInput,
+} from "./prompt";
 
 export type HintOutcome =
   | { ok: true; text: string; rejected: string[]; model: string }
@@ -21,6 +29,8 @@ const MIN_CALL_MS = 3_000;
 
 const REGENERATE =
   "前の答えにはコードが多すぎました。コードの完成形や長いコードは書かないでください。考え方・調べるキーワード・エラー文の読み方・基礎期の関係する課題の案内だけで、短く、もう一度答えてください。コードを見せるなら 1〜2 行の一部だけにします。";
+const PHASE_REGENERATE =
+  "前の答えにはコードが多すぎました。この段階ではコードは書きません。文章も代わりに書かず、考えるための問いと絞り方のヒントだけで、短く、もう一度答えてください。";
 
 type Call =
   | { kind: "text"; text: string }
@@ -43,14 +53,47 @@ export function hintModel(env: Record<string, string | undefined>): string {
  * ヒントを AI に頼む。コードが多い応答は弾いて 1 回だけ作り直させる。弾いた応答は rejected に入れて返す。
  * 作り直しも含めて全体で `budgetMs`（既定 45 秒）を超えない。超えそうなら timeout を返す。
  */
-export async function requestHint(
-  input: HintInput,
-  deps: {
-    fetch?: typeof fetch;
-    env?: Record<string, string | undefined>;
-    budgetMs?: number;
-    minCallMs?: number;
-  } = {},
+export async function requestHint(input: HintInput, deps: HintDeps = {}): Promise<HintOutcome> {
+  return requestChecked(
+    {
+      messages: buildHintMessages(input),
+      retryMessages: (first) => buildHintRetryMessages(input, first, REGENERATE),
+      files: input.files,
+    },
+    deps,
+  );
+}
+
+/**
+ * 企画などの相談を AI に頼む。流れ（コードが多ければ 1 回だけ作り直す・全体の制限時間）は requestHint と同じ。
+ * この段階ではコードを書かないので、学習者のファイルは無いものとして調べる。
+ */
+export async function requestPhaseConsult(input: PhaseConsultInput, deps: HintDeps = {}): Promise<HintOutcome> {
+  return requestChecked(
+    {
+      messages: buildPhaseConsultMessages(input),
+      retryMessages: (first) => buildPhaseConsultRetryMessages(input, first, PHASE_REGENERATE),
+      files: {},
+    },
+    deps,
+  );
+}
+
+type HintDeps = {
+  fetch?: typeof fetch;
+  env?: Record<string, string | undefined>;
+  budgetMs?: number;
+  minCallMs?: number;
+};
+
+async function requestChecked(
+  req: {
+    messages: HintMessage[];
+    retryMessages: (firstAnswer: string) => HintMessage[];
+    /** コードの検査で「学習者のファイルにある行」として扱う中身 */
+    files: Record<string, string>;
+  },
+  deps: HintDeps,
 ): Promise<HintOutcome> {
   const env = deps.env ?? process.env;
   const doFetch = deps.fetch ?? fetch;
@@ -88,17 +131,16 @@ export async function requestHint(
     }
   }
 
-  const messages = buildHintMessages(input);
   const rejected: string[] = [];
 
-  const first = await call(messages);
+  const first = await call(req.messages);
   if (first.kind !== "text") return failure(first, rejected);
-  if (codeCheck(first.text, input.files).ok) return { ok: true, text: first.text, rejected, model };
+  if (codeCheck(first.text, req.files).ok) return { ok: true, text: first.text, rejected, model };
   rejected.push(first.text);
 
-  const second = await call(buildHintRetryMessages(input, first.text, REGENERATE));
+  const second = await call(req.retryMessages(first.text));
   if (second.kind !== "text") return failure(second, rejected);
-  if (codeCheck(second.text, input.files).ok) return { ok: true, text: second.text, rejected, model };
+  if (codeCheck(second.text, req.files).ok) return { ok: true, text: second.text, rejected, model };
   rejected.push(second.text);
   return { ok: false, reason: "code_only", rejected };
 }
