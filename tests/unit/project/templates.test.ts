@@ -244,10 +244,69 @@ describe("メンター用の答え（templates/shift-app-answer）", () => {
     expect(app).toMatch(/finally \{\n\s*setBusy\(false\);/);
     expect(app).toContain("button.disabled = value;");
     // 時間のかかる処理は、すべて guarded を通す
-    for (const fn of ["onTrial", "onLogin", "onSetup", "onUnlock", "onStaff", "onShift", "onLogout"]) {
+    const handlers = [
+      "onTrial", "onLogin", "onSetup", "onUnlock", "onStaff", "onShift", "onLogout",
+      "onTrialRole", "onClaim", "onAddPeriod", "onShowPeriod", "onMyShift", "onCancel",
+      "onDeadline", "onWeekdayRequired", "onDayRequired", "onClearDayRequired", "onCut", "onChangeTime",
+    ];
+    for (const fn of handlers) {
+      expect(app, fn).toContain(`function ${fn}()`);
       const body = app.slice(app.indexOf(`function ${fn}()`));
       expect(body.slice(0, body.indexOf("\n}\n")), fn).toContain("return guarded(");
     }
+  });
+
+  it("app.js は、わたし・みんな・店長の画面で、新しい部品を呼ぶ", () => {
+    const app = answer["app.js"];
+    const parts = [
+      "getMe", "claimStaff", "addPeriod", "addMyShift", "listMyShifts", "cancelMyShift",
+      "getEntryStatus", "listDayBoard", "listAllShifts", "cutShift", "changeShiftTime", "setWeekdayRequired",
+    ];
+    for (const fn of parts) expect(app, fn).toContain(`${fn}(`);
+    // getMe は、シフトの画面をひらく所（openMain）で呼ぶ
+    const open = app.slice(app.indexOf("async function openMain()"));
+    expect(open.slice(0, open.indexOf("\n}\n"))).toContain("getMe(");
+    // しめきりのあとは、入力の欄を hidden で隠す（disabled は2回押し防止が戻してしまう）
+    expect(app).toMatch(/el\("entry-box"\)\.hidden = /);
+    expect(app).not.toMatch(/el\("entry-box"\)\.disabled/);
+  });
+
+  it("app.js は、import した名前と同じ名前を宣言しない（has already been declared で止まる）", () => {
+    const app = answer["app.js"];
+    const imported: string[] = [];
+    for (const m of app.matchAll(/^import \{([^}]*)\} from "[^"]+";$/gm)) {
+      for (const part of m[1].split(",")) {
+        const name = part.trim().split(/\s+as\s+/).pop() ?? "";
+        if (name !== "") imported.push(name);
+      }
+    }
+    expect(imported).toContain("getMe");
+    expect(imported).toContain("listDayBoard");
+    for (const name of imported) {
+      expect(app, name).not.toMatch(new RegExp(`\\b(function|const|let|var)\\s+${name}\\b`));
+    }
+  });
+
+  it("index.html の時間の欄は、すべて30分きざみ（step=\"1800\"）", () => {
+    const html = answer["index.html"];
+    const times = html.match(/<input[^>]*type="time"[^>]*>/g) ?? [];
+    expect(times.length).toBe(6);
+    for (const input of times) expect(input).toContain('step="1800"');
+    for (const id of [
+      "tab-me", "tab-all", "tab-manager", "me-section", "all-section", "manager-section",
+      "trial-row", "trial-role", "trial-role-button", "period-select", "period-button", "period-empty",
+      "claim-box", "claim-select", "claim-button", "claim-empty", "entry-status", "entry-box",
+      "my-date", "my-start", "my-end", "my-button", "my-list", "my-empty", "cancel-select", "cancel-button",
+      "board-table", "period-start", "period-end", "period-deadline", "period-add-button",
+      "deadline-date", "deadline-button", "weekday-select", "weekday-required", "weekday-button",
+      "day-date", "day-required", "day-button", "day-clear-button", "trim-select", "cut-button",
+      "trim-start", "trim-end", "time-button",
+      "staff-name", "staff-button", "shift-staff", "shift-date", "shift-start", "shift-end", "shift-button", "shift-table",
+    ]) {
+      expect(html, id).toContain(`id="${id}"`);
+    }
+    expect(html).toContain('<option value="manager">');
+    expect(html).toContain('<option value="member">');
   });
 
   it("app.js は毎回同じ職場（いちばん古いもの）をひらく", () => {
