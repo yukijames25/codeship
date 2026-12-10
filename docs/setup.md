@@ -54,7 +54,7 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 | `SUPABASE_SECRET_KEY` | Supabase の Secret key |
 | `NEXT_PUBLIC_SITE_URL` | いったん `https://codeship.vercel.app` のように仮の値（第5項で正しい値に直す） |
 
-4. 「Deploy」を押す。今の main ブランチにはまだアプリが無いので、表示が空でも問題ない。
+4. 「Deploy」を押す。第1部をやった時点（2026-12-03）では main にまだアプリが無かったので、表示が空でも問題なかった。
 5. デプロイ後に表示される URL（例 `https://codeship-xxxx.vercel.app`）を控える。
 
 ### 5. URL をそろえる
@@ -63,7 +63,7 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 2. Supabase の「Authentication」→「URL Configuration」で:
    - Site URL: 同じ URL
    - Redirect URLs に `<その URL>/**` を追加
-3. Vercel の Project → Settings → Git で「Production Branch」が `main` になっていることを確認する（アプリは開発用ブランチで作成中。main への反映は Yuki の確認後）。
+3. Vercel の Project → Settings → Git で「Production Branch」が `main` になっていることを確認する（第1部をやった時点では、アプリは開発用ブランチで作成中だった。main への反映はいつも Yuki の確認後）。
 
 ここまで終わったら、Yuki に「第1部完了」と伝える。
 
@@ -140,6 +140,8 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
      delete from drafts where user_id = (select id from auth.users where email = '<テストのメール>');
      delete from stumbles where user_id = (select id from auth.users where email = '<テストのメール>');
      ```
+   - この SQL で消えるのは、基礎期（課題・つまずき）のデータだけ。テストユーザーを開発期に進めたときは、SQL で一部だけ消そうとせず、ユーザーを削除して（開発期のデータもいっしょに消える）新しく作り直す。
+5. （開発側の確認）`tests/browser/project.spec.ts` は、実装の画面の書きかけ・版・公開を実際に書きかえる。開発期に進めた使い捨てのテストアカウントでだけ流し、本番の学習者のアカウントでは流さない（使い方はファイルの先頭に書いてある）。
 
 ### 10. 学習者を招待する
 
@@ -182,7 +184,9 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 | `GROQ_API_KEY` | 第12項のキー |
 
 3. **環境変数を足しただけでは、いま動いているアプリには入らない。** 第8項と同じ手順で再デプロイする（Deployments → 最新の「…」→「Redeploy」）。または、次のデプロイ（ブランチへの push など）から使われる。
-4. 確かめ方: 学習者（テスト用）で開発期のフェーズを開き、文章を保存して「AI にレビューしてもらう」を押す。基準ごとの「できている」「直すとよい」が出れば OK。
+4. 確かめ方:
+   - まず: codeship にメンターでログインし、進捗ページ（`/mentor`）の右上の「AI の接続を確かめる」（`/mentor/ai-check`）を開いて、ボタンを押す。AI に短い依頼を1回だけ送って、つながるかを見る。
+   - （任意）学習者（テスト用）で開発期のフェーズを開き、文章を保存して「AI にレビューしてもらう」を押す。基準ごとの「できている」「直すとよい」が出れば OK。
 
 ### 14. （必要なときだけ）モデルや送り先を切り替える
 
@@ -247,6 +251,16 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
      ```
 3. それでも足りないとき（全員の公開ページを止めたい）は、Vercel の `PUBLIC_APP_HOST` を消して再デプロイする（第8項）。公開ページはどれも「Not Found」になる。
 4. 学習者は「公開」をもう一度押せば公開できる（URL は新しくなる）。なぜ止めたかを学習者に伝える。
+
+---
+
+## 第5部（開発期: シフト管理アプリを作るとき）
+
+ここには道しるべだけを書く。中身はそれぞれの文書を見る。
+
+- 前もって読む: `templates/shift-privacy/README.md`（名前を暗号化する仕組みと限界）。
+- 学習者の Supabase を作る: `docs/shift-supabase-setup.md`。学習者が「Supabase でログインする、のステップに入ります」と伝えてきたら、学習者といっしょに進める（道すじのお試しモードのステップが終わったあと、「Supabase でログインする」のステップの前）。使うのは**学習者自身の無料の Supabase**。codeship の Supabase には入れない。
+- メンター用の答え: `templates/shift-app-answer/README.md`。**学習者には見せない。**
 
 ---
 
