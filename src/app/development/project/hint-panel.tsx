@@ -391,7 +391,7 @@ export function HintPanelView({
         )}
       </div>
       <p className="text-sm">{HINT_INTRO}</p>
-      <p id={`${inputId}-notice`} className="meta text-xs">
+      <p id={`${inputId}-notice`} className="meta">
         {HINT_AI_NOTICE}
       </p>
 
@@ -418,7 +418,7 @@ export function HintPanelView({
               </span>
               {HINT_THINKING}
             </p>
-            <p className="meta mt-1 text-xs">返事まで 1 分ほどかかることがあります。このまま書き進めてかまいません。</p>
+            <p className="meta mt-1">返事まで 1 分ほどかかることがあります。このまま書き進めてかまいません。</p>
           </div>
         )}
       </div>
@@ -480,7 +480,7 @@ export function HintPanelView({
             {HINT_DAILY_LIMIT_TEXT}
           </p>
         )}
-        <p className="meta text-xs">Enter で改行します。送るときは「送る」を押してください。</p>
+        <p className="meta">Enter で改行します。送るときは「送る」を押してください。</p>
       </form>
     </section>
   );
@@ -490,7 +490,7 @@ function HintBubble({ item }: { item: HintItem }) {
   if (item.kind === "user") {
     return (
       <div className="ml-6 rounded bg-surface-line px-3 py-2 text-sm">
-        <p className="meta mb-1 text-xs font-bold">あなた</p>
+        <p className="meta mb-1 font-bold">あなた</p>
         <p className="break-words whitespace-pre-wrap">{item.body}</p>
       </div>
     );
@@ -498,7 +498,7 @@ function HintBubble({ item }: { item: HintItem }) {
   if (item.kind === "assistant") {
     return (
       <div className="mr-6 rounded border border-line bg-surface-raised px-3 py-2 text-sm">
-        <p className="mb-1 text-xs font-bold text-accent">AI のヒント</p>
+        <p className="mb-1 text-sm font-bold text-accent">AI のヒント</p>
         <div className="leading-relaxed break-words whitespace-pre-wrap">
           <HintAnswerText text={item.body} />
         </div>

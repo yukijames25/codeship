@@ -48,7 +48,7 @@ export function ProfileForm(props: ProfileFormProps) {
   return (
     <details className="group panel">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 py-2 font-bold">
-        <span aria-hidden="true" className="inline-block text-xs text-accent transition-transform group-open:rotate-90">
+        <span aria-hidden="true" className="inline-block text-sm text-accent transition-transform group-open:rotate-90">
           ▶
         </span>
         開始日・終了日・目的を直す

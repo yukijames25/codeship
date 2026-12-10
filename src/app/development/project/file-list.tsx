@@ -78,7 +78,7 @@ export function FileList({
 
       <details className="group rounded border border-line" open={error !== null || renaming !== null || undefined}>
         <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-bold">
-          <span aria-hidden="true" className="mr-2 inline-block text-xs text-accent transition-transform group-open:rotate-90">▶</span>
+          <span aria-hidden="true" className="mr-2 inline-block text-sm text-accent transition-transform group-open:rotate-90">▶</span>
           ファイルを足す・名前を変える・消す
         </summary>
         <div className="space-y-4 border-t border-line px-3 py-3">
@@ -104,7 +104,7 @@ export function FileList({
             </div>
           )}
           {active === ENTRY_FILE && (
-            <p className="meta text-xs">index.html は入口のファイルなので、名前を変えたり消したりできません。</p>
+            <p className="meta">index.html は入口のファイルなので、名前を変えたり消したりできません。</p>
           )}
     
           {renaming === active && (
@@ -161,7 +161,7 @@ export function FileList({
                 足す
               </button>
             </div>
-            <p id={`${addId}-help`} className="meta text-xs">
+            <p id={`${addId}-help`} className="meta">
               .html / .css / .js のファイルを足せます。フォルダに入れるときは lib/crypto.js のように書きます。
             </p>
           </form>

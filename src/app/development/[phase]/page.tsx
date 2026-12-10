@@ -66,7 +66,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           <p className="meta mt-3">{remainingLine(remaining)}</p>
           {status.reviewed && (
             <p className="panel mt-4 border-l-4 border-l-ok px-4 py-3">
-              このフェーズのレビューを受けました。
+              {phase.title}のレビューを受けました。
               {next.kind === "phase" ? (
                 <Link href={`/development/${next.phase}`} className="ml-1 font-bold text-link underline underline-offset-4">
                   次は{getPhase(next.phase).title}へ
@@ -120,7 +120,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           )}
           {locked && !isRetro && prev && (
             <p className="panel border-l-4 border-l-warn px-4 py-3">
-              前のフェーズのレビューを先に受けましょう
+              先に{prev.title}のレビューを受けましょう
               <br />
               <Link href={`/development/${prev.id}`} className="text-link underline underline-offset-4">
                 {prev.title}へ

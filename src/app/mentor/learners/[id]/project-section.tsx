@@ -105,7 +105,7 @@ export function ProjectSection({
                 {" ・ "}
                 {v.note || "（ひとことなし）"}
                 {published?.id === v.id && (
-                  <span className="ml-2 rounded bg-ok px-2 py-0.5 text-xs font-bold text-on-accent">公開中</span>
+                  <span className="ml-2 rounded bg-ok px-2 py-0.5 text-sm font-bold text-on-accent">公開中</span>
                 )}
               </li>
             ))}
