@@ -54,6 +54,13 @@ describe("GET /auth/accept（ページの表示）", () => {
     expect(text(page)).toContain("パスワードの再設定");
   });
 
+  test("招待のときは、学習はパソコンで進めると伝える（パスワード再設定では出さない）", async () => {
+    const invite = await AcceptPage({ searchParams: Promise.resolve({ token_hash: "abc", type: "invite" }) });
+    expect(text(invite)).toContain("パソコン");
+    const recovery = await AcceptPage({ searchParams: Promise.resolve({ token_hash: "abc", type: "recovery" }) });
+    expect(text(recovery)).not.toContain("パソコン");
+  });
+
   test("誰かがログイン中なら、ボタンの代わりに注意とログアウトを出す", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "m", email: "mentor@example.com" } }, error: null });
     const page = await AcceptPage({ searchParams: Promise.resolve({ token_hash: "abc", type: "invite" }) });
