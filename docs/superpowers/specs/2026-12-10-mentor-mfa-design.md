@@ -3,7 +3,7 @@
 日付: 2026-12-10 / 決めた人: 設計者（オーナーの Yuki さんから「今は任せる。あとで変えられるように」と言われた。決めたことには【決定】と理由を書く）
 関係: `src/lib/auth.ts`、`src/proxy.ts`、`src/app/mentor/**`、`src/app/login/actions.ts`、`supabase/migrations/20261203000000_r1_core.sql`（`is_mentor()`）
 
-この文書は設計だけです。コードと DB はまだ変えていません。
+この設計どおりに実装しました（PR #83）。
 
 ## 目的
 

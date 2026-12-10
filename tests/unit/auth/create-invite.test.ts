@@ -4,7 +4,12 @@ const generateLink = vi.fn();
 const deleteUser = vi.fn(async () => ({ data: {}, error: null }));
 const updateSelect = vi.fn();
 const update = vi.fn(() => ({ eq: () => ({ select: updateSelect }) }));
-const from = vi.fn(() => ({ update }));
+const roleSingle = vi.fn(async (): Promise<{ data: { role: string } | null; error: { code: string } | null }> => ({
+  data: { role: "learner" },
+  error: null,
+}));
+const select = vi.fn(() => ({ eq: () => ({ maybeSingle: roleSingle }) }));
+const from = vi.fn(() => ({ update, select }));
 
 const MFA_PENDING_MESSAGE = "確認コードの入力がまだです。ページを読みなおしてください。";
 const getMentorAccess = vi.fn<() => Promise<"ok" | "signed_out" | "not_mentor" | "mfa">>();
@@ -95,6 +100,22 @@ describe("createInvite", () => {
     expect(generateLink).toHaveBeenNthCalledWith(2, { type: "recovery", email: "learner@example.com" });
     expect(update).not.toHaveBeenCalled();
     expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  test("登録済みのメールがメンターのものなら、再設定リンクを渡さない", async () => {
+    generateLink.mockImplementation(async ({ type }: { type: string }) =>
+      type === "invite"
+        ? { data: { user: null, properties: null }, error: { status: 422, code: "email_exists", message: "already registered" } }
+        : {
+            data: { user: { id: "mentor-1", created_at: "2026-11-01T00:00:00Z" }, properties: { hashed_token: "rec" } },
+            error: null,
+          },
+    );
+    roleSingle.mockResolvedValueOnce({ data: { role: "mentor" }, error: null });
+    const result = await createInvite(input);
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).not.toContain("token_hash");
+    expect(update).not.toHaveBeenCalled();
   });
 
   test("パスワード再設定リンクも作れなければ ok:false（ユーザーは消さない）", async () => {
