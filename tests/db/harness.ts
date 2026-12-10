@@ -22,15 +22,28 @@ const R4B_MIGRATION_URL = new URL(
   import.meta.url,
 );
 
+const MENTOR_MFA_MIGRATION_URL = new URL(
+  "../../supabase/migrations/20261213000000_mentor_mfa.sql",
+  import.meta.url,
+);
+
 const ERROR_LOGS_MIGRATION_URL = new URL(
   "../../supabase/migrations/20261212010000_error_logs.sql",
   import.meta.url,
 );
 
+/** JWT の aal クレーム（aal1 = パスワードだけ、aal2 = 二段階認証まで済んだ） */
+export type Aal = "aal1" | "aal2";
+
+export type AsUserOptions = {
+  /** 既定は "aal1" */
+  aal?: Aal;
+};
+
 export type TestDb = {
   db: PGlite;
-  /** 認証済みユーザー（role authenticated, auth.uid() = id）として振る舞う */
-  asUser(id: string): Promise<void>;
+  /** 認証済みユーザー（role authenticated, auth.uid() = id、auth.jwt() に sub と aal）として振る舞う */
+  asUser(id: string, options?: AsUserOptions): Promise<void>;
   /** service_role（RLS をバイパス）として振る舞う */
   asService(): Promise<void>;
   /** 未ログイン（role anon）として振る舞う */
@@ -43,6 +56,8 @@ export type TestDb = {
   applyR4b(): Promise<void>;
   /** エラーの記録（error_logs）の migration をもう一度流す（何回流してもよいかを確かめる） */
   applyErrorLogs(): Promise<void>;
+  /** メンターの二段階認証（is_mentor() に aal2 を足す）の migration を流す。既定では流さない（明示して流す） */
+  applyMentorMfa(): Promise<void>;
 };
 
 export type CreateTestDbOptions = {
@@ -52,9 +67,11 @@ export type CreateTestDbOptions = {
   withoutErrorLogs?: boolean;
 };
 
-async function switchRole(db: PGlite, role: string, sub: string) {
+async function switchRole(db: PGlite, role: string, sub: string, aal: Aal = "aal1") {
   await db.exec("reset role");
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [sub]);
+  const claims = sub ? JSON.stringify({ sub, aal }) : "";
+  await db.query("select set_config('request.jwt.claims', $1, false)", [claims]);
   if (role) await db.exec(`set role ${role}`);
 }
 
@@ -76,16 +93,21 @@ export async function createTestDb(options: CreateTestDbOptions = {}): Promise<T
     await switchRole(db, "", "");
     await db.exec(await readFile(ERROR_LOGS_MIGRATION_URL, "utf8"));
   };
+  const applyMentorMfa = async () => {
+    await switchRole(db, "", "");
+    await db.exec(await readFile(MENTOR_MFA_MIGRATION_URL, "utf8"));
+  };
   if (!options.withoutR4) await applyR4();
   if (!options.withoutR4 && !options.withoutErrorLogs) await applyErrorLogs();
   return {
     db,
-    asUser: (id) => switchRole(db, "authenticated", id),
+    asUser: (id, opts) => switchRole(db, "authenticated", id, opts?.aal ?? "aal1"),
     asService: () => switchRole(db, "service_role", ""),
     asAnon: () => switchRole(db, "anon", ""),
     reset: () => switchRole(db, "", ""),
     applyR4,
     applyR4b,
     applyErrorLogs,
+    applyMentorMfa,
   };
 }
