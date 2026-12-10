@@ -9,7 +9,7 @@ import { runForSubmission } from "@/lib/runner/run-submission";
 import type { RunResult } from "@/lib/runner/srcdoc";
 import type { RunStep } from "@/lib/runner/steps";
 import { useSandboxStorage } from "@/lib/use-sandbox-storage";
-import { REFLECTION_GRADING, RUN_TEXT, runErrorText } from "@/lib/screen-text";
+import { RUN_TEXT, runErrorText, submittingLabel } from "@/lib/screen-text";
 import { useDraftSaver } from "@/lib/draft-saver";
 import { createVersionedSave } from "@/lib/draft-version";
 import { registerPendingSaves } from "@/lib/pending-saves";
@@ -84,6 +84,7 @@ export function Workspace({
   initialTab,
   probes,
   runSteps,
+  hasAiCriterion,
   onSubmit,
 }: {
   assignmentId: string;
@@ -99,6 +100,8 @@ export function Workspace({
   probes: DomProbes | null;
   /** 提出のときに自動で行う操作（課題の run_steps）。無ければ null。「実行」では使わない */
   runSteps: RunStep[] | null;
+  /** 課題に AI が読む基準（check.type が ai）があるか。提出中の文を「採点しています…」にするかを決める */
+  hasAiCriterion: boolean;
   /** 提出する。失敗したら画面に出すメッセージを返す（エディタの内容は消さない） */
   onSubmit?: (input: SubmissionInput) => Promise<SubmitOutcome>;
 }) {
@@ -433,7 +436,7 @@ export function Workspace({
           disabled={!onSubmit || submitting || conflict !== null}
           className="btn btn-ok px-8"
         >
-          {submitting ? REFLECTION_GRADING : "提出"}
+          {submitting ? submittingLabel(hasAiCriterion, reflection) : "提出"}
         </button>
         <p role="alert" className="text-sm text-ng">
           {submitError && (

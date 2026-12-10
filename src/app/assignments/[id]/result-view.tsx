@@ -19,6 +19,7 @@ import {
   runStepsText,
   scoreLabel,
 } from "@/lib/screen-text";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export { scoreLabel };
 
@@ -67,6 +68,7 @@ export function ResultView({
   headingId,
   onRetry,
   retrying = false,
+  retryWaiting = false,
   now: initialNow,
   viewer = "learner",
 }: {
@@ -74,14 +76,22 @@ export function ResultView({
   headingId?: string;
   onRetry?: () => void;
   retrying?: boolean;
-  /** 状態を決める初めの時刻（テスト用）。無ければ今 */
+  /** 再採点を「いま採点しています」と断られたあと。ボタンの場所に「採点しています…」を出す */
+  retryWaiting?: boolean;
+  /** 状態を決める初めの時刻（テスト用）。無ければ今（hydrate のあとに決める） */
   now?: Date;
   viewer?: "learner" | "mentor";
 }) {
   const [now, setNow] = useState<Date>(() => initialNow ?? new Date());
+  // server と browser の時刻がちがうと、70 秒・60 秒の境目で描画がずれる（hydration のずれ）。
+  // now が渡されていなければ、hydrate が終わるまでは状態を決めない（メンターが読む文・ボタンなし）
+  const hydrated = useHydrated();
   const learner = viewer === "learner";
   const reflection = findReflectionJudgment(result.judgments);
-  const ai = learner && result.createdAt ? reflectionAiState(reflection, now, result.createdAt) : undefined;
+  const ai =
+    learner && result.createdAt && (initialNow !== undefined || hydrated)
+      ? reflectionAiState(reflection, now, result.createdAt)
+      : undefined;
   const canRetry = onRetry !== undefined && ai?.canRetry === true;
   const refreshAt = learner ? refreshAtMs(ai) : null;
 
@@ -96,7 +106,9 @@ export function ResultView({
   const labelAi = ai && onRetry === undefined && (ai.kind === "minute" || ai.kind === "retry") ? undefined : ai;
 
   let retryArea: ReactNode = null;
-  if (canRetry || (onRetry !== undefined && retrying)) {
+  if (learner && retryWaiting) {
+    retryArea = <p role="status">{REFLECTION_GRADING}</p>;
+  } else if (canRetry || (onRetry !== undefined && retrying)) {
     retryArea = (
       <button type="button" className="btn btn-secondary" onClick={onRetry} disabled={retrying}>
         {retrying ? REFLECTION_GRADING : REFLECTION_RETRY_BUTTON}

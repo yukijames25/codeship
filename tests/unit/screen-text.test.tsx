@@ -13,6 +13,8 @@ import {
   runErrorText,
   runStepsText,
   scoreLabel,
+  SUBMITTING,
+  submittingLabel,
 } from "@/lib/screen-text";
 import type { RunStep } from "@/lib/runner/steps";
 
@@ -69,6 +71,12 @@ describe("screen-text", () => {
     );
     expect(line).toContain("あなたのまちがいではありません");
     expect(line).toContain(`［${REFLECTION_RETRY_BUTTON}］`);
+  });
+  it("submittingLabel: ai の基準があり考察が空白だけでないときだけ「採点しています…」", () => {
+    expect(SUBMITTING).toBe("提出しています…");
+    expect(submittingLabel(true, "自分のことばで書いた")).toBe(REFLECTION_GRADING);
+    expect(submittingLabel(true, " \n\t　")).toBe(SUBMITTING);
+    expect(submittingLabel(false, "自分のことばで書いた")).toBe(SUBMITTING);
   });
   it("runErrorText", () => {
     expect(runErrorText("CODESHIP_LOOP_LIMIT")).toBe("ループが長すぎたので止めました（無限ループになっていませんか？）");

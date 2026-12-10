@@ -13,7 +13,10 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** 再採点の API の本文（src/lib/submissions/client.ts が読む） */
-export type ReflectionRetryResponse = { result: GradeResult; reflectionAi: ReflectionAiState } | { message: string };
+export type ReflectionRetryResponse =
+  | { result: GradeResult; reflectionAi: ReflectionAiState }
+  // reason は断ったときだけ（画面はこれでボタンを止める）
+  | { message: string; reason?: ReflectionRefusal };
 
 type RouteStatus = 200 | 401 | 403 | 404 | 409 | 429 | 500;
 
@@ -52,7 +55,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
     const { id } = await ctx.params;
     // 形のちがう id を DB に渡すと 500 になるので、ここで 404 にする
-    if (!isUuid(id)) return json(NOT_FOUND.status, { message: NOT_FOUND.message });
+    if (!isUuid(id)) return json(NOT_FOUND.status, { message: NOT_FOUND.message, reason: "not_found" });
 
     const outcome = await gradeReflection(createReflectionServiceDeps(), {
       submissionId: id,
@@ -63,7 +66,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       return json(200, { result: outcome.result, reflectionAi: outcome.reflectionAi });
     }
     const refusal = REFUSALS[outcome.reason];
-    return json(refusal.status, { message: refusal.message });
+    return json(refusal.status, { message: refusal.message, reason: outcome.reason });
   } catch (e) {
     // 中身はサーバーのログにだけ出す
     console.error("POST /api/submissions/[id]/reflection failed", e);

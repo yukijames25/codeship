@@ -35,8 +35,18 @@ export const AI_JUDGED_LABEL = "AI が読みました";
 export const AI_VIOLATED_HINT = "AI の判定です。おかしいと思ったら、メンターに伝えてください";
 /** 考察をもう一度 AI に採点してもらうボタン */
 export const REFLECTION_RETRY_BUTTON = "考察をもう一度採点する";
-/** 採点を待っている間の表示（提出の送信中・再採点の間） */
+/** 採点を待っている間の表示（考察を AI が読む提出の送信中・再採点の間） */
 export const REFLECTION_GRADING = "採点しています…";
+/** AI を呼ばない提出を送っている間の表示 */
+export const SUBMITTING = "提出しています…";
+
+/**
+ * 提出ボタンの送信中の文。課題に AI が読む基準があり、考察が空白だけでないときだけ「採点しています…」。
+ * （前の提出の判定を写すときも「採点しています…」のまま。画面からは分からないため）
+ */
+export function submittingLabel(hasAiCriterion: boolean, reflection: string): string {
+  return hasAiCriterion && reflection.trim() !== "" ? REFLECTION_GRADING : SUBMITTING;
+}
 
 export const JUDGMENT_LABEL = {
   ok: "✓ できています",

@@ -6,6 +6,7 @@ import { postReflectionRetry, postSubmission } from "@/lib/submissions/client";
 import { hasUnsavedEdits } from "@/lib/pending-saves";
 import { markRenderSeen } from "@/lib/render-once";
 import { HISTORY_LIMIT, type SubmissionSummary } from "@/lib/submissions/history";
+import { retryBlockAfter, type RetryBlock } from "@/lib/submissions/retry-block";
 import type { DomProbes } from "@/lib/runner/dom";
 import type { RunStep } from "@/lib/runner/steps";
 import type { EditorLanguage } from "@/app/_components/code-editor";
@@ -38,6 +39,7 @@ export function SubmissionArea({
   initialTab,
   probes,
   runSteps,
+  hasAiCriterion,
   initialHistory,
   historyError,
   next,
@@ -55,6 +57,8 @@ export function SubmissionArea({
   probes: DomProbes | null;
   /** 提出のときに自動で行う操作（課題の run_steps）。無ければ null */
   runSteps: RunStep[] | null;
+  /** 課題に AI が読む基準があるか（提出中の文を決める） */
+  hasAiCriterion: boolean;
   initialHistory: SubmissionSummary[];
   historyError: boolean;
   /** 採点結果の下に出す「次へ」のリンク（コースの次の項目。最後の課題ならホーム） */
@@ -74,6 +78,9 @@ export function SubmissionArea({
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
   const [retryRev, setRetryRev] = useState(0);
+  // 再採点を断られた提出では、このページでボタンを止める（押しても同じ理由で断られるため）。
+  // until を過ぎたら止めるのをやめる。新しい提出・再採点の成功でも消す
+  const [retryBlock, setRetryBlock] = useState<({ submissionId: string } & RetryBlock) | null>(null);
 
   // ブラウザの「戻る・進む」では、Next.js が前に受け取った描画（＝その時点の下書きと提出履歴）を使い回す。
   // そのまま編集すると古い内容から書き直すことになるので、同じ描画を2回目に見たら読みこみ直す。
@@ -97,6 +104,13 @@ export function SubmissionArea({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
+  const blockUntil = retryBlock?.until ?? null;
+  useEffect(() => {
+    if (blockUntil === null) return;
+    const id = setTimeout(() => setRetryBlock(null), Math.max(0, blockUntil - Date.now()));
+    return () => clearTimeout(id);
+  }, [blockUntil]);
+
   useEffect(() => {
     if (justSubmitted === 0) return;
     resultRef.current?.scrollIntoView({ block: "start" });
@@ -119,6 +133,7 @@ export function SubmissionArea({
       setHistory((prev) => [item, ...prev.filter((h) => h.id !== id)].slice(0, HISTORY_LIMIT));
       setSelectedId(id);
       setRetryError(null);
+      setRetryBlock(null);
       setJustSubmitted((n) => n + 1);
       return { ok: true };
     },
@@ -132,8 +147,11 @@ export function SubmissionArea({
     setRetrying(false);
     if (!out.ok) {
       setRetryError(out.message);
+      // server が断った理由が分かるときだけ止める（通信の失敗などでは、もう一度押せるように残す）
+      if (out.reason) setRetryBlock({ submissionId, ...retryBlockAfter(out.reason, Date.now()) });
       return;
     }
+    setRetryBlock(null);
     const { result } = out;
     setHistory((prev) =>
       prev.map((h) =>
@@ -148,6 +166,7 @@ export function SubmissionArea({
   const selected = history.find((h) => h.id === selectedId) ?? null;
   // 再採点のボタンは、いちばん新しい提出を表示しているときだけ（古い提出で押しても断られるため）
   const selectedIsLatest = selected !== null && selected.id === latestSubmissionId(history);
+  const selectedBlock = selected !== null && retryBlock?.submissionId === selected.id ? retryBlock : null;
 
   if (reloading) {
     return (
@@ -169,6 +188,7 @@ export function SubmissionArea({
         initialTab={initialTab}
         probes={probes}
         runSteps={runSteps}
+        hasAiCriterion={hasAiCriterion}
         onSubmit={onSubmit}
       />
 
@@ -189,8 +209,9 @@ export function SubmissionArea({
                 key={`${selected.id}:${retryRev}`}
                 result={selected}
                 headingId={RESULT_HEADING_ID}
-                onRetry={selectedIsLatest ? () => void onRetry(selected.id) : undefined}
+                onRetry={selectedIsLatest && !selectedBlock ? () => void onRetry(selected.id) : undefined}
                 retrying={retrying}
+                retryWaiting={selectedBlock?.waiting === true}
               />
               {retryError && selectedIsLatest && (
                 <p role="alert" className="text-sm text-ng">

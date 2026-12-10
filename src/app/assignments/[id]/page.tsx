@@ -160,6 +160,7 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
           initialTab={assignment.writeIn}
           probes={probesFor(assignment)}
           runSteps={assignment.runSteps ?? null}
+          hasAiCriterion={assignment.criteria.some((c) => c.check.type === "ai")}
           initialHistory={history}
           historyError={historyError !== null}
           next={next}
