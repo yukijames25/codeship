@@ -7,6 +7,7 @@ import { getPhase } from "@/lib/content/phase";
 import type { ArtifactRow, ReviewRow } from "@/lib/development";
 import { developmentStageLabel, summarizeLearner } from "@/lib/mentor";
 import { sortAssignments, type SubmissionSummaryRow } from "@/lib/progress";
+import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../_components/nav";
 
@@ -41,22 +42,45 @@ export default async function MentorPage() {
       .eq("role", "learner")
       .order("created_at", { ascending: true })
       .returns<LearnerRow[]>(),
-    supabase
-      .from("submissions")
-      .select("user_id, assignment_id, score, max_score, status, created_at")
-      .returns<SubmissionRow[]>(),
-    supabase.from("stumbles").select("user_id").returns<{ user_id: string }[]>(),
+    // 学習者全員の行を読むので、1 回で返る行の上限（1000）で数が切れないよう、ページに分けて最後まで読む。
+    // ページの間で行が重ならないよう、created_at と id で並びを決める
+    fetchAllRows((from, to) =>
+      supabase
+        .from("submissions")
+        .select("user_id, assignment_id, score, max_score, status, created_at")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+        .returns<SubmissionRow[]>(),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("stumbles")
+        .select("user_id")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+        .returns<{ user_id: string }[]>(),
+    ),
     // 一覧では次のフェーズを出すだけなので、本文と結果は読まない
-    supabase
-      .from("phase_artifacts")
-      .select("id, user_id, phase, created_at")
-      .order("created_at", { ascending: true })
-      .returns<ArtifactMeta[]>(),
-    supabase
-      .from("artifact_reviews")
-      .select("id, user_id, artifact_id, phase, status, created_at")
-      .order("created_at", { ascending: true })
-      .returns<ReviewMeta[]>(),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("phase_artifacts")
+        .select("id, user_id, phase, created_at")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+        .returns<ArtifactMeta[]>(),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from("artifact_reviews")
+        .select("id, user_id, artifact_id, phase, status, created_at")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+        .returns<ReviewMeta[]>(),
+    ),
   ]);
   const error =
     learnersRes.error ?? submissionsRes.error ?? stumblesRes.error ?? artifactsRes.error ?? reviewsRes.error;
