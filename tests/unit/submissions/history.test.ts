@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { applyMentorJudgment, toJudgment, toSubmissionSummary } from "@/lib/submissions/history";
+import { applyMentorJudgment, toAiTry, toJudgment, toSubmissionSummary } from "@/lib/submissions/history";
 
 const ok = { criterionId: "a", condition: "c", explain: "e", deduct: 5, status: "ok" };
 const violated = { ...ok, criterionId: "b", status: "violated", note: "構文エラー" };
@@ -51,11 +51,65 @@ describe("toJudgment", () => {
     const j = { ...ok, by: "mentor", mentorNote: "よく書けています" };
     expect(toJudgment(j)).toEqual(j);
   });
-  test("by が mentor 以外・mentorNote が文字列以外なら捨てる", () => {
-    expect(toJudgment({ ...ok, by: "ai", mentorNote: 1 })).toEqual(ok);
+  test("知らない by・mentorNote が文字列以外なら捨てる", () => {
+    expect(toJudgment({ ...ok, by: "robot", mentorNote: 1 })).toEqual(ok);
   });
   test("形が崩れていれば null", () => {
     expect(toJudgment({ ...ok, deduct: "5" })).toBeNull();
+  });
+
+  const tried = { at: "2026-12-10T00:00:00Z", on: "2026-12-10", result: "ok" };
+
+  test("toJudgment は by の ai・rule と ai のフィールドを読む", () => {
+    const full = {
+      ...ok,
+      note: "保存庫の解説",
+      by: "ai",
+      aiNote: "前のひとこと",
+      aiVerdict: "violated",
+      aiMistakeId: "m-1",
+      aiUnknown: true,
+      aiNoteReplaced: true,
+      aiCopiedFrom: "s0",
+      aiModel: "test-model",
+      aiRev: 2,
+      aiTries: [tried, { at: "2026-12-10T00:01:00Z", on: "2026-12-10", result: "running" }],
+    };
+    expect(toJudgment(full)).toEqual(full);
+    expect(toJudgment({ ...ok, by: "rule" })).toEqual({ ...ok, by: "rule" });
+  });
+
+  test("toJudgment は形の違う ai のフィールドを捨てる（aiRev が文字列、aiUnknown が false など）", () => {
+    const j = toJudgment({
+      ...ok,
+      aiNote: 1,
+      aiVerdict: "pending",
+      aiMistakeId: null,
+      aiUnknown: false,
+      aiNoteReplaced: "true",
+      aiCopiedFrom: 3,
+      aiModel: {},
+      aiRev: "3",
+      aiTries: "x",
+    });
+    expect(j).toEqual(ok);
+    expect(toJudgment({ ...ok, aiRev: 1.5 })).toEqual(ok);
+    expect(toJudgment({ ...ok, aiRev: -1 })).toEqual(ok);
+    expect(toJudgment({ ...ok, aiRev: 0 })).toEqual({ ...ok, aiRev: 0 });
+  });
+
+  test("toJudgment は aiTries の壊れた要素だけ捨てる", () => {
+    const j = toJudgment({ ...ok, aiTries: [tried, { at: 1 }, { at: "x", on: "y", result: "nope" }, null] });
+    expect(j?.aiTries).toEqual([tried]);
+  });
+
+  test("toAiTry は知っている result だけ通し、未知のフィールドは捨てる", () => {
+    expect(toAiTry({ ...tried, result: "rate_limited_minute", extra: 1 })).toEqual({ ...tried, result: "rate_limited_minute" });
+    expect(toAiTry({ ...tried, result: "guarded" })).toEqual({ ...tried, result: "guarded" });
+    expect(toAiTry({ ...tried, result: "nope" })).toBeNull();
+    expect(toAiTry({ ...tried, at: "x" })).toBeNull();
+    expect(toAiTry({ ...tried, on: "12/10" })).toBeNull();
+    expect(toAiTry("x")).toBeNull();
   });
 });
 
@@ -82,6 +136,64 @@ describe("applyMentorJudgment", () => {
     const r = applyMentorJudgment([judged, "x"], 10, { criterionId: "r", status: "violated", note: "" });
     expect(r?.judgments).toEqual([{ ...pending, status: "violated", by: "mentor" }, "x"]);
   });
+  const aiViolated = {
+    ...ok,
+    criterionId: "reflection",
+    deduct: 3,
+    status: "violated",
+    by: "ai",
+    note: "保存庫の解説",
+    aiMistakeId: "m-1",
+    aiModel: "test-model",
+    aiRev: 2,
+    aiTries: [{ at: "2026-12-10T00:00:00Z", on: "2026-12-10", result: "ok" }],
+  };
+
+  test("applyMentorJudgment: AI と同じ判定なら note を残し by: mentor、aiVerdict に前の status", () => {
+    const r = applyMentorJudgment([aiViolated], 10, { criterionId: "reflection", status: "violated", note: "" });
+    expect(r?.judgments[0]).toMatchObject({ by: "mentor", note: "保存庫の解説", aiVerdict: "violated" });
+    expect(r?.judgments[0]).not.toHaveProperty("aiNote");
+    expect(r).toMatchObject({ score: 7, status: "graded" });
+  });
+  test("applyMentorJudgment: AI と違う判定なら note を aiNote に移して消す", () => {
+    const r = applyMentorJudgment([aiViolated], 10, { criterionId: "reflection", status: "ok", note: "よく書けています" });
+    const j = r?.judgments[0];
+    expect(j).toMatchObject({ status: "ok", by: "mentor", aiNote: "保存庫の解説", aiVerdict: "violated", mentorNote: "よく書けています" });
+    expect(j).not.toHaveProperty("note");
+    expect(r).toMatchObject({ score: 10, status: "graded" });
+  });
+  test("applyMentorJudgment: 確認のあとで訂正し直すと、AI のひとことは aiNote に移り、aiVerdict は AI のまま", () => {
+    const confirmed = applyMentorJudgment([aiViolated], 10, { criterionId: "reflection", status: "violated", note: "" })!;
+    const corrected = applyMentorJudgment(confirmed.judgments, 10, { criterionId: "reflection", status: "ok", note: "" })!;
+    expect(corrected.judgments[0]).toMatchObject({ status: "ok", by: "mentor", aiNote: "保存庫の解説", aiVerdict: "violated" });
+    expect(corrected.judgments[0]).not.toHaveProperty("note");
+    const back = applyMentorJudgment(corrected.judgments, 10, { criterionId: "reflection", status: "violated", note: "" })!;
+    expect(back.judgments[0]).toMatchObject({ status: "violated", note: "保存庫の解説", aiVerdict: "violated" });
+    expect(back.judgments[0]).not.toHaveProperty("aiNote");
+  });
+  test("applyMentorJudgment: by: rule を直すと note を消す（aiVerdict は入れない）", () => {
+    const rule = { ...ok, criterionId: "reflection", deduct: 3, status: "violated", by: "rule", note: "考察が書かれていません" };
+    const r = applyMentorJudgment([rule], 10, { criterionId: "reflection", status: "ok", note: "" });
+    const j = r?.judgments[0];
+    expect(j).toMatchObject({ status: "ok", by: "mentor" });
+    expect(j).not.toHaveProperty("note");
+    expect(j).not.toHaveProperty("aiVerdict");
+    expect(j).not.toHaveProperty("aiNote");
+  });
+  test("applyMentorJudgment: aiTries・aiRev はそのまま残る", () => {
+    const r = applyMentorJudgment([aiViolated], 10, { criterionId: "reflection", status: "ok", note: "" });
+    expect(r?.judgments[0]).toMatchObject({
+      aiTries: aiViolated.aiTries,
+      aiRev: 2,
+      aiMistakeId: "m-1",
+      aiModel: "test-model",
+    });
+  });
+  test("applyMentorJudgment: AI が判定していない保留の判定には aiVerdict を入れない", () => {
+    const r = applyMentorJudgment([pending], 10, { criterionId: "r", status: "ok", note: "" });
+    expect(r?.judgments[0]).not.toHaveProperty("aiVerdict");
+  });
+
   test("基準が無い・配列でないなら null", () => {
     expect(applyMentorJudgment([ok], 10, { criterionId: "zzz", status: "ok", note: "" })).toBeNull();
     expect(applyMentorJudgment(null, 10, { criterionId: "a", status: "ok", note: "" })).toBeNull();
