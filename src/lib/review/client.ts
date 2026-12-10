@@ -1,5 +1,6 @@
 import "server-only";
 import { buildReviewMessages, type ReviewInput } from "./prompt";
+import { rateLimitScope, type RateLimitScope } from "./rate-limit";
 import { parseReviewText, type ReviewResult } from "./result";
 
 export type ReviewOutcome =
@@ -8,6 +9,8 @@ export type ReviewOutcome =
       status: "unavailable";
       reason: "no_key" | "rate_limited" | "error" | "invalid" | "timeout";
       model: string;
+      /** reason が rate_limited のときだけ: 1 分の枠か 1 日の枠か */
+      scope?: RateLimitScope;
     };
 
 const DEFAULT_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -33,7 +36,11 @@ export function reviewConfig(env: Record<string, string | undefined>): {
 }
 
 type Message = { role: "system" | "user" | "assistant"; content: string };
-type Call = { kind: "text"; text: string } | { kind: "rate_limited" } | { kind: "error" } | { kind: "timeout" };
+type Call =
+  | { kind: "text"; text: string }
+  | { kind: "rate_limited"; scope: RateLimitScope }
+  | { kind: "error" }
+  | { kind: "timeout" };
 
 export async function requestReview(
   input: ReviewInput,
@@ -64,7 +71,7 @@ export async function requestReview(
         }),
         signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remaining)),
       });
-      if (res.status === 429) return { kind: "rate_limited" };
+      if (res.status === 429) return { kind: "rate_limited", scope: rateLimitScope(res.headers) };
       if (!res.ok) return { kind: "error" };
       const data = (await res.json()) as {
         choices?: { message?: { content?: unknown } }[];
@@ -81,7 +88,7 @@ export async function requestReview(
   const messages: Message[] = buildReviewMessages(input);
 
   const first = await call(messages);
-  if (first.kind === "rate_limited") return { status: "unavailable", reason: "rate_limited", model };
+  if (first.kind === "rate_limited") return { status: "unavailable", reason: "rate_limited", model, scope: first.scope };
   if (first.kind === "timeout") return { status: "unavailable", reason: "timeout", model };
   if (first.kind === "error") return { status: "unavailable", reason: "error", model };
   const r1 = parseReviewText(first.text, ids, input.body);
@@ -99,7 +106,7 @@ export async function requestReview(
   if (deadline - Date.now() < MIN_SECOND_CALL_MS) return { status: "unavailable", reason: "timeout", model };
   const second = await call(retry);
   if (second.kind === "timeout") return { status: "unavailable", reason: "timeout", model };
-  if (second.kind === "rate_limited") return { status: "unavailable", reason: "rate_limited", model };
+  if (second.kind === "rate_limited") return { status: "unavailable", reason: "rate_limited", model, scope: second.scope };
   if (second.kind === "error") return { status: "unavailable", reason: "error", model };
   const r2 = parseReviewText(second.text, ids, input.body);
   if (r2) return { status: "ok", result: r2, model };

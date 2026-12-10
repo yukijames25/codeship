@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.stubEnv("GROQ_API_KEY", KEY);
   vi.stubEnv("AI_REVIEW_URL", "");
   vi.stubEnv("AI_REVIEW_MODEL", "");
+  vi.stubEnv("AI_HINT_MODEL", "");
   getUserRoleOrNull.mockReset();
   getUserRoleOrNull.mockResolvedValue({ userId: "m1", role: "mentor" });
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -84,6 +85,42 @@ describe("checkAi（AI の接続確認）", () => {
     fetchMock.mockRejectedValue(new DOMException(`timed out ${KEY}`, "TimeoutError"));
     const r = await checkAi();
     expect(r).toEqual({ ok: false, message: "エラー（TimeoutError）" });
+    expect(JSON.stringify(r)).not.toContain(KEY);
+  });
+
+  test("AI_HINT_MODEL が無い・レビューと同じなら、ヒントの分は送らない（1 回だけ）", async () => {
+    fetchMock.mockImplementation(async () => new Response("{}"));
+    vi.stubEnv("AI_HINT_MODEL", "  ");
+    expect(await checkAi()).toEqual({ ok: true, message: "動きました（openai/gpt-oss-120b）" });
+    vi.stubEnv("AI_HINT_MODEL", "openai/gpt-oss-120b");
+    expect(await checkAi()).toEqual({ ok: true, message: "動きました（openai/gpt-oss-120b）" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("AI_HINT_MODEL があれば、ヒントのモデルも確かめ、2 行で出す", async () => {
+    vi.stubEnv("AI_HINT_MODEL", " hint-model ");
+    fetchMock.mockImplementation(async () => new Response("{}"));
+    expect(await checkAi()).toEqual({
+      ok: true,
+      message: "レビュー: 動きました（openai/gpt-oss-120b）\nヒント: 動きました（hint-model）",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)).model);
+    expect(models.sort()).toEqual(["hint-model", "openai/gpt-oss-120b"]);
+  });
+
+  test("ヒントのモデルだけ失敗しても ok:false にし、鍵も応答本文も出さない", async () => {
+    vi.stubEnv("AI_HINT_MODEL", "typo-model");
+    fetchMock.mockImplementation(async (_url, init) =>
+      JSON.parse(String(init?.body)).model === "typo-model"
+        ? new Response(`model not found ${KEY}`, { status: 404 })
+        : new Response("{}"),
+    );
+    const r = await checkAi();
+    expect(r).toEqual({
+      ok: false,
+      message: "レビュー: 動きました（openai/gpt-oss-120b）\nヒント: エラー（HTTP 404）",
+    });
     expect(JSON.stringify(r)).not.toContain(KEY);
   });
 
