@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 // Supabase の無料プランは、しばらく（目安 7 日）DB が使われないと一時停止する。休みが続いても止まらないよう、
@@ -14,10 +15,17 @@ function json(status: RouteStatus, body: { ok: boolean }): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/** 鍵の比べ方で一致した長さが漏れないよう、長さを確かめてから一定時間で比べる */
+function sameText(actual: string, expected: string): boolean {
+  const a = Buffer.from(actual);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /** 1 日 1 回、DB に軽い問い合わせを送って Supabase の一時停止を防ぐ */
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || !sameText(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return json(401, { ok: false });
   }
   try {
