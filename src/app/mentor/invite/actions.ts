@@ -1,6 +1,6 @@
 "use server";
 
-import { getUserRoleOrNull } from "@/lib/auth";
+import { getMentorAccess, MFA_PENDING_MESSAGE } from "@/lib/auth";
 import {
   addDays,
   buildAcceptUrl,
@@ -35,9 +35,11 @@ function isDuplicateEmailError(error: { status?: number; code?: string; message?
  * ログインが切れていても redirect せず ok:false を返す（入力した内容を画面に残すため）。
  */
 export async function createInvite(input: InviteInput): Promise<CreateInviteResult> {
-  const me = await getUserRoleOrNull().catch(() => null);
-  if (!me) return { ok: false, message: SESSION_EXPIRED };
-  if (me.role !== "mentor") return { ok: false, message: NOT_MENTOR };
+  // 二段階認証まで確かめてから先へ進む（service role・AI はこのあと）
+  const access = await getMentorAccess();
+  if (access === "signed_out") return { ok: false, message: SESSION_EXPIRED };
+  if (access === "not_mentor") return { ok: false, message: NOT_MENTOR };
+  if (access !== "ok") return { ok: false, message: MFA_PENDING_MESSAGE };
 
   const parsed = inviteInputSchema.safeParse(input);
   if (!parsed.success) {

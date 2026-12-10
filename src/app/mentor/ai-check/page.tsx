@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** メンターだけ（それ以外は requireMentor が 404）。開いただけでは AI を呼ばない。 */
 export default async function MentorAiCheckPage() {
-  const { profile } = await requireMentor();
+  const { profile } = await requireMentor("/mentor/ai-check");
 
   return (
     <>

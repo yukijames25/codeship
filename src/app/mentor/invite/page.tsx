@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "招待リンクの作成 | codeship"
 export const dynamic = "force-dynamic";
 
 export default async function MentorInvitePage() {
-  const { profile } = await requireMentor();
+  const { profile } = await requireMentor("/mentor/invite");
 
   return (
     <>

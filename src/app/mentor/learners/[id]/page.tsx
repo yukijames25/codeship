@@ -108,8 +108,9 @@ function ymd(s: string | null): string {
 export default async function LearnerPage(props: {
   params: Promise<{ id: string }>;
 }) {
-  const { profile } = await requireMentor();
   const { id } = await props.params;
+  // 確認コードのあとにこのページへ戻れるよう、自分のパスを渡す（safeMfaNext が外への道を消す）
+  const { profile } = await requireMentor(`/mentor/learners/${encodeURIComponent(id)}`);
   if (!isUuid(id)) notFound();
 
   const supabase = await createSupabaseServerClient();
