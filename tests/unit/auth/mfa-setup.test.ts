@@ -77,7 +77,7 @@ describe("startTotpEnroll", () => {
     const res = await startTotpEnroll();
     if (!res.ok) throw new Error("ok のはず");
     expect(res.factorId).toBe("new-factor");
-    expect(res.qrDataUrl.startsWith("data:image/svg+xml;utf-8,")).toBe(true);
+    expect(res.qrDataUrl.startsWith("data:image/svg+xml;charset=utf-8,")).toBe(true);
     expect(res.qrDataUrl).toContain(encodeURIComponent("<svg"));
     expect(res.secretGroups).toBe("ABCD EFGH IJKL");
   });
