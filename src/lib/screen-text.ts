@@ -28,6 +28,12 @@ export function runErrorText(error: string): string {
   return error === LOOP_LIMIT_ERROR ? "ループが長すぎたので止めました（無限ループになっていませんか？）" : error;
 }
 
+/** 考察の AI 採点のひとことが使えなかったとき（長すぎる・書き写し等）に代わりに出す決まった文 */
+export const REFLECTION_FALLBACK_NOTE = {
+  ok: "考察が、課題と自分のコードに合っています。",
+  violated: "考察が、問いや自分のコードと合っていないところがあります。問いをもう一度読んでみましょう。",
+} as const;
+
 /** 課題画面の実行結果 */
 export const RUN_TEXT = {
   timedOut: "実行に時間がかかりすぎたので止めました",
