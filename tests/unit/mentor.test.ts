@@ -331,11 +331,13 @@ describe("countAiReflection", () => {
 
 describe("showJudgeForm", () => {
   const base = { criterionId: "r", condition: "c", explain: "e", deduct: 3 };
-  it("pending と、by が ai・rule の判定に出す。mentor とプログラムの判定には出さない", () => {
+  it("pending と、by が ai・rule・mentor の判定に出す。プログラムの判定には出さない", () => {
     expect(showJudgeForm({ ...base, status: "pending" })).toBe(true);
     expect(showJudgeForm({ ...base, status: "ok", by: "ai" })).toBe(true);
     expect(showJudgeForm({ ...base, status: "violated", by: "rule" })).toBe(true);
-    expect(showJudgeForm({ ...base, status: "ok", by: "mentor" })).toBe(false);
+    // メンターはいつでも書きかえられる（設計書のゴール 5）
+    expect(showJudgeForm({ ...base, status: "ok", by: "mentor" })).toBe(true);
+    expect(showJudgeForm({ ...base, status: "violated", by: "mentor" })).toBe(true);
     expect(showJudgeForm({ ...base, status: "violated" })).toBe(false);
     expect(showJudgeForm({ ...base, status: "ok" })).toBe(false);
   });

@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   latestSubmissionId,
@@ -238,6 +238,32 @@ describe("ResultView の考察の AI の判定", () => {
     expect(before).not.toContain(REFLECTION_RETRY_BUTTON);
     const after = view(j, { onRetry: noop, now: at(1_000 + 71_000) });
     expect(after).toContain(REFLECTION_RETRY_BUTTON);
+  });
+
+  it("retryWaiting → ボタンの場所に「採点しています…」（role=status）でボタンは無い", () => {
+    const j = refl({ aiTries: [tryAt(1_000, "timeout")] });
+    const html = renderToStaticMarkup(
+      <ResultView
+        result={{ score: 7, maxScore: 10, status: "partial", judgments: [code, j], createdAt }}
+        now={at(5_000)}
+        retryWaiting
+      />,
+    );
+    expect(html).toContain(`<p role="status">${REFLECTION_GRADING}</p>`);
+    expect(html).not.toContain("<button");
+  });
+
+  it("server の描画（now なし・hydrate 前）では再採点のボタンも「押してください」の文も出さない", () => {
+    const j = refl({ aiTries: [tryAt(1_000, "timeout")] });
+    const html = renderToString(
+      <ResultView
+        result={{ score: 7, maxScore: 10, status: "partial", judgments: [code, j], createdAt }}
+        onRetry={noop}
+      />,
+    );
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain(`［${REFLECTION_RETRY_BUTTON}］`);
+    expect(html).toContain("考察はメンターが読んで判定します");
   });
 
   it("minute の行: 60 秒たつまではボタン無し、たったら出る", () => {

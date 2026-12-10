@@ -14,6 +14,7 @@ function render(initialTab: "html" | "css" | "js", probes: DomProbes | null = nu
       assignmentId="a"
       userId="u"
       runSteps={null}
+      hasAiCriterion={false}
       reflectionPrompt="r"
       initialFiles={files}
       initialReflection=""

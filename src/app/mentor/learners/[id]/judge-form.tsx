@@ -22,13 +22,25 @@ const BY_TEXT: Record<NonNullable<Judgment["by"]>, string> = {
 const COPIED_TEXT = "考察が前の提出と同じなので、前の判定を写しました";
 const NOTE_REPLACED_TEXT = "AI のひとことが使えず、決まった文にしました";
 const UNKNOWN_TEXT = "保存庫に無い間違い（どの例にも当たりませんでした）";
+const SAVED_TEXT = "判定を保存しました";
 
 export type JudgeFormCurrent = Pick<
   Judgment,
-  "status" | "by" | "note" | "aiMistakeId" | "aiUnknown" | "aiNoteReplaced" | "aiCopiedFrom"
+  | "status"
+  | "by"
+  | "note"
+  | "mentorNote"
+  | "aiVerdict"
+  | "aiMistakeId"
+  | "aiUnknown"
+  | "aiNoteReplaced"
+  | "aiCopiedFrom"
 >;
 
-/** 保留の基準、または AI・決まりが判定した基準1つを、メンターが判定・確認するフォーム */
+/**
+ * 保留の基準、または AI・決まり・メンターが判定した基準1つを、メンターが判定・確認・書きかえるフォーム。
+ * 保存したあともフォームは残り、何度でも書きかえられる。
+ */
 export function JudgeForm({
   submissionId,
   criterionId,
@@ -41,15 +53,20 @@ export function JudgeForm({
   /** 今の判定。無い・pending なら保留の判定として出す */
   current?: JudgeFormCurrent;
 }) {
-  const [note, setNote] = useState("");
+  // メンターの判定を書きかえるときは、今のひとことを埋めておく（空で保存するとひとことが消えるため）
+  const [note, setNote] = useState(current?.mentorNote ?? "");
   const [message, setMessage] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
   const noteId = `judge-note-${submissionId}-${criterionId}`;
   const judged = current && current.status !== "pending" ? current : null;
   const verdict = judged && judged.status !== "pending" ? judged.status : null;
+  // 今のメンターの判定（ボタンの aria-pressed に使う）。メンターの判定でなければ null
+  const mentorVerdict = judged?.by === "mentor" ? verdict : null;
 
   function judge(status: "ok" | "violated") {
     setMessage(null);
+    setSaved(false);
     startTransition(async () => {
       let result: JudgeCriterionResult;
       try {
@@ -60,15 +77,17 @@ export function JudgeForm({
         setMessage(NETWORK_ERROR);
         return;
       }
-      // 成功したらページが読み直され、この基準はメンターの判定になる（フォームは消える）
-      if (!result.ok) setMessage(result.message);
+      // 成功したらページが読み直され、この基準はメンターの判定になる（フォームは残るので、保存できたと出す）
+      if (result.ok) setSaved(true);
+      else setMessage(result.message);
     });
   }
 
   return (
     <div className="space-y-2 rounded border border-warn p-3">
       <p className="font-bold">
-        {judged ? "AI の判定を見る・直す" : "保留の判定"}: <InlineCodeText text={text} />
+        {judged?.by === "mentor" ? "メンターの判定を直す" : judged ? "AI の判定を見る・直す" : "保留の判定"}:{" "}
+        <InlineCodeText text={text} />
       </p>
       {judged && (
         <div className="space-y-1">
@@ -77,9 +96,10 @@ export function JudgeForm({
             {STATUS_TEXT[judged.status]}
             {judged.by && `（${BY_TEXT[judged.by]}）`}
           </p>
+          {judged.aiVerdict && <p className="meta">AI の判定: {STATUS_TEXT[judged.aiVerdict]}</p>}
           {judged.note && (
             <p className="whitespace-pre-wrap break-words">
-              {"ひとこと: "}
+              {judged.by === "mentor" && judged.aiVerdict ? "AI のひとこと: " : "ひとこと: "}
               {judged.note}
             </p>
           )}
@@ -108,13 +128,26 @@ export function JudgeForm({
             AI の判定のままにする（確認済み）
           </button>
         )}
-        <button type="button" disabled={pending} onClick={() => judge("ok")} className="btn btn-sm btn-ok">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => judge("ok")}
+          aria-pressed={mentorVerdict ? mentorVerdict === "ok" : undefined}
+          className="btn btn-sm btn-ok"
+        >
           合っている
         </button>
-        <button type="button" disabled={pending} onClick={() => judge("violated")} className="btn btn-sm btn-danger">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => judge("violated")}
+          aria-pressed={mentorVerdict ? mentorVerdict === "violated" : undefined}
+          className="btn btn-sm btn-danger"
+        >
           合っていない
         </button>
       </div>
+      {saved && <p role="status">{SAVED_TEXT}</p>}
       {message && (
         <p role="alert" className="text-ng">
           {message}

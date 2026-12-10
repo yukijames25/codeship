@@ -140,10 +140,10 @@ export async function POST(req: Request, ctx: RouteContext<"/api/submissions/[id
 |---|---|---|
 | 採点できた／AI が失敗して暫定のまま（`graded`・`failed`） | 200 | `{ result: GradeResult, reflectionAi: ReflectionAiState }`（画面は `result` で描き直し、`reflectionAi` で §7.2 の文を出す） |
 | 対象が無い（もう判定済み。冪等） | 200 | 同上（今の結果をそのまま） |
-| `not_found`（無い・ほかの人の・id が UUID でない） | 404 | `{ message: "この提出が見つかりませんでした。ページを読み込み直してください" }` |
+| `not_found`（無い・ほかの人の・id が UUID でない） | 404 | `{ message: "この提出が見つかりませんでした。ページを読みこみ直してください" }` |
 | `not_latest` | 409 | `{ message: "このあとに新しい提出があります。いちばん新しい提出で押してください" }` |
 | `too_old`（§8.2 の 7 日より前） | 409 | `{ message: "前の提出なので、考察はメンターが読んで判定します" }` |
-| `running`（ほかの採点が動いている） | 409 | `{ message: "いま採点しています。少し待ってから、ページを読み込み直してください" }` |
+| `running`（ほかの採点が動いている） | 409 | `{ message: "いま採点しています。少し待ってから、ページを読みこみ直してください" }` |
 | `row_cap`（この提出で 3 回） | 429 | `{ message: "この提出の考察は、自動の採点を 3 回ためしました。メンターが読んで判定します" }` |
 | `daily_cap`（この人・全員の 1 日） | 429 | `{ message: "今日は考察の自動の採点ができません。明日もう一度押すか、メンターが読むのを待ってください" }` |
 | `cooldown`（1 分の枠の 429 から 60 秒たっていない） | 429 | `{ message: "AI が混んでいます。1 分ほど待ってから押してください" }` |
@@ -299,6 +299,7 @@ type AiTry = { at: string; on: string; result: "running" | "ok" | AiFailReason }
 - **1 人の 1 日 `REFLECTION_AI_DAILY_LIMIT_PER_USER = 8`**（初回も再採点も数える。形の直しの 2 回目は数えない）。
 - **全員の 1 日 `REFLECTION_AI_DAILY_LIMIT_ALL = 20`**。決め方: 1 日の枠 200,000 のうち、考察の採点に使ってよいのを 3 割（60,000）とし、1 回ふつう 3,000 トークンで割る。残りの 7 割（140,000）を、ヒント（開発期。1 回最大 7,721）とレビューに残す（Anti-goal 5）。`grading:eval` の実測で 1 回の量が変われば、この式で数を直す（`docs/capacity.md` に式を書く）。
 - 上限に当たった提出は、AI を呼ばずに `daily_cap` で暫定にする（提出はできる）。
+- 同時押しへの備え: 予約（`running`）を書いたあとにもう一度数え、自分の予約を含めて上限を**超えて**いれば（`>`）、予約を `daily_cap` に変えて AI を呼ばない。同時の 2 つが両方下がることはある（安全な側。`2026-12-10-reflection-ai-grading-followups.md` の C）。
 - 数え方: `countReflectionAiToday(userId, todayTokyo)` が、service role で `submissions` の `created_at` が「今日（日本時間）から `REFLECTION_AI_RETRY_WINDOW_DAYS` 日前」より新しい行の `user_id, judgments` を全員分 1 回で読み、数える試行のうち `on === todayTokyo` の数を `mine`（この人）と `all`（全員）に分けて足す。`supabase-deps.ts` に置く。
 - **再採点できるのは、提出から 7 日以内の行だけ**（`too_old`）。こうすると、今日試行が起きうる行は必ず上の読み取りの範囲に入り、数えもれが無い。7 日より前の partial（この機能より前の行を含む）は、再提出かメンターの判定で消す。
 

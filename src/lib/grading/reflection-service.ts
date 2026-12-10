@@ -10,7 +10,7 @@ import type { MistakeBank } from "@/lib/content/mistake";
 import type { Assignment } from "@/lib/content/schema";
 import { todayInTokyo } from "@/lib/dates";
 import { toJudgment } from "@/lib/submissions/history";
-import { countedTries, makeTry, withAiResult, withAiTry } from "./ai-tries";
+import { countedTries, makeTry, withAiCancel, withAiResult, withAiTry } from "./ai-tries";
 import {
   applyAiJudgments,
   scoreFromJudgments,
@@ -252,8 +252,45 @@ export async function gradeReflection(
       guards = guards.map((g) => ({ ...g, prevRev: (g.prevRev ?? 0) + 1 }));
     }
 
+    // 6'. 予約のあとにもう一度数える（同時押しで上限を超えないように。§8.2）
+    const backedOff = await recheckDailyCap(deps, row, judgments, targetIds, guards, now);
+    if (backedOff !== null) {
+      if (backedOff.kind === "lost") return reloadDone(deps, submissionId, userId);
+      if (trigger === "retry") return { kind: "refused", reason: "daily_cap" };
+      return doneFrom(backedOff.judgments, backedOff.score, backedOff.status, row, now);
+    }
+
     return judgeAndWrite(deps, row, judgments, targetIds, guards);
   }
+}
+
+/**
+ * 予約がある状態で今日の数えた試行を数え直す。数えは自分の予約を含むので、上限を「超えた」ときだけ下がる。
+ * 下がるときは予約を daily_cap（数えない）に置きかえて比べて書く。下がらなければ null。
+ * 同時の 2 つが両方下がることはある（安全な側）。数え直しが投げたら、前の確かめは通っているので AI を呼ぶ
+ */
+async function recheckDailyCap(
+  deps: ReflectionServiceDeps,
+  row: ReflectionRow,
+  judgments: Judgment[],
+  targetIds: string[],
+  guards: CasGuard[],
+  now: Date,
+): Promise<
+  | { kind: "written"; judgments: Judgment[]; score: number; status: GradeResult["status"] }
+  | { kind: "lost" }
+  | null
+> {
+  let counts: { mine: number; all: number };
+  try {
+    counts = await deps.countReflectionAiToday(row.userId, todayInTokyo(now));
+  } catch (e) {
+    console.error(`考察の AI 採点で、予約のあとの数え直しに失敗: ${(e as Error).message}`);
+    return null;
+  }
+  if (counts.mine <= REFLECTION_AI_DAILY_LIMIT_PER_USER && counts.all <= REFLECTION_AI_DAILY_LIMIT_ALL) return null;
+  const w = await writeJudgments(deps, row, guards, withAiCancel(judgments, targetIds, makeTry(now, "daily_cap")));
+  return w === null ? { kind: "lost" } : { kind: "written", ...w };
 }
 
 /** (a) 読めない要素のある行: 読める対象に guarded を残し、読めない要素は元の値のまま同じ位置に書き戻す */

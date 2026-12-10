@@ -100,6 +100,20 @@ describe("postReflectionRetry", () => {
     expect(out).toEqual({ ok: false, message: `文 ${status}` });
   });
 
+  test("断りの本文の reason を返す（知っている値だけ）", async () => {
+    const out = await postReflectionRetry(id, respond(429, { message: "文", reason: "cooldown" }));
+    expect(out).toEqual({ ok: false, message: "文", reason: "cooldown" });
+    const unknown = await postReflectionRetry(id, respond(409, { message: "文", reason: "something_new" }));
+    expect(unknown).toEqual({ ok: false, message: "文" });
+    const notString = await postReflectionRetry(id, respond(404, { message: "文", reason: 1 }));
+    expect(notString).toEqual({ ok: false, message: "文" });
+  });
+
+  test("500 は reason があっても読まない（ボタンを残す）", async () => {
+    const out = await postReflectionRetry(id, respond(500, { message: "文", reason: "daily_cap" }));
+    expect(out).toEqual({ ok: false, message: "文" });
+  });
+
   test("200 でも形がちがえば通信エラーの文", async () => {
     const out = await postReflectionRetry(id, respond(200, { result }));
     expect(out).toEqual({ ok: false, message: NETWORK_ERROR_MESSAGE });

@@ -44,6 +44,8 @@ vi.mock("react", async (importOriginal) => {
     }) as typeof actual.useEffect,
   };
 });
+// browser で hydrate が終わったあとの描き直しを確かめるので、hydrate 済みとして描く
+vi.mock("@/lib/use-hydrated", () => ({ useHydrated: () => true }));
 
 const { ResultView } = await import("@/app/assignments/[id]/result-view");
 

@@ -41,6 +41,7 @@ describe("提出履歴を押したときの採点結果", () => {
         initialTab="html"
         probes={null}
         runSteps={null}
+        hasAiCriterion={false}
         initialHistory={[]}
         historyError={false}
         next={{ href: "/", label: "ホーム" }}

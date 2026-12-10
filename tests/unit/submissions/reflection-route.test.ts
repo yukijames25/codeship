@@ -57,6 +57,7 @@ describe("POST /api/submissions/[id]/reflection", () => {
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
       message: "この提出が見つかりませんでした。ページを読みこみ直してください",
+      reason: "not_found",
     });
     expect(gradeReflection).not.toHaveBeenCalled();
   });
@@ -81,7 +82,7 @@ describe("POST /api/submissions/[id]/reflection", () => {
     gradeReflection.mockResolvedValue({ kind: "refused", reason });
     const res = await route.POST(post(), ctx());
     expect(res.status).toBe(status);
-    expect(await res.json()).toEqual({ message });
+    expect(await res.json()).toEqual({ message, reason });
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
