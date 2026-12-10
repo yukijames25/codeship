@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getUserIdOrNull } from "@/lib/auth";
 import { PHASE_IDS, getPhase, isPhaseId, loadLearnedScope, type PhaseId } from "@/lib/content/phase";
 import { daysRemaining, tokyoDayStartIso } from "@/lib/dates";
+import { errorDetail, logError, reasonDetail } from "@/lib/error-log";
 import {
   APP_NO,
   DAILY_REVIEW_LIMIT,
@@ -107,9 +108,12 @@ function statusOf(statuses: PhaseStatus[], phase: PhaseId): PhaseStatus {
 
 /** 成果物を1版保存する。最新版と同じ本文なら新しい版を作らずにその id を返す。 */
 export async function saveArtifact(phase: string, body: string): Promise<SaveArtifactResult> {
+  // 例外で終わったときに、誰の失敗かを記録するために持つ
+  let who: string | null = null;
   try {
     const userId = await getUserIdOrNull();
     if (!userId) return { ok: false, message: SESSION_EXPIRED };
+    who = userId;
     if (typeof phase !== "string" || !isPhaseId(phase)) return { ok: false, message: NOT_FOUND };
     if (typeof body !== "string") return { ok: false, message: SAVE_FAILED };
     if (body.length > SAVE_BODY_MAX) return { ok: false, message: SAVE_TOO_LONG };
@@ -131,6 +135,7 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
       .single<{ id: string }>();
     if (error || !data) {
       console.error("saveArtifact failed", error?.code, error?.message);
+      await logError(userId, "artifact_save", errorDetail(error ?? "phase_artifacts insert: no row"));
       return { ok: false, message: SAVE_FAILED };
     }
     revalidatePath("/development/" + phase);
@@ -138,6 +143,7 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
     return { ok: true, id: data.id };
   } catch (e) {
     console.error("saveArtifact failed", e);
+    await logError(who, "artifact_save", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }
@@ -147,9 +153,11 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
  * 断るとき（保存版が無い・長すぎる・鍵がかかっている・今日の上限）は AI を呼ばず、行も作らない。
  */
 export async function reviewArtifact(phase: string): Promise<ReviewArtifactResult> {
+  let who: string | null = null;
   try {
     const userId = await getUserIdOrNull();
     if (!userId) return { ok: false, message: SESSION_EXPIRED };
+    who = userId;
     if (typeof phase !== "string" || !isPhaseId(phase)) return { ok: false, message: NOT_FOUND };
 
     const supabase = await createSupabaseServerClient();
@@ -177,6 +185,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       admin = createSupabaseAdminClient();
     } catch (e) {
       console.error("reviewArtifact admin client failed", e);
+      await logError(userId, "review", errorDetail(e));
       return { ok: false, message: REVIEW_SAVE_FAILED };
     }
 
@@ -186,6 +195,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     const prevLatest = prevId ? statuses[index - 1].latest : null;
 
     const outcome = await requestReview({
+      phaseId: phase,
       phaseTitle: content.title,
       purpose: content.purpose,
       criteria: content.criteria,
@@ -194,6 +204,10 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       previous: prevId && prevLatest ? { title: getPhase(prevId).title, body: capPrevious(prevLatest.body) } : null,
       body: latest.body,
     });
+    // 受けられなかった理由（鍵が無い・429・時間切れなど）は artifact_reviews に列が無いので、記録に残す
+    if (outcome.status === "unavailable") {
+      await logError(userId, "review", reasonDetail(outcome.reason, outcome.scope));
+    }
 
     // AI を呼んだあとで行を書けなかったときは、保存の失敗ではなくレビューを残せなかったと伝える
     try {
@@ -208,10 +222,12 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       });
       if (error) {
         console.error("reviewArtifact insert failed", error.code, error.message);
+        await logError(userId, "review", errorDetail(error));
         return { ok: false, message: REVIEW_SAVE_FAILED };
       }
     } catch (e) {
       console.error("reviewArtifact insert failed", e);
+      await logError(userId, "review", errorDetail(e));
       return { ok: false, message: REVIEW_SAVE_FAILED };
     }
     revalidatePath("/development/" + phase);
@@ -224,6 +240,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     };
   } catch (e) {
     console.error("reviewArtifact failed", e);
+    await logError(who, "review", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }

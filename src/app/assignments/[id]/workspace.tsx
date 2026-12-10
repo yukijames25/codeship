@@ -48,9 +48,9 @@ export interface SubmissionInput {
 export type SubmitOutcome = { ok: true } | { ok: false; message: string };
 
 const SUBMIT_FAILED = "提出できませんでした。通信状態を確かめてもう一度試してください";
-const CONFLICT_FALLBACK = "別の画面（タブ）で新しい内容が保存されています。ページを再読み込みしてください";
+const CONFLICT_FALLBACK = "別の画面（タブ）で新しい内容が保存されています。ページを読みこみ直してください";
 const SUBMIT_NEEDS_REFLECTION = "考察を書いてから提出しましょう。";
-const SUBMIT_BLOCKED_BY_CONFLICT = "提出する前に、ページを再読み込みしてください（別の画面で新しい内容が保存されています）";
+const SUBMIT_BLOCKED_BY_CONFLICT = "提出する前に、ページを読みこみ直してください（別の画面で新しい内容が保存されています）";
 
 const TABS: { key: EditorLanguage; label: string }[] = [
   { key: "html", label: "HTML" },
@@ -118,7 +118,7 @@ export function Workspace({
   const [submitError, setSubmitError] = useState<string | null>(null);
   /** 別の画面（タブ）で新しい下書きが保存されていた。以後は自動保存しない */
   const [conflict, setConflict] = useState<string | null>(null);
-  /** 「再読み込み」ボタンで離れるときは、未保存の確認を出さない */
+  /** 「ページを読みこみ直す」ボタンで離れるときは、未保存の確認を出さない */
   const skipUnloadPrompt = useRef(false);
 
   // 楽観的排他制御: 読み込んだときの updated_at を覚えて保存のたびに送り、ほかで新しく保存されていたら上書きしない。
@@ -189,7 +189,7 @@ export function Workspace({
     [saver],
   );
 
-  // ページを離れる（閉じる・再読み込み・別のサイトへ移る）前に:
+  // ページを離れる（閉じる・読みこみ直す・別のサイトへ移る）前に:
   // 保存できていない変更や結果待ちの保存があれば、ブラウザの確認を出す。送っていない変更は送ってみる（届くとは限らない）
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -473,14 +473,14 @@ function ConflictNotice({
       <p className="font-bold text-ng">{message}</p>
       <p className="mt-1 text-sm">
         この画面で書いた内容は保存されていません（新しい内容を消さないように、自動保存を止めました）。
-        残したい部分があれば、コピーしてから再読み込みしてください。
+        残したい部分があれば、コピーしてから「ページを読みこみ直す」を押してください。
       </p>
       <button
         type="button"
         onClick={onReload}
         className="btn btn-danger mt-3"
       >
-        再読み込み
+        ページを読みこみ直す
       </button>
     </div>
   );
@@ -489,7 +489,7 @@ function ConflictNotice({
 function RunOutput({ state, late }: { state: RunState; late: LateOutput }) {
   switch (state.kind) {
     case "idle":
-      return <span className="text-fg-muted">［実行］を押すと、console.log の出力がここに出ます</span>;
+      return <span className="text-fg-muted">「実行」を押すと、console.log の出力がここに出ます</span>;
     case "running":
       return <span className="text-fg-muted">実行しています…</span>;
     case "stopped":

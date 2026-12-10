@@ -91,7 +91,7 @@ export async function canWriteRetro(supabase: SupabaseClient, userId: string): P
 export function remainingDaysLabel(targetEndDate: string | null, now: Date = new Date()): string {
   if (!targetEndDate) return "未設定";
   const days = daysRemaining(targetEndDate, now);
-  return days >= 0 ? `残り ${days} 日` : `目標日を ${-days} 日過ぎています`;
+  return days >= 0 ? `残り ${days} 日` : `目標の終了日を ${-days} 日過ぎています`;
 }
 
 /** ホームに出すフェーズの状態。 */

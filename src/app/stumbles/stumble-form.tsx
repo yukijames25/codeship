@@ -138,7 +138,7 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel, autoFocusFir
           disabled={pending}
           className="btn btn-primary"
         >
-          {pending ? "保存中…" : stumbleId ? "保存する" : "記録する"}
+          {pending ? "保存しています…" : stumbleId ? "保存する" : "記録する"}
         </button>
         {onCancel && (
           <button
@@ -146,7 +146,7 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel, autoFocusFir
             onClick={onCancel}
             className="btn btn-secondary"
           >
-            キャンセル
+            やめる
           </button>
         )}
       </div>

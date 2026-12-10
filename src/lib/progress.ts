@@ -58,3 +58,8 @@ export function summarizeProgress(
   const next = sorted.find((a) => byId[a.id].attempts === 0);
   return { byId, submittedCount, nextAssignmentId: next ? next.id : null };
 }
+
+/** 1回以上提出した課題の id。 */
+export function submittedIdsOf(byId: Record<string, AssignmentProgress>): Set<string> {
+  return new Set(Object.values(byId).filter((p) => p.attempts > 0).map((p) => p.assignmentId));
+}

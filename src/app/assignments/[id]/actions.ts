@@ -18,7 +18,7 @@ export type { SaveDraftResult };
 
 const SAVE_FAILED = "下書きを保存できませんでした";
 const SESSION_EXPIRED = "ログインが切れました。書いた内容をコピーしてから、もう一度ログインしてください";
-const CONFLICT = "別の画面（タブ）で新しい内容が保存されています。ページを再読み込みしてください";
+const CONFLICT = "別の画面（タブ）で新しい内容が保存されています。ページを読みこみ直してください";
 /** 一意制約違反（同じ user_id・assignment_id の行がもうある） */
 const UNIQUE_VIOLATION = "23505";
 

@@ -48,7 +48,7 @@ afterEach(() => {
   for (const d of tmpDirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
 
-describe("formatRunOutput（課題画面の［実行］）", () => {
+describe("formatRunOutput（課題画面の「実行」）", () => {
   it("時間切れなら ■ 出力 の下は RUN_TEXT.timedOut だけ", () => {
     const out = formatRunOutput(result({ timedOut: true, logs: ["x"], errors: ["e"] }));
     expect(out.slice(out.indexOf("■ 出力"))).toBe(`■ 出力\n${RUN_TEXT.timedOut}\n`);

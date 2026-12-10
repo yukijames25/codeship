@@ -156,6 +156,11 @@ vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient }));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
 vi.mock("@/lib/auth", () => ({ getUserIdOrNull }));
 vi.mock("next/cache", () => ({ revalidatePath }));
+const logError = vi.fn(async () => {});
+vi.mock("@/lib/error-log", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/error-log")>()),
+  logError,
+}));
 
 const {
   createProject,
@@ -171,7 +176,7 @@ const { loadProjectTemplate } = await import("@/lib/project/templates");
 
 const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
 const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
-const CONFLICT = "別の画面で変わりました。読みこみ直してください";
+const CONFLICT = "別の画面で変わりました。ページを読みこみ直してください";
 const DAILY_LIMIT = "今日の保存は200回までです";
 const NOT_READY = "公開の準備ができていません（メンターに伝えてください）";
 
@@ -710,5 +715,48 @@ describe("refreshProjectLib（部品を新しくする）", () => {
     }
     expect(await refreshProjectLib(old, cur())).toEqual({ ok: false, message: DAILY_LIMIT });
     expect(fake.db.tables.projects[0].files).toEqual(old);
+  });
+});
+
+describe("失敗の記録（error_logs）", () => {
+  test("自動保存の DB の失敗は、学習者・種類・コードと文だけを記録する（中身は入れない）", async () => {
+    const { updatedAt } = await created();
+    fake.db.failOn = { table: "projects", op: "update" };
+    const r = await saveProjectDraft({ "index.html": "ひみつのコード" }, updatedAt);
+    expect(r).toEqual({ ok: false, message: "保存できませんでした。時間をおいてもう一度お試しください" });
+    expect(logError).toHaveBeenCalledWith("user-1", "project_save", "XX000 boom");
+    expect(JSON.stringify(logError.mock.calls)).not.toContain("ひみつのコード");
+  });
+
+  test("版を足せなかったときも記録する", async () => {
+    await created();
+    fake.db.failOn = { table: "project_versions", op: "insert" };
+    expect((await saveProjectVersion(FILES, "", cur())).ok).toBe(false);
+    expect(logError).toHaveBeenCalledWith("user-1", "project_save", "XX000 boom");
+  });
+
+  test("公開の書きこみの失敗は project_publish として記録する", async () => {
+    await created();
+    fake.db.failOn = { table: "projects", op: "update", who: "admin" };
+    expect((await publishProject(FILES, cur())).ok).toBe(false);
+    expect(logError).toHaveBeenCalledWith("user-1", "project_publish", "XX000 boom");
+  });
+
+  test("例外で終わったときも、学習者と例外の名前・文を記録する", async () => {
+    await created();
+    fake.db.failOn = { table: "projects", op: "update" };
+    expect((await saveProjectVersion(FILES, "", cur())).ok).toBe(false);
+    expect(logError).toHaveBeenCalledWith("user-1", "project_save", expect.stringMatching(/^Error: projects update: XX000/));
+    logError.mockClear();
+    fake.db.failOn = { table: "projects", op: "update", who: "admin" };
+    expect((await unpublishProject()).ok).toBe(false);
+    expect(logError).toHaveBeenCalledWith("user-1", "project_publish", "XX000 boom");
+  });
+
+  test("うまくいったとき・断っただけのときは記録しない", async () => {
+    const { updatedAt } = await created();
+    await saveProjectDraft(FILES, updatedAt);
+    await saveProjectDraft(FILES, updatedAt);
+    expect(logError).not.toHaveBeenCalled();
   });
 });

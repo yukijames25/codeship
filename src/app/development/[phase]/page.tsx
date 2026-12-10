@@ -10,6 +10,7 @@ import { dateTimeInTokyo } from "@/lib/dates";
 import { RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepLink, remainingDaysLabel } from "@/lib/development";
 import { loadMyDevelopment } from "../load-development";
 import { PhaseEditor } from "./phase-editor";
+import { PhaseHint } from "./phase-hint";
 import { ReviewView } from "./review-view";
 import { PhaseVersionList } from "./version-list";
 
@@ -129,6 +130,9 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
             next={next}
           />
         </section>
+
+        {/* 実装の前のフェーズでは、書きながら AI に相談できる（文章は書かせず、問いとヒントだけ） */}
+        {!locked && !isRetro && <PhaseHint userId={userId} phase={phaseId} />}
 
         <section aria-labelledby="versions-heading">
           <h2 id="versions-heading" className="section-title">

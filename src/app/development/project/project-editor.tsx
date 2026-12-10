@@ -532,10 +532,10 @@ function ConflictNotice({ onReload }: { onReload: () => void }) {
     <div role="alert" className="rounded border-2 border-ng-strong bg-ng-soft px-4 py-3 text-fg">
       <p className="font-bold text-ng">別の画面（タブ）で、このプロジェクトが変わりました</p>
       <p className="mt-1 text-sm">
-        新しい内容を消さないように、この画面の自動保存を止めました。この画面で書いた内容のうち残したい部分があれば、コピーしてから「読みこみ直す」を押してください。
+        新しい内容を消さないように、この画面の自動保存を止めました。この画面で書いた内容のうち残したい部分があれば、コピーしてから「ページを読みこみ直す」を押してください。
       </p>
       <button type="button" onClick={onReload} className="btn btn-danger mt-3 min-h-11">
-        読みこみ直す
+        ページを読みこみ直す
       </button>
     </div>
   );

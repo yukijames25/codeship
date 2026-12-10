@@ -89,7 +89,7 @@ describe("RunStepsNotice", () => {
     expect(html.match(/<li[\s>]/g)?.length).toBe(3);
     // セレクタはインラインコードで出し、値はエスケープされる
     expect(html).toContain('<code class="code-inline">#item</code>');
-    expect(html).toContain("もう一度［実行］する（保存したデータはそのまま）");
+    expect(html).toContain("もう一度「実行」する（保存したデータはそのまま）");
   });
   it("値の < はエスケープして出す", () => {
     const html = renderToStaticMarkup(<RunStepsNotice steps={[{ kind: "fill", selector: "#a", value: "<b>x</b>" }]} />);

@@ -56,7 +56,7 @@ describe("POST /api/submissions/[id]/reflection", () => {
     const res = await route.POST(post(), ctx("not-a-uuid"));
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
-      message: "この提出が見つかりませんでした。ページを読み込み直してください",
+      message: "この提出が見つかりませんでした。ページを読みこみ直してください",
     });
     expect(gradeReflection).not.toHaveBeenCalled();
   });
@@ -70,10 +70,10 @@ describe("POST /api/submissions/[id]/reflection", () => {
   });
 
   test.each([
-    ["not_found", 404, "この提出が見つかりませんでした。ページを読み込み直してください"],
+    ["not_found", 404, "この提出が見つかりませんでした。ページを読みこみ直してください"],
     ["not_latest", 409, "このあとに新しい提出があります。いちばん新しい提出で押してください"],
     ["too_old", 409, "前の提出なので、考察はメンターが読んで判定します"],
-    ["running", 409, "いま採点しています。少し待ってから、ページを読み込み直してください"],
+    ["running", 409, "いま採点しています。少し待ってから、ページを読みこみ直してください"],
     ["row_cap", 429, "この提出の考察は、自動の採点を 3 回ためしました。メンターが読んで判定します"],
     ["daily_cap", 429, "今日は考察の自動の採点ができません。明日もう一度押すか、メンターが読むのを待ってください"],
     ["cooldown", 429, "AI が混んでいます。1 分ほど待ってから押してください"],

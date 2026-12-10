@@ -19,7 +19,7 @@ type RouteStatus = 200 | 401 | 403 | 404 | 409 | 429 | 500;
 
 const NOT_FOUND: { status: RouteStatus; message: string } = {
   status: 404,
-  message: "この提出が見つかりませんでした。ページを読み込み直してください",
+  message: "この提出が見つかりませんでした。ページを読みこみ直してください",
 };
 
 /** 断られた理由ごとの HTTP と文（設計書 §4.3） */
@@ -27,7 +27,7 @@ const REFUSALS: Record<ReflectionRefusal, { status: RouteStatus; message: string
   not_found: NOT_FOUND,
   not_latest: { status: 409, message: "このあとに新しい提出があります。いちばん新しい提出で押してください" },
   too_old: { status: 409, message: "前の提出なので、考察はメンターが読んで判定します" },
-  running: { status: 409, message: "いま採点しています。少し待ってから、ページを読み込み直してください" },
+  running: { status: 409, message: "いま採点しています。少し待ってから、ページを読みこみ直してください" },
   row_cap: {
     status: 429,
     message: "この提出の考察は、自動の採点を 3 回ためしました。メンターが読んで判定します",

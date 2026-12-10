@@ -12,6 +12,12 @@ import {
 } from "@/lib/content/phase";
 
 describe("フェーズの読み込み", () => {
+  test("企画の書き方に、レビューのあと進む前にメンターへ伝えることが書いてある（進むのは止めない）", () => {
+    const guide = getPhase("plan").guide;
+    expect(guide).toMatch(/要件定義に進む前に/);
+    expect(guide).toMatch(/メンターに/);
+  });
+
   test("5つのフェーズを order の順に読む（最後が振り返り）", () => {
     expect(loadAllPhases().map((p) => p.id)).toEqual(["plan", "requirements", "design", "tasks", "retro"]);
   });

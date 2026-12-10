@@ -156,7 +156,7 @@ describe("remainingDaysLabel", () => {
     expect(remainingDaysLabel(null, now)).toBe("未設定");
   });
   test("過ぎていれば", () => {
-    expect(remainingDaysLabel("2026-12-07", now)).toBe("目標日を 2 日過ぎています");
+    expect(remainingDaysLabel("2026-12-07", now)).toBe("目標の終了日を 2 日過ぎています");
   });
 });
 

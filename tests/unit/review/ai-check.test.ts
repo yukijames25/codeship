@@ -59,9 +59,23 @@ describe("checkAi（AI の接続確認）", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("429 は回数制限と伝える", async () => {
+  test("429 で retry-after が短い・無いなら、1 分の枠と伝える（本文は出さない）", async () => {
     fetchMock.mockResolvedValue(new Response("rate limit body " + KEY, { status: 429 }));
-    expect(await checkAi()).toEqual({ ok: false, message: "回数制限にかかりました（少し待ってもう一度）" });
+    const msg = "1 分の回数制限にかかりました。1 分ほど待てば直ります";
+    expect(await checkAi()).toEqual({ ok: false, message: msg });
+    fetchMock.mockResolvedValue(
+      new Response("rate limit body " + KEY, { status: 429, headers: { "retry-after": "30" } }),
+    );
+    expect(await checkAi()).toEqual({ ok: false, message: msg });
+  });
+
+  test("429 で retry-after が長いなら、今日の無料枠を使い切ったと伝える（本文は出さない）", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("rate limit body " + KEY, { status: 429, headers: { "retry-after": "3600" } }),
+    );
+    const r = await checkAi();
+    expect(r).toEqual({ ok: false, message: "今日の無料枠を使い切りました。明日まで待ってください" });
+    expect(JSON.stringify(r)).not.toContain(KEY);
   });
 
   test("401 はキーが正しくないと伝え、鍵も応答本文も出さない", async () => {

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getUserIdOrNull } from "@/lib/auth";
 import { PROJECT_DAILY_SAVE_LIMIT, PROJECT_NOTE_MAX_CHARS } from "@/config/limits";
 import { todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
+import { errorDetail, logError } from "@/lib/error-log";
 import { validateFiles, type ProjectFiles } from "@/lib/project/files";
 import { guideTemplateOf } from "@/lib/project/guide-links";
 import { libUpdateNeeded, withTemplateLib } from "@/lib/project/lib-update";
@@ -53,11 +54,14 @@ export type RefreshProjectLibResult =
   | Fail;
 
 type Session = { supabase: SupabaseClient; userId: string };
+/** 例外で終わったときに、誰の失敗かを記録するために持つ */
+type Who = { userId: string | null };
 
 /** ログインと開発期を確かめる。だめなら Fail。プロフィールが読めなければ例外。 */
-async function developmentSession(): Promise<Session | Fail> {
+async function developmentSession(who: Who): Promise<Session | Fail> {
   const userId = await getUserIdOrNull();
   if (!userId) return { ok: false, message: SESSION_EXPIRED };
+  who.userId = userId;
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("profiles")
@@ -139,6 +143,7 @@ async function writeVersion(
     .single<{ id: string }>();
   if (inserted.error || !inserted.data) {
     console.error("project_versions insert failed", inserted.error?.code, inserted.error?.message);
+    await logError(userId, "project_save", errorDetail(inserted.error ?? "project_versions insert: no row"));
     return { kind: "versionFailed", updatedAt };
   }
   return { kind: "ok", versionId: inserted.data.id, updatedAt };
@@ -152,8 +157,9 @@ function monthDay(iso: string): string {
 
 /** プロジェクトを作る。すでにあればそれを返す。 */
 export async function createProject(template: TemplateId): Promise<CreateProjectResult> {
+  const who: Who = { userId: null };
   try {
-    const session = await developmentSession();
+    const session = await developmentSession(who);
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     if (typeof template !== "string" || !TEMPLATE_IDS.includes(template)) {
@@ -176,12 +182,14 @@ export async function createProject(template: TemplateId): Promise<CreateProject
     }
     if (error || !data) {
       console.error("createProject failed", error?.code, error?.message);
+      await logError(userId, "project_save", errorDetail(error ?? "projects insert: no row"));
       return { ok: false, message: CREATE_FAILED };
     }
     revalidatePath(PAGE);
     return { ok: true, projectId: data.id };
   } catch (e) {
     console.error("createProject failed", e);
+    await logError(who.userId, "project_save", errorDetail(e));
     return { ok: false, message: CREATE_FAILED };
   }
 }
@@ -191,8 +199,9 @@ export async function createProject(template: TemplateId): Promise<CreateProject
  * そのあいだに別の保存（版の保存・公開・別の画面）があれば断り、新しい中身を古い中身で上書きしない。
  */
 export async function saveProjectDraft(files: ProjectFiles, baseUpdatedAt: string): Promise<SaveProjectDraftResult> {
+  const who: Who = { userId: null };
   try {
-    const session = await developmentSession();
+    const session = await developmentSession(who);
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     const valid = validateFiles(files);
@@ -208,6 +217,7 @@ export async function saveProjectDraft(files: ProjectFiles, baseUpdatedAt: strin
       .select("updated_at");
     if (error) {
       console.error("saveProjectDraft failed", error.code, error.message);
+      await logError(userId, "project_save", errorDetail(error));
       return { ok: false, message: SAVE_FAILED };
     }
     const rows = (data ?? []) as { updated_at: string }[];
@@ -215,6 +225,7 @@ export async function saveProjectDraft(files: ProjectFiles, baseUpdatedAt: strin
     return { ok: true, updatedAt: rows[0].updated_at };
   } catch (e) {
     console.error("saveProjectDraft failed", e);
+    await logError(who.userId, "project_save", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }
@@ -228,8 +239,9 @@ export async function saveProjectVersion(
   note: string,
   baseUpdatedAt: string,
 ): Promise<SaveProjectVersionResult> {
+  const who: Who = { userId: null };
   try {
-    const session = await developmentSession();
+    const session = await developmentSession(who);
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     const valid = validateFiles(files);
@@ -250,6 +262,7 @@ export async function saveProjectVersion(
     return { ok: true, versionId: result.versionId, updatedAt: result.updatedAt };
   } catch (e) {
     console.error("saveProjectVersion failed", e);
+    await logError(who.userId, "project_save", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }
@@ -259,8 +272,9 @@ export async function restoreProjectVersion(
   versionId: string,
   baseUpdatedAt: string,
 ): Promise<RestoreProjectVersionResult> {
+  const who: Who = { userId: null };
   try {
-    const session = await developmentSession();
+    const session = await developmentSession(who);
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     if (typeof versionId !== "string" || !UUID_RE.test(versionId)) {
@@ -285,6 +299,7 @@ export async function restoreProjectVersion(
     return { ok: true, versionId: result.versionId, files: valid.files, updatedAt: result.updatedAt };
   } catch (e) {
     console.error("restoreProjectVersion failed", e);
+    await logError(who.userId, "project_save", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }
@@ -298,8 +313,9 @@ export async function refreshProjectLib(
   files: ProjectFiles,
   baseUpdatedAt: string,
 ): Promise<RefreshProjectLibResult> {
+  const who: Who = { userId: null };
   try {
-    const session = await developmentSession();
+    const session = await developmentSession(who);
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     const valid = validateFiles(files);
@@ -326,6 +342,7 @@ export async function refreshProjectLib(
     return { ok: true, files: next.files, versionId: result.versionId, updatedAt: result.updatedAt };
   } catch (e) {
     console.error("refreshProjectLib failed", e);
+    await logError(who.userId, "project_save", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }
@@ -340,8 +357,9 @@ function newPublicId(): string {
  * `public_id`・`published_version_id` は学習者には書けないので、管理用クライアントで書く。
  */
 export async function publishProject(files: ProjectFiles, baseUpdatedAt: string): Promise<PublishProjectResult> {
+  const who: Who = { userId: null };
   try {
-    const session = await developmentSession();
+    const session = await developmentSession(who);
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     const valid = validateFiles(files);
@@ -360,6 +378,7 @@ export async function publishProject(files: ProjectFiles, baseUpdatedAt: string)
       admin = createSupabaseAdminClient();
     } catch (e) {
       console.error("publishProject admin client failed", e);
+      await logError(userId, "project_publish", errorDetail(e));
       return { ok: false, message: NOT_READY };
     }
 
@@ -380,6 +399,7 @@ export async function publishProject(files: ProjectFiles, baseUpdatedAt: string)
       .single<{ public_id: string }>();
     if (error || !data) {
       console.error("publishProject failed", error?.code, error?.message);
+      await logError(userId, "project_publish", errorDetail(error ?? "projects update: no row"));
       // 書きかけと版はもう書いた。updatedAt を返さないと、画面の次の自動保存が衝突になってしまう
       revalidatePath(PAGE);
       return { ok: false, message: PUBLISH_FAILED, updatedAt };
@@ -388,14 +408,16 @@ export async function publishProject(files: ProjectFiles, baseUpdatedAt: string)
     return { ok: true, url: publicProjectUrl(host, data.public_id), versionId, updatedAt };
   } catch (e) {
     console.error("publishProject failed", e);
+    await logError(who.userId, "project_publish", errorDetail(e));
     return { ok: false, message: PUBLISH_FAILED };
   }
 }
 
 /** 公開をやめる（`public_id` と `published_version_id` を null に）。 */
 export async function unpublishProject(): Promise<UnpublishProjectResult> {
+  const who: Who = { userId: null };
   try {
-    const session = await developmentSession();
+    const session = await developmentSession(who);
     if (isFail(session)) return session;
     const { supabase, userId } = session;
     const project = await loadOwnProject(supabase, userId);
@@ -409,12 +431,14 @@ export async function unpublishProject(): Promise<UnpublishProjectResult> {
       .eq("user_id", userId);
     if (error) {
       console.error("unpublishProject failed", error.code, error.message);
+      await logError(userId, "project_publish", errorDetail(error));
       return { ok: false, message: UNPUBLISH_FAILED };
     }
     revalidatePath(PAGE);
     return { ok: true };
   } catch (e) {
     console.error("unpublishProject failed", e);
+    await logError(who.userId, "project_publish", errorDetail(e));
     return { ok: false, message: UNPUBLISH_FAILED };
   }
 }

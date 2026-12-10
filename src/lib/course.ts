@@ -63,14 +63,30 @@ export function nextAfterAssignment(course: CourseDay[], assignmentId: string): 
 
 /**
  * ホームの「まず解説を読もう」用: コースの順で、その課題より前にある解説（0日目を含む）。
+ * submittedIds を渡すと、その課題より前で最後に提出した課題の後ろからだけ数える。
+ * 読んだ印はブラウザにしか無いので、別の端末やデータを消したあとでも、提出済みの課題より前の解説へは戻さない。
  * 課題がコースに無いときは空。
  */
-export function lessonsBefore(course: CourseDay[], assignmentId: string): { id: string; title: string }[] {
+export function lessonsBefore(
+  course: CourseDay[],
+  assignmentId: string,
+  submittedIds?: ReadonlySet<string>,
+): { id: string; title: string }[] {
   const flat = course.flatMap((d) => d.items);
   const idx = flat.findIndex((i) => i.kind === "assignment" && i.assignment.id === assignmentId);
   if (idx < 0) return [];
+  let start = 0;
+  if (submittedIds) {
+    for (let j = idx - 1; j >= 0; j--) {
+      const item = flat[j];
+      if (item.kind === "assignment" && submittedIds.has(item.assignment.id)) {
+        start = j + 1;
+        break;
+      }
+    }
+  }
   return flat
-    .slice(0, idx)
+    .slice(start, idx)
     .flatMap((i) => (i.kind === "lesson" ? [{ id: i.lesson.id, title: i.lesson.title }] : []));
 }
 
