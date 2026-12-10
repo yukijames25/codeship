@@ -33,7 +33,7 @@ export function AiCheckForm() {
         </p>
       )}
       {result && (
-        <p role={result.ok ? "status" : "alert"} className={result.ok ? "" : "text-ng"}>
+        <p role={result.ok ? "status" : "alert"} className={result.ok ? "whitespace-pre-line" : "whitespace-pre-line text-ng"}>
           {result.message}
         </p>
       )}

@@ -34,6 +34,11 @@ function failure(c: Exclude<Call, { kind: "text" }>, rejected: string[]): Extrac
     : { ok: false, reason: c.kind, rejected };
 }
 
+/** ヒントで使うモデル。ヒントだけ別のモデルの枠を使いたいときは AI_HINT_MODEL（無ければレビューと同じモデル） */
+export function hintModel(env: Record<string, string | undefined>): string {
+  return env.AI_HINT_MODEL?.trim() || reviewConfig(env).model;
+}
+
 /**
  * ヒントを AI に頼む。コードが多い応答は弾いて 1 回だけ作り直させる。弾いた応答は rejected に入れて返す。
  * 作り直しも含めて全体で `budgetMs`（既定 45 秒）を超えない。超えそうなら timeout を返す。
@@ -49,10 +54,8 @@ export async function requestHint(
 ): Promise<HintOutcome> {
   const env = deps.env ?? process.env;
   const doFetch = deps.fetch ?? fetch;
-  const config = reviewConfig(env);
-  const { url, key } = config;
-  // ヒントだけ別のモデルの枠を使いたいときは AI_HINT_MODEL（無ければレビューと同じモデル）
-  const model = env.AI_HINT_MODEL?.trim() || config.model;
+  const { url, key } = reviewConfig(env);
+  const model = hintModel(env);
   if (!key) return { ok: false, reason: "no_key", rejected: [] };
   const deadline = Date.now() + (deps.budgetMs ?? HINT_TOTAL_BUDGET_MS);
   const minCallMs = deps.minCallMs ?? MIN_CALL_MS;
