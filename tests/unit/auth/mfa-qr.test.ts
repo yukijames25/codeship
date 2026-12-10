@@ -19,3 +19,15 @@ describe("qrSvgDataUrl", () => {
     expect(decodeURIComponent(url.slice(url.indexOf(",") + 1))).toBe(svg);
   });
 });
+
+describe("safeOtpauthUri", () => {
+  test("otpauth://totp/ で始まる URI だけをリンクにする", async () => {
+    const { safeOtpauthUri } = await import("@/lib/mfa-enroll");
+    expect(safeOtpauthUri("otpauth://totp/codeship:m?secret=AAAA&issuer=codeship")).toBe(
+      "otpauth://totp/codeship:m?secret=AAAA&issuer=codeship",
+    );
+    expect(safeOtpauthUri("javascript:alert(1)")).toBeNull();
+    expect(safeOtpauthUri("otpauth://x")).toBeNull();
+    expect(safeOtpauthUri(undefined)).toBeNull();
+  });
+});

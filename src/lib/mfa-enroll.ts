@@ -9,7 +9,7 @@ import { MFA_MESSAGES } from "@/lib/mfa-messages";
  */
 
 export type StartEnrollResult =
-  | { ok: true; factorId: string; qrDataUrl: string; secretGroups: string }
+  | { ok: true; factorId: string; qrDataUrl: string; secretGroups: string; otpauthUri: string | null }
   | { ok: false; message: string };
 
 export interface MfaFormState {
@@ -33,6 +33,14 @@ const SVG_DATA_PREFIX = "data:image/svg+xml;utf-8,";
 export function qrSvgDataUrl(qrCode: string): string {
   const svg = qrCode.startsWith(SVG_DATA_PREFIX) ? qrCode.slice(SVG_DATA_PREFIX.length) : qrCode;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * スマホのアプリ（iPhone の「パスワード」など）に直接追加するリンク。
+ * otpauth://totp/ で始まるときだけ返し、それ以外は null（リンクを出さない）。
+ */
+export function safeOtpauthUri(uri: string | undefined): string | null {
+  return typeof uri === "string" && uri.startsWith("otpauth://totp/") ? uri : null;
 }
 
 /** 秘密の文字を 4 文字ずつ空白で区切る（書き写しやすくする） */
@@ -61,6 +69,7 @@ export async function enrollTotp(supabase: SupabaseClient, user: User, prefix: s
       factorId: data.id,
       qrDataUrl: qrSvgDataUrl(data.totp.qr_code),
       secretGroups: groupSecret(data.totp.secret),
+      otpauthUri: safeOtpauthUri(data.totp.uri),
     };
   } catch {
     return { ok: false, message: MFA_MESSAGES.enrollFailed };

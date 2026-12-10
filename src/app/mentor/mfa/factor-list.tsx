@@ -121,6 +121,14 @@ function BackupEnroll() {
         {/* eslint-disable-next-line @next/next/no-img-element -- data URL の QR は最適化しない */}
         <img src={enrollment.qrDataUrl} alt="認証アプリで読みとる QR コード" width={192} height={192} className="bg-white p-2" />
         <code className="select-all break-all font-mono text-lg tracking-wider">{enrollment.secretGroups}</code>
+        {enrollment.otpauthUri && (
+          <div className="flex flex-col items-start gap-1">
+            <a href={enrollment.otpauthUri} className="btn">
+              {MFA_MESSAGES.addToAppLink}
+            </a>
+            <p className="text-sm">{MFA_MESSAGES.addToAppHint}</p>
+          </div>
+        )}
       </div>
       <input type="hidden" name="factorId" value={enrollment.factorId} />
       <div className="flex flex-col gap-2">
