@@ -50,7 +50,7 @@ export function buildReviewMessages(
     input.remainingDays === null
       ? "残り日数は不明。60日を目安に規模を考えてください。"
       : input.remainingDays < 0
-        ? `目標日を ${-input.remainingDays} 日過ぎています。終了日を延ばす必要があります。延ばしたあとの日数は分からないので、60日を目安に規模を考えてください。`
+        ? `目標の終了日を ${-input.remainingDays} 日過ぎています。終了日を延ばす必要があります。延ばしたあとの日数は分からないので、60日を目安に規模を考えてください。`
         : `残り日数は ${input.remainingDays} 日です。`;
 
   const criteria = input.criteria
