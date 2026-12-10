@@ -75,8 +75,21 @@ describe("requestHint", () => {
   it("429 → rate_limited（作り直さない）", async () => {
     const f = vi.fn().mockResolvedValue(new Response("", { status: 429 }));
     const r = await requestHint(input, { fetch: f, env });
-    expect(r).toEqual({ ok: false, reason: "rate_limited", rejected: [] });
+    expect(r).toEqual({ ok: false, reason: "rate_limited", scope: "minute", rejected: [] });
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("429 の retry-after が長ければ（1 日の枠を使い切った）scope は day", async () => {
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 429, headers: { "retry-after": "5400" } }));
+    const r = await requestHint(input, { fetch: f, env });
+    expect(r).toEqual({ ok: false, reason: "rate_limited", scope: "day", rejected: [] });
+    const g = vi.fn().mockResolvedValue(new Response("", { status: 429, headers: { "retry-after": "12" } }));
+    expect(await requestHint(input, { fetch: g, env })).toEqual({
+      ok: false,
+      reason: "rate_limited",
+      scope: "minute",
+      rejected: [],
+    });
   });
 
   it("作り直しで 429 なら rate_limited と 1 回目の弾いた文", async () => {
@@ -85,7 +98,7 @@ describe("requestHint", () => {
       .mockResolvedValueOnce(res(codey))
       .mockResolvedValueOnce(new Response("", { status: 429 }));
     const r = await requestHint(input, { fetch: f, env });
-    expect(r).toEqual({ ok: false, reason: "rate_limited", rejected: [codey] });
+    expect(r).toEqual({ ok: false, reason: "rate_limited", scope: "minute", rejected: [codey] });
   });
 
   it("HTTP エラー・例外・空の応答は error", async () => {

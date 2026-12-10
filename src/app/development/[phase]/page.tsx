@@ -7,10 +7,11 @@ import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
 import { requireUser } from "@/lib/auth";
 import { PHASE_IDS, getPhase, isPhaseId } from "@/lib/content/phase";
 import { dateTimeInTokyo } from "@/lib/dates";
-import { RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepAfter, remainingDaysLabel } from "@/lib/development";
+import { RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepLink, remainingDaysLabel } from "@/lib/development";
 import { loadMyDevelopment } from "../load-development";
 import { PhaseEditor } from "./phase-editor";
 import { ReviewView } from "./review-view";
+import { PhaseVersionList } from "./version-list";
 
 // ログイン中のユーザーの成果物を見るので、ビルド時に静的生成しない
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
   const myReviews = reviews.filter((r) => r.phase === phaseId);
   const criteria = phase.criteria.map((c) => ({ id: c.id, title: c.title }));
   const remaining = remainingDaysLabel(profile.targetEndDate);
-  const next = nextStepAfter(phaseId);
+  const next = nextStepLink(phaseId);
 
   return (
     <>
@@ -67,19 +68,9 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           {status.reviewed && (
             <p className="panel mt-4 border-l-4 border-l-ok px-4 py-3">
               このフェーズのレビューを受けました。
-              {next.kind === "phase" ? (
-                <Link href={`/development/${next.phase}`} className="ml-1 font-bold text-link underline underline-offset-4">
-                  次は{getPhase(next.phase).title}へ
-                </Link>
-              ) : next.kind === "project" ? (
-                <Link href={next.href} className="ml-1 font-bold text-link underline underline-offset-4">
-                  次は実装へ
-                </Link>
-              ) : (
-                <Link href={next.href} className="ml-1 font-bold text-link underline underline-offset-4">
-                  ホームへ戻る
-                </Link>
-              )}
+              <Link href={next.href} className="ml-1 font-bold text-link underline underline-offset-4">
+                {next.label}
+              </Link>
             </p>
           )}
         </div>
@@ -135,6 +126,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
             locked={locked}
             reviewMax={REVIEW_BODY_MAX}
             criteria={criteria}
+            next={next}
           />
         </section>
 
@@ -142,18 +134,15 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           <h2 id="versions-heading" className="section-title">
             保存した版（{versions.length}）
           </h2>
-          {versions.length === 0 ? (
-            <p className="meta">まだ保存していません</p>
-          ) : (
-            <ul className="panel divide-y divide-line">
-              {versions.map((a) => (
-                <li key={a.id} className="flex flex-wrap gap-x-3 px-4 py-2">
-                  <span>版 {versionNo.get(a.id)}</span>
-                  <span className="meta">{dateTimeInTokyo(a.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {versions.length > 0 && <p className="meta mb-2">版を開くと、そのときの文章を読めます</p>}
+          <PhaseVersionList
+            versions={versions.map((a) => ({
+              id: a.id,
+              no: versionNo.get(a.id) ?? 0,
+              body: a.body,
+              created_at: a.created_at,
+            }))}
+          />
         </section>
 
         <section aria-labelledby="reviews-heading" className="space-y-6">
@@ -168,7 +157,12 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
                 <h3 className="font-bold">
                   {dateTimeInTokyo(r.created_at)}
                   {versionNo.has(r.artifact_id) && (
-                    <span className="meta ml-3 font-normal">版 {versionNo.get(r.artifact_id)} へのレビュー</span>
+                    <a
+                      href={`#version-${r.artifact_id}`}
+                      className="meta ml-3 font-normal text-link underline underline-offset-4"
+                    >
+                      版 {versionNo.get(r.artifact_id)} へのレビュー
+                    </a>
                   )}
                 </h3>
                 {r.status === "ok" && r.result ? (

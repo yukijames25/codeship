@@ -18,7 +18,7 @@ import {
   type PhaseStatus,
   type ReviewRow,
 } from "@/lib/development";
-import { requestReview } from "@/lib/review/client";
+import { requestReview, type ReviewOutcome } from "@/lib/review/client";
 import type { ReviewResult } from "@/lib/review/result";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -32,8 +32,15 @@ const NOT_SAVED = "先に保存してください";
 const REVIEW_TOO_LONG = "長すぎます。8,000字以内にしてからレビューを受けてください（保存はできています）";
 const DAILY_LIMIT = "今日のレビューは20回までです。明日またどうぞ";
 const RATE_LIMITED = "AI が混み合っています。しばらく待ってからもう一度どうぞ。先に進むことはできます";
+const RATE_LIMITED_DAY = "今日は AI の無料枠を使い切りました。明日またレビューできます。先に進むことはできます";
 const UNAVAILABLE = "いまは AI のレビューを受けられませんでした。先に進めます。あとでもう一度レビューできます";
 const TIMED_OUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ。先に進むことはできます";
+
+function unavailableMessage(outcome: Extract<ReviewOutcome, { status: "unavailable" }>): string {
+  if (outcome.reason === "rate_limited") return outcome.scope === "day" ? RATE_LIMITED_DAY : RATE_LIMITED;
+  if (outcome.reason === "timeout") return TIMED_OUT;
+  return UNAVAILABLE;
+}
 const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
 const REVIEW_SAVE_FAILED = "AI のレビューを保存できませんでした。時間をおいてもう一度お試しください";
 const ENTER_FAILED = "開発期へ進めませんでした。時間をおいてもう一度お試しください";
@@ -213,7 +220,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     if (outcome.status === "ok") return { ok: true, review: { status: "ok", result: outcome.result } };
     return {
       ok: true,
-      review: { status: "unavailable", message: outcome.reason === "rate_limited" ? RATE_LIMITED : outcome.reason === "timeout" ? TIMED_OUT : UNAVAILABLE },
+      review: { status: "unavailable", message: unavailableMessage(outcome) },
     };
   } catch (e) {
     console.error("reviewArtifact failed", e);

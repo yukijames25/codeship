@@ -5,12 +5,14 @@ import { Nav } from "@/app/_components/nav";
 import { requireUser } from "@/lib/auth";
 import { getAssignment } from "@/lib/content/load";
 import { getLesson } from "@/lib/content/lesson";
+import { reviewFirstLink } from "@/lib/development";
 import { guideTemplateOf, relatedTitlesFor } from "@/lib/project/guide-links";
 import { libUpdateNeeded } from "@/lib/project/lib-update";
 import { listVersions, loadOwnProject, loadVersion } from "@/lib/project/server";
 import { loadProjectGuide, loadProjectTemplate, type ProjectGuide, type TemplateId } from "@/lib/project/templates";
 import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { loadMyDevelopment } from "../load-development";
 import {
   publishProject,
   refreshProjectLib,
@@ -41,6 +43,19 @@ const actions = {
   hintRemaining,
 };
 
+/**
+ * 実装の前のフェーズで、まだレビューを受けていないものへの案内。注意を出すためだけなので、
+ * 読めなくてもエディタは使えるよう、null にして記録だけ残す
+ */
+async function loadReviewFirstOrNull(userId: string): Promise<ReturnType<typeof reviewFirstLink>> {
+  try {
+    return reviewFirstLink((await loadMyDevelopment(userId)).statuses);
+  } catch (e) {
+    console.error("loadMyDevelopment failed", e);
+    return null;
+  }
+}
+
 /** 道すじを読む。読めなくても（guide.yaml の形の誤り）エディタは使えるよう、null にして記録だけ残す */
 function loadGuideOrNull(id: TemplateId): ProjectGuide | null {
   try {
@@ -57,7 +72,7 @@ export default async function ProjectPage(props: { searchParams: Promise<{ versi
   const { version: versionParam } = await props.searchParams;
 
   const supabase = await createSupabaseServerClient();
-  const project = await loadOwnProject(supabase, userId);
+  const [project, reviewFirst] = await Promise.all([loadOwnProject(supabase, userId), loadReviewFirstOrNull(userId)]);
 
   let body: React.ReactNode;
   if (!project) {
@@ -112,6 +127,15 @@ export default async function ProjectPage(props: { searchParams: Promise<{ versi
           <p className="meta">開発期</p>
           <h1 className="page-title">実装</h1>
         </div>
+        {reviewFirst && (
+          <p className="panel border-l-4 border-l-warn px-4 py-3">
+            {reviewFirst.text}
+            <br />
+            <Link href={reviewFirst.href} className="text-link underline underline-offset-4">
+              {reviewFirst.label}
+            </Link>
+          </p>
+        )}
         {body}
       </main>
     </>

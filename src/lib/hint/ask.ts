@@ -22,6 +22,8 @@ import {
   DAILY_LIMIT,
   CONVERSATION_NOT_FOUND,
   AI_UNAVAILABLE,
+  AI_BUSY,
+  AI_DAY_EXHAUSTED,
   CODE_ONLY,
   AI_TIMEOUT,
   SEND_FAILED,
@@ -71,6 +73,7 @@ function isFail(x: Session | Fail): x is Fail {
 function failMessage(outcome: Extract<HintOutcome, { ok: false }>): string {
   if (outcome.reason === "code_only") return CODE_ONLY;
   if (outcome.reason === "timeout") return AI_TIMEOUT;
+  if (outcome.reason === "rate_limited") return outcome.scope === "day" ? AI_DAY_EXHAUSTED : AI_BUSY;
   return AI_UNAVAILABLE;
 }
 
