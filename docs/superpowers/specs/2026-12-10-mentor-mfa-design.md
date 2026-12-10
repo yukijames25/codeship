@@ -79,8 +79,18 @@ export const MENTOR_MFA_POLICY: MentorMfaPolicy = "required";
 
 1. `login` の Server Action: ログイン後、役割が mentor で gate が `ok` でなければ、`/mentor/mfa/verify`（または setup）へ。学習者はこれまでどおり `/` へ。
 2. コード入力 → `mfa.challenge({ factorId })` → `mfa.verify({ factorId, challengeId, code })`。認証アプリが2つあるときは、どれで入れるかをえらべる（既定は最初のもの）。
-3. 成功 → `next`（`/mentor` 以下のパスだけ。ほかは `/mentor`）へ。トークンを更新しても `aal2` は続くので、ログアウトまで聞き直さない。
+3. 成功 → `next` へ（使ってよい値は下の「`next` に使ってよい値」だけ。ほかは `/mentor`）。トークンを更新しても `aal2` は続くので、ログアウトまで聞き直さない。
 4. まちがいの回数は Supabase の既定の回数制限にまかせる。画面は同じメッセージを出すだけ。
+
+#### `next` に使ってよい値（ここが唯一の決まり）
+
+【決定】verify の `next` に使ってよいのは、次の2種類だけ。判定は `src/lib/mfa.ts` の `safeMfaNext(next)` 1か所にまとめ、verify のページ・action・`requireMentor`・パスワード再設定は全部これを使う。
+
+1. `/mentor` 以下のパス: `/mentor` ちょうど、または `/mentor/` で始まるもの（例: `/mentor/learners/<ID>`）。
+2. `/auth/set-password` ちょうど（パスワード再設定から来たとき）。
+
+- それ以外は全部 `/mentor` にする。例: 空、`/`、`/mentorx`、`/auth/set-password/x`、`//example.com`、`https://example.com/mentor`、`/mentor\..`（`\` を含む）、`/auth/callback`。
+- クエリ（`?`）やハッシュ（`#`）が付いた値は、許すパスに当たっても付けたまま使わない（パスの部分だけを見て、合えばパスだけを返す）。
 
 ### 守る場所（サーバー側、全部）
 
@@ -90,7 +100,25 @@ export const MENTOR_MFA_POLICY: MentorMfaPolicy = "required";
 - メンター専用の Route Handler は今は無い。作るときは `getMentorAccess()` で 401/403 の JSON を返す。
 - MFA の画面自身（setup / verify / 設定）は `requireMentorSignedIn()`（役割だけ見る、gate は見ない）を使う。ループしない。
 - proxy は変えない（gate をしない）。
-- パスワード再設定（`/auth/set-password`）: Supabase は認証アプリのあるユーザーに `aal2` を求める（`insufficient_aal`）。メンターで `aal1` なら `/mentor/mfa/verify?next=/auth/set-password` へ。【要確認】実際のエラーコードは実装時に確かめる。
+- パスワード再設定（`/auth/set-password`）: 下の「パスワード再設定」。
+
+### パスワード再設定（`/auth/set-password`）
+
+今の `setPassword`（`src/app/auth/set-password/actions.ts`）は `getUser()` と `updateUser({ password })` しか呼ばない。再設定のリンク（Supabase の `/recover` や `createInvite` のリンク）で入ったセッションは `aal1` なので、Supabase が `aal2` を求めなければ、メールを開けただけの人がメンターのパスワードを変えられてしまう。
+
+【決定】Supabase のエラーコード（`insufficient_aal` など）には頼らない。`updateUser` を呼ぶ **前に** アプリで決める。
+
+- 条件（全部そろったら止める）:
+  1. 役割が `mentor`（`profiles.role`。自分の行は `aal1` でも読める）。
+  2. `getUser()` の `user.factors` に `factor_type === "totp"` かつ `status === "verified"` のものが1つ以上ある。
+  3. `getClaims()` の `claims.aal !== "aal2"`。
+- 止めたら `/mentor/mfa/verify?next=/auth/set-password` へ redirect する。コードを入れると `safeMfaNext` が `/auth/set-password` をそのまま通すので、再設定の画面にもどる。
+- 方針（`off` / `optional` / `required`）には関係なく、認証アプリが登録ずみなら必ず確かめる。認証アプリが無いメンター（まだ登録前）は、今までどおり再設定できる（確かめるコードが無いため）。学習者は何も変わらない。
+- 判定は `src/lib/mfa.ts` の `needsMfaForPasswordChange()` 1つにまとめる。役割・factor・aal のどれかが読めない（エラー）ときは「止める」側にたおす: `updateUser` を呼ばず、今と同じ「パスワードを設定できませんでした。時間をおいてもう一度お試しください」を返す（学習者を verify へ送らないため、redirect はしない）。
+- どこで確かめるか: **ページと action の両方**。
+  - ページ（`page.tsx`）: 開いたときに確かめて redirect する。入力してから止められることが無いようにするため。
+  - action（`setPassword`）: `updateUser` の直前にもう一度確かめる。Server Action はページを通らずに直接呼べるので、こちらが本当の守り。止めるときは `redirect()` を使う（`try` の外で呼ぶ。`redirect` は例外を投げるため）。
+- Supabase 側のチェック（`aal2` を求めるエラー）は二重目の守りとして残す。`updateUser` がエラーを返したら、今と同じ「パスワードを設定できませんでした…」を出す。エラーコードがどれでも動きが変わらないので、【要確認】は要らなくなる。
 
 ### 学習者
 
@@ -149,7 +177,9 @@ $$;
   - `mentorMfaGate`: 3つの方針 × 状態の表を全部。
   - `requireMentor`: 学習者 → 404、メンター aal1 → verify へ、認証アプリなし → setup へ、aal2 → 通る（Supabase はモック）。
   - `getMentorAccess` と `ai-check` / `invite` の action: `mfa` のメッセージ、service role を作らないこと。
-  - setup / verify の action: 6けた以外は送らない、まちがいのメッセージ、未確認の factor を先に消す、`next` は `/mentor` 以下だけ。
+  - setup / verify の action: 6けた以外は送らない、まちがいのメッセージ、未確認の factor を先に消す。
+  - `safeMfaNext`: 表で全部。通る → `/mentor`、`/mentor/learners/<ID>`、`/auth/set-password`。`/mentor` になる → 空、`/`、`/mentorx`、`/auth/set-password/x`、`/auth/callback`、`//example.com`、`https://example.com/mentor`、`\` を含むもの。`/auth/set-password?x=1` → `/auth/set-password`。verify の action が成功したとき、この結果へ redirect すること（`next=/auth/set-password` で `/auth/set-password` へ行く）。
+  - `needsMfaForPasswordChange` と `setPassword`: メンター・verified TOTP あり・`aal1` → verify（`next=/auth/set-password`）へ redirect し、`updateUser` を **呼ばない**。メンター・`aal2` → `updateUser` を呼ぶ。メンター・認証アプリなし → 呼ぶ。未確認（unverified）の factor だけ → 呼ぶ。学習者 → 呼ぶ。役割や claims が読めない → 呼ばず、「時間をおいて」のメッセージ。`set-password/page.tsx` も同じ条件で redirect すること。
   - `login` の action: メンター → verify / setup、学習者 → `/`。
   - 見張り: `src/app/mentor/**/actions.ts` と `/mentor` 以下の `page.tsx` が `requireMentor` か `getMentorAccess` を使っていること（ファイルを読んで調べる）。
 - DB（PGlite, `tests/db/mentor-mfa-rls.test.ts`）: テスト用の shim に `auth.jwt()` を足す（`request.jwt.claims` を読む）。メンター aal1 → 他人の提出が 0 行・自分の profile は読める、aal2 → 全員読める、学習者は aal に関係なく自分の行だけ。
