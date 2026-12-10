@@ -27,6 +27,10 @@ function subscribeNarrow(onChange: () => void) {
   return () => mq.removeEventListener("change", onChange);
 }
 
+// basicSetup は毎回同じオブジェクトを渡す（新しいオブジェクトだとエディタの設定が入力のたびに作り直される）
+const SETUP_WIDE = { foldGutter: true } as const;
+const SETUP_NARROW = { foldGutter: false } as const;
+
 /** 狭い画面では長い行を折り返す（横にスクロールしなくても読めるように）。PC では行の形をそのまま見せる */
 export function editorExtensions(language: EditorLanguage, label: string, wrap: boolean): Extension[] {
   const extensions = [LANGUAGE[language](), EditorView.contentAttributes.of({ "aria-label": label })];
@@ -59,7 +63,7 @@ export default function CodeEditor({
       value={value}
       onChange={onChange}
       extensions={extensions}
-      basicSetup={{ foldGutter: !narrow }}
+      basicSetup={narrow ? SETUP_NARROW : SETUP_WIDE}
       theme={dracula}
       height={height}
       className="text-sm"
