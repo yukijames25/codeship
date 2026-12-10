@@ -185,7 +185,7 @@
   background-color: var(--color-surface-raised);
 }
 
-/* ボタン: 形と大きさは btn（36px）/ btn-sm（32px）、色は btn-primary などで選ぶ */
+/* ボタン: 形と大きさは btn（36px）/ btn-sm（32px）、色は btn-primary などで選ぶ。指で押す端末ではどちらも 44px */
 @utility btn {
   display: inline-flex;
   align-items: center;
@@ -203,12 +203,19 @@
     cursor: not-allowed;
     opacity: 0.6;
   }
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
 }
 
+/* btn の後に min-height を上書きするので、指で押す端末の 44px もここで指定し直す */
 @utility btn-sm {
   min-height: 2rem;
   padding: 0.125rem 0.75rem;
   font-size: var(--text-sm);
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
 }
 
 /* 主な操作（1つの画面に1つ） */
@@ -257,7 +264,7 @@
   color: var(--color-fg);
 }
 
-/* 入力欄（input / select / textarea） */
+/* 入力欄（input / select / textarea）。指で押す端末では 44px（文字の大きさはファイルの最後で 16px にする） */
 @utility field {
   min-height: 2.5rem;
   padding: 0.375rem 0.75rem;
@@ -265,6 +272,9 @@
   border-radius: var(--radius);
   font-size: var(--text-base);
   line-height: 1.6;
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
 }
 
 /* 文字列の中のコード（基準・考察の問いなどの `…`）。解説の中のインラインコードと同じ見た目 */
@@ -444,5 +454,18 @@ a.text-link:visited,
   /* 節の見出しだけがページの最後に残らないように */
   h2 {
     break-after: avoid;
+  }
+}
+
+/*
+ * iOS Safari は 16px 未満の入力欄にフォーカスすると自動で拡大するので、タッチ端末だけ 16px にする。
+ * .field や text-sm（utilities の層）より強くするため、@layer の外に置く。ピンチでの拡大は禁じない。
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .cm-editor {
+    font-size: var(--text-prose);
   }
 }
