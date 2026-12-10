@@ -1,13 +1,19 @@
 import type { Assignment } from "@/lib/content/schema";
 import type { PhaseId } from "@/lib/content/phase";
 import { nextPhase, phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
+import { daysRemaining, todayInTokyo } from "@/lib/dates";
 import { summarizeProgress, type SubmissionSummaryRow } from "@/lib/progress";
 
 export interface LearnerSummary {
   submitted: number;
   total: number;
   lastSubmittedAt: string | null;
+  /** 最後の活動の時刻。提出・成果物の保存・AI レビュー・プロジェクトの保存のうち、いちばん新しいもの。 */
+  lastActivityAt: string | null;
+  /** 開発期の成果物（企画など）をいちばん新しく保存した時刻。基礎期なら null。 */
+  lastArtifactAt: string | null;
   pendingCount: number;
+  /** 未解決のつまずきの数 */
   stumbleCount: number;
   phase: "basics" | "development";
   /** 開発期の学習者が次に進むフェーズ。基礎期、または全フェーズ済みなら null。 */
@@ -20,6 +26,23 @@ export interface DevelopmentInput {
   phase: "basics" | "development";
   artifacts: ArtifactRow[];
   reviews: ReviewRow[];
+  /** プロジェクトの updated_at（自動保存と版の保存で新しくなる）。プロジェクトが無ければ null。 */
+  projectUpdatedAt?: string | null;
+}
+
+/** ISO の時刻のうち、いちばん新しいもの。1つも無ければ null。 */
+function latest(times: Iterable<string | null | undefined>): string | null {
+  let last: string | null = null;
+  for (const t of times) {
+    if (!t) continue;
+    if (last === null || Date.parse(t) > Date.parse(last)) last = t;
+  }
+  return last;
+}
+
+/** その時刻から今日まで、日本時間の日付で何日たったか（今日なら 0）。 */
+export function daysSinceInTokyo(iso: string, now: Date = new Date()): number {
+  return 0 - daysRemaining(todayInTokyo(new Date(iso)), now);
 }
 
 /** メンターの一覧の「期」の欄。 */
@@ -28,7 +51,10 @@ export function developmentStageLabel(s: Pick<LearnerSummary, "nextDevelopmentPh
   return s.retroReviewed ? "開発期: 振り返りまでレビュー済み" : "開発期: 計画のレビュー済み（実装中）";
 }
 
-/** 学習者1人分の集計。pendingCount は最新の提出が partial（考察の採点待ち）の課題の数。 */
+/**
+ * 学習者1人分の集計。pendingCount は最新の提出が partial（考察の採点待ち）の課題の数。
+ * stumbleCount は呼び出し側で数えた、未解決のつまずきの数。
+ */
 export function summarizeLearner(
   assignments: Assignment[],
   rows: SubmissionSummaryRow[],
@@ -37,17 +63,23 @@ export function summarizeLearner(
 ): LearnerSummary {
   const { byId, submittedCount } = summarizeProgress(assignments, rows);
   const pendingCount = Object.values(byId).filter((p) => p.latestStatus === "partial").length;
-  let last: string | null = null;
-  for (const r of rows) {
-    if (!byId[r.assignment_id]) continue;
-    if (last === null || Date.parse(r.created_at) > Date.parse(last)) last = r.created_at;
-  }
+  const last = latest(rows.filter((r) => byId[r.assignment_id]).map((r) => r.created_at));
+  const lastArtifactAt =
+    development.phase === "development" ? latest(development.artifacts.map((a) => a.created_at)) : null;
+  const lastActivityAt = latest([
+    last,
+    ...development.artifacts.map((a) => a.created_at),
+    ...development.reviews.map((r) => r.created_at),
+    development.projectUpdatedAt,
+  ]);
   const statuses =
     development.phase === "development" ? phaseStatuses(development.artifacts, development.reviews) : [];
   return {
     submitted: submittedCount,
     total: assignments.length,
     lastSubmittedAt: last,
+    lastActivityAt,
+    lastArtifactAt,
     pendingCount,
     stumbleCount,
     phase: development.phase,
