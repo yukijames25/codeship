@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { needsMfaForPasswordChange, PASSWORD_MFA_VERIFY_URL } from "@/lib/mfa";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SetPasswordForm } from "./set-password-form";
 
@@ -11,6 +12,9 @@ export default async function SetPasswordPage() {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/login");
+  // 認証アプリを登録ずみのメンターが aal1（再設定リンクで入った）なら、入力の前にコードを確かめる。
+  // 読めない（"error"）ときはページを出す。止めるのは action（updateUser の前にもう一度確かめる）。
+  if ((await needsMfaForPasswordChange(supabase)) === "verify") redirect(PASSWORD_MFA_VERIFY_URL);
 
   return (
     <main className="page max-w-form">

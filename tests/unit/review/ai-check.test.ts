@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const getUserRoleOrNull = vi.fn<() => Promise<{ userId: string; role: "learner" | "mentor" } | null>>();
+const MFA_PENDING_MESSAGE = "確認コードの入力がまだです。ページを読みなおしてください。";
+const getMentorAccess = vi.fn<() => Promise<"ok" | "signed_out" | "not_mentor" | "mfa">>();
 const requireMentor = vi.fn();
-vi.mock("@/lib/auth", () => ({ getUserRoleOrNull, requireMentor }));
+vi.mock("@/lib/auth", () => ({ getMentorAccess, requireMentor, MFA_PENDING_MESSAGE }));
 
 const { checkAi } = await import("@/app/mentor/ai-check/actions");
 const { default: MentorAiCheckPage } = await import("@/app/mentor/ai-check/page");
@@ -19,8 +20,8 @@ beforeEach(() => {
   vi.stubEnv("AI_REVIEW_URL", "");
   vi.stubEnv("AI_REVIEW_MODEL", "");
   vi.stubEnv("AI_HINT_MODEL", "");
-  getUserRoleOrNull.mockReset();
-  getUserRoleOrNull.mockResolvedValue({ userId: "m1", role: "mentor" });
+  getMentorAccess.mockReset();
+  getMentorAccess.mockResolvedValue("ok");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -139,10 +140,16 @@ describe("checkAi（AI の接続確認）", () => {
   });
 
   test("メンターでなければ断り、AI を呼ばない", async () => {
-    getUserRoleOrNull.mockResolvedValue({ userId: "u1", role: "learner" });
+    getMentorAccess.mockResolvedValue("not_mentor");
     expect(await checkAi()).toEqual({ ok: false, message: "この操作はメンターだけができます" });
-    getUserRoleOrNull.mockResolvedValue(null);
+    getMentorAccess.mockResolvedValue("signed_out");
     expect(await checkAi()).toEqual({ ok: false, message: "ログインが切れました。もう一度ログインしてください" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("確認コードの入力がまだ（mfa）なら断り、AI を呼ばない", async () => {
+    getMentorAccess.mockResolvedValue("mfa");
+    expect(await checkAi()).toEqual({ ok: false, message: MFA_PENDING_MESSAGE });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

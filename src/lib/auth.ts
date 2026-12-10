@@ -1,4 +1,7 @@
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { notFound, redirect } from "next/navigation";
+import { MENTOR_MFA_POLICY } from "@/config/mfa";
+import { mentorMfaGate, readMentorMfaState, safeMfaNext } from "@/lib/mfa";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface Profile {
@@ -61,28 +64,94 @@ export async function getUserRoleOrNull(): Promise<{ userId: string; role: Profi
   return { userId: userData.user.id, role: data.role };
 }
 
-/** ログイン中のユーザーとプロフィールを返す。未ログインなら /login へ。 */
-export async function requireUser(): Promise<{ userId: string; profile: Profile }> {
+const PROFILE_COLUMNS = "id, display_name, role, purpose, start_date, target_end_date, phase";
+
+type LoadResult =
+  | { kind: "ok"; supabase: SupabaseClient; user: User; profile: Profile }
+  | { kind: "signed_out" }
+  | { kind: "no_profile" };
+
+/**
+ * getUser()（1 回だけ）とプロフィールを読む。redirect はしない。
+ * 呼ぶ側が、ページなら redirect、action ならメッセージに変える。
+ */
+async function loadUserAndProfile(): Promise<LoadResult> {
   const supabase = await createSupabaseServerClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) redirect("/login");
+  if (userError || !userData.user) return { kind: "signed_out" };
 
-  const userId = userData.user.id;
+  const user = userData.user;
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, display_name, role, purpose, start_date, target_end_date, phase")
-    .eq("id", userId)
+    .select(PROFILE_COLUMNS)
+    .eq("id", user.id)
     .single<ProfileRow>();
-  // ログイン済みなのにプロフィールが無い場合、/login に戻すとループするので理由つきで戻す
-  // （/login は error=profile のときログイン済みでも / へ送り返さない）
-  if (error || !data) redirect("/login?error=profile");
+  if (error || !data) return { kind: "no_profile" };
 
-  return { userId, profile: toProfile(data) };
+  return { kind: "ok", supabase, user, profile: toProfile(data) };
 }
 
-/** メンターだけが通れる。メンターでなければ 404。 */
-export async function requireMentor(): Promise<{ userId: string; profile: Profile }> {
-  const result = await requireUser();
-  if (result.profile.role !== "mentor") notFound();
-  return result;
+/** ページ用: 未ログインなら /login、プロフィールが無ければ理由つきで /login へ。 */
+async function requireLoaded(): Promise<{ supabase: SupabaseClient; user: User; profile: Profile }> {
+  const loaded = await loadUserAndProfile();
+  if (loaded.kind === "signed_out") redirect("/login");
+  // ログイン済みなのにプロフィールが無い場合、/login に戻すとループするので理由つきで戻す
+  // （/login は error=profile のときログイン済みでも / へ送り返さない）
+  if (loaded.kind === "no_profile") redirect("/login?error=profile");
+  return loaded;
+}
+
+/** ログイン中のユーザーとプロフィールを返す。未ログインなら /login へ。 */
+export async function requireUser(): Promise<{ userId: string; profile: Profile }> {
+  const { user, profile } = await requireLoaded();
+  return { userId: user.id, profile };
+}
+
+/**
+ * メンターだけが通れる（ページと、redirect してよい Server Action 用）。
+ * メンターでなければ 404。二段階認証がまだなら、登録（setup）か確認（verify）の画面へ。
+ * nextPath は確認のあとに戻る先（自分のパス）。省略時は /mentor。safeMfaNext を通す。
+ */
+export async function requireMentor(nextPath?: string): Promise<{ userId: string; profile: Profile }> {
+  const { supabase, user, profile } = await requireLoaded();
+  if (profile.role !== "mentor") notFound();
+
+  const state = await readMentorMfaState(supabase, user);
+  const gate = mentorMfaGate(MENTOR_MFA_POLICY, state);
+  if (gate === "enroll") redirect("/mentor/mfa/setup");
+  if (gate === "verify") redirect(`/mentor/mfa/verify?next=${encodeURIComponent(safeMfaNext(nextPath))}`);
+
+  return { userId: user.id, profile };
+}
+
+/**
+ * メンターかどうかだけを見る（二段階認証の gate は見ない）。
+ * 二段階認証の画面（登録・確認・設定）用。ここで gate を見ると画面がループする。
+ */
+export async function requireMentorSignedIn(): Promise<{ userId: string; profile: Profile; user: User }> {
+  const { user, profile } = await requireLoaded();
+  if (profile.role !== "mentor") notFound();
+  return { userId: user.id, profile, user };
+}
+
+/** メッセージで返す Server Action 用の、メンターの入口の結果 */
+export type MentorAccess = "ok" | "signed_out" | "not_mentor" | "mfa";
+
+/** 二段階認証のコードがまだのときに action が返すメッセージ */
+export const MFA_PENDING_MESSAGE = "確認コードの入力がまだです。ページを読みなおしてください。";
+
+/**
+ * メッセージで返す Server Action 用（redirect しない）。
+ * "ok" のときだけ先へ進み、service role のクライアントはそのあとに作る。読めない・例外は "signed_out"。
+ */
+export async function getMentorAccess(): Promise<MentorAccess> {
+  try {
+    const loaded = await loadUserAndProfile();
+    if (loaded.kind !== "ok") return "signed_out";
+    if (loaded.profile.role !== "mentor") return "not_mentor";
+    const state = await readMentorMfaState(loaded.supabase, loaded.user);
+    return mentorMfaGate(MENTOR_MFA_POLICY, state) === "ok" ? "ok" : "mfa";
+  } catch {
+    return "signed_out";
+  }
 }

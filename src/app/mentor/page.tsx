@@ -6,6 +6,7 @@ import { dateTimeInTokyo, tokyoDayStartIso } from "@/lib/dates";
 import { getPhase } from "@/lib/content/phase";
 import { remainingDaysLabel, type ArtifactRow, type ReviewRow } from "@/lib/development";
 import { aiUsageLabel, daysSinceInTokyo, developmentStageLabel, summarizeLearner, todayAiUsage } from "@/lib/mentor";
+import { MFA_MESSAGES } from "@/lib/mfa-messages";
 import { sortAssignments, type SubmissionSummaryRow } from "@/lib/progress";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -33,8 +34,13 @@ type ReviewMeta = Pick<ReviewRow, "id" | "artifact_id" | "phase" | "status" | "c
 /** 最後の活動からこの日数たったら、目立たせる */
 const QUIET_DAYS = 3;
 
-export default async function MentorPage() {
+export default async function MentorPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { profile } = await requireMentor();
+  const { mfa } = await searchParams;
   const assignments = sortAssignments(loadAllAssignments());
   const supabase = await createSupabaseServerClient();
 
@@ -174,10 +180,23 @@ export default async function MentorPage() {
       <main className="page max-w-wide space-y-8">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h1 className="page-title">進捗</h1>
-          <Link href="/mentor/ai-check" className="meta text-link underline underline-offset-4">
-            AI の接続を確かめる
-          </Link>
+          <div className="flex flex-wrap gap-x-4">
+            <Link href="/mentor/ai-check" className="meta text-link underline underline-offset-4">
+              AI の接続を確かめる
+            </Link>
+            <Link href="/mentor/mfa" className="meta text-link underline underline-offset-4">
+              {MFA_MESSAGES.settingsTitle}
+            </Link>
+          </div>
         </div>
+        {mfa === "registered" && (
+          <p role="status" className="panel px-4 py-3">
+            {MFA_MESSAGES.backupHint}{" "}
+            <Link href="/mentor/mfa" className="text-link underline underline-offset-4">
+              {MFA_MESSAGES.backupTitle}
+            </Link>
+          </p>
+        )}
         {error ? (
           <p role="alert" className="text-ng">
             学習者の情報を読み込めませんでした。時間をおいてもう一度お試しください
