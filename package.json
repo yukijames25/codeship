@@ -15,6 +15,7 @@
     "content:check": "tsx scripts/check-content.ts",
     "review:eval": "tsx --conditions=react-server scripts/review-eval.ts",
     "hint:eval": "tsx --conditions=react-server scripts/hint-eval.ts",
+    "grading:eval": "tsx --conditions=react-server scripts/grading-eval.ts",
     "grading:baseline": "tsx scripts/grading-baseline.ts",
     "mistakes:verify": "playwright test tests/browser/mistakes.spec.ts --trace off",
     "mistakes:stats": "tsx scripts/mistake-stats.ts",
