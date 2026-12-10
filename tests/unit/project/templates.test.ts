@@ -79,6 +79,48 @@ describe("loadProjectTemplate", () => {
     for (let n = 1; n <= guide.steps.length; n++) expect(app).toContain(`// ステップ${n}:`);
   });
 
+  it("shift の app.js の store.js の import の行に、道すじの部品の名前が全部ある（新しく始める人は import を書きかえない）", () => {
+    const app = loadProjectTemplate("shift")["app.js"];
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const line = app.split("\n").find((l) => l.startsWith("import {") && l.endsWith('from "./lib/store.js";'));
+    expect(line).toBeDefined();
+    const names = (line as string)
+      .slice((line as string).indexOf("{") + 1, (line as string).indexOf("}"))
+      .split(",")
+      .map((n) => n.trim());
+    const newParts = [
+      "getMe",
+      "setTrialRole",
+      "claimStaff",
+      "listPeriods",
+      "addPeriod",
+      "setPeriodDeadline",
+      "addMyShift",
+      "listMyShifts",
+      "cancelMyShift",
+      "getEntryStatus",
+      "setWeekdayRequired",
+      "setDayRequired",
+      "clearDayRequired",
+      "listDayBoard",
+      "listAllShifts",
+      "cutShift",
+      "changeShiftTime",
+    ];
+    for (const name of newParts) expect(names, name).toContain(name);
+    for (const step of guide.steps) {
+      for (const part of step.parts) {
+        if (part.from === "lib/store.js") expect(names, `${step.id}: ${part.name}`).toContain(part.name);
+      }
+    }
+  });
+
+  it("shift の config.js の1行目は、番号でなく「Supabase のステップ」と書く", () => {
+    const first = loadProjectTemplate("shift")["config.js"].split("\n")[0];
+    expect(first).not.toContain("ステップ6");
+    expect(first).toContain("Supabase のステップ");
+  });
+
   it("ひな形に本物らしいメールアドレスを書かない", () => {
     for (const id of TEMPLATE_IDS) {
       for (const [name, text] of Object.entries(loadProjectTemplate(id))) {
@@ -105,20 +147,69 @@ describe("loadProjectGuide", () => {
     expect(loadProjectGuide("empty")).toBeNull();
   });
 
-  it("shift の道すじは 6 前後のステップで、中身の確かめを通る", () => {
+  it("shift の道すじは 16 ステップで、中身の確かめを通る", () => {
     const guide = loadProjectGuide("shift") as ProjectGuide;
     expect(guide.steps.length).toBeGreaterThanOrEqual(5);
-    expect(guide.steps.length).toBeLessThanOrEqual(8);
+    expect(guide.steps.length).toBeLessThanOrEqual(17);
     expect(guide.steps.map((s) => s.id)).toEqual([
       "skeleton",
       "trial-setup",
       "trial-unlock",
       "add-staff",
       "shift-list",
+      "roles",
+      "who-am-i",
+      "periods",
+      "my-shifts",
+      "everyone-board",
+      "cancel-mine",
+      "deadline",
+      "required",
+      "trim",
       "supabase-login",
       "publish",
     ]);
     expect(checkProjectGuide("shift", guide, known())).toEqual([]);
+  });
+
+  it("ステップ1〜5は、前と同じ中身（番号の文を名前に直しただけ）", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const fixture = JSON.parse(fs.readFileSync("tests/fixtures/shift-guide-steps-1-5.json", "utf8"));
+    const firstFive = guide.steps.slice(0, 5).map((s) => ({
+      id: s.id,
+      title: s.title,
+      goal: s.goal,
+      hints: s.hints,
+      parts: s.parts,
+      done_check: s.done_check,
+    }));
+    expect(firstFive).toEqual(fixture);
+  });
+
+  it("ステップ6〜14の最初のヒントに、そのステップの部品の名前が全部ある（import の行に足すため）", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    for (const step of guide.steps.slice(5, 14)) {
+      expect(step.parts.length, step.id).toBeGreaterThan(0);
+      for (const part of step.parts) expect(step.hints[0], `${step.id}: ${part.name}`).toContain(part.name);
+      expect(step.hints[0], step.id).toContain("import");
+    }
+  });
+
+  it("roles のヒントは「部品を新しくする」と、お試しの役が練習用であることを教える", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const roles = guide.steps.find((s) => s.id === "roles") as ProjectGuide["steps"][number];
+    const hints = roles.hints.join("\n");
+    expect(hints).toContain("部品を新しくする");
+    expect(hints).toContain("お試しの役は練習用です。本番では、サーバーが役を決めます");
+  });
+
+  it("Supabase・公開・お試しのステップの文は、ほかのステップを番号（ステップ6・7）で指さない", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    for (const id of ["trial-setup", "supabase-login", "publish"]) {
+      const text = JSON.stringify(guide.steps.find((s) => s.id === id));
+      expect(text, id).not.toContain("ステップ6");
+      expect(text, id).not.toContain("ステップ7");
+    }
   });
 
   it("2回押しを防ぐヒントは、エラーのあとにボタンを戻すところ（try / catch / finally）まで教える", () => {
@@ -153,6 +244,14 @@ describe("loadProjectGuide", () => {
     expect(text).not.toContain("addEventListener(");
     expect(text).not.toContain("=>");
     expect(text).not.toMatch(EMAIL_RE);
+    // 学習者に使わせない書き方も、道すじに書かない
+    expect(text).not.toContain("&&");
+    expect(text).not.toContain("||");
+    expect(text).not.toContain("continue");
+    // ヒントのコードは、インラインのバッククォートだけ（``` のブロックを書かない）
+    for (const step of (loadProjectGuide("shift") as ProjectGuide).steps) {
+      for (const hint of step.hints) expect(hint, step.id).not.toContain("```");
+    }
   });
 
   it("形が違う guide.yaml は ProjectGuideError", () => {
