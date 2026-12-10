@@ -11,16 +11,23 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export type HintChatMessage = { id: string; role: "user" | "assistant"; body: string; createdAt: string };
 export type LoadHintConversationResult = { ok: true; messages: HintChatMessage[] } | { ok: false; message: string };
 
-/** 自分の相談の会話の最新 40 件（古い順）。弾いた応答は出さない。 */
-export async function loadHintConversation(conversationId: string): Promise<LoadHintConversationResult> {
+/**
+ * 自分の相談の会話の最新 40 件（古い順）。弾いた応答は出さない。
+ * phase を付けると企画などの相談（project_id が null）の会話だけ、付けなければ実装の相談の会話だけを読む。
+ */
+export async function loadHintConversation(
+  conversationId: string,
+  phase: string | null = null,
+): Promise<LoadHintConversationResult> {
   try {
     const userId = await getUserIdOrNull();
     if (!userId) return { ok: false, message: SESSION_EXPIRED };
     if (typeof conversationId !== "string" || !UUID_RE.test(conversationId)) {
       return { ok: false, message: CONVERSATION_NOT_FOUND };
     }
+    const scope = typeof phase === "string" ? "phase" : "project";
     const supabase = await createSupabaseServerClient();
-    if (!(await isOwnConversation(supabase, userId, conversationId))) {
+    if (!(await isOwnConversation(supabase, userId, conversationId, scope))) {
       return { ok: false, message: CONVERSATION_NOT_FOUND };
     }
     const rows = await loadConversationMessages(supabase, userId, conversationId);

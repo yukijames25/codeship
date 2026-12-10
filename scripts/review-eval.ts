@@ -88,6 +88,7 @@ async function main() {
       if (calls > 0) await sleep(delayMs);
       calls++;
       const input = {
+        phaseId: phase.id,
         phaseTitle: phase.title,
         purpose: phase.purpose,
         criteria: phase.criteria,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
 import {
   aiUsageLabel,
+  daysSinceInTokyo,
   developmentStageLabel,
   draftToShow,
   isUuid,
@@ -27,6 +28,8 @@ describe("summarizeLearner", () => {
       submitted: 0,
       total: 3,
       lastSubmittedAt: null,
+      lastActivityAt: null,
+      lastArtifactAt: null,
       pendingCount: 0,
       stumbleCount: 0,
       phase: "basics",
@@ -93,6 +96,95 @@ describe("summarizeLearner 開発期", () => {
         .nextDevelopmentPhase,
     ).toBe("plan");
     expect(summarizeLearner(assignments, [], 0).nextDevelopmentPhase).toBeNull();
+  });
+});
+
+describe("summarizeLearner 最後の活動", () => {
+  const artifact = (created_at: string) => ({
+    id: `x-${created_at}`,
+    phase: "plan" as const,
+    body: "b",
+    created_at,
+  });
+  const review = (created_at: string) => ({
+    id: `r-${created_at}`,
+    artifact_id: "x",
+    phase: "plan" as const,
+    status: "ok" as const,
+    result: null,
+    model: "m",
+    created_at,
+  });
+
+  it("提出だけなら、最後の活動は最後の提出", () => {
+    const r = summarizeLearner(assignments, [row("a1", "2026-12-03T00:00:00Z", "graded")], 0);
+    expect(r.lastActivityAt).toBe("2026-12-03T00:00:00Z");
+  });
+
+  it("プロジェクトの保存が提出より新しければ、そちらを最後の活動にする", () => {
+    const r = summarizeLearner(assignments, [row("a1", "2026-12-03T00:00:00Z", "graded")], 0, {
+      phase: "development",
+      artifacts: [],
+      reviews: [],
+      projectUpdatedAt: "2026-12-08T10:00:00Z",
+    });
+    expect(r.lastSubmittedAt).toBe("2026-12-03T00:00:00Z");
+    expect(r.lastActivityAt).toBe("2026-12-08T10:00:00Z");
+  });
+
+  it("成果物とレビューの時刻も最後の活動に入れる", () => {
+    const r = summarizeLearner(assignments, [row("a1", "2026-12-03T00:00:00Z", "graded")], 0, {
+      phase: "development",
+      artifacts: [artifact("2026-12-05T00:00:00Z"), artifact("2026-12-06T00:00:00Z")],
+      reviews: [review("2026-12-06T00:01:00Z")],
+      projectUpdatedAt: "2026-12-04T00:00:00Z",
+    });
+    expect(r.lastActivityAt).toBe("2026-12-06T00:01:00Z");
+  });
+
+  it("何も無ければ null", () => {
+    const r = summarizeLearner(assignments, [], 0, {
+      phase: "development",
+      artifacts: [],
+      reviews: [],
+      projectUpdatedAt: null,
+    });
+    expect(r.lastActivityAt).toBeNull();
+    expect(r.lastArtifactAt).toBeNull();
+  });
+
+  it("lastArtifactAt は成果物のいちばん新しい時刻（並びに関係なく）", () => {
+    const r = summarizeLearner(assignments, [], 0, {
+      phase: "development",
+      artifacts: [artifact("2026-12-07T00:00:00Z"), artifact("2026-12-05T00:00:00Z")],
+      reviews: [review("2026-12-09T00:00:00Z")],
+    });
+    expect(r.lastArtifactAt).toBe("2026-12-07T00:00:00Z");
+  });
+
+  it("基礎期なら lastArtifactAt は null", () => {
+    const r = summarizeLearner(assignments, [], 0, {
+      phase: "basics",
+      artifacts: [artifact("2026-12-07T00:00:00Z")],
+      reviews: [],
+    });
+    expect(r.lastArtifactAt).toBeNull();
+  });
+});
+
+describe("daysSinceInTokyo", () => {
+  const now = new Date("2026-12-10T03:00:00Z"); // 日本時間 12/10 12:00
+
+  it("日本時間で同じ日なら 0", () => {
+    expect(daysSinceInTokyo("2026-12-09T15:30:00Z", now)).toBe(0); // 日本時間 12/10 0:30
+  });
+
+  it("日本時間の日付で数える（UTC では同じ日でも、日本時間で前の日なら 1）", () => {
+    expect(daysSinceInTokyo("2026-12-09T14:59:00Z", now)).toBe(1); // 日本時間 12/9 23:59
+  });
+
+  it("何日も前なら、その日数", () => {
+    expect(daysSinceInTokyo("2026-12-03T03:00:00Z", now)).toBe(7);
   });
 });
 

@@ -337,6 +337,7 @@ describe("reviewArtifact", () => {
     ]);
     const input = requestReview.mock.calls[0][0] as Record<string, unknown>;
     expect(input).toMatchObject({
+      phaseId: "requirements",
       phaseTitle: "要件定義",
       purpose: "要件定義の目的",
       scope: { basics: ["HTML"], development: ["Supabase"] },

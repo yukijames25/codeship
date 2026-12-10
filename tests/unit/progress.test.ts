@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
-import { summarizeProgress, type SubmissionSummaryRow } from "@/lib/progress";
+import { submittedIdsOf, summarizeProgress, type SubmissionSummaryRow } from "@/lib/progress";
 
 function a(id: string, day: number, order: number, points = 10): Assignment {
   return {
@@ -59,5 +59,13 @@ describe("summarizeProgress", () => {
   test("課題一覧にない課題の提出は無視する", () => {
     const r = summarizeProgress(list, [row("zzz", 1, "graded", "2026-12-01T00:00:00Z")]);
     expect(r.submittedCount).toBe(0);
+  });
+});
+
+describe("submittedIdsOf", () => {
+  test("1回以上提出した課題の id だけを集める", () => {
+    const r = summarizeProgress(list, [row("c", 5, "graded", "2026-12-01T00:00:00Z")]);
+    expect([...submittedIdsOf(r.byId)]).toEqual(["c"]);
+    expect(submittedIdsOf(summarizeProgress(list, []).byId).size).toBe(0);
   });
 });
