@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
-import { developmentStageLabel, draftToShow, isUuid, summarizeLearner } from "@/lib/mentor";
+import { developmentStageLabel, draftToShow, isUuid, learnerAccount, summarizeLearner } from "@/lib/mentor";
 import type { SubmissionSummaryRow } from "@/lib/progress";
 
 const assignments = [
@@ -169,5 +169,31 @@ describe("draftToShow", () => {
 
   it("中身が空白だけなら出さない", () => {
     expect(draftToShow({ ...draft, html: "  \n", css: "", js: null }, undefined)).toBeNull();
+  });
+});
+
+describe("learnerAccount", () => {
+  it("確認もログインもまだなら、招待は未承諾", () => {
+    expect(learnerAccount({ email: "a@example.com", email_confirmed_at: null, last_sign_in_at: null })).toEqual({
+      email: "a@example.com",
+      accepted: false,
+      lastSignInAt: null,
+    });
+    expect(learnerAccount({ email: "a@example.com" }).accepted).toBe(false);
+  });
+
+  it("メールの確認かログインがあれば承諾済み。最後のログインを返す", () => {
+    expect(
+      learnerAccount({
+        email: "a@example.com",
+        email_confirmed_at: "2026-12-01T00:00:00Z",
+        last_sign_in_at: "2026-12-05T00:00:00Z",
+      }),
+    ).toEqual({ email: "a@example.com", accepted: true, lastSignInAt: "2026-12-05T00:00:00Z" });
+    expect(learnerAccount({ email: "a@example.com", email_confirmed_at: "2026-12-01T00:00:00Z" }).accepted).toBe(true);
+  });
+
+  it("メールが無ければ null", () => {
+    expect(learnerAccount({}).email).toBeNull();
   });
 });
