@@ -46,6 +46,8 @@ import { HintLogSection } from "./hint-log-section";
 import { JudgeForm } from "./judge-form";
 import { ProfileForm } from "./profile-form";
 import { ProjectSection } from "./project-section";
+import { MentorTargetDateHistory } from "./target-date-history";
+import type { TargetDateChange } from "@/app/target-date/target-date-section";
 
 export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
 // ログイン中のユーザー（メンター）を見るので、ビルド時に静的生成しない
@@ -108,7 +110,7 @@ export default async function LearnerPage(props: {
     throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
   if (!learner || learner.role !== "learner") notFound();
 
-  const [subsRes, stumblesRes, artifactsRes, reviewsRes, draftsRes] = await Promise.all([
+  const [subsRes, stumblesRes, artifactsRes, reviewsRes, draftsRes, targetDateRes] = await Promise.all([
     supabase
       .from("submissions")
       .select(`${HISTORY_COLUMNS}, assignment_id, reflection, html, css, js`)
@@ -144,6 +146,13 @@ export default async function LearnerPage(props: {
       .select("assignment_id, html, css, js, updated_at")
       .eq("user_id", id)
       .returns<DraftRow[]>(),
+    // 終了日を延ばした記録（メンターは RLS で読める）。全部を新しい順に
+    supabase
+      .from("target_date_changes")
+      .select("id, old_date, new_date, reason, created_at")
+      .eq("user_id", id)
+      .order("created_at", { ascending: false })
+      .returns<TargetDateChange[]>(),
   ]);
   if (subsRes.error)
     throw new Error(`提出を読めませんでした: ${subsRes.error.message}`);
@@ -170,6 +179,9 @@ export default async function LearnerPage(props: {
     console.error("load drafts failed", draftsRes.error.code, draftsRes.error.message);
   const draftsByAssignment = new Map<string, DraftRow>();
   for (const d of draftsRes.data ?? []) draftsByAssignment.set(d.assignment_id, d);
+  // 延ばした記録は読めなくても他の画面は出す
+  if (targetDateRes.error)
+    console.error("load target_date_changes failed", targetDateRes.error.code, targetDateRes.error.message);
   const devError = artifactsRes.error ?? reviewsRes.error;
   if (devError)
     console.error("load development failed", devError.code, devError.message);
@@ -257,6 +269,10 @@ export default async function LearnerPage(props: {
             {ymd(learner.target_end_date)} ・ 目的{" "}
             {learner.purpose === "job_hunting" ? "就活" : "その他"}
           </p>
+          <MentorTargetDateHistory
+            history={targetDateRes.data ?? []}
+            error={Boolean(targetDateRes.error)}
+          />
           <ProfileForm
             learnerId={id}
             purpose={learner.purpose}
@@ -389,7 +405,11 @@ export default async function LearnerPage(props: {
           ) : learner.phase === "basics" ? (
             <p className="text-fg-muted">まだ基礎期です</p>
           ) : (
-            <DevelopmentSection statuses={statuses} />
+            <DevelopmentSection
+              statuses={statuses}
+              artifacts={artifactsRes.data ?? []}
+              reviews={reviewsRes.data ?? []}
+            />
           )}
         </section>
 

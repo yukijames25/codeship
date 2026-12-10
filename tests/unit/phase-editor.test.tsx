@@ -50,6 +50,7 @@ function renderEditor(props: Partial<Parameters<typeof PhaseEditor>[0]> = {}) {
       locked={false}
       reviewMax={REVIEW_BODY_MAX}
       criteria={criteria}
+      next={{ href: "/development/requirements", label: "次は要件定義へ" }}
       {...props}
     />,
   );
@@ -66,6 +67,7 @@ function renderView(props: Partial<PhaseEditorViewProps> = {}) {
       message={null}
       review={null}
       criteria={criteria}
+      next={{ href: "/development/requirements", label: "次は要件定義へ" }}
       onChange={() => {}}
       onSave={() => {}}
       onReview={() => {}}
@@ -79,6 +81,7 @@ function viewProps(s: EditorState): PhaseEditorViewProps {
     ...editorViewState(s, "# ひな形"),
     locked: false,
     criteria,
+    next: { href: "/development/requirements", label: "次は要件定義へ" },
     onChange: () => {},
     onSave: () => {},
     onReview: () => {},
@@ -413,5 +416,24 @@ describe("PhaseEditorView の書く欄の説明とお知らせ", () => {
     expect(ok.match(live)?.[1]).toBe("レビューが届きました");
     const down = renderView({ review: { status: "unavailable", message: "いまは無理" } });
     expect(down.match(live)?.[1]).toBe("レビューが届きました");
+  });
+});
+
+describe("レビューのあとの、次へのリンク", () => {
+  const nextLink = 'href="/development/requirements"';
+  it("レビューを受けたら（ok）、レビューのすぐ下に次へのリンクを出す", () => {
+    const html = renderView({ review: { status: "ok", result: { criteria: [], summary: "よいです" } } });
+    expect(html).toContain(nextLink);
+    expect(html).toContain("次は要件定義へ");
+    expect(html).toContain("書き直して保存すると、もう一度レビューを受けられます");
+    expect(html.indexOf("よいです")).toBeLessThan(html.indexOf(nextLink));
+  });
+  it("AI のレビューを受けられなかったとき（unavailable）も、先に進めるのでリンクを出す", () => {
+    const html = renderView({ review: { status: "unavailable", message: "いまは無理" } });
+    expect(html).toContain(nextLink);
+  });
+  it("レビューがまだのとき・断られたとき（message）は出さない", () => {
+    expect(renderView()).not.toContain(nextLink);
+    expect(renderView({ message: { text: "今日はもうレビューを受けられません", tone: "error" } })).not.toContain(nextLink);
   });
 });

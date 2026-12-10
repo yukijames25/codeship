@@ -597,6 +597,16 @@ describe("画面の部品", () => {
     expect(done).toContain("公開しました");
   });
 
+  it("公開中は、次にやること（振り返り・ポートフォリオ）へのリンクを出す。公開していなければ出さない", () => {
+    const props = { busy: null, conflict: false, message: null, onPublish: () => {}, onUnpublish: () => {} };
+    const on = renderToStaticMarkup(<PublishPanelView {...props} url="https://pub.example/p/abc/" />);
+    expect(on).toContain('href="/development/retro"');
+    expect(on).toContain("振り返りを書く");
+    expect(on).toContain('href="/portfolio"');
+    const off = renderToStaticMarkup(<PublishPanelView {...props} url={null} />);
+    expect(off).not.toContain('href="/development/retro"');
+  });
+
   it("URL のコピーに失敗したら failed（画面はその文言を出す）", async () => {
     expect(await copyUrl("https://pub.example/p/abc/", { writeText: async () => {} })).toBe("copied");
     expect(

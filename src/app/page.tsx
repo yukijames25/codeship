@@ -13,6 +13,7 @@ import { DevelopmentTodayView, loadTodayInputs, todayComesFirst, todayViewProps 
 import { TargetDateSection } from "./target-date/target-date-section";
 import { loadMyDevelopment } from "./development/load-development";
 import { TodayTask } from "./today-task";
+import { BasicsNextLink } from "./basics-next-link";
 
 export const metadata: Metadata = { title: "ホーム | codeship" };
 // ログイン中のユーザーを見るので、ビルド時に静的生成しない
@@ -109,6 +110,7 @@ export default async function HomePage() {
               {remaining < 0 ? `目標日を${-remaining}日過ぎています` : `残り${remaining}日`}
             </p>
           )}
+          {inDevelopment && <BasicsNextLink next={next ? { id: next.id, title: next.title, day: next.day } : null} />}
           <p className="mt-4">
             <Link href="/assignments" className="text-link underline underline-offset-4">
               課題の一覧を見る

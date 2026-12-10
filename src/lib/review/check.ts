@@ -1,4 +1,5 @@
 import "server-only";
+import { hintModel } from "@/lib/hint/client";
 import { reviewConfig } from "./client";
 
 const TIMEOUT_MS = 15_000;
@@ -10,16 +11,10 @@ export type AiCheckOutcome =
   | { kind: "http_error"; status: number }
   | { kind: "exception"; name: string };
 
-/**
- * レビューと同じ設定（AI_REVIEW_URL / AI_REVIEW_MODEL / GROQ_API_KEY）で、ごく短い依頼を1回だけ送る。
- * 鍵も応答の本文も返さない（返すのは結果の種類・HTTP ステータス・例外の種類だけ）。
- */
-export async function checkAiConnection(
-  deps: { fetch?: typeof fetch; env?: Record<string, string | undefined> } = {},
-): Promise<AiCheckOutcome> {
-  const { url, model, key } = reviewConfig(deps.env ?? process.env);
-  if (!key) return { kind: "no_key" };
-  const doFetch = deps.fetch ?? fetch;
+type Deps = { fetch?: typeof fetch; env?: Record<string, string | undefined> };
+
+/** 1 つのモデルに、ごく短い依頼を 1 回だけ送る。鍵も応答の本文も返さない。 */
+async function probe(url: string, key: string, model: string, doFetch: typeof fetch): Promise<AiCheckOutcome> {
   try {
     const res = await doFetch(url, {
       method: "POST",
@@ -39,6 +34,29 @@ export async function checkAiConnection(
   } catch (e) {
     return { kind: "exception", name: e instanceof Error ? e.name : typeof e };
   }
+}
+
+/**
+ * レビューと同じ設定（AI_REVIEW_URL / AI_REVIEW_MODEL / GROQ_API_KEY）で、ごく短い依頼を1回だけ送る。
+ * 鍵も応答の本文も返さない（返すのは結果の種類・HTTP ステータス・例外の種類だけ）。
+ */
+export async function checkAiConnection(deps: Deps = {}): Promise<AiCheckOutcome> {
+  const { url, model, key } = reviewConfig(deps.env ?? process.env);
+  if (!key) return { kind: "no_key" };
+  return probe(url, key, model, deps.fetch ?? fetch);
+}
+
+/**
+ * AI_HINT_MODEL でヒントだけ別のモデルにしているときだけ、そのモデルにも 1 回送る。
+ * 分けていない（無い・レビューと同じ）なら null（送らない）。
+ */
+export async function checkHintModelConnection(deps: Deps = {}): Promise<AiCheckOutcome | null> {
+  const env = deps.env ?? process.env;
+  const { url, model: reviewModel, key } = reviewConfig(env);
+  const model = hintModel(env);
+  if (model === reviewModel) return null;
+  if (!key) return { kind: "no_key" };
+  return probe(url, key, model, deps.fetch ?? fetch);
 }
 
 /** 結果を、メンターに見せるやさしい日本語にする。 */

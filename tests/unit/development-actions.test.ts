@@ -278,6 +278,19 @@ describe("reviewArtifact", () => {
     expect(admin.state.inserts).toHaveLength(1);
   });
 
+  test("1 日の AI の枠を使い切ったときは、明日またレビューできると伝える", async () => {
+    user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
+    requestReview.mockResolvedValue({ status: "unavailable", reason: "rate_limited", scope: "day", model: "test-model" });
+    expect(await reviewArtifact("plan")).toEqual({
+      ok: true,
+      review: {
+        status: "unavailable",
+        message: "今日は AI の無料枠を使い切りました。明日またレビューできます。先に進むことはできます",
+      },
+    });
+    expect(admin.state.inserts).toHaveLength(1);
+  });
+
   test("AI の時間切れでも unavailable の行を残し、時間切れの文言を返す", async () => {
     user.state.tables.phase_artifacts = [art("a1", "plan", "2026-12-09T00:00:00.000Z")];
     requestReview.mockResolvedValue({ status: "unavailable", reason: "timeout", model: "test-model" });

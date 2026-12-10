@@ -92,7 +92,7 @@ export function TryExample({ initial }: { initial: TryFiles }) {
             aria-controls={`${uid}-panel-${t.key}`}
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`inline-flex min-h-8 items-center rounded-t px-3 text-sm ${tab === t.key ? "bg-surface-line font-bold" : "underline underline-offset-4 hover:bg-surface-line"}`}
+            className={`inline-flex min-h-8 pointer-coarse:min-h-11 items-center rounded-t px-3 text-sm ${tab === t.key ? "bg-surface-line font-bold" : "underline underline-offset-4 hover:bg-surface-line"}`}
           >
             {t.label}
           </button>
