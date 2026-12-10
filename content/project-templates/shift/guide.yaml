@@ -352,7 +352,8 @@ steps:
         このステップで使う部品は `addPeriod` と `listPeriods` です。`import` の行に無ければ、`{ }` の中に足します。
       - >-
         店長の区切りに「受付の期間」の欄を作ります。`<input type="date">` を3つ（はじめ・おわり・しめきり）と、「期間をつくる」のボタンです。
-        押したら `await addPeriod(backend, { start: startInput.value, end: endInput.value, deadline: deadlineInput.value });` を呼びます。
+        押したら `await addPeriod(backend, { start: periodStartInput.value, end: periodEndInput.value, deadline: periodDeadlineInput.value });` を呼びます。
+        入力欄を取り出す変数の名前は、前のステップで作った名前（`startInput` など）と重ならないようにします。同じ名前で `const` を2回書くと「has already been declared」のエラーになり、ファイル全体が動かなくなります。
         重なる期間や、31日より長い期間は、部品がエラーで断ります。
       - >-
         区切りのボタンの上に、期間の `<select id="period-select">` と「表示する」のボタンを置きます。
@@ -397,7 +398,8 @@ steps:
         「わたし」の中に `<div id="entry-box">` を作り、`<input type="date">`、開始と終了の `<input type="time" step="1800">`、「シフトを入れる」のボタンを入れます。
         `step="1800"` は、30分（1800秒）きざみという意味です。
       - >-
-        押したら `await addMyShift(backend, periodId, { date: dateInput.value, start: startInput.value, end: endInput.value });` を呼びます。
+        押したら `await addMyShift(backend, periodId, { date: myDateInput.value, start: myStartInput.value, end: myEndInput.value });` を呼びます。
+        変数の名前は、ステップ5の日付・開始・終了の入力欄と重ならないように、`my` を付けるなどして別の名前にします。
         表示している期間の外の日付・30分きざみでない時間・開始より前の終了は、部品がエラーで断るので、ステップ2と同じように `catch` でメッセージに出します。
       - >-
         一覧は `<ul>` にします。`const shifts = await listMyShifts(backend, periodId);` の配列を `for` で回し、`<li>` の `textContent` に `shift.label + " " + shift.note` を入れます。
@@ -409,6 +411,9 @@ steps:
         ステップ5の時間の欄にも `step="1800"` を付けてかまいません（付けなくても、部品が断ります）。
       - >-
         一覧は、シフトを入れたあと・「表示する」を押したあと・名前をえらんだあと・役を切りかえたあとに作り直します。関数にまとめておくと楽です。
+      - >-
+        期間がまだ1つも無いとき（`periodId` が `""`）に、期間を取る部品（`listMyShifts` など）を呼ぶと、「期間をえらんでください」のエラーになります。
+        作り直す関数の最初に `if (periodId === "")` を書き、その中でメッセージを出して `return;` すると、エラーになりません。
     parts:
       - name: addMyShift
         from: lib/store.js
@@ -510,7 +515,8 @@ steps:
       - >-
         隠すのは親切のためです。部品のほうでも断ります（端末の時計がずれていても、本番ではサーバーが決めます）。
       - >-
-        店長の区切りに、しめきりの `<input type="date">` と「しめきりを変える」のボタンを作ります。押したら `await setPeriodDeadline(backend, periodId, deadlineInput.value);` を呼びます。
+        店長の区切りに、しめきりの `<input type="date">` と「しめきりを変える」のボタンを作ります。押したら `await setPeriodDeadline(backend, periodId, newDeadlineInput.value);` を呼びます。
+        ステップ8の「期間をつくる」のしめきりの欄とは別の欄なので、変数も別の名前（`newDeadlineInput` など）にします。同じ変数を使うと、期間をつくる欄の日付を読んでしまいます。
         変えたら期間の select を作り直します。作り直したあとに `periodSelect.value = periodId;` と書くと、表示していた期間がえらばれたままになります。
     parts:
       - name: getEntryStatus
@@ -591,7 +597,8 @@ steps:
         「外す」のボタンを押したら `await cutShift(backend, trimSelect.value);` を呼びます。
       - >-
         開始・終了の `<input type="time" step="1800">` と「時間を変える」のボタンを足し、
-        `await changeShiftTime(backend, trimSelect.value, { start: startInput.value, end: endInput.value });` を呼びます。1つの select を、2つのボタンで使います。
+        `await changeShiftTime(backend, trimSelect.value, { start: trimStartInput.value, end: trimEndInput.value });` を呼びます。1つの select を、2つのボタンで使います。
+        開始・終了の変数は、ステップ5やステップ9の入力欄と重ならない名前（`trimStartInput` など）にします。
       - >-
         外したり時間を変えたりしたあとは、店長の一覧・「みんな」の表・「わたし」の一覧を作り直します。
         店長は、しめきりのあとも、足す・外す・時間を変えるができます。

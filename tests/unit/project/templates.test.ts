@@ -65,7 +65,7 @@ describe("loadProjectTemplate", () => {
     expect(code.length).toBeGreaterThan(0);
     for (const line of code) expect(line).toMatch(/^import \{[^}]*\} from "[^"]+";$/);
     expect(app).toContain('from "./lib/store.js"');
-    // ネットから読む supabase-js は、ステップ6まではコメントのまま（ステップ1〜5はネットなしで動く）
+    // ネットから読む supabase-js は、Supabase につなぐステップ（supabase-login）まではコメントのまま（ステップ1〜5はネットなしで動く）
     for (const line of code) expect(line).not.toContain("https://");
     const supabaseImport =
       '// import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";';
