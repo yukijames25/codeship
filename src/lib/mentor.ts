@@ -1,7 +1,8 @@
 import type { Assignment } from "@/lib/content/schema";
 import type { PhaseId } from "@/lib/content/phase";
-import { nextPhase, phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
-import { daysRemaining, todayInTokyo } from "@/lib/dates";
+import { HINT_DAILY_LIMIT } from "@/config/limits";
+import { DAILY_REVIEW_LIMIT, nextPhase, phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
+import { daysRemaining, todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
 import { summarizeProgress, type SubmissionSummaryRow } from "@/lib/progress";
 
 export interface LearnerSummary {
@@ -86,6 +87,38 @@ export function summarizeLearner(
     nextDevelopmentPhase: development.phase === "development" ? nextPhase(statuses) : null,
     retroReviewed: statuses.some((s) => s.phase === "retro" && s.reviewed),
   };
+}
+
+/** 学習者 1 人の、今日（日本時間）の AI の利用。 */
+export interface AiUsageToday {
+  /** ヒント相談の質問（ai_messages の role = 'user'）の数 */
+  hints: number;
+  /** レビューの数（AI が使えなかったものも入る。1 日の上限もこの数で数える） */
+  reviews: number;
+  /** そのうち AI が使えなかった（status = 'unavailable'）レビューの数 */
+  unavailable: number;
+}
+
+/** 今日（日本時間）のヒントの質問とレビューを数える。hintTimes は質問の created_at。 */
+export function todayAiUsage(
+  hintTimes: string[],
+  reviews: Pick<ReviewRow, "status" | "created_at">[],
+  now: Date = new Date(),
+): AiUsageToday {
+  const dayStart = Date.parse(tokyoDayStartIso(now));
+  const isToday = (iso: string) => Date.parse(iso) >= dayStart;
+  const todayReviews = reviews.filter((r) => isToday(r.created_at));
+  return {
+    hints: hintTimes.filter(isToday).length,
+    reviews: todayReviews.length,
+    unavailable: todayReviews.filter((r) => r.status === "unavailable").length,
+  };
+}
+
+/** メンターの一覧の「今日の AI」の欄。 */
+export function aiUsageLabel(u: AiUsageToday): string {
+  const base = `ヒント ${u.hints} / ${HINT_DAILY_LIMIT}・レビュー ${u.reviews} / ${DAILY_REVIEW_LIMIT}`;
+  return u.unavailable > 0 ? `${base}（うち AI が使えなかった ${u.unavailable}）` : base;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

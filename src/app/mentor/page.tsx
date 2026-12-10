@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMentor } from "@/lib/auth";
 import { loadAllAssignments } from "@/lib/content/load";
-import { dateTimeInTokyo } from "@/lib/dates";
+import { dateTimeInTokyo, tokyoDayStartIso } from "@/lib/dates";
 import { getPhase } from "@/lib/content/phase";
 import { remainingDaysLabel, type ArtifactRow, type ReviewRow } from "@/lib/development";
-import { daysSinceInTokyo, developmentStageLabel, summarizeLearner } from "@/lib/mentor";
+import { aiUsageLabel, daysSinceInTokyo, developmentStageLabel, summarizeLearner, todayAiUsage } from "@/lib/mentor";
 import { sortAssignments, type SubmissionSummaryRow } from "@/lib/progress";
 import { fetchAllRows } from "@/lib/supabase/fetch-all-rows";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -38,7 +38,7 @@ export default async function MentorPage() {
   const assignments = sortAssignments(loadAllAssignments());
   const supabase = await createSupabaseServerClient();
 
-  const [learnersRes, submissionsRes, stumblesRes, artifactsRes, reviewsRes, projectsRes] = await Promise.all([
+  const [learnersRes, submissionsRes, stumblesRes, artifactsRes, reviewsRes, projectsRes, hintsRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, display_name, start_date, target_end_date, phase")
@@ -94,6 +94,18 @@ export default async function MentorPage() {
         .range(from, to)
         .returns<{ user_id: string; updated_at: string }[]>(),
     ),
+    // 今日（日本時間）のヒント相談の質問だけ。作り直し（弾いた応答）は assistant なので数えない
+    fetchAllRows((from, to) =>
+      supabase
+        .from("ai_messages")
+        .select("user_id, created_at")
+        .eq("role", "user")
+        .gte("created_at", tokyoDayStartIso())
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+        .returns<{ user_id: string; created_at: string }[]>(),
+    ),
   ]);
   const error =
     learnersRes.error ??
@@ -101,7 +113,8 @@ export default async function MentorPage() {
     stumblesRes.error ??
     artifactsRes.error ??
     reviewsRes.error ??
-    projectsRes.error;
+    projectsRes.error ??
+    hintsRes.error;
   if (error) console.error("load mentor overview failed", error.code, error.message);
 
   const submissionsByUser = new Map<string, SubmissionRow[]>();
@@ -130,6 +143,13 @@ export default async function MentorPage() {
     reviewsByUser.set(user_id, list);
   }
 
+  const hintTimesByUser = new Map<string, string[]>();
+  for (const r of hintsRes.data ?? []) {
+    const list = hintTimesByUser.get(r.user_id) ?? [];
+    list.push(r.created_at);
+    hintTimesByUser.set(r.user_id, list);
+  }
+
   const projectUpdatedAt = new Map<string, string>();
   for (const p of projectsRes.data ?? []) {
     const prev = projectUpdatedAt.get(p.user_id);
@@ -145,6 +165,7 @@ export default async function MentorPage() {
       reviews: reviewsByUser.get(l.id) ?? [],
       projectUpdatedAt: projectUpdatedAt.get(l.id) ?? null,
     }),
+    aiUsage: todayAiUsage(hintTimesByUser.get(l.id) ?? [], reviewsByUser.get(l.id) ?? []),
   }));
 
   return (
@@ -181,6 +202,7 @@ export default async function MentorPage() {
                   <th scope="col" className="px-4 py-2 font-normal">未解決のつまずき</th>
                   <th scope="col" className="px-4 py-2 font-normal">目標日まで</th>
                   <th scope="col" className="px-4 py-2 font-normal">期</th>
+                  <th scope="col" className="px-4 py-2 font-normal">今日の AI</th>
                 </tr>
               </thead>
               <tbody className="block divide-y divide-line sm:table-row-group">
@@ -230,6 +252,10 @@ export default async function MentorPage() {
                           <span className="meta block">成果物の最新 {dateTimeInTokyo(l.summary.lastArtifactAt)}</span>
                         )}
                       </td>
+                      <td className="block sm:table-cell sm:px-4 sm:py-3">
+                        <span className="meta sm:hidden">今日の AI: </span>
+                        {aiUsageLabel(l.aiUsage)}
+                      </td>
                     </tr>
                   );
                 })}
@@ -237,6 +263,12 @@ export default async function MentorPage() {
             </table>
           </div>
         )}
+        {learners.length > 0 && !error ? (
+          <p className="meta">
+            「今日の AI」は日本時間の今日の回数です。AI の無料枠は全員で 1 日 約 200,000 トークンで、よく使う人は 1 人 1 日
+            約 62,500 トークン使います（3 人ほどで尽きます。くわしくは docs/capacity.md）
+          </p>
+        ) : null}
       </main>
     </>
   );
