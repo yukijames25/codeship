@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import type { StumbleInput } from "@/lib/stumbles";
 import { createStumble, updateStumble, type StumbleResult } from "./actions";
 
@@ -12,6 +12,8 @@ interface Props {
   initial: StumbleInput;
   onDone?: () => void;
   onCancel?: () => void;
+  /** 表示したときに最初の欄（いつ）へフォーカスを移す。編集を開いたときだけ使う */
+  autoFocusFirst?: boolean;
 }
 
 /** 外部の AI の使い方の約束（解説「codeship の使い方」と同じ内容） */
@@ -20,12 +22,17 @@ export const EXTERNAL_AI_HELP =
 
 const inputClass = "field";
 
-export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
+export function StumbleForm({ stumbleId, initial, onDone, onCancel, autoFocusFirst }: Props) {
   const uid = useId();
+  const firstFieldRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<StumbleInput>(initial);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (autoFocusFirst) firstFieldRef.current?.focus();
+  }, [autoFocusFirst]);
 
   function set<K extends keyof StumbleInput>(key: K, value: StumbleInput[K]) {
     setValues((v) => ({ ...v, [key]: value }));
@@ -86,6 +93,7 @@ export function StumbleForm({ stumbleId, initial, onDone, onCancel }: Props) {
           いつ
         </label>
         <input
+          ref={firstFieldRef}
           id={`${uid}-date`}
           type="date"
           required
