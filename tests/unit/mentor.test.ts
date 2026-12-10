@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
-import { developmentStageLabel, draftToShow, isUuid, learnerAccount, summarizeLearner } from "@/lib/mentor";
+import type { Judgment } from "@/lib/grading/grade";
+import {
+  countAiReflection,
+  developmentStageLabel,
+  draftToShow,
+  isUuid,
+  learnerAccount,
+  showJudgeForm,
+  summarizeLearner,
+} from "@/lib/mentor";
 import type { SubmissionSummaryRow } from "@/lib/progress";
 
 const assignments = [
@@ -195,5 +204,45 @@ describe("learnerAccount", () => {
 
   it("メールが無ければ null", () => {
     expect(learnerAccount({}).email).toBeNull();
+  });
+});
+
+describe("countAiReflection", () => {
+  const j = (criterionId: string, extra: Partial<Judgment>): Judgment => ({
+    criterionId,
+    condition: "c",
+    explain: "e",
+    deduct: 3,
+    status: "pending",
+    ...extra,
+  });
+
+  it("by ai の violated を数え、aiUnknown を別に数える。mentor・ok・pending は数えない", () => {
+    const latest: Judgment[][] = [
+      [j("code", { status: "violated" }), j("r", { status: "violated", by: "ai" })],
+      [j("r", { status: "violated", by: "ai", aiUnknown: true })],
+      [j("r", { status: "violated", by: "mentor", aiVerdict: "violated", aiUnknown: true })],
+      [j("r", { status: "ok", by: "ai" })],
+      [j("r", { status: "pending" })],
+      [j("r", { status: "violated", by: "rule" })],
+      [],
+    ];
+    expect(countAiReflection(latest)).toEqual({ aiViolatedCount: 2, aiUnknownCount: 1 });
+  });
+
+  it("何も無ければ 0", () => {
+    expect(countAiReflection([])).toEqual({ aiViolatedCount: 0, aiUnknownCount: 0 });
+  });
+});
+
+describe("showJudgeForm", () => {
+  const base = { criterionId: "r", condition: "c", explain: "e", deduct: 3 };
+  it("pending と、by が ai・rule の判定に出す。mentor とプログラムの判定には出さない", () => {
+    expect(showJudgeForm({ ...base, status: "pending" })).toBe(true);
+    expect(showJudgeForm({ ...base, status: "ok", by: "ai" })).toBe(true);
+    expect(showJudgeForm({ ...base, status: "violated", by: "rule" })).toBe(true);
+    expect(showJudgeForm({ ...base, status: "ok", by: "mentor" })).toBe(false);
+    expect(showJudgeForm({ ...base, status: "violated" })).toBe(false);
+    expect(showJudgeForm({ ...base, status: "ok" })).toBe(false);
   });
 });
