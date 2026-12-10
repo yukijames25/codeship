@@ -10,6 +10,9 @@ export interface MentorMfaState {
   verifiedFactorIds: string[];
 }
 
+/** パスワード再設定で、認証アプリを登録ずみのメンターが aal1 のときの行き先（確かめたら再設定の画面にもどる） */
+export const PASSWORD_MFA_VERIFY_URL = "/mentor/mfa/verify?next=%2Fauth%2Fset-password";
+
 /** verify のあとの行き先が使えないときの既定 */
 const DEFAULT_MFA_NEXT = "/mentor";
 

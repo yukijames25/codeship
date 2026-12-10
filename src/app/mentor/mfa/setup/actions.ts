@@ -2,29 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { requireMentorSignedIn } from "@/lib/auth";
-import { isSixDigits, verifiedTotpFactors } from "@/lib/mfa";
+import { verifiedTotpFactors } from "@/lib/mfa";
+import { confirmTotp, enrollTotp, type MfaFormState, type StartEnrollResult } from "@/lib/mfa-enroll";
 import { MFA_MESSAGES } from "@/lib/mfa-messages";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type StartEnrollResult =
-  | { ok: true; factorId: string; qrDataUrl: string; secretGroups: string }
-  | { ok: false; message: string };
-
-export interface MfaFormState {
-  message: string | null;
-}
-
-type FactorLike = { id: string; factor_type: string; status: string };
-
-/** 自分の、まだ確認していない（途中でやめた）認証アプリの factor ID */
-function unverifiedTotpFactors(user: { factors?: FactorLike[] }): string[] {
-  return (user.factors ?? []).filter((f) => f.factor_type === "totp" && f.status === "unverified").map((f) => f.id);
-}
-
-/** 秘密の文字を 4 文字ずつ空白で区切る（書き写しやすくする） */
-function groupSecret(secret: string): string {
-  return (secret.match(/.{1,4}/g) ?? []).join(" ");
-}
+export type { MfaFormState, StartEnrollResult };
 
 /**
  * 認証アプリの登録をはじめる。前に途中でやめた未確認の認証アプリを先に消してから enroll する。
@@ -37,22 +20,7 @@ export async function startTotpEnroll(): Promise<StartEnrollResult> {
 
   try {
     const supabase = await createSupabaseServerClient();
-    for (const factorId of unverifiedTotpFactors(user)) {
-      const { error } = await supabase.auth.mfa.unenroll({ factorId });
-      if (error) return { ok: false, message: MFA_MESSAGES.enrollFailed };
-    }
-
-    // 名前はユーザーの中で重ならないよう、秒までの日時を付ける
-    const friendlyName = `スマホ-${new Date().toISOString().slice(0, 19)}`;
-    const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName, issuer: "codeship" });
-    if (error || !data) return { ok: false, message: MFA_MESSAGES.enrollFailed };
-
-    return {
-      ok: true,
-      factorId: data.id,
-      qrDataUrl: `data:image/svg+xml;utf-8,${encodeURIComponent(data.totp.qr_code)}`,
-      secretGroups: groupSecret(data.totp.secret),
-    };
+    return await enrollTotp(supabase, user, "スマホ");
   } catch {
     return { ok: false, message: MFA_MESSAGES.enrollFailed };
   }
@@ -61,20 +29,14 @@ export async function startTotpEnroll(): Promise<StartEnrollResult> {
 /** 認証アプリの 6 けたで登録を確かめる。成功すると aal2 のトークンが Cookie に書かれ、/mentor へ。 */
 export async function confirmTotpEnroll(_prev: MfaFormState, formData: FormData): Promise<MfaFormState> {
   const { user } = await requireMentorSignedIn();
-  const code = String(formData.get("code") ?? "").trim();
-  if (!isSixDigits(code)) return { message: MFA_MESSAGES.notSixDigits };
-
-  // 自分の未確認の認証アプリだけを確かめる
-  const factorId = String(formData.get("factorId") ?? "");
-  if (!unverifiedTotpFactors(user).includes(factorId)) return { message: MFA_MESSAGES.setupRestart };
-
+  let message: string | null;
   try {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-    if (error) return { message: MFA_MESSAGES.wrongCode };
+    message = await confirmTotp(supabase, user, formData);
   } catch {
-    return { message: MFA_MESSAGES.tryLater };
+    message = MFA_MESSAGES.tryLater;
   }
+  if (message) return { message };
 
   // redirect は例外で動くので try の外で呼ぶ
   redirect("/mentor?mfa=registered");
