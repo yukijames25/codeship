@@ -6,15 +6,16 @@ const judgeCriterion = vi.fn<(...args: unknown[]) => Promise<{ ok: true }>>(asyn
 vi.mock("@/app/mentor/learners/[id]/actions", () => ({ judgeCriterion }));
 
 // textarea の値を決めて、ボタンの onClick を DOM なしで呼ぶため、useState と useTransition を差しかえる
-const hooks = vi.hoisted(() => ({ note: "", direct: false }));
+const hooks = vi.hoisted(() => ({ note: "", saved: false, direct: false, sets: [] as unknown[] }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
     useState: ((init: unknown) => {
       if (!hooks.direct) return actual.useState(init);
-      // JudgeForm で "" から始まる useState は textarea の値（note）だけ
-      return [init === "" ? hooks.note : init, () => {}];
+      // JudgeForm で文字列から始まる useState は textarea の値（note）だけ、真偽値は「保存しました」だけ
+      const value = typeof init === "string" ? hooks.note : typeof init === "boolean" ? hooks.saved : init;
+      return [value, (v: unknown) => hooks.sets.push(v)];
     }) as typeof actual.useState,
     useTransition: (() => {
       if (!hooks.direct) return actual.useTransition();
@@ -59,6 +60,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   hooks.direct = false;
   hooks.note = "";
+  hooks.saved = false;
+  hooks.sets = [];
 });
 
 describe("JudgeForm", () => {
@@ -104,6 +107,60 @@ describe("JudgeForm", () => {
     expect(plain).not.toContain("前の判定を写しました");
     expect(plain).not.toContain("決まった文にしました");
     expect(plain).not.toContain("保存庫に無い間違い");
+  });
+
+  test("by mentor のとき見出しが「メンターの判定を直す」で、ひとことが埋まり、AI の判定の行が出る", () => {
+    const html = render({ status: "ok", by: "mentor", mentorNote: "よく書けています", aiVerdict: "violated" });
+    expect(html).toContain("メンターの判定を直す");
+    expect(html).not.toContain("AI の判定を見る・直す");
+    expect(html).toContain("今の判定: 合っている（メンター）");
+    expect(html).toMatch(/<p class="meta">AI の判定: 合っていない<\/p>/);
+    expect(html).toMatch(/<textarea[^>]*>よく書けています<\/textarea>/);
+    expect(html).not.toContain("確認済み");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>合っている</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>合っていない</);
+  });
+
+  test("by mentor で aiVerdict・mentorNote が無ければ、AI の判定の行は出ず、ひとことは空", () => {
+    const html = render({ status: "violated", by: "mentor" });
+    expect(html).toContain("メンターの判定を直す");
+    expect(html).not.toContain("AI の判定:");
+    expect(html).toMatch(/<textarea[^>]*><\/textarea>/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>合っていない</);
+  });
+
+  test("メンターの判定でないときは aria-pressed を付けない", () => {
+    expect(render({ status: "violated", by: "ai" })).not.toContain("aria-pressed");
+    expect(render({ status: "pending" })).not.toContain("aria-pressed");
+  });
+
+  test("保存できたら「判定を保存しました」を role=status で出す（フォームは消えないので）", async () => {
+    const current: Current = { status: "ok", by: "mentor", mentorNote: "前のひとこと" };
+    hooks.direct = true;
+    hooks.note = "直しました";
+    findButton(JudgeForm({ submissionId: "s1", criterionId: "r", text: "考察", current }), "合っていない")!.props.onClick();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(judgeCriterion).toHaveBeenLastCalledWith("s1", "r", "violated", "直しました");
+    expect(hooks.sets).toContain(true);
+
+    expect(renderToStaticMarkup(JudgeForm({ submissionId: "s1", criterionId: "r", text: "考察", current }))).not.toContain(
+      "判定を保存しました",
+    );
+    hooks.saved = true;
+    expect(renderToStaticMarkup(JudgeForm({ submissionId: "s1", criterionId: "r", text: "考察", current }))).toContain(
+      '<p role="status">判定を保存しました</p>',
+    );
+  });
+
+  test("保存できなかったときは「判定を保存しました」を出さない", async () => {
+    judgeCriterion.mockResolvedValueOnce({ ok: false, message: "だめ" } as never);
+    hooks.direct = true;
+    findButton(JudgeForm({ submissionId: "s1", criterionId: "r", text: "考察", current: { status: "pending" } }), "合っている")!.props.onClick();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(hooks.sets).toContain("だめ");
+    expect(hooks.sets).not.toContain(true);
   });
 
   test("確認済みのボタンは judgeCriterion に textarea の値を渡し、AI の note（current.note）は渡さない", async () => {

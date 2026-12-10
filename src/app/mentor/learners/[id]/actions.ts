@@ -11,7 +11,7 @@ import { isUuid, learnerAccount } from "@/lib/mentor";
 export type JudgeCriterionResult = { ok: true } | { ok: false; message: string };
 
 const GENERIC_ERROR = "判定を保存できませんでした。時間をおいてもう一度お試しください";
-const NOT_FOUND = "この提出か基準が見つかりませんでした。ページを読み込み直してください";
+const NOT_FOUND = "この提出か基準が見つかりませんでした。ページを読みこみ直してください";
 
 const judgeInputSchema = z.object({
   submissionId: z.uuid({ error: "提出の指定が正しくありません" }),
@@ -75,7 +75,7 @@ export async function judgeCriterion(
 export type UpdateLearnerProfileResult = { ok: true } | { ok: false; message: string };
 
 const FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
-const PROFILE_NOT_FOUND = "学習者が見つかりません。画面を読み込み直してください";
+const PROFILE_NOT_FOUND = "学習者が見つかりません。画面を読みこみ直してください";
 
 /**
  * メンターが学習者の開始日・目標の終了日・目的を直す（招待のあとの修正用）。
@@ -120,7 +120,7 @@ export async function updateLearnerProfile(input: LearnerProfileInput): Promise<
 export type UnpublishLearnerProjectResult = { ok: true } | { ok: false; message: string };
 
 const UNPUBLISH_FAILED = "公開を止められませんでした。時間をおいてもう一度お試しください";
-const PROJECT_NOT_FOUND = "この学習者のプロジェクトが見つかりません。画面を読み込み直してください";
+const PROJECT_NOT_FOUND = "この学習者のプロジェクトが見つかりません。画面を読みこみ直してください";
 
 /**
  * メンターが、学習者の公開ページを止める（学習者に連絡がつかないときの非常用）。

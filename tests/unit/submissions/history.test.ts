@@ -194,6 +194,38 @@ describe("applyMentorJudgment", () => {
     expect(r?.judgments[0]).not.toHaveProperty("aiVerdict");
   });
 
+  test("applyMentorJudgment: AI ✗ → メンター ✓ → メンター ✗ と書きかえるたびに、ひとことの置き場と点・状態が計算し直される", () => {
+    const other = { ...pending, criterionId: "r2" };
+    const first = applyMentorJudgment([aiViolated, other], 10, { criterionId: "reflection", status: "ok", note: "よく書けています" })!;
+    expect(first.judgments[0]).toMatchObject({ status: "ok", by: "mentor", aiNote: "保存庫の解説", aiVerdict: "violated", mentorNote: "よく書けています" });
+    expect(first.judgments[0]).not.toHaveProperty("note");
+    expect(first).toMatchObject({ score: 10, status: "partial" });
+
+    const second = applyMentorJudgment(first.judgments, 10, { criterionId: "reflection", status: "violated", note: "" })!;
+    expect(second.judgments[0]).toMatchObject({ status: "violated", by: "mentor", note: "保存庫の解説", aiVerdict: "violated" });
+    expect(second.judgments[0]).not.toHaveProperty("aiNote");
+    expect(second.judgments[0]).not.toHaveProperty("mentorNote");
+    expect(second).toMatchObject({ score: 7, status: "partial" });
+
+    const third = applyMentorJudgment(second.judgments, 10, { criterionId: "r2", status: "violated", note: "" })!;
+    expect(third).toMatchObject({ score: 4, status: "graded" });
+    const fourth = applyMentorJudgment(third.judgments, 10, { criterionId: "reflection", status: "ok", note: "直しました" })!;
+    expect(fourth.judgments[0]).toMatchObject({ status: "ok", aiNote: "保存庫の解説", aiVerdict: "violated", mentorNote: "直しました" });
+    expect(fourth).toMatchObject({ score: 7, status: "graded" });
+  });
+  test("applyMentorJudgment: rule → メンター → メンターと書きかえても aiVerdict・note は付かない", () => {
+    const rule = { ...ok, criterionId: "reflection", deduct: 3, status: "violated", by: "rule", note: "考察が書かれていません" };
+    const once = applyMentorJudgment([rule], 10, { criterionId: "reflection", status: "ok", note: "見ました" })!;
+    const twice = applyMentorJudgment(once.judgments, 10, { criterionId: "reflection", status: "violated", note: "" })!;
+    const j = twice.judgments[0];
+    expect(j).toMatchObject({ status: "violated", by: "mentor" });
+    expect(j).not.toHaveProperty("aiVerdict");
+    expect(j).not.toHaveProperty("aiNote");
+    expect(j).not.toHaveProperty("note");
+    expect(j).not.toHaveProperty("mentorNote");
+    expect(twice).toMatchObject({ score: 7, status: "graded" });
+  });
+
   test("基準が無い・配列でないなら null", () => {
     expect(applyMentorJudgment([ok], 10, { criterionId: "zzz", status: "ok", note: "" })).toBeNull();
     expect(applyMentorJudgment(null, 10, { criterionId: "a", status: "ok", note: "" })).toBeNull();
