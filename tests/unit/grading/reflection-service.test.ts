@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import type { MistakeBank } from "@/lib/content/mistake";
 import type { Assignment } from "@/lib/content/schema";
-import { countedTries } from "@/lib/grading/ai-tries";
+import { countAiTriesToday, countedTries } from "@/lib/grading/ai-tries";
 import type { AiTry, Judgment } from "@/lib/grading/grade";
 import type { ReflectionAiOutcome } from "@/lib/grading/reflection-client";
 import type { ReflectionPromptInput } from "@/lib/grading/reflection-prompt";
@@ -502,5 +502,194 @@ describe("gradeReflection: 壊れた行", () => {
     expect(t.cas).toHaveLength(0);
     expect(t.judge).not.toHaveBeenCalled();
     expect(r.reflectionAi).toEqual({ kind: "none", canRetry: false });
+  });
+});
+
+describe("gradeReflection: 予約のあとの数え直し（1 日の上限の同時押し）", () => {
+  /** 今日の数えた試行を n 回持つ、別の課題の行 */
+  const histRow = (userId: string, n: number): ReflectionRow =>
+    makeRow({
+      id: `hist-${userId}`,
+      userId,
+      assignmentId: "hist",
+      judgments: [refl({ status: "ok", by: "ai", aiTries: Array.from({ length: n }, (_, i) => tr("ok", ago((i + 1) * 1000))) })],
+      status: "graded",
+    });
+  const ownRunning = () => refl({ aiRev: 1, aiTries: [tr("running", NOW.toISOString())] });
+
+  /** 偽の表。countReflectionAiToday は表から countAiTriesToday で数え、compareAndSet は aiRev を比べる */
+  function setupDb(rows: ReflectionRow[], opts: { barrier?: number; throwOnCall?: number } = {}) {
+    const table = new Map(rows.map((r) => [r.id, structuredClone(r)]));
+    const judge = vi.fn<(input: ReflectionPromptInput) => Promise<ReflectionAiOutcome>>(async () => okOutcome(true));
+    let calls = 0;
+    const waiting: (() => void)[] = [];
+    const deps: ReflectionServiceDeps = {
+      loadRow: async (id, userId) => {
+        const r = table.get(id);
+        return r !== undefined && r.userId === userId ? structuredClone(r) : null;
+      },
+      latestSubmissionId: async (userId, assignmentId) => {
+        const mine = [...table.values()].filter((r) => r.userId === userId && r.assignmentId === assignmentId);
+        mine.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+        return mine[0]?.id ?? null;
+      },
+      countReflectionAiToday: async (userId, todayTokyo) => {
+        const n = ++calls;
+        if (opts.throwOnCall === n) throw new Error("数えられない");
+        const counts = countAiTriesToday(
+          [...table.values()].map((r) => ({ user_id: r.userId, judgments: r.judgments })),
+          userId,
+          todayTokyo,
+        );
+        // 前の数えを両方先に終わらせてから、予約に進ませる（待ち合わせ）
+        if (opts.barrier !== undefined && n <= opts.barrier) {
+          await new Promise<void>((resolve) => {
+            waiting.push(resolve);
+            if (waiting.length === opts.barrier) waiting.forEach((f) => f());
+          });
+        }
+        return counts;
+      },
+      compareAndSet: async (id, userId, guards, next) => {
+        const r = table.get(id);
+        if (r === undefined || r.userId !== userId) return false;
+        const js = r.judgments as Judgment[];
+        for (const g of guards) {
+          const j = js[g.index];
+          if (j === undefined || j.criterionId !== g.criterionId || (j.aiRev ?? null) !== g.prevRev) return false;
+        }
+        table.set(id, { ...r, judgments: structuredClone(next.judgments), score: next.score, status: next.status });
+        return true;
+      },
+      getAssignment: (id) => ({ ...assignment, id }),
+      getMistakeBank: () => bank,
+      judge,
+      hasKey: true,
+      now: () => NOW,
+    };
+    const lastResult = (id: string) => reflOf(table.get(id)!.judgments).aiTries?.at(-1)?.result;
+    const today = (userId: string) =>
+      countAiTriesToday([...table.values()].map((r) => ({ user_id: r.userId, judgments: r.judgments })), userId, TODAY);
+    return { deps, judge, table, lastResult, today };
+  }
+
+  test("1 つだけ・retry: 今日 7 回 → 予約して数え直すと 8（上限ちょうど）→ judge を呼ぶ", async () => {
+    const t = setupDb([makeRow(), histRow("user-1", 7)]);
+    const r = await gradeReflection(t.deps, retry);
+    expect(r.kind).toBe("done");
+    expect(t.judge).toHaveBeenCalledTimes(1);
+    expect(t.lastResult("sub-1")).toBe("ok");
+  });
+
+  test("1 つだけ・submit: 今日 7 回と自分の予約で 8 → judge を呼ぶ", async () => {
+    const t = setupDb([makeRow({ judgments: [prog(), ownRunning()] }), histRow("user-1", 7)]);
+    const r = await gradeReflection(t.deps, submit);
+    expect(r.kind).toBe("done");
+    expect(t.judge).toHaveBeenCalledTimes(1);
+    expect(t.lastResult("sub-1")).toBe("ok");
+  });
+
+  test("1 つだけ・全員の上限: ほかの人で 19 回 → 予約して 20 → judge を呼ぶ", async () => {
+    const t = setupDb([makeRow(), histRow("user-9", 19)]);
+    expect((await gradeReflection(t.deps, retry)).kind).toBe("done");
+    expect(t.judge).toHaveBeenCalledTimes(1);
+  });
+
+  test("submit で数え直すと上限を超える → 予約を daily_cap に置きかえて done（day）、judge は呼ばない", async () => {
+    const t = setupDb([makeRow({ judgments: [prog(), ownRunning()] }), histRow("user-1", 8)]);
+    const r = await gradeReflection(t.deps, submit);
+    if (r.kind !== "done") throw new Error("done のはず");
+    expect(r.reflectionAi.kind).toBe("day");
+    expect(r.result.status).toBe("partial");
+    expect(t.judge).not.toHaveBeenCalled();
+    const j = reflOf(t.table.get("sub-1")!.judgments);
+    expect(j.aiTries?.map((x) => x.result)).toEqual(["daily_cap"]);
+    expect(j.aiRev).toBe(2);
+    expect(t.today("user-1").mine).toBe(8);
+  });
+
+  test("2 つ同時・retry: 2 つの課題の最新の提出、今日 7 回 → judge は多くて 1 回。下がった側は daily_cap、running は残らない", async () => {
+    const t = setupDb(
+      [makeRow(), makeRow({ id: "sub-2", assignmentId: "css-02" }), histRow("user-1", 7)],
+      { barrier: 2 },
+    );
+    const rs = await Promise.all([
+      gradeReflection(t.deps, retry),
+      gradeReflection(t.deps, { ...retry, submissionId: "sub-2" }),
+    ]);
+    expect(t.judge.mock.calls.length).toBeLessThanOrEqual(1);
+    for (const [k, id] of (["sub-1", "sub-2"] as const).entries()) {
+      expect(t.lastResult(id)).not.toBe("running");
+      if (t.lastResult(id) !== "ok") {
+        expect(t.lastResult(id)).toBe("daily_cap");
+        expect(rs[k]).toEqual({ kind: "refused", reason: "daily_cap" });
+      }
+    }
+    expect(t.today("user-1").mine).toBeLessThanOrEqual(8);
+  });
+
+  test("2 つ同時・submit: 両方の予約が入ったあと、今日 7 回 → judge は多くて 1 回。下がった側は done（day）", async () => {
+    const t = setupDb([
+      makeRow({ judgments: [prog(), ownRunning()] }),
+      makeRow({ id: "sub-2", assignmentId: "css-02", judgments: [prog(), ownRunning()] }),
+      histRow("user-1", 7),
+    ]);
+    const rs = await Promise.all([
+      gradeReflection(t.deps, submit),
+      gradeReflection(t.deps, { ...submit, submissionId: "sub-2" }),
+    ]);
+    expect(t.judge.mock.calls.length).toBeLessThanOrEqual(1);
+    for (const [k, id] of (["sub-1", "sub-2"] as const).entries()) {
+      expect(t.lastResult(id)).not.toBe("running");
+      const r = rs[k];
+      if (r.kind !== "done") throw new Error("done のはず");
+      if (t.lastResult(id) !== "ok") {
+        expect(t.lastResult(id)).toBe("daily_cap");
+        expect(r.reflectionAi.kind).toBe("day");
+      }
+    }
+    expect(t.today("user-1").mine).toBeLessThanOrEqual(8);
+  });
+
+  test("2 つ同時・全員の上限: ほかの人で 19 回、別の 2 人が同時に retry → judge は多くて 1 回", async () => {
+    const t = setupDb(
+      [makeRow(), makeRow({ id: "sub-2", userId: "user-2" }), histRow("user-9", 19)],
+      { barrier: 2 },
+    );
+    const rs = await Promise.all([
+      gradeReflection(t.deps, retry),
+      gradeReflection(t.deps, { ...retry, submissionId: "sub-2", userId: "user-2" }),
+    ]);
+    expect(t.judge.mock.calls.length).toBeLessThanOrEqual(1);
+    for (const [k, id] of (["sub-1", "sub-2"] as const).entries()) {
+      expect(t.lastResult(id)).not.toBe("running");
+      if (t.lastResult(id) !== "ok") expect(rs[k]).toEqual({ kind: "refused", reason: "daily_cap" });
+    }
+    expect(t.today("user-9").all).toBeLessThanOrEqual(20);
+  });
+
+  test("数え直しが投げる → console.error して judge を呼ぶ（予約を残したまま止めない）", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const t = setupDb([makeRow(), histRow("user-1", 7)], { throwOnCall: 2 });
+    expect((await gradeReflection(t.deps, retry)).kind).toBe("done");
+    expect(t.judge).toHaveBeenCalledTimes(1);
+    expect(t.lastResult("sub-1")).toBe("ok");
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  test("下がる書き込みに負けた → 読み直した行を返し、judge は呼ばない", async () => {
+    const t = setupDb([makeRow({ judgments: [prog(), ownRunning()] }), histRow("user-1", 8)]);
+    const cas = t.deps.compareAndSet;
+    t.deps.compareAndSet = async (...a) => {
+      // メンターが先に書いた
+      const r = t.table.get("sub-1")!;
+      t.table.set("sub-1", { ...r, judgments: [prog(), refl({ status: "ok", by: "mentor", aiRev: 2, aiTries: [tr("running", NOW.toISOString())] })], status: "graded" });
+      return cas(...a);
+    };
+    const r = await gradeReflection(t.deps, submit);
+    if (r.kind !== "done") throw new Error("done のはず");
+    expect(r.result.status).toBe("graded");
+    expect(t.judge).not.toHaveBeenCalled();
   });
 });
