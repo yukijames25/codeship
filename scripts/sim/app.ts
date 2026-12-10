@@ -4,7 +4,8 @@ import path from "node:path";
 import { DAILY_SUBMISSION_LIMIT } from "../../src/config/limits";
 import type { Assignment } from "../../src/lib/content/schema";
 import { todayInTokyo } from "../../src/lib/dates";
-import { gradeSubmission } from "../../src/lib/grading/grade";
+import { gradeSubmission, scoreFromJudgments, type GradeResult } from "../../src/lib/grading/grade";
+import { ruleForEmptyReflection } from "../../src/lib/grading/reflection-plan";
 import { BAD_REQUEST_MESSAGE, LIMIT_MESSAGE, NOT_FOUND_MESSAGE } from "../../src/lib/submissions/messages";
 import { submissionRequestSchema } from "../../src/lib/submissions/request";
 import type { TryFiles } from "../../src/lib/content/try-block";
@@ -470,7 +471,15 @@ const submitCommand: SimCommand = async (args, deps) => {
     throw new SimUserError(LIMIT_MESSAGE);
   }
 
-  const result = gradeSubmission(assignment, req);
+  // handleSubmission と同じく、空白だけの考察は rule の ✗ にする。AI の採点はしない（書いた考察は暫定のまま）
+  const graded = gradeSubmission(assignment, req);
+  const aiCriterionIds = assignment.criteria.filter((c) => c.check.type === "ai").map((c) => c.id);
+  const judgments = ruleForEmptyReflection(graded.judgments, aiCriterionIds, req.reflection);
+  const result: GradeResult = {
+    judgments,
+    maxScore: graded.maxScore,
+    ...scoreFromJudgments(judgments, graded.maxScore),
+  };
   const [runId, persona] = deps.stateDir.split(path.sep).filter((s) => s !== "").slice(-2);
   appendJsonl(file, {
     ts: deps.now().toISOString(),

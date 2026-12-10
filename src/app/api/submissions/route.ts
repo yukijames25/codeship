@@ -12,6 +12,8 @@ import { createSubmissionDeps } from "@/lib/submissions/supabase-deps";
 
 // ログイン中のユーザーごとの処理なので、キャッシュしない
 export const dynamic = "force-dynamic";
+// 提出のときに考察の AI 採点を待つ（1 回の採点の予算は 20 秒）。既定の時間で切れないようにする
+export const maxDuration = 60;
 
 /** 本文の上限（文字数・バイト数）。正しい提出はこれよりずっと小さい */
 const MAX_BODY_CHARS = 4_000_000;
