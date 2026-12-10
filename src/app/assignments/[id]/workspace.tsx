@@ -334,7 +334,7 @@ export function Workspace({
                 aria-selected={tab === t.key}
                 aria-controls={`panel-${t.key}`}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex min-h-8 items-center rounded-t border border-b-0 px-4 text-sm font-bold ${
+                className={`inline-flex min-h-8 pointer-coarse:min-h-11 items-center rounded-t border border-b-0 px-4 text-sm font-bold ${
                   tab === t.key ? "border-line-strong bg-surface" : "border-transparent bg-surface-raised text-fg-muted hover:bg-surface-line hover:text-fg"
                 }`}
               >

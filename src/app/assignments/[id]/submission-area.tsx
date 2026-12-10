@@ -14,6 +14,18 @@ import { Workspace, type Files, type SubmissionInput, type SubmitOutcome } from 
 
 const RESULT_HEADING_ID = "result-score";
 
+/**
+ * 1 列表示（lg 未満）では採点結果が提出履歴の上にあるので、結果まで移る。
+ * 2 列表示では結果が横に見えているので、ページを動かさない。
+ */
+export function revealResultIfStacked(
+  el: { scrollIntoView: (arg: ScrollIntoViewOptions) => void } | null,
+  matchMedia: (query: string) => { matches: boolean },
+) {
+  if (matchMedia("(min-width: 1024px)").matches) return;
+  el?.scrollIntoView({ block: "start" });
+}
+
 /** エディタ・実行・提出と、採点結果・提出履歴（クライアント） */
 export function SubmissionArea({
   renderId,
@@ -53,6 +65,8 @@ export function SubmissionArea({
   // 提出したら、その結果の見出しへ移る
   const [justSubmitted, setJustSubmitted] = useState(0);
   const resultRef = useRef<HTMLElement>(null);
+  // 提出履歴を押して選んだ回が変わったことを、スクリーンリーダーに伝える
+  const [announcement, setAnnouncement] = useState("");
   // 古い内容を表示しないよう、ページを読み込み直している
   const [reloading, setReloading] = useState(false);
   const renderChecked = useRef<string | null>(null);
@@ -171,7 +185,12 @@ export function SubmissionArea({
                 <li key={h.id}>
                   <button
                     type="button"
-                    onClick={() => setSelectedId(h.id)}
+                    onClick={() => {
+                      // フォーカスは動かさない（キーボードで履歴を順に見比べられるように）
+                      setSelectedId(h.id);
+                      setAnnouncement(`${dateTimeInTokyo(h.createdAt)} の提出の採点結果を表示しました`);
+                      revealResultIfStacked(resultRef.current, (q) => window.matchMedia(q));
+                    }}
                     aria-pressed={h.id === selectedId}
                     className={`flex w-full gap-4 px-4 py-2 text-left hover:bg-surface-line ${
                       h.id === selectedId ? "bg-surface-line font-bold" : ""
@@ -184,6 +203,7 @@ export function SubmissionArea({
               ))}
             </ul>
           )}
+          <p role="status" className="sr-only">{announcement}</p>
         </section>
       </div>
     </>
