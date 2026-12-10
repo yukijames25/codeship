@@ -10,7 +10,14 @@
 
 ## 第1部（今すぐできる）　完了（2026-12-03）
 
-Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Production と Preview に設定済み、Supabase の Site URL と Redirect URLs も設定済みです。
+Vercel の URL は `https://codeship-ten.vercel.app`。第4項の表のうち上の4つ（`NEXT_PUBLIC_SUPABASE_URL`・`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`・`SUPABASE_SECRET_KEY`・`NEXT_PUBLIC_SITE_URL`）は Production と Preview に設定済み、Supabase の Site URL と Redirect URLs も設定済みです。
+
+> **まだやっていないこと（2026-12-10 追加）: `CRON_SECRET` を足す。** 第1部のあとに追加した5つ目の環境変数で、まだ入っていません。入れるまでは毎日の自動アクセスが 401 で断られ、Supabase の一時停止を防げません。次の順で行う。
+> 1. Vercel の Project → Settings → Environment Variables で `CRON_SECRET` を足す。値は第4項の表のとおり自分で作った長いランダムな文字列、Environment は **Production だけ**。
+> 2. 第8項の手順で再デプロイする。
+> 3. 次の日に、Vercel の Project → Settings → Cron Jobs（または Logs）で `/api/keepalive` が 200 で終わっているかを確かめる（401 なら値か Environment がちがう）。
+>
+> 終わったら、Yuki に「CRON_SECRET 完了」と伝える。値そのものは伝えない。
 
 ### 1. Supabase のプロジェクトを作る
 
@@ -45,7 +52,7 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 
 1. https://vercel.com/new を開き、GitHub の `yukijames25/codeship` を「Import」する。
 2. Framework Preset は「Next.js」（自動で選ばれる）。Root Directory はそのまま。
-3. 「Environment Variables」に次の4つを入れる（第3項の値をそのままコピーして貼る）。
+3. 「Environment Variables」に次の5つを入れる（上の4つは第3項の値をそのままコピーして貼る）。
 
 | Name | Value |
 |------|-------|
@@ -53,6 +60,10 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase の Publishable key |
 | `SUPABASE_SECRET_KEY` | Supabase の Secret key |
 | `NEXT_PUBLIC_SITE_URL` | いったん `https://codeship.vercel.app` のように仮の値（第5項で正しい値に直す） |
+| `CRON_SECRET` | 自分で決めた長いランダムな文字列（例: 手元で `openssl rand -hex 32` を実行して出た値）。どこにもコピーして残さず、Vercel にだけ直接入れる。開発側に伝えたりチャットに書いたりする必要もない。Environment は **Production だけ** にする |
+
+   - `CRON_SECRET` は、Supabase の一時停止を防ぐための毎日の自動アクセス（`vercel.json` の cron が 1 日 1 回 `/api/keepalive` を呼ぶ）の鍵。入れないと自動アクセスは 401 で断られ、一時停止を防げない。あとから足したときは第8項の手順で再デプロイする（第1部をもう終えているときは、上の「まだやっていないこと（2026-12-10 追加）」の手順で足す）。
+   - 動いているかは、Vercel の Project → Settings → Cron Jobs（または Logs）で `/api/keepalive` が毎日 200 で終わっているかで確かめる。
 
 4. 「Deploy」を押す。第1部をやった時点（2026-12-03）では main にまだアプリが無かったので、表示が空でも問題なかった。
 5. デプロイ後に表示される URL（例 `https://codeship-xxxx.vercel.app`）を控える。
@@ -268,4 +279,4 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 
 - **Secret key の更新（都合のよいときに）**: 画面に一度表示されたので、入れ替えておくと安心。Supabase で新しい Secret key を発行 → Vercel の `SUPABASE_SECRET_KEY` を置き換え → 再デプロイ（第8項）→ 古いキーを削除、の順。
 - **main への反映**: main は本番ブランチ。Yuki の確認が取れてからだけマージする。
-- **長い休みのあと（Supabase の一時停止）**: Supabase の無料プランは、しばらく（目安7日ほど）使われないとプロジェクトが一時停止する。年末年始などの休みのあとに codeship を開くとログイン画面に戻され、「いまサーバーにつながりません」と出て動かないとき（画面によっては「読み込みに失敗しました」）は、https://supabase.com/dashboard で codeship のプロジェクトを開き、「Paused」と出ていれば「Restore project」（再開）を押す。数分で元に戻り、データは消えない。休みの前に学習者へ「開けなかったら連絡してね」と伝えておくと安心。
+- **長い休みのあと（Supabase の一時停止）**: Supabase の無料プランは、しばらく（目安7日ほど）使われないとプロジェクトが一時停止する。ふだんは毎日の自動アクセス（第4項の `CRON_SECRET`。第1部の「まだやっていないこと（2026-12-10 追加）」を終えてから有効）で止まらないはずだが、それでも止まったときの手順。年末年始などの休みのあとに codeship を開くとログイン画面に戻され、「いまサーバーにつながりません」と出て動かないとき（画面によっては「読み込みに失敗しました」）は、https://supabase.com/dashboard で codeship のプロジェクトを開き、「Paused」と出ていれば「Restore project」（再開）を押す。数分で元に戻り、データは消えない。休みの前に学習者へ「開けなかったら連絡してね」と伝えておくと安心。
