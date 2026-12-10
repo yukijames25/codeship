@@ -7,6 +7,7 @@ import { nextPhase, phaseStatusLabel, remainingDaysLabel } from "@/lib/developme
 import { Nav } from "./_components/nav";
 import { getLesson } from "@/lib/content/lesson";
 import { lessonsBefore } from "@/lib/course";
+import { submittedIdsOf } from "@/lib/progress";
 import { loadMyProgress } from "./_components/load-progress";
 import { DevelopmentHome } from "./development-home";
 import { DevelopmentTodayView, loadTodayInputs, todayComesFirst, todayViewProps } from "./development-today";
@@ -59,11 +60,12 @@ async function DevelopmentArea({ userId, targetEndDate }: { userId: string; targ
 export default async function HomePage() {
   const { userId, profile } = await requireUser();
   const inDevelopment = profile.phase === "development";
-  const { assignments, course, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
+  const { assignments, course, byId, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
   const next = assignments.find((a) => a.id === nextAssignmentId);
   const nextLesson = next ? getLesson(next.lesson) : null;
-  // 0日目の解説のように課題の無い解説も、読んでいなければ先に案内する
-  const earlierLessons = next ? lessonsBefore(course, next.id) : [];
+  // 0日目の解説のように課題の無い解説も、読んでいなければ先に案内する。
+  // ただし提出済みの課題より前の解説は数えない（読んだ印は端末ごとなので、別の端末で振り出しに戻さない）
+  const earlierLessons = next ? lessonsBefore(course, next.id, submittedIdsOf(byId)) : [];
   const remaining = profile.targetEndDate ? daysRemaining(profile.targetEndDate) : null;
 
   return (
