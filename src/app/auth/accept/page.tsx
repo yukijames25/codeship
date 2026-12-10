@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 const TEXT: Record<AcceptType, { heading: string; lead: string; invalid: string }> = {
   invite: {
     heading: "codeship への招待",
-    lead: "メンターから codeship に招待されています。下のボタンを押すと、パスワードの設定に進みます。",
+    lead: "メンターから codeship に招待されています。下のボタンを押すと、パスワードの設定に進みます。学習はパソコンのブラウザで進めます。スマホで開いた場合は、パスワードを決めたあと、パソコンでログインしてください。",
     invalid: "招待リンクが無効か期限切れです。メンターに新しいリンクをもらってください",
   },
   recovery: {
