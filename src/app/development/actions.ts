@@ -195,6 +195,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     const prevLatest = prevId ? statuses[index - 1].latest : null;
 
     const outcome = await requestReview({
+      phaseId: phase,
       phaseTitle: content.title,
       purpose: content.purpose,
       criteria: content.criteria,

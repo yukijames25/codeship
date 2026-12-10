@@ -2,6 +2,8 @@ import { dateTimeInTokyo } from "@/lib/dates";
 import { HINT_LOG_LIMIT, type HintConversation } from "./hint-log";
 
 export const HINT_OLDER_NOTE = `これより古い相談は表示していません（新しい ${HINT_LOG_LIMIT} 件まで）`;
+/** プロジェクトに付いていない会話の札（企画などの相談。プロジェクトを消したときも null になる） */
+export const HINT_NO_PROJECT_LABEL = "企画などの相談（プロジェクトなし）";
 
 /** 学習者の AI ヒント相談ログをメンターが読む。質問も応答も文字のまま出す（HTML として描かない） */
 export function HintLogSection({
@@ -32,6 +34,9 @@ export function HintLogSection({
                 <time dateTime={c.created_at} className="meta">
                   {dateTimeInTokyo(c.created_at)}
                 </time>
+                {c.project_id === null && (
+                  <span className="ml-2 rounded border border-line px-1.5 text-sm">{HINT_NO_PROJECT_LABEL}</span>
+                )}
                 {c.messages[0] && (
                   <span className="ml-3 break-words">
                     {Array.from(c.messages[0].body).slice(0, 40).join("")}
