@@ -389,7 +389,11 @@ export default async function LearnerPage(props: {
           ) : learner.phase === "basics" ? (
             <p className="text-fg-muted">まだ基礎期です</p>
           ) : (
-            <DevelopmentSection statuses={statuses} />
+            <DevelopmentSection
+              statuses={statuses}
+              artifacts={artifactsRes.data ?? []}
+              reviews={reviewsRes.data ?? []}
+            />
           )}
         </section>
 
