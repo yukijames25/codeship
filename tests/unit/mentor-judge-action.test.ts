@@ -35,10 +35,13 @@ describe("judgeCriterion", () => {
     expect(from).toHaveBeenCalledWith("submissions");
     expect(selectEq).toHaveBeenCalledWith("id", ID);
     expect(update).toHaveBeenCalledWith({
-      judgments: [ok, { ...pending, status: "violated", by: "mentor", mentorNote: "もう一歩です" }],
+      judgments: [ok, { ...pending, status: "violated", by: "mentor", mentorNote: "もう一歩です", mentorJudgedAt: expect.any(String) }],
       score: 7,
       status: "graded",
     });
+    // 書きかえるのは、押した提出の1行だけ
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(updateEq).toHaveBeenCalledTimes(1);
     expect(updateEq).toHaveBeenCalledWith("id", ID);
     expect(revalidatePath).toHaveBeenCalledWith(`/mentor/learners/${LEARNER}`);
     expect(revalidatePath).toHaveBeenCalledWith("/mentor");
@@ -62,7 +65,7 @@ describe("judgeCriterion", () => {
     maybeSingle.mockResolvedValueOnce({ data: { user_id: LEARNER, max_score: 10, judgments: [ok, mentorJudged] }, error: null });
     expect(await judgeCriterion(ID, "r", "violated", "")).toEqual({ ok: true });
     expect(update).toHaveBeenCalledWith({
-      judgments: [ok, { ...pending, status: "violated", by: "mentor", note: "AI の理由", aiVerdict: "violated" }],
+      judgments: [ok, { ...pending, status: "violated", by: "mentor", note: "AI の理由", aiVerdict: "violated", mentorJudgedAt: expect.any(String) }],
       score: 7,
       status: "graded",
     });

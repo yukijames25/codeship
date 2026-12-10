@@ -50,7 +50,10 @@ export async function judgeCriterion(
       console.error("judgeCriterion select failed", error.code, error.message);
       return { ok: false, message: GENERIC_ERROR };
     }
-    const next = row && applyMentorJudgment(row.judgments, row.max_score, input);
+    const next = row && applyMentorJudgment(row.judgments, row.max_score, {
+      ...input,
+      judgedAt: new Date().toISOString(),
+    });
     if (!row || !next) return { ok: false, message: NOT_FOUND };
 
     const { data: updated, error: updateError } = await admin
