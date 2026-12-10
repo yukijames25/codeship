@@ -442,6 +442,8 @@ export default async function LearnerPage(props: {
                                                 status: j.status,
                                                 by: j.by,
                                                 note: j.note,
+                                                mentorNote: j.mentorNote,
+                                                aiVerdict: j.aiVerdict,
                                                 aiMistakeId: j.aiMistakeId,
                                                 aiUnknown: j.aiUnknown,
                                                 aiNoteReplaced: j.aiNoteReplaced,

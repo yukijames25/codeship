@@ -57,9 +57,22 @@ describe("judgeCriterion", () => {
     });
     expect(createSupabaseAdminClient).not.toHaveBeenCalled();
   });
+  test("メンターの判定も、もう一度書きかえられる（aiVerdict は AI のまま、点も計算し直す）", async () => {
+    const mentorJudged = { ...pending, status: "ok", by: "mentor", mentorNote: "前", aiNote: "AI の理由", aiVerdict: "violated" };
+    maybeSingle.mockResolvedValueOnce({ data: { user_id: LEARNER, max_score: 10, judgments: [ok, mentorJudged] }, error: null });
+    expect(await judgeCriterion(ID, "r", "violated", "")).toEqual({ ok: true });
+    expect(update).toHaveBeenCalledWith({
+      judgments: [ok, { ...pending, status: "violated", by: "mentor", note: "AI の理由", aiVerdict: "violated" }],
+      score: 7,
+      status: "graded",
+    });
+  });
   test("提出や基準が無ければ更新しない", async () => {
     maybeSingle.mockResolvedValueOnce({ data: null, error: null });
-    expect((await judgeCriterion(ID, "r", "ok", "")).ok).toBe(false);
+    expect(await judgeCriterion(ID, "r", "ok", "")).toEqual({
+      ok: false,
+      message: "この提出か基準が見つかりませんでした。ページを読みこみ直してください",
+    });
     expect((await judgeCriterion(ID, "zzz", "ok", "")).ok).toBe(false);
     expect(update).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();

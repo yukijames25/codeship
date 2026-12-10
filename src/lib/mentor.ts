@@ -111,9 +111,12 @@ export function countAiReflection(latestJudgmentsByAssignment: Judgment[][]): {
   return { aiViolatedCount, aiUnknownCount };
 }
 
-/** メンターの判定のフォームを出す判定か。保留と、AI・空の考察のルールが決めた判定（§11） */
+/**
+ * メンターの判定のフォームを出す判定か。保留と、AI・空の考察のルール・メンターが決めた判定（§11）。
+ * メンターはいつでも書きかえられる。by の無い ✓／✗ はプログラムの判定なので出さない。
+ */
 export function showJudgeForm(j: Pick<Judgment, "status" | "by">): boolean {
-  return j.status === "pending" || j.by === "ai" || j.by === "rule";
+  return j.status === "pending" || j.by !== undefined;
 }
 
 /** 学習者 1 人の、今日（日本時間）の AI の利用。 */
