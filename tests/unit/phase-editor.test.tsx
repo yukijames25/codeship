@@ -396,6 +396,29 @@ describe("PhaseEditor", () => {
   });
 });
 
+describe("PhaseEditorView の書く欄の説明とお知らせ", () => {
+  it("ラベルは「本文」で、記号の意味を書く欄に結びつけて出す", () => {
+    const html = renderView();
+    expect(html).not.toContain("Markdown");
+    expect(html).toMatch(/<label[^>]*for="phase-body"[^>]*>\s*本文\s*<\/label>/);
+    expect(html).toMatch(/<p id="phase-body-hint"[^>]*>[^<]*# は見出し[^<]*<\/p>/);
+    expect(html).toMatch(/<textarea[^>]*aria-describedby="phase-body-hint"/);
+  });
+
+  it("読み取りだけのときは記号の説明を出さない", () => {
+    expect(renderView({ locked: true })).not.toContain("phase-body-hint");
+  });
+
+  it("レビューが届いたことを、いつも置いてあるお知らせの欄で伝える", () => {
+    const live = /<p[^>]*aria-live="polite"[^>]*>([^<]*)<\/p>/;
+    expect(renderView().match(live)?.[1]).toBe("");
+    const ok = renderView({ review: { status: "ok", result: { criteria: [], summary: "よいです" } } });
+    expect(ok.match(live)?.[1]).toBe("レビューが届きました");
+    const down = renderView({ review: { status: "unavailable", message: "いまは無理" } });
+    expect(down.match(live)?.[1]).toBe("レビューが届きました");
+  });
+});
+
 describe("レビューのあとの、次へのリンク", () => {
   const nextLink = 'href="/development/requirements"';
   it("レビューを受けたら（ok）、レビューのすぐ下に次へのリンクを出す", () => {

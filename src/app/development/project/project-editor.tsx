@@ -432,7 +432,7 @@ export function ProjectEditor({
               <summary className="flex min-h-11 cursor-pointer items-baseline py-2">
                 <span
                   aria-hidden="true"
-                  className="mr-2 inline-block text-xs text-accent transition-transform group-open/guide:rotate-90"
+                  className="mr-2 inline-block text-sm text-accent transition-transform group-open/guide:rotate-90"
                 >
                   ▶
                 </span>

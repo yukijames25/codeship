@@ -208,17 +208,23 @@ export function PhaseEditorView({
       <div>
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
           <label htmlFor="phase-body" className="field-label">
-            本文（Markdown）
+            本文
           </label>
           <span className="meta">
             {chars(body.length)}
             {dirty && !locked && "・保存していない変更があります"}
           </span>
         </div>
+        {!locked && (
+          <p id="phase-body-hint" className="meta mb-1">
+            行の頭の # は見出し、- は箇条書き、| で区切った行は表です。記号は消さずに、その後ろや間に書きます
+          </p>
+        )}
         <textarea
           id="phase-body"
           value={body}
           readOnly={locked}
+          aria-describedby={locked ? undefined : "phase-body-hint"}
           onChange={(e) => onChange(e.target.value)}
           rows={20}
           spellCheck={false}
@@ -253,6 +259,10 @@ export function PhaseEditorView({
         </p>
       )}
 
+      {/* 最長 60 秒待つので、結果が出たことを読み上げで知らせる（欄はいつも置いておく） */}
+      <p aria-live="polite" className="sr-only">
+        {review ? "レビューが届きました" : ""}
+      </p>
       {review && (
         <section aria-labelledby="review-now-heading" className="space-y-3">
           <h3 id="review-now-heading" className="font-bold">

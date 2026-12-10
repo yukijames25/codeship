@@ -102,7 +102,7 @@ export function PreviewPane({ userId, getFiles }: { userId: string; getFiles: ()
           </p>
         )}
       </div>
-      <p className="meta text-xs">
+      <p className="meta">
         プレビューの中でフォームを送ることはできません（ページの移動を止めています）。ボタンの動きは JavaScript で作ります。
       </p>
       <h3 id="preview-output-heading" className="font-bold">

@@ -17,7 +17,7 @@ const SHIFT_HINT = "予定とずれたら、タスク分解の表を直して保
 
 const FALLBACK_TEXT: Record<TodayFallback, string> = {
   noTasks: "タスク分解を書くと、ここに今日やることが出ます",
-  unreadable: "タスク分解の表（| 日 | やること | できたと分かること |）が読めませんでした",
+  unreadable: "タスク分解の表が読めませんでした。表の1行目を「| 日 | やること | できたと分かること |」に戻してください",
   outOfRange: "タスク分解の表に、今日の行がありません",
 };
 

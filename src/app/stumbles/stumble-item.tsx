@@ -49,7 +49,7 @@ export function StumbleItem({ stumble }: { stumble: StumbleView }) {
             ref={summaryRef}
             className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1"
           >
-            <span aria-hidden="true" className="inline-block text-xs text-accent transition-transform group-open:rotate-90">
+            <span aria-hidden="true" className="inline-block text-sm text-accent transition-transform group-open:rotate-90">
               ▶
             </span>
             <time dateTime={stumble.occurredOn} className="meta">

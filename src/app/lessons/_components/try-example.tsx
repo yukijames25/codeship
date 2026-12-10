@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { EditorLanguage } from "@/app/_components/code-editor";
 import type { TryFiles } from "@/lib/content/try-block";
 import type { SandboxStorage } from "@/lib/runner/sandbox-storage";
@@ -34,6 +34,8 @@ export function TryExample({ initial }: { initial: TryFiles }) {
   const [tab, setTab] = useState<EditorLanguage>(tabs[0]?.key ?? "js");
   const [output, setOutput] = useState<Output | null>(null);
   const [running, setRunning] = useState(false);
+  // 1つの解説に例がいくつも並ぶので、タブとパネルの id は例ごとに分ける
+  const uid = useId();
   const previewRef = useRef<HTMLDivElement>(null);
   const stopRef = useRef<(() => void) | null>(null);
   // 古い実行の結果が新しい実行の結果を上書きしないための番号
@@ -86,6 +88,8 @@ export function TryExample({ initial }: { initial: TryFiles }) {
             key={t.key}
             type="button"
             role="tab"
+            id={`${uid}-tab-${t.key}`}
+            aria-controls={`${uid}-panel-${t.key}`}
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
             className={`inline-flex min-h-8 pointer-coarse:min-h-11 items-center rounded-t px-3 text-sm ${tab === t.key ? "bg-surface-line font-bold" : "underline underline-offset-4 hover:bg-surface-line"}`}
@@ -95,7 +99,13 @@ export function TryExample({ initial }: { initial: TryFiles }) {
         ))}
       </div>
       {tabs.map((t) => (
-        <div key={t.key} role="tabpanel" hidden={tab !== t.key}>
+        <div
+          key={t.key}
+          role="tabpanel"
+          id={`${uid}-panel-${t.key}`}
+          aria-labelledby={`${uid}-tab-${t.key}`}
+          hidden={tab !== t.key}
+        >
           <CodeEditor
             language={t.key}
             label={`${t.label} のコード`}
@@ -112,7 +122,7 @@ export function TryExample({ initial }: { initial: TryFiles }) {
           disabled={running}
           className="btn btn-sm btn-primary"
         >
-          動かしてみる
+          {running ? "動かしています…" : "動かしてみる"}
         </button>
         <button
           type="button"

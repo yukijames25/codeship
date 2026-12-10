@@ -169,6 +169,14 @@ describe("DevelopmentTodayView", () => {
     );
     expect(html).not.toContain("予定とずれたら");
   });
+  test("表が読めないときは、どう直せばよいかを言う", () => {
+    const html = renderToStaticMarkup(
+      <DevelopmentTodayView kind="fallback" reason="unreadable" day={2} lastDay={null} />,
+    );
+    expect(html).toContain(
+      "タスク分解の表が読めませんでした。表の1行目を「| 日 | やること | できたと分かること |」に戻してください",
+    );
+  });
   test("タスク分解がまだ無いときは、閉じているページへのリンクを出さない", () => {
     const html = renderToStaticMarkup(
       <DevelopmentTodayView kind="fallback" reason="noTasks" day={null} lastDay={null} />,
