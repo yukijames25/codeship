@@ -99,7 +99,7 @@ export function JudgeForm({
           {judged.aiVerdict && <p className="meta">AI の判定: {STATUS_TEXT[judged.aiVerdict]}</p>}
           {judged.note && (
             <p className="whitespace-pre-wrap break-words">
-              {"ひとこと: "}
+              {judged.by === "mentor" && judged.aiVerdict ? "AI のひとこと: " : "ひとこと: "}
               {judged.note}
             </p>
           )}

@@ -107,7 +107,10 @@ export function SubmissionArea({
   const blockUntil = retryBlock?.until ?? null;
   useEffect(() => {
     if (blockUntil === null) return;
-    const id = setTimeout(() => setRetryBlock(null), Math.max(0, blockUntil - Date.now()));
+    const id = setTimeout(() => {
+      setRetryBlock(null);
+      setRetryError(null);
+    }, Math.max(0, blockUntil - Date.now()));
     return () => clearTimeout(id);
   }, [blockUntil]);
 
