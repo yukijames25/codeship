@@ -37,6 +37,9 @@ export const RUN_TEXT = {
 /** 提出の結果の上に出す、台本（run_steps）の説明の見出し */
 export const RUN_STEPS_NOTICE = "採点のために、自動で入力してボタンを押しました";
 
+/** 採点結果に ✗ の行があるとき、結果の下に出す次の一歩 */
+export const FIX_AND_RESUBMIT = "✗ の行を直して、もう一度［提出］できます";
+
 /** 台本の1手を1行の説明にする（セレクタは `コード` で囲む） */
 export function runStepsText(steps: RunStep[]): string[] {
   return steps.map((step) => {

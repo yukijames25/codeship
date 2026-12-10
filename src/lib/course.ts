@@ -39,17 +39,26 @@ export function buildCourse(assignments: Assignment[], lessons: Lesson[]): Cours
     .map((day) => ({ day, items: byDay.get(day)!.sort(compareItems) }));
 }
 
-export function nextAfterLesson(
-  course: CourseDay[],
-  lessonId: string,
-): { kind: "lesson" | "assignment"; id: string; title: string } | null {
+export type NextItem = { kind: "lesson" | "assignment"; id: string; title: string } | null;
+
+/** コースの順で、kind と id で見つけた項目の次の項目。最後の項目か、見つからなければ null */
+function nextAfter(course: CourseDay[], kind: CourseItem["kind"], id: string): NextItem {
   const flat = course.flatMap((d) => d.items);
-  const idx = flat.findIndex((i) => i.kind === "lesson" && i.lesson.id === lessonId);
+  const idx = flat.findIndex((i) => i.kind === kind && itemId(i) === id);
   if (idx < 0 || idx + 1 >= flat.length) return null;
   const next = flat[idx + 1];
   return next.kind === "lesson"
     ? { kind: "lesson", id: next.lesson.id, title: next.lesson.title }
     : { kind: "assignment", id: next.assignment.id, title: next.assignment.title };
+}
+
+export function nextAfterLesson(course: CourseDay[], lessonId: string): NextItem {
+  return nextAfter(course, "lesson", lessonId);
+}
+
+/** 課題の採点結果の下に出す「次へ」用: コースの順で、その課題の次の項目 */
+export function nextAfterAssignment(course: CourseDay[], assignmentId: string): NextItem {
+  return nextAfter(course, "assignment", assignmentId);
 }
 
 /**
@@ -65,7 +74,7 @@ export function lessonsBefore(course: CourseDay[], assignmentId: string): { id: 
     .flatMap((i) => (i.kind === "lesson" ? [{ id: i.lesson.id, title: i.lesson.title }] : []));
 }
 
-export function nextLinkFor(next: ReturnType<typeof nextAfterLesson>): { href: string; label: string } {
+export function nextLinkFor(next: NextItem): { href: string; label: string } {
   if (!next) return { href: "/assignments", label: "課題一覧へ" };
   return next.kind === "lesson"
     ? { href: `/lessons/${next.id}`, label: `次へ: 解説『${next.title}』` }
