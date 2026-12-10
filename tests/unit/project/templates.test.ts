@@ -121,6 +121,22 @@ describe("loadProjectTemplate", () => {
     expect(first).toContain("Supabase のステップ");
   });
 
+  it("shift の config.js は、ひな形にない「お試しモード」のボタンが出るとは書かない", () => {
+    const config = loadProjectTemplate("shift")["config.js"];
+    expect(config).not.toContain("ボタンが出ます");
+    expect(config).toContain("お試しモードのボタンは、Supabase のステップで自分で作ります");
+  });
+
+  it("shift の道すじは、解説を「N日目」と呼び、もう学んだことを「これから学ぶ」と書かない", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    for (const step of guide.steps) {
+      for (const hint of step.hints) {
+        expect(hint, step.id).not.toMatch(/day\d/);
+        expect(hint, step.id).not.toContain("最後の解説で学びます");
+      }
+    }
+  });
+
   it("ひな形に本物らしいメールアドレスを書かない", () => {
     for (const id of TEMPLATE_IDS) {
       for (const [name, text] of Object.entries(loadProjectTemplate(id))) {
