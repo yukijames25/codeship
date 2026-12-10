@@ -38,6 +38,9 @@ export default async function LoginPage({
       <p className="meta mt-8">
         codeship は招待制です。アカウントはメンターから届く招待リンクで作成します。
       </p>
+      <p className="meta mt-2">
+        パスワードを忘れたときは、メンターに連絡してください。再設定用のリンクを送ってもらえます。
+      </p>
     </main>
   );
 }
