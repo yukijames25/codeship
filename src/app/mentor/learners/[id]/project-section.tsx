@@ -14,8 +14,8 @@ function sameFiles(a: ProjectFiles, b: ProjectFiles): boolean {
   return key(a) === key(b);
 }
 
-/** ファイルを1つずつ文字のまま出す（最初の1つだけ開いておく） */
-function FileList({ files }: { files: ProjectFiles }) {
+/** ファイルを1つずつ文字のまま出す（最初の1つだけ開いておく）。作例のページ（/mentor/examples/shift）でも使う */
+export function FileList({ files }: { files: ProjectFiles }) {
   return Object.keys(files)
     .sort()
     .map((p, i) => {

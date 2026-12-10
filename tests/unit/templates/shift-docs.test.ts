@@ -47,6 +47,13 @@ describe("手順書（docs/shift-supabase-setup.md）", () => {
     }
   });
 
+  it("関数の権限をしめる SQL（upgrade-003）と、その確かめ（verify-003）が出てくる", () => {
+    expect(text).toContain("upgrade-003-function-grants.sql");
+    expect(text).toContain("verify-003.sql");
+    expect(text).toMatch(/^##+ 3-b\. .*関数の権限をしめる/m);
+    expect(text).toContain("先に upgrade-002 を流してください");
+  });
+
   it("「古い形から上げる」の節がある", () => {
     expect(text).toMatch(/^##+ .*古い形から上げる/m);
   });

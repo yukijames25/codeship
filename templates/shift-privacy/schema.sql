@@ -710,3 +710,6 @@ grant execute on function public.get_me(uuid) to authenticated;
 grant execute on function public.list_claims(uuid) to authenticated;
 grant execute on function public.claim_staff(uuid) to authenticated;
 grant execute on function public.release_staff(uuid) to authenticated;
+-- ポリシーの中で使う関数も、ログインした人だけが呼べる（ログインしていない人に /rpc から試させない）。
+revoke all on function public.is_member(uuid), public.is_manager(uuid) from public, anon;
+grant execute on function public.is_member(uuid), public.is_manager(uuid) to authenticated;

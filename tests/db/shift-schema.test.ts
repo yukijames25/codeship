@@ -486,6 +486,7 @@ describe("schema.sql と upgrade の形が同じ", () => {
     const fresh = await createShiftDb("fresh");
     const upgraded = await createShiftDb("v1");
     await upgraded.run("upgrade-002-requests.sql");
+    await upgraded.run("upgrade-003-function-grants.sql");
     const a = await shapeOf(fresh);
     const b = await shapeOf(upgraded);
     expect(b.policies).toEqual(a.policies);

@@ -40,6 +40,9 @@ export function Nav({ profile, width = "page" }: { profile: Profile; width?: "pa
             <Link href="/mentor/invite" className={linkClass}>
               招待
             </Link>
+            <Link href="/mentor/examples/shift" className={linkClass}>
+              作例
+            </Link>
           </span>
         )}
         <span className="ml-auto flex items-center gap-3">

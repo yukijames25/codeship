@@ -5,7 +5,11 @@ const nextConfig: NextConfig = {
   // Next.js の「末尾の / を外す 308」を止め、本体の分は src/proxy.ts で同じ転送をする。
   skipTrailingSlashRedirect: true,
   // 課題 YAML・解説 Markdown・フェーズ YAML・プロジェクトのひな形・間違い方の保存庫（考察の AI 採点の手本と候補）は実行時に fs で読むので、トレースに明示的に含める
-  outputFileTracingIncludes: { "/*": ["./content/assignments/**/*", "./content/lessons/**/*", "./content/phases/**/*", "./content/project-templates/**/*", "./content/mistakes/**/*"] },
+  // メンター用の答え（templates/shift-app-answer）は、役割を確かめる作例のページ（/mentor/examples/shift）だけが読むので、そのルートにだけ含める
+  outputFileTracingIncludes: {
+    "/*": ["./content/assignments/**/*", "./content/lessons/**/*", "./content/phases/**/*", "./content/project-templates/**/*", "./content/mistakes/**/*"],
+    "/mentor/examples/**": ["./templates/shift-app-answer/**/*"],
+  },
   async headers() {
     return [
       {
