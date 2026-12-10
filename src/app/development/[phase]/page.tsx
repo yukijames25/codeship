@@ -11,6 +11,7 @@ import { RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepLink, remainingDaysLabel 
 import { loadMyDevelopment } from "../load-development";
 import { PhaseEditor } from "./phase-editor";
 import { ReviewView } from "./review-view";
+import { PhaseVersionList } from "./version-list";
 
 // ログイン中のユーザーの成果物を見るので、ビルド時に静的生成しない
 export const dynamic = "force-dynamic";
@@ -133,18 +134,15 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           <h2 id="versions-heading" className="section-title">
             保存した版（{versions.length}）
           </h2>
-          {versions.length === 0 ? (
-            <p className="meta">まだ保存していません</p>
-          ) : (
-            <ul className="panel divide-y divide-line">
-              {versions.map((a) => (
-                <li key={a.id} className="flex flex-wrap gap-x-3 px-4 py-2">
-                  <span>版 {versionNo.get(a.id)}</span>
-                  <span className="meta">{dateTimeInTokyo(a.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          {versions.length > 0 && <p className="meta mb-2">版を開くと、そのときの文章を読めます</p>}
+          <PhaseVersionList
+            versions={versions.map((a) => ({
+              id: a.id,
+              no: versionNo.get(a.id) ?? 0,
+              body: a.body,
+              created_at: a.created_at,
+            }))}
+          />
         </section>
 
         <section aria-labelledby="reviews-heading" className="space-y-6">
@@ -159,7 +157,12 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
                 <h3 className="font-bold">
                   {dateTimeInTokyo(r.created_at)}
                   {versionNo.has(r.artifact_id) && (
-                    <span className="meta ml-3 font-normal">版 {versionNo.get(r.artifact_id)} へのレビュー</span>
+                    <a
+                      href={`#version-${r.artifact_id}`}
+                      className="meta ml-3 font-normal text-link underline underline-offset-4"
+                    >
+                      版 {versionNo.get(r.artifact_id)} へのレビュー
+                    </a>
                   )}
                 </h3>
                 {r.status === "ok" && r.result ? (
