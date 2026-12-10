@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createShiftDb, readShiftSql, type ShiftDb } from "./shift-harness";
 
 // シフトのアプリの schema.sql・upgrade-002-requests.sql・verify-002.sql を、本物の SQL（PGlite）で確かめる。
+// PGlite で DB を何度も作るので、CI では 5 秒を超えることがある。
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 // 日付は private.today_jst() からの相対で作る（テストを走らせる日に左右されないように）。
 
 const M = "00000000-0000-4000-8000-0000000000a1"; // 店長
