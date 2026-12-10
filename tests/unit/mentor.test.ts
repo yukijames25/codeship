@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Assignment } from "@/lib/content/schema";
-import { developmentStageLabel, draftToShow, isUuid, learnerAccount, summarizeLearner } from "@/lib/mentor";
+import {
+  aiUsageLabel,
+  developmentStageLabel,
+  draftToShow,
+  isUuid,
+  learnerAccount,
+  summarizeLearner,
+  todayAiUsage,
+} from "@/lib/mentor";
 import type { SubmissionSummaryRow } from "@/lib/progress";
 
 const assignments = [
@@ -195,5 +203,41 @@ describe("learnerAccount", () => {
 
   it("メールが無ければ null", () => {
     expect(learnerAccount({}).email).toBeNull();
+  });
+});
+
+describe("todayAiUsage（今日の AI の利用）", () => {
+  // 日本時間 2026-12-10 12:00
+  const now = new Date("2026-12-10T03:00:00Z");
+
+  it("日本時間の今日のヒントの質問とレビューだけを数え、使えなかったレビューも数える", () => {
+    const hints = [
+      "2026-12-09T14:59:59Z", // 日本時間 12/9 23:59（昨日）
+      "2026-12-09T15:00:00Z", // 日本時間 12/10 0:00（今日）
+      "2026-12-10T02:00:00Z",
+    ];
+    const reviews = [
+      { status: "ok" as const, created_at: "2026-12-09T10:00:00Z" },
+      { status: "ok" as const, created_at: "2026-12-10T01:00:00Z" },
+      { status: "unavailable" as const, created_at: "2026-12-10T02:30:00Z" },
+      { status: "unavailable" as const, created_at: "2026-12-08T02:30:00Z" },
+    ];
+    expect(todayAiUsage(hints, reviews, now)).toEqual({ hints: 2, reviews: 2, unavailable: 1 });
+  });
+
+  it("何も無ければ 0", () => {
+    expect(todayAiUsage([], [], now)).toEqual({ hints: 0, reviews: 0, unavailable: 0 });
+  });
+});
+
+describe("aiUsageLabel", () => {
+  it("ヒントとレビューを 1 日の上限と並べて出す", () => {
+    expect(aiUsageLabel({ hints: 3, reviews: 2, unavailable: 0 })).toBe("ヒント 3 / 30・レビュー 2 / 20");
+  });
+
+  it("AI が使えなかったレビューがあれば、その数も出す", () => {
+    expect(aiUsageLabel({ hints: 0, reviews: 4, unavailable: 2 })).toBe(
+      "ヒント 0 / 30・レビュー 4 / 20（うち AI が使えなかった 2）",
+    );
   });
 });
