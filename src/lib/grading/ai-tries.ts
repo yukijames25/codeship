@@ -34,6 +34,16 @@ export function resolveRunning(tries: AiTry[] | undefined, result: AiTry): AiTry
   return appendTry(list, result);
 }
 
+/**
+ * 自分が予約した running を取り消し、数えない結果（daily_cap など）を足す（予約のあとの数え直しで下がるとき）。
+ * 最後の running を消してから appendTry するので、数えない結果は最後の 1 件だけ、の決まりを守る
+ */
+export function cancelReservation(tries: AiTry[] | undefined, result: AiTry): AiTry[] {
+  const list = tries ?? [];
+  const rest = list.length > 0 && list[list.length - 1].result === "running" ? list.slice(0, -1) : list;
+  return appendTry(rest, result);
+}
+
 function mapTargets(
   judgments: Judgment[],
   criterionIds: string[],
@@ -53,6 +63,11 @@ export function withAiTry(judgments: Judgment[], criterionIds: string[], next: A
 /** 対象の要素の予約を結果で置きかえ（resolveRunning）、aiRev を 1 増やす。予約の結果の書き込みに使う */
 export function withAiResult(judgments: Judgment[], criterionIds: string[], result: AiTry): Judgment[] {
   return mapTargets(judgments, criterionIds, (tries) => resolveRunning(tries, result));
+}
+
+/** 対象の要素の予約を取り消して数えない結果にし（cancelReservation）、aiRev を 1 増やす */
+export function withAiCancel(judgments: Judgment[], criterionIds: string[], result: AiTry): Judgment[] {
+  return mapTargets(judgments, criterionIds, (tries) => cancelReservation(tries, result));
 }
 
 /** 数えた試行の数 */

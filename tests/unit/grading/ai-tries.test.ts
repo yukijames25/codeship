@@ -2,11 +2,13 @@ import { describe, expect, test } from "vitest";
 import type { AiTry, Judgment } from "@/lib/grading/grade";
 import {
   appendTry,
+  cancelReservation,
   countAiTriesToday,
   countedTries,
   isCountedTry,
   makeTry,
   resolveRunning,
+  withAiCancel,
   withAiResult,
   withAiTry,
 } from "@/lib/grading/ai-tries";
@@ -64,6 +66,37 @@ describe("resolveRunning", () => {
   test("最後が running でない → 足す（予約が別の書き込みで消えていた場合）", () => {
     expect(resolveRunning([okT], timeoutT).map((x) => x.result)).toEqual(["ok", "timeout"]);
     expect(resolveRunning(undefined, okT)).toEqual([okT]);
+  });
+});
+
+describe("cancelReservation", () => {
+  test("最後の running を消してから数えない結果を足す（数えた回数は予約の前にもどる）", () => {
+    const r = cancelReservation([okT, run], dailyCap);
+    expect(r.map((x) => x.result)).toEqual(["ok", "daily_cap"]);
+    expect(countedTries(r)).toBe(1);
+    expect(cancelReservation([run], dailyCap)).toEqual([dailyCap]);
+  });
+  test("前の古い running は残す（消すのは最後の 1 件だけ）", () => {
+    expect(cancelReservation([staleRunning, run], dailyCap).map((x) => x.result)).toEqual(["running", "daily_cap"]);
+  });
+  test("予約の前が数えない結果なら、それを置きかえる（数えない結果は最後の 1 件だけ）", () => {
+    expect(cancelReservation([okT, noKey, run], dailyCap).map((x) => x.result)).toEqual(["ok", "daily_cap"]);
+  });
+  test("最後が running でない → 足す（appendTry と同じ）。元の配列は変えない", () => {
+    expect(cancelReservation([okT], dailyCap).map((x) => x.result)).toEqual(["ok", "daily_cap"]);
+    expect(cancelReservation(undefined, dailyCap)).toEqual([dailyCap]);
+    const before = [okT, run];
+    cancelReservation(before, dailyCap);
+    expect(before).toEqual([okT, run]);
+  });
+});
+
+describe("withAiCancel", () => {
+  test("対象の予約を数えない結果に置きかえ、aiRev +1。対象外は同じオブジェクトのまま", () => {
+    const p = prog();
+    const r = withAiCancel([p, refl({ aiRev: 2, aiTries: [okT, run] })], ["reflection"], dailyCap);
+    expect(r[0]).toBe(p);
+    expect(r[1]).toMatchObject({ aiRev: 3, aiTries: [okT, dailyCap] });
   });
 });
 
