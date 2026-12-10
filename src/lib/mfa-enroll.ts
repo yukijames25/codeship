@@ -23,6 +23,18 @@ export function unverifiedTotpFactors(user: { factors?: FactorLike[] }): string[
   return (user.factors ?? []).filter((f) => f.factor_type === "totp" && f.status === "unverified").map((f) => f.id);
 }
 
+const SVG_DATA_PREFIX = "data:image/svg+xml;utf-8,";
+
+/**
+ * QR の SVG を img に入れられる data URL にする。
+ * supabase-js は qr_code の頭に "data:image/svg+xml;utf-8," を付けて返す（中の SVG はエンコードされていない）。
+ * 頭を二重に付けると画像が出ないので、付いていれば外してからエンコードし直す。
+ */
+export function qrSvgDataUrl(qrCode: string): string {
+  const svg = qrCode.startsWith(SVG_DATA_PREFIX) ? qrCode.slice(SVG_DATA_PREFIX.length) : qrCode;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 /** 秘密の文字を 4 文字ずつ空白で区切る（書き写しやすくする） */
 function groupSecret(secret: string): string {
   return (secret.match(/.{1,4}/g) ?? []).join(" ");
@@ -47,7 +59,7 @@ export async function enrollTotp(supabase: SupabaseClient, user: User, prefix: s
     return {
       ok: true,
       factorId: data.id,
-      qrDataUrl: `data:image/svg+xml;utf-8,${encodeURIComponent(data.totp.qr_code)}`,
+      qrDataUrl: qrSvgDataUrl(data.totp.qr_code),
       secretGroups: groupSecret(data.totp.secret),
     };
   } catch {

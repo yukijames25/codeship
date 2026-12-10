@@ -4,7 +4,7 @@
 export const MFA_MESSAGES = {
   setupTitle: "二段階認証を登録します",
   setupLead:
-    "スマホの認証アプリ（Google Authenticator など）で、この QR コードを読みとってください。読めないときは、下の文字を入力してください。",
+    "スマホの認証アプリ（Google Authenticator・Microsoft Authenticator など、無料のもの。iPhone なら「パスワード」アプリでも可）で、この QR コードを読みとってください。読めないときは、下の文字を入力してください。",
   codeLabel: "アプリに出ている6けたの数字",
   setupButton: "登録する",
   verifyTitle: "確認コードを入れてください",
