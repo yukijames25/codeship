@@ -88,6 +88,16 @@ describe("lessonsBefore", () => {
   it("returns [] for an unknown assignment", () => {
     expect(lessonsBefore(course, "nope")).toEqual([]);
   });
+  it("lists every earlier lesson when nothing is submitted", () => {
+    expect(lessonsBefore(course, "a2", new Set()).map((l) => l.id)).toEqual(["l0a", "l0b", "l1", "l2"]);
+  });
+  it("starts after the last submitted assignment before it", () => {
+    // 別の端末やデータを消したあとでも、提出済みの課題より前の解説（0日目など）へ戻さない
+    expect(lessonsBefore(course, "a2", new Set(["a1"])).map((l) => l.id)).toEqual(["l2"]);
+  });
+  it("ignores submitted ids that are not in the course or come after it", () => {
+    expect(lessonsBefore(course, "a1", new Set(["nope", "a2"])).map((l) => l.id)).toEqual(["l0a", "l0b", "l1"]);
+  });
 });
 
 describe("writeInLabel", () => {
