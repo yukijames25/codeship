@@ -136,7 +136,7 @@ npm run templates:check
 - 版2の DB がもうあるなら、`upgrade-003-function-grants.sql` を流して `verify-003.sql` で確かめる（`is_member`・`is_manager` を anon が呼べないようにする。`schema.sql` にはもう入っている）。
 
 0. Supabase のプロジェクトを作ったら、まず**公開のサインアップを止める**（Authentication の設定で「Allow new users to sign up」をオフにする）。ログインは招待制です。新しい人は、ダッシュボードの Authentication > Users から、メールで招待します。止めないと、だれでもアカウントをつくって、職場をつくれてしまいます。
-1. SQL エディタで `schema.sql`（前の版からなら `upgrade-002-requests.sql`）を流す。
+1. SQL エディタで `schema.sql`（前の版からなら `upgrade-002-requests.sql` → `upgrade-003-function-grants.sql`）を流す。
 2. RLS を確かめる。
    - 9 つの表すべてで RLS が有効になっていること（Table Editor に表示される）。前からの `workspaces`・`workspace_members`・`staff`・`shifts` と、新しい `staff_links`・`claim_blocks`・`shift_periods`・`required_weekdays`・`required_dates`。`staff_links`・`claim_blocks` はポリシーが0個なのが正しい（関数だけが読み書きする）。
    - `verify-002.sql` が「確かめ OK」で終わること。
