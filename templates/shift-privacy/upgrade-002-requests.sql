@@ -603,7 +603,7 @@ begin
     select coalesce(jsonb_agg(policyname order by policyname), '[]'::jsonb) into actual
       from pg_policies where schemaname = 'public' and tablename = t;
     if actual <> (expected -> t) then
-      raise exception '上げたあとのポリシーが合いません（%）: % 。何も変えていません', t, actual;
+      raise exception '上げたあとのポリシーが合いません（%）: %。何も変えていません', t, actual;
     end if;
     select c.relrowsecurity into rls from pg_class c
      where c.oid = to_regclass('public.' || t);
@@ -619,3 +619,8 @@ end;
 $$;
 
 commit;
+
+-- SQL Editor では notice が見落としやすいので、結果の表にも同じ文を出す（ここまで来たら、上げ終わっている）。
+select '上げ終わりました（版2）。まだ名前をえらんでいない人: ' || count(*) || ' 人' as result
+  from public.staff s
+ where not exists (select 1 from public.staff_links l where l.staff_id = s.id);

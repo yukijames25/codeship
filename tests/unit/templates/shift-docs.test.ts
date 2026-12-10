@@ -90,6 +90,10 @@ describe("templates/shift-privacy/README.md", () => {
   it("新しい表5つが出てくる", () => {
     for (const t of NEW_TABLES) expect(text, t).toContain(t);
   });
+
+  it("お試しの releaseStaff はえらび直しを止めず、止めるのは本番の DB だけだと書いてある", () => {
+    expect(text).toMatch(/お試しモードの `releaseStaff` は[^\n]*えらび直すのを止めません[^\n]*本番の DB だけ/);
+  });
 });
 
 describe("templates/shift-app-answer/README.md", () => {

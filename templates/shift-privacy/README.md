@@ -86,6 +86,8 @@ Yuki さん向けの説明書です。学習者に渡す前に、ここを読ん
 
 store.js が先に断るのは、端末の時計に関係ないもの（空の欄、30分きざみでない時間、終了が開始以前、表示中の期間でない日付、名前をえらんでいない、店長が手を入れた日、同じシフト、1日4つ、期間の形）だけです。今日との前後としめきりは、先に断らずに送ります。本番ではサーバー（日本時間）が決め、お試しでは `local-backend.js` が `rules.js` で決めます。端末の時計がずれていても、まちがって断りません。
 
+お試しモードの `releaseStaff` は、ひもづけを外すだけで、同じ名前をえらび直すのを止めません（1つのブラウザに1人しかいないため）。えらび直しを止める（`claim_blocks`）のは、本番の DB だけです。
+
 ## 保存先の約束（local・memory・supabase が同じ名前で持つ）
 
 前からある7つ（`getWorkspace`・`putWorkspace`・`listStaff`・`putStaff`・`listShifts`・`putShift`・`replaceAll`）に加えて、`getMe`・`setTrialRole`・`listClaims`・`claimStaff`・`releaseStaff`・`deleteShift`・`setShiftStatus`・`setShiftTime`・`listPeriods`・`putPeriod`・`setPeriodDeadline`・`deletePeriod`・`getRequired`・`putWeekdayRequired`・`putDateRequired`・`deleteDateRequired` を持ちます。

@@ -231,6 +231,19 @@ describe("loadProjectGuide", () => {
     expect(login.hints.join("\n")).toMatch(/config\.js` が空のあいだは、`createClient` を呼ばない/);
   });
 
+  it("期間・外す・公開の done_check は、アプリの本当の動き（label の形・名前のえらび直し・期間を消す画面が無い）に合う", () => {
+    const guide = loadProjectGuide("shift") as ProjectGuide;
+    const checks = (id: string) => (guide.steps.find((s) => s.id === id) as ProjectGuide["steps"][number]).done_check;
+    expect(checks("periods").join("\n")).toContain("「1/1(金)〜1/14(木) しめきり 12/25」");
+    const trim = checks("trim");
+    expect(trim[2]).toContain("同じ名前をえらび直すと");
+    const publish = checks("publish").join("\n");
+    expect(publish).not.toMatch(/期間を消すか/);
+    expect(publish).toContain("メンターに消してもらう");
+    expect(publish).toContain("9-e");
+    expect(publish).toContain("重なる本物の期間は作れません");
+  });
+
   it("できたと分かることは、プレビューで確かめられる（開発者ツールを使わない）", () => {
     const guide = loadProjectGuide("shift") as ProjectGuide;
     for (const step of guide.steps) {

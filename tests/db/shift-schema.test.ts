@@ -400,7 +400,9 @@ describe("upgrade-002-requests.sql（版1から上げる）", () => {
     await t.reset();
     await t.db.exec("create policy extra_open on shifts for insert with check (true)");
     await t.run("upgrade-002-requests.sql");
-    await t.run("upgrade-002-requests.sql");
+    const second = await t.run("upgrade-002-requests.sql");
+    // SQL Editor で見えるように、最後の select が結果の文を返す（名前はまだだれもえらんでいない）
+    expect(second.at(-1)?.rows).toEqual([{ result: "上げ終わりました（版2）。まだ名前をえらんでいない人: 3 人" }]);
     const staff = await t.db.query("select id, name_enc from staff order by id");
     expect(staff.rows).toEqual([
       { id: A, name_enc: "v1.aaa" },
@@ -544,10 +546,12 @@ describe("upgrade-002 は2回流せる書き方", () => {
 describe("verify-002.sql（確かめの SQL）", () => {
   test("新しく入れた DB と、上げた DB で通る", async () => {
     const fresh = await createShiftDb("fresh");
-    await fresh.run("verify-002.sql");
+    const freshResults = await fresh.run("verify-002.sql");
+    expect(freshResults.at(-1)?.rows).toEqual([{ result: "確かめ OK" }]);
     const upgraded = await createShiftDb("v1");
     await upgraded.run("upgrade-002-requests.sql");
-    await upgraded.run("verify-002.sql");
+    const upgradedResults = await upgraded.run("verify-002.sql");
+    expect(upgradedResults.at(-1)?.rows).toEqual([{ result: "確かめ OK" }]);
     // rollback で何も残らない
     const r = await upgraded.db.query("select 1 from auth.users");
     expect(r.rows).toHaveLength(0);
@@ -566,9 +570,9 @@ describe("verify-002.sql（確かめの SQL）", () => {
     await db.db.close();
   });
 
-  test("ファイルは begin で始まり rollback で終わる", async () => {
+  test("ファイルは begin で始まり、rollback のあと結果を返す select で終わる", async () => {
     const raw = stripComments(await readFile(new URL("../../templates/shift-privacy/verify-002.sql", import.meta.url), "utf8")).trim();
     expect(raw.startsWith("begin;")).toBe(true);
-    expect(raw.endsWith("rollback;")).toBe(true);
+    expect(raw).toMatch(/rollback;\s*select '確かめ OK' as result;$/);
   });
 });

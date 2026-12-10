@@ -283,6 +283,20 @@ describe("store: 店長のシフト", () => {
     expect(rows[0].status).toBe("active");
   });
 
+  it("店長が addMyShift で自分のシフトを足すときも、addShift と同じに店長が手を入れた日で断らず、外した同じ行は active に戻す", async () => {
+    const { backend, sato, periodId } = await setup();
+    asManager(backend, sato.id);
+    const row = await addMyShift(backend, periodId, { date: "2027-01-07", start: "09:00", end: "12:00" });
+    await cutShift(backend, row.id);
+    const other = await addMyShift(backend, periodId, { date: "2027-01-07", start: "13:00", end: "15:00" });
+    expect(other.id).not.toBe(row.id);
+    const again = await addMyShift(backend, periodId, { date: "2027-01-07", start: "09:00", end: "12:00" });
+    expect(again.id).toBe(row.id);
+    const rows = await backend.listShifts();
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.status === "active")).toBe(true);
+  });
+
   it("addShift は終了 00:00 を 24:00 に直し、09:15 は断る", async () => {
     const { backend, sato } = await setup();
     const row = await addShift(backend, { staffId: sato.id, date: "2027-01-06", start: "17:00", end: "00:00" });

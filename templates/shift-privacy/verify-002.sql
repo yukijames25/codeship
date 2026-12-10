@@ -1,7 +1,7 @@
 -- 確かめの SQL（版2）。schema.sql か upgrade-002-requests.sql を流したあとに、Supabase の SQL Editor で流す。
 -- 仮の店長・スタッフ2人・別の職場の人を作り、ログインした人になりかわって、
 -- 守るべきことが守られているかを確かめる。合わなければ「確かめ NG: …」の例外で止まる。
--- 全部通れば「確かめ OK」と出る。最後に rollback するので、仮の行は何も残らない。
+-- 全部通れば、結果の表（Results）に「確かめ OK」と出る。最後に rollback するので、仮の行は何も残らない。
 --
 -- なりかわり: set local role authenticated と、request.jwt.claim.sub・request.jwt.claims の両方を入れる。
 -- 下の uuid は、この確かめのためだけの仮の id（本物のアカウントとは関係ない）。
@@ -282,3 +282,6 @@ end;
 $$;
 
 rollback;
+
+-- SQL Editor では notice が見落としやすいので、結果の表にも出す（ここまで来たら、全部通っている）。
+select '確かめ OK' as result;

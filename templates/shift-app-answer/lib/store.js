@@ -546,7 +546,7 @@ export async function addMyShift(backend, periodId, value) {
   if (me.staffId === null) {
     throw new Error(REASONS.noName);
   }
-  return insertShift(backend, false, { staffId: me.staffId, date, start: times.start, end: times.end });
+  return insertShift(backend, me.role === "manager", { staffId: me.staffId, date, start: times.start, end: times.end });
 }
 
 /**

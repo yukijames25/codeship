@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { PGlite } from "@electric-sql/pglite";
+import { PGlite, type Results } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 
 // シフトのアプリ（templates/shift-privacy）の SQL を、本物の Postgres（PGlite）で流すためのハーネス。
@@ -15,8 +15,8 @@ export type ShiftDb = {
   asUser(id: string): Promise<void>;
   /** 管理者（スーパーユーザー）に戻る */
   reset(): Promise<void>;
-  /** templates/shift-privacy/ の SQL ファイルを管理者として流す。失敗したら rollback してから投げる */
-  run(sqlFile: string): Promise<void>;
+  /** templates/shift-privacy/ の SQL ファイルを管理者として流す。文ごとの結果を返す。失敗したら rollback してから投げる */
+  run(sqlFile: string): Promise<Results[]>;
   /** auth.users に行を足す */
   addUser(id: string): Promise<void>;
 };
@@ -48,7 +48,7 @@ export async function createShiftDb(from: "fresh" | "v1"): Promise<ShiftDb> {
       await reset();
       const sql = await readShiftSql(sqlFile);
       try {
-        await db.exec(sql);
+        return await db.exec(sql);
       } catch (error) {
         // ファイルの中の begin; のあとで止まると、トランザクションが開いたままになる
         await db.exec("rollback");
