@@ -99,6 +99,7 @@ entries:
 
   - id: correct-border-without-color
     type: correct
+    example: true
     html: |
       <h1>出費メモ</h1>
       <div class="row">
@@ -1925,6 +1926,7 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-about-border-only
     type: reflection-mismatch
+    example: true
     html: |
       <h1>出費メモ</h1>
       <div class="row">

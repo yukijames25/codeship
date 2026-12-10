@@ -3,6 +3,7 @@ entries:
   # ---------- correct ----------
   - id: correct-body-color-li-margin
     type: correct
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>ゆき</h1>
@@ -1370,6 +1371,7 @@ entries:
       コードは合っていますが、考察で HTML と CSS の役割が逆になっています。中身を書いたのはどちらのタブか、見直しましょう。
   - id: reflection-about-for-loop
     type: reflection-mismatch
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>ひかる</h1>
@@ -1391,6 +1393,7 @@ entries:
       コードは合っていますが、考察がこの課題と関係のない for 文の話になっています。HTML と CSS の役割を、自分のページを例に説明しましょう。
   - id: reflection-describes-missing-css
     type: reflection-mismatch
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>すず</h1>

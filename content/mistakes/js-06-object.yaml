@@ -103,6 +103,7 @@ entries:
 
   - id: correct-answer-in-comment
     type: correct
+    example: true
     js: |
       let expenses = [
         { item: "昼ごはん", price: 600 },
@@ -1222,6 +1223,7 @@ entries:
 
   - id: reflection-describes-code-only
     type: reflection-mismatch
+    example: true
     js: |
       let expenses = [
         { item: "昼ごはん", price: 600 },
@@ -1243,6 +1245,7 @@ entries:
 
   - id: reflection-says-numbers-hold-names
     type: reflection-mismatch
+    example: true
     js: |
       let expenses = [
         { item: "昼ごはん", price: 600 },

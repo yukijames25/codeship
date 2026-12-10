@@ -60,6 +60,7 @@ entries:
       正解です。メモに `console.log` と書いてありますが、`//` のメモはコードとして動かないので、`console.log` は1回だけです。
   - id: correct-block-comment-with-log
     type: correct
+    example: true
     js: |
       // ここに書きます
       /* for 文の { } の中で
@@ -713,6 +714,7 @@ entries:
       コードは合っていますが、考察で3つの部分の役割が入れかわっています。初期化・条件・更新が、それぞれどの部分か見直しましょう。
   - id: reflection-about-html-css
     type: reflection-mismatch
+    example: true
     js: |
       // ここに書きます
       for (let k = 1; k <= 10; k++) {
@@ -737,6 +739,7 @@ entries:
       コードは合っていますが、考察に書いた初期化・条件・更新が、コードとちがいます。自分のコードを見ながら説明しましょう。
   - id: reflection-only-feeling
     type: reflection-mismatch
+    example: true
     js: |
       // ここに書きます
       for (let num = 1; num <= 10; num++) {

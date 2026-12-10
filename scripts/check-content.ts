@@ -1,5 +1,5 @@
 import { checkLessonFigures, checkLessonRefs, LessonFileError, lessonLengthWarnings, loadAllLessons } from "../src/lib/content/lesson";
-import { checkMistakeRefs, loadAllMistakeBanks, MistakeFileError } from "../src/lib/content/mistake";
+import { checkMistakeExamples, checkMistakeRefs, loadAllMistakeBanks, MistakeFileError } from "../src/lib/content/mistake";
 import { AssignmentFileError, loadAllAssignments } from "../src/lib/content/load";
 import {
   checkPhaseEvals,
@@ -57,6 +57,7 @@ try {
     ...checkLessonRefs(assignments, lessons),
     ...checkLessonFigures(lessons),
     ...checkMistakeRefs(banks, assignments),
+    ...checkMistakeExamples(banks, assignments),
     ...checkPhases(phases),
     ...checkPhaseEvals(phases, evals),
     ...checkProjectTemplates(new Set(assignments.map((a) => a.id)), new Set(lessons.map((l) => l.id))),
