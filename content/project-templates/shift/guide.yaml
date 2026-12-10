@@ -264,7 +264,7 @@ steps:
       - >-
         区切りのボタンを押したら、見せたい区切りの `hidden` を `false`、ほかの2つを `true` にします（ステップ2の画面の切りかえと同じ形です）。
       - >-
-        `const me = await getMe(backend);` で、今の自分のことを受け取ります。`me.role` は `"manager"`（店長）か `"member"`（スタッフ）です。
+        `let me = await getMe(backend);` で、今の自分のことを受け取ります。`me.role` は `"manager"`（店長）か `"member"`（スタッフ）です。
         「何を見せるか決める関数」を1つ作り、`if (me.role === "manager")` のときだけ、「店長」のボタンと区切りの `hidden` を `false` にします。`else` のほうでは、両方を `true` にします。
         この関数は、シフトの画面を見せたとき（合言葉を決めた・入れたあと）に呼びます。
       - >-
@@ -355,11 +355,11 @@ steps:
       - >-
         店長の区切りに「受付の期間」の欄を作ります。`<input type="date">` を3つ（はじめ・おわり・しめきり）と、「期間をつくる」のボタンです。
         押したら `await addPeriod(backend, { start: periodStartInput.value, end: periodEndInput.value, deadline: periodDeadlineInput.value });` を呼びます。
-        入力欄を取り出す変数の名前は、前のステップで作った名前（`startInput` など）と重ならないようにします。同じ名前で `const` を2回書くと「has already been declared」のエラーになり、ファイル全体が動かなくなります。
+        入力欄を取り出す変数の名前は、前のステップで作った名前（`startInput` など）と重ならないようにします。同じ名前で `let` を2回書くと「has already been declared」のエラーになり、ファイル全体が動かなくなります。
         重なる期間や、31日より長い期間は、部品がエラーで断ります。
       - >-
         区切りのボタンの上に、期間の `<select id="period-select">` と「表示する」のボタンを置きます。
-        `const items = await listPeriods(backend);` の配列を `for` で回し、option を作ります。`option.value = item.id;` と `option.textContent = item.label;` です。
+        `let items = await listPeriods(backend);` の配列を `for` で回し、option を作ります。`option.value = item.id;` と `option.textContent = item.label;` です。
       - >-
         えらんだ期間の id は、ファイルの上のほうに `let periodId = "";` を作っておき、「表示する」を押したときに `periodId = periodSelect.value;` と入れます。
         このあとのステップでは、期間を取る部品に、この `periodId` をそのまま渡します。
@@ -404,7 +404,7 @@ steps:
         変数の名前は、ステップ5の日付・開始・終了の入力欄と重ならないように、`my` を付けるなどして別の名前にします。
         表示している期間の外の日付・30分きざみでない時間・開始より前の終了は、部品がエラーで断るので、ステップ2と同じように `catch` でメッセージに出します。
       - >-
-        一覧は `<ul>` にします。`const shifts = await listMyShifts(backend, periodId);` の配列を `for` で回し、`<li>` の `textContent` に `shift.label + " " + shift.note` を入れます。
+        一覧は `<ul>` にします。`let shifts = await listMyShifts(backend, periodId);` の配列を `for` で回し、`<li>` の `textContent` に `shift.label + " " + shift.note` を入れます。
         並べかえは部品がしているので、そのまま上から足します。`note` は、ふだんは `""` です。
       - >-
         `shifts.length === 0` のときは、「この期間は、まだ入っていません」と出します。
@@ -447,7 +447,7 @@ steps:
       - >-
         「みんな」の区切りに、見出しが「日付・入る人・不足」の表を作ります。ステップ1と同じように、行を足す `<tbody>` に id（たとえば `board-table`）を付けます。
       - >-
-        `const days = await listDayBoard(backend, key, periodId);` の配列を `for` で回し、1日ごとに `<tr>` を作ります。
+        `let days = await listDayBoard(backend, key, periodId);` の配列を `for` で回し、1日ごとに `<tr>` を作ります。
         3つの `<td>` に、`day.label`・`day.who`・`day.shortText` を `textContent` で入れます。数え方や並べ方は、部品がしています。
       - >-
         day8 で HTML に書いた `class="…"` は、JavaScript では `要素.className = "short";` と書きます。
@@ -510,7 +510,7 @@ steps:
       - >-
         このステップで使う部品は `getEntryStatus` と `setPeriodDeadline` です。`import` の行に無ければ、`{ }` の中に足します。
       - >-
-        「わたし」の上のほうに `<p id="entry-status">` を置きます。`const status = await getEntryStatus(backend, periodId);` の `status.text` を入れます。
+        「わたし」の上のほうに `<p id="entry-status">` を置きます。`let status = await getEntryStatus(backend, periodId);` の `status.text` を入れます。
       - >-
         `if (status.open === false)` のときは、入力の欄（`entry-box`）の `hidden` を `true` にします。`else` のほうでは `false` にします。
         ここで `disabled` は使いません。`disabled` は2回押しを防ぐために使っていて、処理が終わるたびに `false` に戻るからです。
@@ -592,7 +592,7 @@ steps:
       - >-
         このステップで使う部品は `listAllShifts`・`cutShift`・`changeShiftTime` です。`import` の行に無ければ、`{ }` の中に足します。
       - >-
-        店長の一覧（ステップ5の表）は、`const shifts = await listAllShifts(backend, key, periodId);` で作り直します。表示している期間の分だけが、日付の順に返ってきます。
+        店長の一覧（ステップ5の表）は、`let shifts = await listAllShifts(backend, key, periodId);` で作り直します。表示している期間の分だけが、日付の順に返ってきます。
         列は、`shift.label`（日付・時間・名前）と `shift.note`（「外した」「時間を変えた」。ふだんは空）の2つにします。ステップ5の `backend.listShifts()` のループは、これに置きかえます。
       - >-
         「シフトを削る」の `<select>` は、同じループの中で、`if (shift.status === "active")` のときだけ option を足します。
