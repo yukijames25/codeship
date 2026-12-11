@@ -65,6 +65,14 @@ export interface Assignment {
   contentVersion: string;
 }
 
+/** 発展課題（track: extra）を、おすすめの開始日（after_day）→ order → id の順に並べる（元の配列は変えない）。 */
+export function sortExtraAssignments(extras: readonly Assignment[]): Assignment[] {
+  return [...extras].sort(
+    (a, b) =>
+      (a.afterDay ?? a.day) - (b.afterDay ?? b.day) || a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
+
 const fileKindSchema = z.enum(["html", "css", "js"]);
 const NODE_NAME = /^[A-Z][A-Za-z]+$/;
 const nodeSchema = z.union([z.string().regex(NODE_NAME), z.array(z.string().regex(NODE_NAME)).min(1)]);

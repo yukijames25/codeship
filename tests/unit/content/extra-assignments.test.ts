@@ -20,6 +20,8 @@ import {
   nextAfterExtra,
   nextAfterLesson,
   nextLinkFor,
+  nextLinkForAssignment,
+  nextLinkForLesson,
 } from "@/lib/course";
 import { gradeSubmission } from "@/lib/grading/grade";
 import { summarizeLearner } from "@/lib/mentor";
@@ -258,6 +260,35 @@ describe("必須の流れは発展課題があっても変わらない", () => {
     expect(after.total).toBe(core.length);
     expect(after.pendingCount).toBe(1);
   });
+
+  test("発展課題を渡すと、考察の保留と最後の活動には入り、「提出済み n / N」には入らない（D5・D9）", () => {
+    const core = loadAllAssignments(withExtras);
+    const extras = loadExtraAssignments(withExtras);
+    const rows: SubmissionSummaryRow[] = [
+      { assignment_id: core[0].id, score: 10, max_score: 10, status: "graded", created_at: "2026-12-05T00:00:00Z" },
+      { assignment_id: "ext-01-a", score: 6, max_score: 10, status: "partial", created_at: "2026-12-11T00:00:00Z" },
+    ];
+    const r = summarizeLearner(core, rows, 0, undefined, extras);
+    expect(r.submitted).toBe(1);
+    expect(r.total).toBe(core.length);
+    expect(r.pendingCount).toBe(1);
+    expect(r.lastSubmittedAt).toBe("2026-12-11T00:00:00Z");
+    expect(r.lastActivityAt).toBe("2026-12-11T00:00:00Z");
+    // 発展課題を渡さなければ、これまでどおり必須だけを見る
+    const coreOnly = summarizeLearner(core, rows, 0);
+    expect(coreOnly.pendingCount).toBe(0);
+    expect(coreOnly.lastActivityAt).toBe("2026-12-05T00:00:00Z");
+  });
+
+  test("発展課題の最新の提出が graded になれば、考察の保留から外れる", () => {
+    const core = loadAllAssignments(withExtras);
+    const extras = loadExtraAssignments(withExtras);
+    const rows: SubmissionSummaryRow[] = [
+      { assignment_id: "ext-01-a", score: 6, max_score: 10, status: "partial", created_at: "2026-12-10T00:00:00Z" },
+      { assignment_id: "ext-01-a", score: 10, max_score: 10, status: "graded", created_at: "2026-12-11T00:00:00Z" },
+    ];
+    expect(summarizeLearner(core, rows, 0, undefined, extras).pendingCount).toBe(0);
+  });
 });
 
 describe("発展課題の「次へ」（D4）", () => {
@@ -282,6 +313,51 @@ describe("発展課題の「次へ」（D4）", () => {
     const extras = loadExtraAssignments(withExtras);
     expect(extraAssignmentForLesson(extras, "ext-02-b")?.id).toBe("ext-02-b");
     expect(extraAssignmentForLesson(extras, "nope")).toBeNull();
+  });
+
+  test("課題ページの「次へ」: 発展課題は次の発展課題、最後は課題一覧（ホームではない）", () => {
+    const extras = loadExtraAssignments(withExtras);
+    const c = buildCourse(loadAllAssignments(withExtras), loadAllLessons(lessonsWithExtras));
+    const a = findAssignment("ext-03-c", withExtras)!;
+    expect(nextLinkForAssignment(a, c, extras)).toEqual({
+      href: "/assignments/ext-01-a",
+      label: "次へ: 課題『発展ext-01-a』",
+    });
+    const last = findAssignment("ext-02-b", withExtras)!;
+    expect(nextLinkForAssignment(last, c, extras)).toEqual({ href: "/assignments", label: "課題一覧へ" });
+    // コースを渡しても、必須の流れには入らない
+    expect(nextLinkForAssignment(last, [], extras)).toEqual({ href: "/assignments", label: "課題一覧へ" });
+  });
+
+  test("課題ページの「次へ」: 必須の課題はコースの次へ、最後の必須はホームへ（発展課題があっても変わらない）", () => {
+    const core = loadAllAssignments(withExtras);
+    const extras = loadExtraAssignments(withExtras);
+    const c = buildCourse(core, loadAllLessons(lessonsWithExtras));
+    const flat = c.flatMap((d) => d.items);
+    const lastCore = [...flat].reverse().find((i) => i.kind === "assignment");
+    if (lastCore?.kind !== "assignment") throw new Error("必須の課題がありません");
+    expect(nextLinkForAssignment(lastCore.assignment, c, extras)).toEqual({ href: "/", label: "ホームへ" });
+    expect(nextLinkForAssignment(lastCore.assignment, c, [])).toEqual({ href: "/", label: "ホームへ" });
+    const first = core[0];
+    expect(nextLinkForAssignment(first, c, extras)).toEqual(nextLinkFor(nextAfterAssignment(c, first.id)));
+    expect(nextLinkForAssignment(first, c, extras).href).not.toMatch(/ext-/);
+  });
+
+  test("解説ページの「次へ」: 発展の解説はその発展課題、必須の解説はコースの次", () => {
+    const extras = loadExtraAssignments(withExtras);
+    const c = buildCourse(loadAllAssignments(withExtras), loadAllLessons(lessonsWithExtras));
+    const extraLesson = findLesson("ext-02-b", lessonsWithExtras)!;
+    expect(nextLinkForLesson(extraLesson, c, extras)).toEqual({
+      href: "/assignments/ext-02-b",
+      label: "次へ: 課題『発展ext-02-b』",
+    });
+    expect(nextLinkForLesson({ id: "nope", track: "extra" }, c, extras)).toEqual({
+      href: "/assignments",
+      label: "課題一覧へ",
+    });
+    const coreLesson = loadAllLessons(lessonsWithExtras)[0];
+    expect(nextLinkForLesson(coreLesson, c, extras)).toEqual(nextLinkFor(nextAfterLesson(c, coreLesson.id)));
+    expect(nextLinkForLesson(coreLesson, c, extras).href).not.toMatch(/ext-/);
   });
 
   test("おすすめの文", () => {

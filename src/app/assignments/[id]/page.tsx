@@ -8,15 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getAssignment, loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import { probesFor } from "@/lib/grading/probes";
 import { getLesson, loadAllLessons } from "@/lib/content/lesson";
-import {
-  buildCourse,
-  extraRecommendLabel,
-  nextAfterAssignment,
-  nextAfterExtra,
-  nextLinkFor,
-  writeInLabel,
-  writeTabsOf,
-} from "@/lib/course";
+import { buildCourse, extraRecommendLabel, nextLinkForAssignment, writeInLabel, writeTabsOf } from "@/lib/course";
 import {
   HISTORY_COLUMNS,
   HISTORY_LIMIT,
@@ -80,12 +72,10 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
 
   const lesson = getLesson(assignment.lesson);
   const isExtra = assignment.track === "extra";
-  // 採点結果の下の「次へ」。最後の課題なら、課題一覧ではなくホームへ案内する。
-  // 発展課題は必須の流れに入れず、次の発展課題（無ければ課題一覧）へ（設計書 2026-12-11 D4）
-  const nextItem = isExtra
-    ? nextAfterExtra(loadExtraAssignments(), assignment.id)
-    : nextAfterAssignment(buildCourse(loadAllAssignments(), loadAllLessons()), assignment.id);
-  const next = nextItem || isExtra ? nextLinkFor(nextItem) : { href: "/", label: "ホームへ" };
+  // 採点結果の下の「次へ」。発展課題は必須の流れに入れない（設計書 2026-12-11 D4）
+  const next = isExtra
+    ? nextLinkForAssignment(assignment, [], loadExtraAssignments())
+    : nextLinkForAssignment(assignment, buildCourse(loadAllAssignments(), loadAllLessons()), []);
   const { starter } = assignment;
   const initialFiles = draft
     ? { html: draft.html ?? "", css: draft.css ?? "", js: draft.js ?? "" }
@@ -127,7 +117,8 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
         {/* 解説 day0-how-to-use の「画面の上に『書く場所…』が出ます」と合わせて、タイトルのすぐ下に出す */}
         <p className="panel border-l-4 border-l-highlight px-4 py-3">
           <span className="block font-bold text-highlight">書く場所: {writeInLabel(writeTabsOf(assignment))}</span>
-          {lesson && (
+          {/* 発展課題は上の見出しに「解説『…』を読む」を出しているので、同じリンクを2つ出さない */}
+          {lesson && !isExtra && (
             <Link href={`/lessons/${lesson.id}`} className="text-link underline">
               わからなくなったら → 解説『{lesson.title}』を読み直す
             </Link>

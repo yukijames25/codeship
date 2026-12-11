@@ -1,5 +1,8 @@
 import type { Lesson } from "./content/lesson";
-import type { Assignment, FileKind } from "./content/schema";
+import { sortExtraAssignments, type Assignment, type FileKind } from "./content/schema";
+
+// 並べ方は読み込み（content/load.ts）でも使うので schema.ts に置き、ここからも出す
+export { sortExtraAssignments };
 
 export type CourseItem =
   | { kind: "lesson"; lesson: Lesson }
@@ -90,14 +93,6 @@ export function lessonsBefore(
     .flatMap((i) => (i.kind === "lesson" ? [{ id: i.lesson.id, title: i.lesson.title }] : []));
 }
 
-/** 発展課題（track: extra）を、おすすめの開始日（after_day）→ order → id の順に並べる（元の配列は変えない）。 */
-export function sortExtraAssignments(extras: readonly Assignment[]): Assignment[] {
-  return [...extras].sort(
-    (a, b) =>
-      (a.afterDay ?? a.day) - (b.afterDay ?? b.day) || a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
-}
-
 /**
  * 発展課題の採点結果の下に出す「次へ」用: 発展課題の並び（after_day → order → id）で、その次の発展課題。
  * 最後か見つからなければ null（nextLinkFor で課題一覧へ）。必須の流れには入れない（設計書 2026-12-11 D4）。
@@ -119,6 +114,35 @@ export function extraAssignmentForLesson(extras: readonly Assignment[], lessonId
 /** 発展課題の「おすすめ: N日目のあと」 */
 export function extraRecommendLabel(a: Pick<Assignment, "afterDay" | "day">): string {
   return `おすすめ: ${a.afterDay ?? a.day}日目のあと`;
+}
+
+/**
+ * 課題ページの採点結果の下の「次へ」のリンク。
+ * 発展課題は必須の流れに入れず、次の発展課題（無ければ課題一覧）へ（設計書 2026-12-11 D4）。
+ * 必須の課題はコースの次の項目へ。コースの最後なら、課題一覧ではなくホームへ案内する。
+ */
+export function nextLinkForAssignment(
+  assignment: Pick<Assignment, "id" | "track">,
+  course: CourseDay[],
+  extras: readonly Assignment[],
+): { href: string; label: string } {
+  if (assignment.track === "extra") return nextLinkFor(nextAfterExtra(extras, assignment.id));
+  const next = nextAfterAssignment(course, assignment.id);
+  return next ? nextLinkFor(next) : { href: "/", label: "ホームへ" };
+}
+
+/**
+ * 解説ページの「次へ」のリンク。発展課題の解説はコースの流れに無いので、
+ * その解説を指す発展課題（無ければ課題一覧）へ。必須の解説はコースの次の項目（最後なら課題一覧）へ。
+ */
+export function nextLinkForLesson(
+  lesson: Pick<Lesson, "id" | "track">,
+  course: CourseDay[],
+  extras: readonly Assignment[],
+): { href: string; label: string } {
+  return lesson.track === "extra"
+    ? nextLinkFor(extraAssignmentForLesson(extras, lesson.id))
+    : nextLinkFor(nextAfterLesson(course, lesson.id));
 }
 
 export function nextLinkFor(next: NextItem): { href: string; label: string } {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMentor } from "@/lib/auth";
-import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import { dateTimeInTokyo, tokyoDayStartIso } from "@/lib/dates";
 import { getPhase } from "@/lib/content/phase";
 import { remainingDaysLabel, type ArtifactRow, type ReviewRow } from "@/lib/development";
@@ -42,6 +42,8 @@ export default async function MentorPage({
   const { profile } = await requireMentor();
   const { mfa } = await searchParams;
   const assignments = sortAssignments(loadAllAssignments());
+  // 発展課題（任意）は「提出済み n / N」に入れず、考察の保留と最後の活動にだけ入れる（設計書 2026-12-11 D5・D9）
+  const extras = loadExtraAssignments();
   const supabase = await createSupabaseServerClient();
 
   const [learnersRes, submissionsRes, stumblesRes, artifactsRes, reviewsRes, projectsRes, hintsRes] = await Promise.all([
@@ -165,12 +167,18 @@ export default async function MentorPage({
   const now = new Date();
   const learners = (learnersRes.data ?? []).map((l) => ({
     ...l,
-    summary: summarizeLearner(assignments, submissionsByUser.get(l.id) ?? [], stumbleCounts.get(l.id) ?? 0, {
-      phase: l.phase,
-      artifacts: artifactsByUser.get(l.id) ?? [],
-      reviews: reviewsByUser.get(l.id) ?? [],
-      projectUpdatedAt: projectUpdatedAt.get(l.id) ?? null,
-    }),
+    summary: summarizeLearner(
+      assignments,
+      submissionsByUser.get(l.id) ?? [],
+      stumbleCounts.get(l.id) ?? 0,
+      {
+        phase: l.phase,
+        artifacts: artifactsByUser.get(l.id) ?? [],
+        reviews: reviewsByUser.get(l.id) ?? [],
+        projectUpdatedAt: projectUpdatedAt.get(l.id) ?? null,
+      },
+      extras,
+    ),
     aiUsage: todayAiUsage(hintTimesByUser.get(l.id) ?? [], reviewsByUser.get(l.id) ?? []),
   }));
 

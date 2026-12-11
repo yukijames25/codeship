@@ -2,8 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
-import { sortExtraAssignments } from "../course";
-import { assignmentFileSchema, type Assignment } from "./schema";
+import { assignmentFileSchema, sortExtraAssignments, type Assignment } from "./schema";
 
 export class AssignmentFileError extends Error {
   constructor(
