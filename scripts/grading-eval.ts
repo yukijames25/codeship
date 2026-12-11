@@ -14,7 +14,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REFLECTION_AI_CANDIDATES_MAX } from "../src/config/limits";
-import { loadAllAssignments } from "../src/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "../src/lib/content/load";
 import {
   loadAllMistakeBanks,
   reflectionCandidates,
@@ -177,7 +177,8 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  const assignments = loadAllAssignments();
+  // 保存庫は発展課題のぶんもあるので、両方から探す
+  const assignments = [...loadAllAssignments(), ...loadExtraAssignments()];
   const byAssignment = new Map(assignments.map((a) => [a.id, a]));
   const aiIdsByAssignment = new Map(
     assignments.map((a) => [a.id, a.criteria.filter((c) => c.check.type === "ai").map((c) => c.id)]),

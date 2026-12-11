@@ -1,6 +1,14 @@
-import { checkLessonFigures, checkLessonRefs, LessonFileError, lessonLengthWarnings, loadAllLessons } from "../src/lib/content/lesson";
+import {
+  checkExtraLessonRefs,
+  checkLessonFigures,
+  checkLessonRefs,
+  LessonFileError,
+  lessonLengthWarnings,
+  loadAllLessons,
+  loadExtraLessons,
+} from "../src/lib/content/lesson";
 import { checkMistakeExamples, checkMistakeRefs, loadAllMistakeBanks, MistakeFileError } from "../src/lib/content/mistake";
-import { AssignmentFileError, loadAllAssignments } from "../src/lib/content/load";
+import { AssignmentFileError, loadAllAssignments, loadExtraAssignments } from "../src/lib/content/load";
 import {
   checkPhaseEvals,
   checkPhases,
@@ -36,10 +44,18 @@ function checkProjectTemplates(assignmentIds: Set<string>, lessonIds: Set<string
 }
 
 try {
-  const assignments = loadAllAssignments();
-  const lessons = loadAllLessons();
-  console.log(`${assignments.length}件の課題を確認しました`);
-  console.log(`${lessons.length}件の解説を確認しました`);
+  // 発展課題（track: extra）とその解説も、必須と同じように確かめる
+  const coreAssignments = loadAllAssignments();
+  const extraAssignments = loadExtraAssignments();
+  const assignments = [...coreAssignments, ...extraAssignments];
+  const coreLessons = loadAllLessons();
+  const extraLessons = loadExtraLessons();
+  const lessons = [...coreLessons, ...extraLessons];
+  console.log(`${coreAssignments.length}件の課題を確認しました`);
+  console.log(`${coreLessons.length}件の解説を確認しました`);
+  if (extraAssignments.length > 0 || extraLessons.length > 0) {
+    console.log(`${extraAssignments.length}件の発展課題と${extraLessons.length}件の発展課題の解説を確認しました`);
+  }
   for (const w of lessonLengthWarnings(lessons)) console.warn(`警告: ${w}`);
   const banks = loadAllMistakeBanks();
   const entryCount = banks.reduce((n, b) => n + b.entries.length, 0);
@@ -55,6 +71,7 @@ try {
   console.log(`${hintEvals.examples.length}件のヒント相談の問題集の例を確認しました`);
   const errors = [
     ...checkLessonRefs(assignments, lessons),
+    ...checkExtraLessonRefs(assignments, lessons),
     ...checkLessonFigures(lessons),
     ...checkMistakeRefs(banks, assignments),
     ...checkMistakeExamples(banks, assignments),

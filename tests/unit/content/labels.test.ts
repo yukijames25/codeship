@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { writeInLabel, writeTabsOf } from "@/lib/course";
-import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 
-/** どの課題も、どの基準にも label がある */
-const assignments = loadAllAssignments();
+/** どの課題も（発展課題も）、どの基準にも label がある */
+const assignments = [...loadAllAssignments(), ...loadExtraAssignments()];
 
 /**
  * 「X をしていない」ことを確かめる基準。X が無ければ ✓ になるので、label は「X は無い」としか言えない。

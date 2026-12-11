@@ -1,4 +1,4 @@
-import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import { loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse } from "@/lib/course";
 import {
@@ -20,5 +20,8 @@ export async function loadMyProgress(userId: string) {
   if (error) throw new Error(`提出の一覧を読めませんでした: ${error.message}`);
   const lessons = loadAllLessons();
   const course = buildCourse(assignments, lessons);
-  return { assignments, lessons, course, ...summarizeProgress(assignments, data ?? []) };
+  // 発展課題（任意）は別に数える。必須の数・次の課題・開発期の開始の条件には入れない（設計書 2026-12-11 D2）
+  const extras = loadExtraAssignments();
+  const extraById = summarizeProgress(extras, data ?? []).byId;
+  return { assignments, lessons, course, extras, extraById, ...summarizeProgress(assignments, data ?? []) };
 }

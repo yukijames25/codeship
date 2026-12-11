@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { loadAllAssignments } from "../../src/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "../../src/lib/content/load";
 import { compareLabels, loadAllMistakeBanks } from "../../src/lib/content/mistake";
 import { gradeSubmission } from "../../src/lib/grading/grade";
 import { probesFor } from "../../src/lib/grading/probes";
 import { runFiles, setupRunnerPage } from "../helpers/browser-runner";
 
-const assignments = loadAllAssignments();
+// 発展課題の保存庫も確かめる
+const assignments = [...loadAllAssignments(), ...loadExtraAssignments()];
 const banks = loadAllMistakeBanks();
 
 // 終わらないコードでも20秒で失敗にして、全体を止めない

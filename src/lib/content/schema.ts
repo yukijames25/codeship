@@ -37,9 +37,13 @@ export interface Criterion {
   explain: string;
   check: Check;
 }
+/** 課題の種類。core は必須の課題、extra は発展課題（任意。進み具合や「次へ」の流れに入れない） */
+export type AssignmentTrack = "core" | "extra";
+
 export interface Assignment {
   id: string;
   title: string;
+  /** core は「N日目」。extra では after_day と同じ数（並べるためだけに使う） */
   day: number;
   order: number;
   points: number;
@@ -54,6 +58,10 @@ export interface Assignment {
   criteria: Criterion[];
   /** 提出のときの実行だけが行う操作の台本。YAML に run_steps が無ければ項目そのものが無い */
   runSteps?: RunStep[];
+  /** YAML の track（既定は core） */
+  track: AssignmentTrack;
+  /** 発展課題のおすすめの開始日（「N日目のあと」）。extra のときだけある */
+  afterDay?: number;
   contentVersion: string;
 }
 
@@ -229,11 +237,23 @@ export const assignmentFileSchema = z
       .strict(),
     criteria: z.array(criterionSchema).min(1),
     run_steps: runStepsSchema.optional(),
+    track: z.enum(["core", "extra"]).default("core"),
+    after_day: z.number().int().min(1).optional(),
   })
   .strict()
-  .transform(({ reflection_prompt, write_in, run_steps, ...rest }) => ({
+  .superRefine((a, ctx) => {
+    // 発展課題は「N日目のあと」を出すので after_day が要る。必須の課題は day だけで決まるので書かない
+    if (a.track === "extra" && a.after_day === undefined) {
+      ctx.addIssue({ code: "custom", path: ["after_day"], message: "track: extra のときは after_day を書きます" });
+    }
+    if (a.track === "core" && a.after_day !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["after_day"], message: "after_day は track: extra のときだけ書きます" });
+    }
+  })
+  .transform(({ reflection_prompt, write_in, run_steps, after_day, ...rest }) => ({
     ...rest,
     ...(run_steps === undefined ? {} : { runSteps: run_steps }),
+    ...(after_day === undefined ? {} : { afterDay: after_day }),
     reflectionPrompt: reflection_prompt,
     writeIn: write_in[0],
     writeTabs: write_in,

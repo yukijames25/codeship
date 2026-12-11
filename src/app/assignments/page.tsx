@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { dayHeading, progressLabel } from "@/lib/screen-text";
 import { LessonReadBadge } from "./lesson-read-badge";
+import { ExtraAssignmentsSection } from "../_components/extra-assignments";
 import { Nav } from "../_components/nav";
 import { loadMyProgress } from "../_components/load-progress";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AssignmentsPage() {
   const { userId, profile } = await requireUser();
-  const { course, byId } = await loadMyProgress(userId);
+  const { course, byId, extras, extraById } = await loadMyProgress(userId);
 
   return (
     <>
@@ -61,6 +62,8 @@ export default async function AssignmentsPage() {
             </ul>
           </section>
         ))}
+        {/* 発展課題（任意）は必須の日ごとの欄のあと。無ければ何も出さない */}
+        <ExtraAssignmentsSection extras={extras} byId={extraById} />
       </main>
     </>
   );

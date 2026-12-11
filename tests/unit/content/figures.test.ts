@@ -1,12 +1,12 @@
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { checkLessonFigures, type Lesson, lessonFigures, loadAllLessons } from "@/lib/content/lesson";
+import { checkLessonFigures, type Lesson, lessonFigures, loadAllLessons, loadExtraLessons } from "@/lib/content/lesson";
 
 const fxPublic = path.join(__dirname, "fixtures", "figures", "public");
 const repoPublic = path.join(__dirname, "..", "..", "..", "public");
 
 function lesson(body: string): Lesson {
-  return { id: "l-fig", title: "t", day: 1, order: 0, summary: "s", body };
+  return { id: "l-fig", title: "t", day: 1, order: 0, summary: "s", body, track: "core" };
 }
 
 describe("lessonFigures", () => {
@@ -58,8 +58,8 @@ describe("checkLessonFigures", () => {
     }
   });
 
-  test("いまの解説が指す図は、すべて正しい", () => {
-    const lessons = loadAllLessons();
+  test("いまの解説が指す図は、すべて正しい（発展課題の解説も）", () => {
+    const lessons = [...loadAllLessons(), ...loadExtraLessons()];
     expect(lessons.some((l) => lessonFigures(l.body).length > 0)).toBe(true);
     expect(checkLessonFigures(lessons, repoPublic)).toEqual([]);
   });

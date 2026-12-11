@@ -15,6 +15,7 @@ const assignment: Assignment = {
   lesson: "day1-html",
   reflectionPrompt: "r",
   starter: { html: "", css: "", js: "" },
+  track: "core",
   contentVersion: "abc123def456",
   criteria: [
     {

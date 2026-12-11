@@ -90,6 +90,37 @@ export function lessonsBefore(
     .flatMap((i) => (i.kind === "lesson" ? [{ id: i.lesson.id, title: i.lesson.title }] : []));
 }
 
+/** 発展課題（track: extra）を、おすすめの開始日（after_day）→ order → id の順に並べる（元の配列は変えない）。 */
+export function sortExtraAssignments(extras: readonly Assignment[]): Assignment[] {
+  return [...extras].sort(
+    (a, b) =>
+      (a.afterDay ?? a.day) - (b.afterDay ?? b.day) || a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
+
+/**
+ * 発展課題の採点結果の下に出す「次へ」用: 発展課題の並び（after_day → order → id）で、その次の発展課題。
+ * 最後か見つからなければ null（nextLinkFor で課題一覧へ）。必須の流れには入れない（設計書 2026-12-11 D4）。
+ */
+export function nextAfterExtra(extras: readonly Assignment[], assignmentId: string): NextItem {
+  const sorted = sortExtraAssignments(extras);
+  const idx = sorted.findIndex((a) => a.id === assignmentId);
+  if (idx < 0 || idx + 1 >= sorted.length) return null;
+  const next = sorted[idx + 1];
+  return { kind: "assignment", id: next.id, title: next.title };
+}
+
+/** 発展課題の解説の「次へ」用: その解説を指す発展課題（並びの最初の1つ）。無ければ null */
+export function extraAssignmentForLesson(extras: readonly Assignment[], lessonId: string): NextItem {
+  const a = sortExtraAssignments(extras).find((x) => x.lesson === lessonId);
+  return a ? { kind: "assignment", id: a.id, title: a.title } : null;
+}
+
+/** 発展課題の「おすすめ: N日目のあと」 */
+export function extraRecommendLabel(a: Pick<Assignment, "afterDay" | "day">): string {
+  return `おすすめ: ${a.afterDay ?? a.day}日目のあと`;
+}
+
 export function nextLinkFor(next: NextItem): { href: string; label: string } {
   if (!next) return { href: "/assignments", label: "課題一覧へ" };
   return next.kind === "lesson"
