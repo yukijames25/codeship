@@ -19,6 +19,7 @@ import {
   formatCorrectionsMarkdown,
   type CorrectionSourceRow,
 } from "../src/lib/grading/corrections-export";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseAdminClient } from "../src/lib/supabase/admin";
 import { fetchAllRows } from "../src/lib/supabase/fetch-all-rows";
 
@@ -43,22 +44,40 @@ export function parseExportArgs(argv: string[]): { out?: string } | { error: str
   return out !== undefined ? { out } : {};
 }
 
+/**
+ * メンターが判定した要素を含む提出を読む問い合わせ（from〜to 行目）。並びを決めて、ページの間で抜けないようにする。
+ * judgments は jsonb なので、contains には JSON の文字列をわたす（JS の配列のままだと Postgres の配列の形になり、DB に断られる）。
+ */
+export function buildCorrectionsQuery(supabase: SupabaseClient, from: number, to: number) {
+  return supabase
+    .from("submissions")
+    .select(CORRECTION_COLUMNS)
+    .contains("judgments", JSON.stringify([{ by: "mentor" }]))
+    .order("created_at")
+    .order("id")
+    .range(from, to);
+}
+
+/** --out が `exports/`（.gitignore 済み）の中かどうか。cwd はリポジトリの一番上のつもり */
+export function isUnderExportsDir(out: string, cwd: string = process.cwd()): boolean {
+  const rel = path.relative(path.join(cwd, "exports"), path.resolve(cwd, out));
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
 async function main(): Promise<number> {
   const args = parseExportArgs(process.argv.slice(2));
   if ("error" in args) {
     console.error(`grading:export-corrections: ${args.error}\n${USAGE}`);
     return 1;
   }
+  if (args.out !== undefined && !isUnderExportsDir(args.out)) {
+    console.error(
+      `grading:export-corrections: 注意: ${args.out} は exports/ の外です。学習者の考察やコードが入るので、git に入れないよう気をつけてください`,
+    );
+  }
   const supabase = createSupabaseAdminClient();
-  // メンターが判定した要素を含む提出だけを読む（並びを決めて、ページの間で抜けないようにする）
   const { data, error } = await fetchAllRows<CorrectionSourceRow>((from, to) =>
-    supabase
-      .from("submissions")
-      .select(CORRECTION_COLUMNS)
-      .contains("judgments", [{ by: "mentor" }])
-      .order("created_at")
-      .order("id")
-      .range(from, to),
+    buildCorrectionsQuery(supabase, from, to),
   );
   if (error) {
     console.error(`grading:export-corrections: 提出を読めませんでした（${error.code ?? "?"}: ${error.message}）`);

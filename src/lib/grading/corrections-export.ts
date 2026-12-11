@@ -4,6 +4,7 @@
  *
  * 学習者がだれかは出さない（user_id・名前・メールは受け取らない）。提出は id の先頭 8 文字だけで示す。
  */
+import { todayInTokyo } from "@/lib/dates";
 import { toJudgment } from "@/lib/submissions/history";
 
 /** submissions から読む列（user_id は読まない） */
@@ -131,7 +132,8 @@ export function formatCorrectionsMarkdown(groups: readonly AssignmentCorrections
     lines.push(`- 確認（AI と同じ）: ${g.confirmations} 件`, "");
     for (const c of g.corrections) {
       lines.push(`### ${c.submission} / ${c.criterionId}`, "");
-      lines.push(`- 提出: ${c.createdAt}`);
+      // 時刻まで出すと、考察とあわせてだれの提出か分かりやすくなるので、日付（日本時間）だけにする
+      lines.push(`- 提出日: ${todayInTokyo(new Date(c.createdAt))}`);
       lines.push(`- AI: ${verdictLabel(c.aiVerdict)} → メンター: ${verdictLabel(c.mentorVerdict)}`);
       if (c.mentorNote) lines.push(`- メンターのひとこと: ${c.mentorNote.replace(/\s*\n\s*/g, " ")}`);
       if (c.aiNote) lines.push(`- AI のひとこと（直す前）: ${c.aiNote.replace(/\s*\n\s*/g, " ")}`);

@@ -9,7 +9,12 @@ import {
   truncateText,
   type CorrectionSourceRow,
 } from "@/lib/grading/corrections-export";
-import { parseExportArgs } from "../../../scripts/export-corrections";
+import { createClient } from "@supabase/supabase-js";
+import {
+  buildCorrectionsQuery,
+  isUnderExportsDir,
+  parseExportArgs,
+} from "../../../scripts/export-corrections";
 
 const base = { condition: "条件", explain: "説明", deduct: 2 };
 
@@ -142,6 +147,22 @@ describe("formatCorrectionsMarkdown", () => {
   });
 });
 
+describe("formatCorrectionsMarkdown の提出日", () => {
+  test("時刻は出さず、日本時間の日付だけを出す", () => {
+    const md = formatCorrectionsMarkdown(
+      extractCorrections([
+        row({
+          created_at: "2026-12-10T16:30:00.000Z",
+          judgments: [{ ...base, criterionId: "reflection", status: "violated", by: "mentor", aiVerdict: "ok" }],
+        }),
+      ]),
+    );
+    expect(md).toContain("- 提出日: 2026-12-11");
+    expect(md).not.toContain("16:30");
+    expect(md).not.toContain("T16");
+  });
+});
+
 describe("truncateText", () => {
   test("短ければそのまま、長ければ切って残りの数を書く（絵文字も 1 文字と数える）", () => {
     expect(truncateText("abc", 3)).toBe("abc");
@@ -157,5 +178,33 @@ describe("parseExportArgs", () => {
     expect(parseExportArgs(["--out"])).toHaveProperty("error");
     expect(parseExportArgs(["--out", "--x"])).toHaveProperty("error");
     expect(parseExportArgs(["--limit", "3"])).toHaveProperty("error");
+  });
+});
+
+describe("buildCorrectionsQuery", () => {
+  test("judgments の絞りこみは jsonb の形（cs.[{\"by\":\"mentor\"}]）になる", () => {
+    // 送らずに URL だけ見る。鍵はダミー
+    const supabase = createClient("http://127.0.0.1:54321", "dummy-key");
+    const url = (buildCorrectionsQuery(supabase, 0, 999) as unknown as { url: URL }).url;
+    expect(url.pathname).toBe("/rest/v1/submissions");
+    expect(url.searchParams.get("judgments")).toBe('cs.[{"by":"mentor"}]');
+    expect(url.searchParams.get("order")).toBe("created_at.asc,id.asc");
+    expect(url.searchParams.get("offset")).toBe("0");
+    expect(url.searchParams.get("limit")).toBe("1000");
+  });
+});
+
+describe("isUnderExportsDir", () => {
+  test("exports/ の中だけ true", () => {
+    const cwd = "/repo";
+    expect(isUnderExportsDir("exports/a.md", cwd)).toBe(true);
+    expect(isUnderExportsDir("exports/sub/a.md", cwd)).toBe(true);
+    expect(isUnderExportsDir("/repo/exports/a.md", cwd)).toBe(true);
+    expect(isUnderExportsDir("exports", cwd)).toBe(false);
+    expect(isUnderExportsDir("a.md", cwd)).toBe(false);
+    expect(isUnderExportsDir("docs/a.md", cwd)).toBe(false);
+    expect(isUnderExportsDir("exports/../a.md", cwd)).toBe(false);
+    expect(isUnderExportsDir("exports-old/a.md", cwd)).toBe(false);
+    expect(isUnderExportsDir("/tmp/a.md", cwd)).toBe(false);
   });
 });

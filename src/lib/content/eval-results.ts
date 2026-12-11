@@ -2,6 +2,11 @@
  * 考察の AI 採点の、課題ごとの一致率の記録（content/mistakes/_eval-results.json）。
  * grading:eval が書き、mistakes:stats が読む。
  * 保存庫の読みこみ（loadAllMistakeBanks）は .yaml だけを読むので、このファイルは読まない。
+ *
+ * 数え方の注意:
+ * - 課題ごとの数には、候補 1 件（答えが候補にある）の violated の例も入る。grading:eval の「全体の一致率」はそれを外すので、
+ *   同じ回でも、ここの一致率のほうが高く出ることがある。
+ * - 測るたびに、その課題の記録は置きかわる。--limit で少なく測ると、前の多い記録も少ない件数で上書きされる（件数は total で見る）。
  */
 import fs from "node:fs";
 import path from "node:path";

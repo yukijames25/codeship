@@ -270,6 +270,7 @@ async function main(): Promise<number> {
       const got = outcome.verdicts.find((v) => v.criterionId === id)?.fits;
       return got === !c.entry.hits.includes(id);
     });
+    // 課題ごとの数（_eval-results.json に残す）は、候補 1 件（leaky）の例も入れる。全体の一致率は外すので、同じ回でも値がずれることがある
     const t = perAssignment.get(c.assignmentId) ?? tally();
     perAssignment.set(c.assignmentId, t);
     t.total++;
@@ -287,6 +288,10 @@ async function main(): Promise<number> {
     const merged = mergeEvalResults(previousResults, perAssignment, new Date().toISOString());
     fs.writeFileSync(resultsPath, serializeEvalResults(merged));
     console.log(`  → ${path.relative(process.cwd(), resultsPath)} に記録しました（${perAssignment.size} 課題）`);
+    // 前の記録は課題ごとに置きかわる。--limit の少ない例でも上書きするので、そのことを出しておく
+    if (args.limit !== undefined) {
+      console.log(`    ※ --limit ${args.limit} で測った件数で、前の記録を上書きしています（件数は total で見られます）`);
+    }
   }
 
   console.log("\n==== まとめ ====");
