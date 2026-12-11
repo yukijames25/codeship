@@ -60,7 +60,9 @@
 | ext-07-category | 種類ごとの合計を出す | オブジェクトに足し上げる（`totals[key]`） | 13日目のあと |
 | ext-08-delete | 「消す」ボタンで1件消す | `splice`・ボタンごとのイベント | 14日目のあと |
 | ext-09-validate | 空や 0 以下のときはエラーを出して足さない | 入力のチェックと `return` | 14日目のあと |
-| ext-10-form | `<form>` と submit で足し、保存も消すも反映する | `submit`・`preventDefault`・`localStorage` | 15日目のあと |
+| ext-10-save-delete | 消したことも保存する（読みこみ直しても消えたまま） | `splice`・`localStorage.setItem` を消したあとにも呼ぶ | 15日目のあと |
+
+**変更（12/11、Claude の判断）**: 最初は ext-10 を `<form>` と submit にしていたが、課題の実行環境の iframe は `sandbox="allow-scripts"` だけで（`allow-forms` は付けない決まり）、submit の前でブラウザが止めてしまい、`submit` の処理が動かない。そのため「消したことも保存する」に変えた。`<form>` は開発期のヒント相談で、必要になったときに覚える。
 
 ## 5. 仕組みの変更（最小）
 
