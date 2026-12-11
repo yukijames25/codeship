@@ -1,0 +1,96 @@
+id: ext-01-grid
+title: 出費のカードを2列に並べる
+day: 8
+order: 1
+points: 10
+track: extra
+after_day: 8
+statement: |
+  出費メモの出費を、1件ずつカードにしました。いまは4枚のカードが縦に積み重なっています。これを、**2列**にそろえて並べましょう。2枚ずつ並び、3枚目からは次の段に回ります。カードとカードの間には、すきまを作ります。
+
+  - **書く場所**: CSS タブに、CSS で書きます。HTML タブには、カードがもう書いてあります。HTML は書きかえなくて大丈夫です。CSS タブに最初からある `.card` の注文と `/* ここに書きます */` は消さずに、その下に書きましょう。
+  - **使う書き方**:
+    - 4枚のカードを囲んでいるのは、HTML で `<div class="cards">` と書いてある箱です。セレクタは `.cards` にします。並べる注文は、中の `.card` ではなく、外側の `.cards` に書きます（解説の「display: grid だけでは変わらない」）。
+    - `.cards` の `{ }` の中に `display: grid;` を書きます。
+    - 同じ `{ }` の中に `grid-template-columns` を書いて、列を **2つ** にします。値には、列の幅を半角スペースで区切って、列の数だけ書きます。幅の単位は自分で決めてかまいません（解説の「grid-template-columns で列を決める」）。
+    - 同じ `{ }` の中に `gap` を書いて、カードの間にすきまを作ります。数は自分で決めてかまいません。数と `px` の間はあけません（解説の「gap で縦と横のすきまを作る」）。
+  - **確かめ方**: 「実行」を押すと、「実行結果」にページが出ます。次の順に、4回実行します。
+    1. 何も書かずに実行します。4枚のカードが、どう並んでいるかを見ます。
+    2. `.cards { display: grid; }` だけを書いて実行します。並び方が変わったかどうかを見ます。
+    3. `{ }` の中に `grid-template-columns` を足して実行します。何列になったか、カードとカードがくっついているかを見ます。
+    4. `{ }` の中に `gap` を足して実行します。すきまが、横のとなりとの間と、上下の段の間のどちらにできたかを見ます。
+write_in: css
+lesson: ext-01-grid
+reflection_prompt: "確かめ方の 1.・2.・3.・4. で、カードの並び方とすきまはどう変わりましたか。2. で変わらなかったのは、なぜだと思いますか。"
+starter:
+  html: |
+    <h1>出費メモ</h1>
+    <div class="cards">
+      <div class="card">
+        <p>昼ごはん</p>
+        <p>600円</p>
+      </div>
+      <div class="card">
+        <p>ノート</p>
+        <p>150円</p>
+      </div>
+      <div class="card">
+        <p>電車</p>
+        <p>220円</p>
+      </div>
+      <div class="card">
+        <p>ジュース</p>
+        <p>150円</p>
+      </div>
+    </div>
+  css: |
+    .card {
+      background-color: lightyellow;
+      border: 1px solid gray;
+      padding: 8px;
+    }
+
+    /* ここに書きます */
+  js: ""
+criteria:
+  - id: cards-display
+    condition: ".cards に、ブラウザが読める display を指定していない"
+    label: "`.cards` に、ブラウザが読める display を指定している"
+    deduct: 2
+    explain: "カードを囲んでいるのは `<div class=\"cards\">` なので、セレクタは `.cards` です。`.`（ドット）を忘れたり、中の `.card` に書いたりすると、外側の箱には届きません。`:` と `;` は半角で打ち、値はブラウザが知っている書き方にします。"
+    check: { type: css_has, property: display, selector: ".cards" }
+  - id: cards-grid
+    condition: "display の値が grid になっていない"
+    label: "display の値が grid になっている"
+    deduct: 2
+    explain: "列をそろえて並べるには、`display` の値を `grid` にします。`flex` は一列に流す書き方なので、列の数は決められません。"
+    check: { type: regex, target: css, pattern: "display\\s*:\\s*(inline-)?grid\\b", flags: "i", violated_when: no_match }
+  - id: columns
+    condition: ".cards に、ブラウザが読める grid-template-columns を指定していない"
+    label: "`.cards` に、ブラウザが読める grid-template-columns を指定している"
+    deduct: 1
+    explain: "`display: grid;` だけでは、列は1つのままです。同じ `.cards` の `{ }` の中に `grid-template-columns` を書きます。プロパティの名前のつづり（`columns` の `n` と `s`）と、列と列の間の半角スペースを確かめましょう。`grid-template-rows` は段（行）を決める書き方で、列は増えません。"
+    check: { type: css_has, property: grid-template-columns, selector: ".cards" }
+  - id: two-columns
+    condition: "grid-template-columns の列の数が2つになっていない"
+    label: "grid-template-columns の列の数が2つになっている"
+    deduct: 2
+    explain: "`grid-template-columns` の値には、列の幅を半角スペースで区切って、列の数だけ書きます。2列なら、幅を2つ書きます。同じ幅をくり返す `repeat(…)` を使うときは、最初の数が列の数です。`auto-fill` のように、画面の幅で列の数が変わる書き方では、2列に決まりません。"
+    check:
+      type: regex
+      target: css
+      pattern: "(?:grid-template-columns\\s*:|grid(?:-template)?\\s*:[^;}]*/)\\s*(?:repeat\\(\\s*2\\s*,|(?:[a-z-]+\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)|[^\\s;}()/!]+)\\s+(?:[a-z-]+\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)|[^\\s;}()/!]+)\\s*(?:!important\\s*)?(?:[;}]|$))"
+      flags: "i"
+      violated_when: no_match
+  - id: gap
+    condition: ".cards に、ブラウザが読めるすきま（gap）を指定していない"
+    label: "`.cards` に、ブラウザが読めるすきま（gap）を指定している"
+    deduct: 1
+    explain: "すきまは、外側の `.cards` の `{ }` の中に `gap` で書きます。中の `.card` に書いても、すきまはできません。`gap: 8` のように `px` が無いと、ブラウザに捨てられます。"
+    check: { type: css_has, property: [gap, column-gap, row-gap], selector: ".cards" }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 1.（何も書かない）、2.（`display: grid;` だけ）、3.（`grid-template-columns` を足した）、4.（`gap` を足した）で、カードの並び方とすきまがどう変わったかを書いてください。2. で変わらなかったわけ（列の数をまだ決めていないので1列のまま、など）も書きましょう。"
+    check: { type: ai }

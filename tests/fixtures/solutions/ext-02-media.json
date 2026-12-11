@@ -1,0 +1,12 @@
+{
+  "html": "<h1>今月の出費</h1>\n<div class=\"list\">\n  <div class=\"card\">\n    <p>昼ごはん</p>\n    <p>600円</p>\n  </div>\n  <div class=\"card\">\n    <p>ノート</p>\n    <p>150円</p>\n  </div>\n  <div class=\"card\">\n    <p>電車</p>\n    <p>220円</p>\n  </div>\n  <div class=\"card\">\n    <p>映画</p>\n    <p>1800円</p>\n  </div>\n</div>\n",
+  "css": ".list {\n  display: grid;\n  gap: 8px;\n}\n\n.card {\n  background-color: lightyellow;\n  border: 1px solid gray;\n  padding: 8px;\n}\n\n/* ここに書きます */\n@media (min-width: 600px) {\n  .list {\n    grid-template-columns: 1fr 1fr;\n  }\n}\n",
+  "js": "",
+  "reflection": "1. の何も書かないときは、昼ごはん・ノート・電車・映画のカードが、縦に1列に並んでいました。2. で min-width: 100px にすると、カードが2列に2枚ずつ並びました。3. で 2000px にすると、1列に戻りました。実行結果の枠の幅は100pxより広く、2000pxよりせまいので、2. では @media の中の注文が届き、3. では届かなかったからです。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "今月の出費 昼ごはん 600円 ノート 150円 電車 220円 映画 1800円",
+    "timedOut": false
+  }
+}
