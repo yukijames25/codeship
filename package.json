@@ -17,6 +17,7 @@
     "hint:eval": "tsx --conditions=react-server scripts/hint-eval.ts",
     "grading:eval": "tsx --conditions=react-server scripts/grading-eval.ts",
     "grading:baseline": "tsx scripts/grading-baseline.ts",
+    "grading:export-corrections": "tsx --conditions=react-server scripts/export-corrections.ts",
     "mistakes:verify": "playwright test tests/browser/mistakes.spec.ts --trace off",
     "mistakes:stats": "tsx scripts/mistake-stats.ts",
     "sim": "tsx scripts/sim/cli.ts",
