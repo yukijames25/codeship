@@ -7,13 +7,22 @@
 // キーは GROQ_EVAL_API_KEY だけを読む（GROQ_API_KEY は読まない）。Groq の枠は組織ごとなので、
 // 本番の学習で使う組織のキーで測ると本番の 1 日の枠を食う。Yuki のテスト用の Groq の組織のキーを使う。
 // キーが無ければ説明を出して exit 0。一致率が目標（90%）に届かなくても exit 0。
+// 課題ごとの一致率は content/mistakes/_eval-results.json にも残す（測った課題だけ上書き。mistakes:stats が読む）。
 //
 // reflection-client.ts は `import "server-only"` を持つので、package.json では
 // `tsx --conditions=react-server` で動かす（review:eval と同じ）。
 // HTTPS のプロキシの内側では `NODE_USE_ENV_PROXY=1 npm run grading:eval -- ...` で動かす。
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REFLECTION_AI_CANDIDATES_MAX } from "../src/config/limits";
+import {
+  defaultEvalResultsPath,
+  mergeEvalResults,
+  readEvalResults,
+  serializeEvalResults,
+  type EvalResults,
+} from "../src/lib/content/eval-results";
 import { loadAllAssignments } from "../src/lib/content/load";
 import {
   loadAllMistakeBanks,
@@ -188,6 +197,15 @@ async function main(): Promise<number> {
     return 1;
   }
   const cases = selectEvalCases(banks, aiIdsByAssignment, args);
+  // 前の記録が壊れていたら、測る前に止める（測ったあとで書けないと、呼び出しが無駄になる）
+  const resultsPath = defaultEvalResultsPath();
+  let previousResults: EvalResults;
+  try {
+    previousResults = readEvalResults(resultsPath);
+  } catch (e) {
+    console.error(`grading:eval: 一致率の記録を読めません。直すか消してください: ${(e as Error).message}`);
+    return 1;
+  }
   const env = { ...process.env, GROQ_API_KEY: evalKey };
 
   console.log("==== この測定が測るもの・測らないもの ====");
@@ -252,6 +270,7 @@ async function main(): Promise<number> {
       const got = outcome.verdicts.find((v) => v.criterionId === id)?.fits;
       return got === !c.entry.hits.includes(id);
     });
+    // 課題ごとの数（_eval-results.json に残す）は、候補 1 件（leaky）の例も入れる。全体の一致率は外すので、同じ回でも値がずれることがある
     const t = perAssignment.get(c.assignmentId) ?? tally();
     perAssignment.set(c.assignmentId, t);
     t.total++;
@@ -265,6 +284,15 @@ async function main(): Promise<number> {
 
   console.log("\n==== 課題ごと ====");
   for (const [id, t] of perAssignment) console.log(`  ${id}: ${pct(t.matched, t.total)}（${t.matched} / ${t.total}）`);
+  if (perAssignment.size > 0) {
+    const merged = mergeEvalResults(previousResults, perAssignment, new Date().toISOString());
+    fs.writeFileSync(resultsPath, serializeEvalResults(merged));
+    console.log(`  → ${path.relative(process.cwd(), resultsPath)} に記録しました（${perAssignment.size} 課題）`);
+    // 前の記録は課題ごとに置きかわる。--limit の少ない例でも上書きするので、そのことを出しておく
+    if (args.limit !== undefined) {
+      console.log(`    ※ --limit ${args.limit} で測った件数で、前の記録を上書きしています（件数は total で見られます）`);
+    }
+  }
 
   console.log("\n==== まとめ ====");
   console.log(

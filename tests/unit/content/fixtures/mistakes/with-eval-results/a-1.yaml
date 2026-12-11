@@ -1,0 +1,21 @@
+assignment: a-1
+entries:
+  - id: ok-1
+    type: correct
+    js: |
+      console.log("こんにちは");
+    explain: 正解です。
+  - id: full-1
+    type: fullwidth
+    js: |
+      console.log("こんにちは")；
+      　console.log("a");
+    hits: [c-1]
+    explain: 全角の文字が混ざっています。
+  - id: refl-1
+    type: reflection-mismatch
+    js: |
+      console.log("こんにちは");
+    reflection: 全然違うことを書きました。
+    hits: [c-ai]
+    explain: 考察とコードが合っていません。

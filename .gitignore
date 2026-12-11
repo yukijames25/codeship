@@ -24,6 +24,8 @@
 .DS_Store
 *.pem
 /sim-runs/
+# grading:export-corrections の書き出し（学習者の考察・コードが入る）
+/exports/
 
 # debug
 npm-debug.log*

@@ -76,6 +76,11 @@ describe("loadAllMistakeBanks", () => {
     expect(ok).toMatchObject({ html: "", css: "", reflection: "", hits: [] });
   });
 
+  test("一致率の記録（_eval-results.json）は読まず、.yaml だけを読む", () => {
+    const banks = loadAllMistakeBanks(fx("with-eval-results"));
+    expect(banks.map((b) => b.assignmentId)).toEqual(["a-1"]);
+  });
+
   test("ディレクトリがなければ空", () => {
     expect(loadAllMistakeBanks(fx("does-not-exist"))).toEqual([]);
   });

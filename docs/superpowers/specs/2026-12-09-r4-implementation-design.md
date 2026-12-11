@@ -16,11 +16,12 @@
 ## 親設計からの変更
 - 親設計 §8.6「データの保存は `localStorage` まで」は、**シフト管理のように共有が要るときは、学習者自身の Supabase を使ってよい**に変える（shift-app-privacy の例外を、実装の場所にも広げる）。
 - 公開ページは、codeship とは**別のホスト名**で出す（§8.6 の「Cookie を持たないオリジン」を具体化）。
+- 公開ページは、さらに1ページずつ CSP の sandbox で開く（12/11 変更。下の「公開ページの出し方」）。
 
 ## 目標
 - 学習者が、codeship のエディタで複数ファイル（HTML / CSS / JS）のプロジェクトを書き、プレビューで動かせる。
 - 「公開」を押すと、ログインなしで開ける URL ができ、職場の人がスマホで開ける。
-- 公開したアプリから、学習者自身の Supabase に読み書きできる（supabase-js を CDN から読む）。
+- 公開したアプリから、学習者自身の Supabase に読み書きできる（supabase-js を CDN から読む）。ブラウザに保存したデータとログイン状態は、読みこみ直すと消える（12/11 変更）。
 - 名前の暗号化ひな形（`templates/shift-privacy/`）を、プロジェクトの最初のファイルとして入れられる。
 - 実装中に AI に相談でき、AI は**ヒントだけ**を返す。相談の記録はメンターが見られる。
 - 振り返りを書いて AI レビューを受けられる。ポートフォリオに成果物をまとめ、Markdown で書き出せる。
@@ -41,17 +42,24 @@
 
 ### 公開の場所
 - **選んだ: 同じ Vercel プロジェクトに、2つ目のホスト名（例 `codeship-apps.vercel.app`）を付け、ホスト名で振り分ける。**【C】 `vercel.app` は Public Suffix List に入っているので、別のサブドメインどうしで Cookie は共有されない。費用 ¥0、デプロイも1つで済む。公開ホストでは `/p/<公開ID>/…` だけを返し、ほかのパスは 404。codeship 側のホストでは `/p/` を返さない。
-- 選ばなかった: 同じホストで sandbox iframe に入れる。`allow-same-origin` なしでは `localStorage` が使えず、Supabase のログインが毎回切れる。付けると codeship と同じオリジンになり危険。
+- 選ばなかった: codeship と同じホストで sandbox iframe に入れる。`allow-same-origin` を付けると codeship と同じオリジンになり危険。
+  - 12/9 の時点では「`allow-same-origin` なしでは `localStorage` が使えず、Supabase のログインが毎回切れる」ことも理由にしていた。12/11 に、別のホストに出したうえで sandbox も使うことにした（次の節の「12/11 変更」）。
 - 選ばなかった: 別の Vercel プロジェクト。動くが、デプロイと環境変数の管理が2つになる。
 
 ### 公開ページの出し方【C】
 - 公開ホストで、公開した版のファイルを、そのままのパスで返す（`/p/<公開ID>/index.html`、`/p/<公開ID>/style.css`、`/p/<公開ID>/app.js`）。ブラウザが普通に `<link>`・`<script type="module">`・相対 `import` を解決するので、ひな形の ES モジュールがそのまま動く。
 - `/p/<公開ID>` は `/p/<公開ID>/` へ転送し、`index.html` を返す。
-- 返すときのヘッダ: 正しい `Content-Type`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`。Cookie は読まず、付けない。
+- 返すときのヘッダ: 正しい `Content-Type`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Cache-Control: no-store`。Cookie は読まず、付けない。公開したファイルには、下の CSP（sandbox）も付ける。中身は `src/lib/project/public-host.ts`（`PUBLIC_FILE_HEADERS`・`publicFileResponse`）。
 - 公開ID: 推測されにくいランダム文字列（16 文字以上、URL に使える文字）。「公開をやめる」で無効にでき、もう一度公開すると新しい ID になる。
 - 「公開」を押すと、その時点のファイル一式を**新しい版として保存し**（ひとこと「公開」）、その版を公開する。その後の保存は、もう一度「公開」を押すまで反映しない（作業中の壊れた版を職場の人に見せない）。【C】
 - 公開ホストの名前は環境変数 `PUBLIC_APP_HOST` で決める。本番は Yuki が Vercel の Domains で `*.vercel.app` の別名を足す（空いている名前を選ぶ）。手元では `127.0.0.1:3000`（`localhost:3000` とは Cookie が別）。`/p/` は、ホスト名が `PUBLIC_APP_HOST` と一致するときだけ返す。【C】
-- CSP は付けない（学習者ごとに Supabase の URL が違うため）。codeship 本体は CORS を開けず、Cookie は SameSite=Lax、Server Actions は Origin を確かめるので、公開ページの JS から codeship の API は使えない。【C】
+- CSP は、`sandbox` と `frame-ancestors 'none'` だけを付ける。読みこみ先（`script-src`・`connect-src` など）はしぼらない（学習者ごとに Supabase の URL が違うため）。codeship 本体は CORS を開けず、Cookie は SameSite=Lax、Server Actions は Origin を確かめるので、公開ページの JS から codeship の API は使えない。【C】
+- **12/11 変更（PR #40、Yuki の判断）: 公開ページを1ページずつ sandbox にする。**
+  - なぜ: 公開ホストはどのプロジェクトも同じオリジンなので、あるページの JS が、ほかのページの `localStorage`（Supabase のログイン状態など）を読めた。`window.open` で開いたほかのページを操作することもできた。12/9 の時点では、学習者が1人なので「限界」として受け入れていたが、R4 の中で直すことにした。
+  - どうした: 公開したファイルの応答に `Content-Security-Policy: sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; frame-ancestors 'none'` と `X-Frame-Options: DENY` を付ける。`allow-same-origin` は付けないので、ページごとに別の不透明なオリジン（`window.origin` が `"null"`）になる。`allow-top-navigation` も付けない。
+  - 不透明なオリジンの文書は `<script type="module">` と `import` を CORS で読むので、JS の応答にだけ `Access-Control-Allow-Origin: *` を付ける（公開ページは Cookie を使わず、だれでも読める中身なので、漏れるものはない）。
+  - 本物の `localStorage`・`sessionStorage`・`document.cookie` は、さわるだけでエラーになる。初心者のコードが落ちないよう、HTML の doctype の直後（無ければ先頭）に小さな script を入れ、メモリ上の代わりにする（`src/lib/project/public-shim.ts`）。`document.cookie` はいつも空。
+  - そのため、公開したページでは、ブラウザに保存したデータ（お試しモードのデータ・Supabase のログイン状態）は、読みこみ直すと消える。Supabase に保存したシフトは残る。ログインはページを開くたびに必要。学習者向けには `content/project-templates/shift/guide.yaml` の公開のステップ、Yuki 向けには `docs/setup.md` に書いてある。
 
 ### エディタのプレビュー
 - 今の基礎期と同じ sandbox iframe（`allow-scripts` だけ）で動かす。複数ファイルは、実行時に1つの `srcdoc` に組み立てる（`<link href>` と `<script src>` を中身に置きかえる）。
@@ -112,7 +120,8 @@
 - DB の変更は新しい migration ファイルにし、Yuki が Supabase の SQL Editor で流す。
 
 ## 限界（Yuki に伝える）
-- 公開ホストは全学習者で同じオリジン。学習者が増えると、ある学習者の公開アプリが、別の学習者の公開アプリの `localStorage`（例: Supabase のログイン情報）を読める。R4 では学習者が1人なので受け入れる。複数に広げる前に、学習者ごとに別のホストにする（または B に引っ越す）。
+- 公開ホストは全学習者で同じオリジンなので、12/9 の時点では、ある公開アプリが別の公開アプリの `localStorage` を読めた。12/11 に、1ページずつ sandbox にして直した（PR #40、「公開ページの出し方」の「12/11 変更」）。
+- その代わり、公開したページでは、ブラウザに保存したデータと Supabase のログイン状態が、読みこみ直すと消える。ログインを残したくなったら、B（GitHub + Vercel、自分のホスト）に引っ越す。
 - 公開ページの中身は、学習者が書いたもの。codeship は中身を検査しない。
 - anon key は公開してよい鍵だが、学習者の Supabase の RLS が正しいことが前提。ひな形の `schema.sql` を使う。
 

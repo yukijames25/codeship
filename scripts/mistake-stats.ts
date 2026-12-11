@@ -1,3 +1,4 @@
+import { formatAgreement, readEvalResults, type EvalResults } from "../src/lib/content/eval-results";
 import { loadAllAssignments } from "../src/lib/content/load";
 import { loadAllMistakeBanks, MistakeFileError } from "../src/lib/content/mistake";
 
@@ -12,8 +13,15 @@ try {
   const banks = loadAllMistakeBanks();
   const byAssignment = new Map(banks.map((b) => [b.assignmentId, b]));
   let thinWithBank = false;
+  // 一致率は grading:eval が残した記録から出す。記録が壊れていても、ほかの欄は出す
+  let evalResults: EvalResults = {};
+  try {
+    evalResults = readEvalResults();
+  } catch (e) {
+    console.error(`一致率の記録を読めません（すべて「未測定」にします）: ${(e as Error).message}`);
+  }
 
-  console.log("課題 | 件数 | 型の数 | correct | 基準ごとの件数");
+  console.log("課題 | 件数 | 型の数 | correct | 一致率 | 基準ごとの件数");
   for (const a of assignments) {
     const bank = byAssignment.get(a.id);
     const entries = bank?.entries ?? [];
@@ -25,7 +33,7 @@ try {
     const thin = entries.length < MIN_COUNT || types < MIN_TYPES || correct < MIN_CORRECT;
     if (thin && bank) thinWithBank = true;
     console.log(
-      `${a.id} | ${entries.length} | ${types} | ${correct} | ${perCriterion}${thin ? " | 手薄" : ""}`,
+      `${a.id} | ${entries.length} | ${types} | ${correct} | ${formatAgreement(evalResults[a.id])} | ${perCriterion}${thin ? " | 手薄" : ""}`,
     );
   }
 
