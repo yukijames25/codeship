@@ -63,8 +63,14 @@ describe("requestReview", () => {
   it("429 なら rate_limited で作り直さない", async () => {
     const f = vi.fn().mockResolvedValue(new Response("", { status: 429 }));
     const r = await requestReview(input, { fetch: f, env });
-    expect(r).toMatchObject({ status: "unavailable", reason: "rate_limited" });
+    expect(r).toMatchObject({ status: "unavailable", reason: "rate_limited", scope: "minute" });
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("429 の retry-after が長ければ scope は day", async () => {
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 429, headers: { "retry-after": "5400" } }));
+    const r = await requestReview(input, { fetch: f, env });
+    expect(r).toMatchObject({ status: "unavailable", reason: "rate_limited", scope: "day" });
   });
 
   it("その他の HTTP エラーは error", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import {
   reviewArtifact,
@@ -79,6 +80,8 @@ export async function reviewIfReady({
 }
 
 type Busy = "save" | "review" | null;
+/** 次のフェーズなどへのリンク（ページ（サーバー）で作って渡す） */
+export type NextLink = { href: string; label: string };
 type Message = { text: string; tone: "info" | "error" } | null;
 
 const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
@@ -173,6 +176,8 @@ export interface PhaseEditorViewProps {
   message: Message;
   review: ShownReview | null;
   criteria: CriterionTitle[];
+  /** レビューを受けたあとに出す「次へ」のリンク */
+  next: NextLink;
   onChange: (value: string) => void;
   onSave: () => void;
   onReview: () => void;
@@ -188,6 +193,7 @@ export function PhaseEditorView({
   message,
   review,
   criteria,
+  next,
   onChange,
   onSave,
   onReview,
@@ -202,17 +208,23 @@ export function PhaseEditorView({
       <div>
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
           <label htmlFor="phase-body" className="field-label">
-            本文（Markdown）
+            本文
           </label>
           <span className="meta">
             {chars(body.length)}
             {dirty && !locked && "・保存していない変更があります"}
           </span>
         </div>
+        {!locked && (
+          <p id="phase-body-hint" className="meta mb-1">
+            行の頭の # は見出し、- は箇条書き、| で区切った行は表です。記号は消さずに、その後ろや間に書きます
+          </p>
+        )}
         <textarea
           id="phase-body"
           value={body}
           readOnly={locked}
+          aria-describedby={locked ? undefined : "phase-body-hint"}
           onChange={(e) => onChange(e.target.value)}
           rows={20}
           spellCheck={false}
@@ -247,6 +259,10 @@ export function PhaseEditorView({
         </p>
       )}
 
+      {/* 最長 60 秒待つので、結果が出たことを読み上げで知らせる（欄はいつも置いておく） */}
+      <p aria-live="polite" className="sr-only">
+        {review ? "レビューが届きました" : ""}
+      </p>
       {review && (
         <section aria-labelledby="review-now-heading" className="space-y-3">
           <h3 id="review-now-heading" className="font-bold">
@@ -257,6 +273,14 @@ export function PhaseEditorView({
           ) : (
             <p className="panel px-4 py-3">{review.message}</p>
           )}
+          {/* レビューの行ができたので、ok でも unavailable でも次のフェーズは開いている */}
+          <p>
+            直したいところがあれば、書き直して保存すると、もう一度レビューを受けられます。
+            <br />
+            <Link href={next.href} className="font-bold text-link underline underline-offset-4">
+              {next.label}
+            </Link>
+          </p>
         </section>
       )}
     </div>
@@ -349,10 +373,21 @@ export interface PhaseEditorProps {
   /** レビューできる本文の上限（REVIEW_BODY_MAX。クライアントから development.ts を読まないため渡す） */
   reviewMax: number;
   criteria: CriterionTitle[];
+  /** レビューを受けたあとに出す「次へ」のリンク（クライアントから development.ts を読まないため渡す） */
+  next: NextLink;
 }
 
 /** フェーズの書く欄（クライアント）。保存していない変更は localStorage に下書きとして残す。 */
-export function PhaseEditor({ phase, userId, template, savedBody, locked, reviewMax, criteria }: PhaseEditorProps) {
+export function PhaseEditor({
+  phase,
+  userId,
+  template,
+  savedBody,
+  locked,
+  reviewMax,
+  criteria,
+  next,
+}: PhaseEditorProps) {
   const key = draftKey(userId, phase);
   const [state, dispatch] = useReducer(editorReducer, null, () =>
     initialEditorState(savedBody ?? template, savedBody),
@@ -408,6 +443,7 @@ export function PhaseEditor({ phase, userId, template, savedBody, locked, review
       {...editorViewState(state, template)}
       locked={locked}
       criteria={criteria}
+      next={next}
       onChange={onChange}
       onSave={onSave}
       onReview={onReview}

@@ -9,6 +9,7 @@ intro: >-
   わからないときは、関係する基礎期の課題を見返したり、ヒント相談で聞いたりしてください。
   画面が何も反応しなくなったら、プレビューの下の「出力」の欄を見ます。
   「〜 is not defined」は名前のまちがいかつづりの打ちまちがい、「〜 has already been declared」は同じ名前を2回作っている、というしるしです。
+  「does not provide an export named 〜」は、`import` の行に書いた名前の打ちまちがいです（`lib/` が古いときにも出ます。開発の画面に「部品を新しくする」のボタンが出ていたら、先にそれを押します）。
   「Cannot read properties of null」や「Cannot set properties of null」は、中身がまだ `null` のものを使おうとしたしるしです。
   多くの場合、`getElementById` に書いた id が、index.html の id とちがっています。2つを見くらべます。
   エラーは出ないのに、名前や表が出ない・1回おくれて出るときは、部品の関数の前の `await` を書き忘れていないかを見ます。
@@ -27,6 +28,7 @@ steps:
       - >-
         画面ごとに `<section>`（いくつかの部品をまとめる箱。`<div>` と同じように使えます）でまとめて、`id` をつけておくと、あとで JavaScript から見せたり隠したりできます。
         最初から隠しておきたい画面は、`<section id="unlock-screen" hidden>` のようにタグに `hidden` と書きます。
+        ただし、このステップでは、まだどの画面も隠さず、すべて見えたままにしておきます（下の「できたかどうか」を目で確かめるためです）。隠すのは、次のステップからです。
         JavaScript では、`要素.hidden = true;` で隠し、`要素.hidden = false;` で見せます。
       - >-
         メッセージを出す場所は、`<p id="message"></p>` のように1か所だけ作り、すべての画面で使い回すと簡単です。
@@ -35,7 +37,7 @@ steps:
         名前を選ぶ欄は `<select id="...">`（選択肢の箱）を空のまま置きます。中の選択肢（`<option>`）は、ステップ4で JavaScript から足します。
         日付は `<input type="date">`、時間は `<input type="time">` です。スマホでは、カレンダーや時計から選べる入力欄になります。
       - >-
-        codeship のプレビューでは、`<form>` の送信が止められています。`<button>` と `click` のイベントを使いましょう（day14 の解説と同じです）。
+        codeship のプレビューでは、`<form>` の送信が止められています。`<button>` と `click` のイベントを使いましょう（14日目の解説と同じです）。
       - >-
         `app.js` は `type="module"` で読みこんでいます。ふつうの script と同じように、`document.getElementById` で要素を取り出せます。
         ただし、HTML のタグに `onclick="関数名()"` と書くやり方は動きません（module の中の関数は、HTML からは見えないからです）。ボタンには、JavaScript の `addEventListener` で `click` のイベントをつけます。
@@ -43,7 +45,7 @@ steps:
         表は、`<table>` の中を、見出しの行を入れる `<thead>` と、中身の行を入れる `<tbody>` に分けます。
         `<thead>` には「日付・時間・名前」の行を書き、`<tbody id="...">` は空のまま置いて、あとで JavaScript で行を足します（`<table>` に直接足すと見出しと混ざります）。
       - >-
-        ボタンを押したらメッセージが変わることは、この段階では、ボタンに `click` のイベントをつけて、メッセージの `textContent` を変えるだけで確かめられます（day14 と同じ形）。
+        ボタンを押したらメッセージが変わることは、この段階では、ボタンに `click` のイベントをつけて、メッセージの `textContent` を変えるだけで確かめられます（14日目と同じ形）。
         次のステップで、本物の処理に書きかえます。
       - >-
         入力欄が横に並んで画面からはみ出すときは、並べている箱の CSS に `flex-wrap: wrap;` を足すと、入りきらない分が次の行へ回ります。
@@ -66,7 +68,7 @@ steps:
     hints:
       - >-
         `app.js` のいちばん上の `import` の行に名前がある関数（`setupWorkspace` など）は、lib/ の部品です。
-        書いてあるので、`app.js` の中でそのまま呼べます（`import` のくわしい話は、基礎期の最後の解説で学びます）。
+        書いてあるので、`app.js` の中でそのまま呼べます（`import` は、18日目の解説で学んだ書き方です）。
       - >-
         保存先（backend）は、`createLocalBackend(localStorage, "shift:")` で作れます。1回だけ作って、変数に入れておきます。
       - >-
@@ -80,9 +82,10 @@ steps:
       - >-
         部品の関数は、終わるまで少し時間がかかります（合言葉から鍵を作るのに 1 秒くらい）。
         呼ぶときは前に `await` をつけ、それを書く関数には `async` をつけます。`await` をつけると、結果が返ってくるまで次の行へ進みません
-        （`async` と `await` は、基礎期の最後の解説で学びます）。
+        （`async` と `await` は、18日目の解説で学びました）。
       - >-
         合言葉が 12 文字より短いときや、2回の入力がちがうときは、決めさせずにメッセージを出します（`.length` と `if` を使います）。
+        `.length` は、配列なら入っている数ですが、文字（文字列）につけると文字の数が分かります（`合言葉.length` で、合言葉が何文字かが分かります）。
       - >-
         返ってきた鍵（key）は、`let key = null;` のような変数に入れておくだけにします。
         合言葉や鍵を localStorage に保存したり、画面に出したりしてはいけません。
@@ -92,18 +95,18 @@ steps:
       - >-
         部品の関数は、うまくいかないとエラーを投げます（たとえば、もう合言葉が決まっているとき）。
         エラーのときも `disabled` を `false` に戻さないと、ボタンが押せないままになります。
-        `try` と `catch` と `finally` を使います（day18 の解説の「待つあいだはボタンを押せなくする」と同じ形です）。`finally` に書いたことは、エラーでもそうでなくても必ず動きます。
+        `try` と `catch` と `finally` を使います（18日目の解説の「待つあいだはボタンを押せなくする」と同じ形です）。`finally` に書いたことは、エラーでもそうでなくても必ず動きます。
         エラーのわけは `catch (error)` で受け取って、`error.message` をメッセージの場所に出せます（「すでに合言葉が決まっています」のような文が入っています）。
       - >-
         鍵を作るあいだ（1秒くらい）は、メッセージに「たしかめています…」のように出しておくと、押した人が安心します。
       - >-
-        `app.js` の `import` の行には、ステップ6で使う名前（`createSupabaseBackend` など）も入っています。使わないあいだも、消さずにそのままでかまいません。
+        `app.js` の `import` の行には、あとのステップや「Supabase でログインする」のステップで使う名前（`getMe` や `createSupabaseBackend` など）も入っています。使わないあいだも、消さずにそのままでかまいません。
         `import` に書いてある名前（`unlock` や `addStaff` など）と同じ名前の変数や関数は、自分で作らないようにします。作ると「has already been declared」のエラーで、ファイル全体が動かなくなります。
     parts:
       - name: createLocalBackend
         from: lib/local-backend.js
         call: createLocalBackend(localStorage, "shift:")
-        returns: 保存先（backend）。ステップ6の Supabase の保存先と同じ使い方ができます
+        returns: 保存先（backend）。「Supabase でログインする」のステップで作る Supabase の保存先と同じ使い方ができます
       - name: backend.getWorkspace
         from: backend
         call: await backend.getWorkspace()
@@ -162,12 +165,12 @@ steps:
         名前の一覧は、`listStaffNames` で取り出します。返ってくるのは `{ id, name }` の配列です。
         `id` はスタッフを見分ける番号、`name` は読める名前です。
       - >-
-        選択肢は、`<li>` を足したとき（day13）と同じ形で作ります。`document.createElement("option")` で作り、`<select>` に `appendChild` します。
+        選択肢は、`<li>` を足したとき（13日目）と同じ形で作ります。`document.createElement("option")` で作り、`<select>` に `appendChild` します。
         名前は `textContent` で入れます（`innerHTML` は使いません）。名前に `<` などが入っていても、文字のまま出せます。
       - >-
         `<option>` の `value` には `id` を入れておくと（`option.value = 人.id;`）、次のステップで `<select>` の `.value` から、選ばれた人の `id` を取り出せます。
       - >-
-        足すたびに選択肢を作り直すときは、前の選択肢を消してから並べ直します。消すのは day13 の「作り直す」と同じで、`<select>` の `textContent` を `""` にします。
+        足すたびに選択肢を作り直すときは、前の選択肢を消してから並べ直します。消すのは 13日目の「作り直す」と同じで、`<select>` の `textContent` を `""` にします。
       - >-
         選択肢は、名前を足したあとだけでなく、シフトの画面を見せたとき（合言葉を決めた・入れたあと）にも作ります。
         選択肢を作る処理を関数にまとめて、ステップ2で作った「シフトの画面を見せる」関数の中からも呼びます。
@@ -204,14 +207,15 @@ steps:
       名前・日付・開始・終了を選んでボタンを押すと、シフトが足され、表に「日付・時間・名前」の行が出ます。
     hints:
       - >-
-        シフトは、`{ staffId, date, start, end }` の形のオブジェクトにして `addShift` に渡します。
+        シフトは、`staffId`・`date`・`start`・`end` の4つのキーを持つオブジェクトにして `addShift` に渡します（11日目のオブジェクトと同じ形です）。
+        たとえば `{ staffId: 選んだ人のid, date: 日付, start: 開始, end: 終了 }` のように、`キー: 値` を4つ並べます。キーの名前は、この4つのとおりに書きます。
         日付は `type="date"`、時間は `type="time"` の入力欄の `value` をそのまま使えます。
       - >-
         保存は、部品（`addShift`）にまかせます。自分で `localStorage` に書くと、名前が読める形で残ってしまいます。
       - >-
         シフトの一覧は `await backend.listShifts()` で取り出せます。シフトには名前ではなく `staffId` が入っています。
         `listStaffNames` の結果から、同じ `id` の人を探して名前を出しましょう。
-        探すときは、`for` で名前の配列を1人ずつ見て、`if` で `id` がシフトの `staffId` と同じかを調べます（day6・day9）。
+        探すときは、`for` で名前の配列を1人ずつ見て、`if` で `id` がシフトの `staffId` と同じかを調べます（6日目・9日目）。
       - >-
         表の行は、前のステップの選択肢と同じように作ります。`<tr>` を1つ作り、日付・時間・名前の3つの `<td>` を作って `textContent` で文字を入れ、`<tr>` に `appendChild` します。
         時間は、開始と終了を `+` でつないで1つのマスにします（たとえば `start + "〜" + end`）。作った `<tr>` は、ステップ1で置いた `<tbody>` に足します。
@@ -219,12 +223,16 @@ steps:
         日付・開始・終了のどれかが空のまま押されたときは、足さずにメッセージを出します（空の入力欄の `.value` は `""` です）。
         スタッフをまだ1人も足していないと、名前の `<select>` の `.value` も `""` です。このときも足さずに「先に名前を足してください」と出します。
       - >-
+        「日付が空」「開始が空」のように、どれか1つでも当てはまれば断るときは、`if` を条件ごとに1つずつ並べて書きます。
+        たとえば `if (date === "")` の中でメッセージを出し、その下に同じ形で `if (start === "")` を書きます。
+        断るときは、メッセージを出したあとに `return;` と書くと、関数がそこで終わり、下の「足す」処理へ進みません。
+      - >-
         同じ「表を作り直す」処理を、足したあとと、シフトの画面を見せたとき（合言葉を決めた・入れたあと）の2か所で使います。
         関数にまとめて、ステップ2で作った「シフトの画面を見せる」関数の中からも呼ぶと楽です。
     parts:
       - name: addShift
         from: lib/store.js
-        call: "await addShift(backend, { staffId, date, start, end })"
+        call: "await addShift(backend, { staffId: スタッフのid, date: 日付, start: 開始, end: 終了 })"
         returns: 足したシフト。いない staffId を渡すとエラーになります
       - name: backend.listShifts
         from: backend
@@ -239,6 +247,390 @@ steps:
       - 日付・開始・終了のどれかが空のまま押すと、メッセージが出て、表は変わらない。読みこみ直しても、空の行は出てこない。
       - 名前を1人も足していないときに押すと、メッセージが出て、表は変わらない。
 
+  - id: roles
+    title: 店長とスタッフを切りかえる
+    goal: >-
+      ひらいたあとの画面を「わたし」「みんな」「店長」の3つの区切りに分けて、ボタンで切りかえます。
+      役が店長のときだけ、「店長」のボタンと区切りを見せます。お試しモードでは、役（店長・スタッフ）を切りかえる行も作ります。
+    hints:
+      - >-
+        このステップで使う部品は `getMe` と `setTrialRole` です。`app.js` の `import` の行（`from "./lib/store.js"` の行）に無ければ、`{ }` の中に足します。
+        前から作っていて、開発の画面に「部品を新しくする」のボタンが出ているときは、先にそれを押します（`lib/` の中だけが新しくなり、`app.js` や `index.html` は変わりません）。
+        押さないまま進むと、「does not provide an export named」のエラーで、ファイル全体が動かなくなります。
+      - >-
+        index.html では、ステップ5までに作った部品（名前を足す欄・シフトを足す欄・シフトの表）を、`<section id="manager-section">` でかこみます。**中の id は変えません。**
+        同じように、「わたし」の `<section id="me-section">` と、「みんな」の `<section id="all-section">` を、中は空のまま足します。
+        切りかえるボタンは、`<button id="tab-me">わたし</button>` のように3つ並べます。
+      - >-
+        区切りのボタンを押したら、見せたい区切りの `hidden` を `false`、ほかの2つを `true` にします（ステップ2の画面の切りかえと同じ形です）。
+      - >-
+        `let me = await getMe(backend);` で、今の自分のことを受け取ります。`me.role` は `"manager"`（店長）か `"member"`（スタッフ）です。
+        「何を見せるか決める関数」を1つ作り、`if (me.role === "manager")` のときだけ、「店長」のボタンと区切りの `hidden` を `false` にします。`else` のほうでは、両方を `true` にします。
+        この関数は、シフトの画面を見せたとき（合言葉を決めた・入れたあと）に呼びます。
+      - >-
+        お試しの切りかえの行は、`<select id="trial-role">` に `<option value="manager">店長</option>` と `<option value="member">スタッフ</option>` を書き、「切りかえる」のボタンを並べます。
+        押したら `await setTrialRole(backend, roleSelect.value);` を呼びます。切りかえたあとは、もう一度 `getMe` を呼び、「何を見せるか決める関数」を呼び直します。
+      - >-
+        `me.trial` は、お試しのとき `true`、本番では `false` です。`if (me.trial === false)` のときは、切りかえの行を `hidden` にします。
+        お試しの役は練習用です。本番では、サーバーが役を決めます。
+      - >-
+        読みこみ直したとき、切りかえの欄を今の役に合わせるには `roleSelect.value = me.role;` と書きます（option の `value` と同じ文字です）。
+      - >-
+        自分で作る関数の名前は、`onTrialRole` や `onClaim` のように `on…` にします。
+        `import` の行にある名前（`getMe` や `claimStaff` など）を、自分の変数や関数に付けると、「has already been declared」のエラーで全部止まります。
+      - >-
+        前から作っている人へ: `app.js` の古いコメントの「ステップ6」「ステップ7」は、今の「Supabase でログインする」「公開する」のステップのことです。
+        新しいステップのコードは、その目印より上に書きます。
+    parts:
+      - name: getMe
+        from: lib/store.js
+        call: await getMe(backend)
+        returns: "`{ role, staffId, trial }`。role は \"manager\"（店長）か \"member\"（スタッフ）、staffId はえらんだ名前の id（まだなら null）、trial はお試しのとき true"
+      - name: setTrialRole
+        from: lib/store.js
+        call: await setTrialRole(backend, 役)
+        returns: 何も返しません。役は "manager" か "member"。えらんだ名前は外れます。本番ではエラーになります
+    related:
+      assignments: [js-04-if, js-08-dom, js-09-event]
+      lessons: [day9-if, day13-dom, day14-event]
+    done_check:
+      - >-
+        「スタッフ」にして「切りかえる」を押すと、「店長」のボタンも、店長の区切りの中身（名前を足す欄）も見えなくなる。「店長」に戻すと出る。
+      - >-
+        読みこみ直しても、えらんだ役のままで、切りかえの欄もその役になっている。
+      - >-
+        店長に戻すと、ステップ5の表が前と同じに動く。
+
+  - id: who-am-i
+    title: 自分の名前をえらぶ
+    goal: >-
+      「わたし」の中に、自分の名前をえらぶ欄を作ります。名前をまだえらんでいないときだけ見せます。
+      えらべるのは、まだだれもえらんでいない名前だけです。
+    hints:
+      - >-
+        このステップで使う部品は `listStaffNames` と `claimStaff` です。`import` の行に無ければ、`{ }` の中に足します。
+        `listStaffNames` が返す1人ずつには、`id` と `name` のほかに、`claimed`（だれかがもうえらんだか）と `mine`（自分がえらんだか）が入っています。
+      - >-
+        「わたし」の区切りの中に、`<div id="claim-box">` を作り、「自分の名前をえらんでください」の文・`<select id="claim-select">`・「この名前にする」のボタン・「※ まちがえたら、店長に言ってください」の文を入れます。
+        `if (me.staffId === null)` のときだけ、`claim-box` を見せます。役は見ません（店長も、同じ欄で自分の名前をえらべます）。
+      - >-
+        選択肢は、ステップ4の option のループと同じ形で作ります。ちがうのは、`if (person.claimed === false)` のときだけ足すところです。
+        読めない名前（`name` が `null`）は、ステップ4と同じ扱いにします。
+      - >-
+        足せる名前が1つも無いときは「店長に名前を足してもらってください」と出します。
+        ループの前に `let count = 0;` を作り、option を足すたびに `count = count + 1;` とすると、ループのあとに `if (count === 0)` で調べられます。
+      - >-
+        「この名前にする」を押したら `await claimStaff(backend, claimSelect.value);` を呼びます。そのあと、もう一度 `getMe` を呼び、「何を見せるか決める関数」を呼び直します。
+        select が空のまま押すと、部品が「名前をえらんでください」のエラーを投げるので、ステップ2と同じように `catch` でメッセージに出します。
+      - >-
+        お試しは端末が1つなので、「ほかの人がえらんだ名前」は出ません。役を切りかえるたびに、えらび直しになります。
+    parts:
+      - name: listStaffNames
+        from: lib/store.js
+        call: await listStaffNames(backend, key)
+        returns: "`{ id, name, claimed, mine }` の配列。claimed はだれかがもうえらんだとき true"
+      - name: claimStaff
+        from: lib/store.js
+        call: await claimStaff(backend, 名前のid)
+        returns: 何も返しません。名前のidは、名前の select の .value をそのまま渡します
+    related:
+      assignments: [js-01-loop, js-04-if, js-08-dom]
+      lessons: [day6-loop, day7-form-table, day9-if]
+    done_check:
+      - >-
+        名前を1人も足さずにスタッフに切りかえると、「店長に名前を足してもらってください」と出る。
+      - >-
+        店長で名前を2人足してスタッフに切りかえると、名前をえらぶ欄が出る。えらぶと欄が消える。
+      - >-
+        読みこみ直しても、えらぶ欄は出ない。
+
+  - id: periods
+    title: "店長: 受付の期間をつくる・えらぶ"
+    goal: >-
+      店長が、シフトを受け付ける期間（はじめ・おわり・しめきり）を作れるようにします。
+      区切りのボタンの上に期間の select を置き、えらんだ期間の id を変数に持っておきます。
+    hints:
+      - >-
+        このステップで使う部品は `addPeriod` と `listPeriods` です。`import` の行に無ければ、`{ }` の中に足します。
+      - >-
+        店長の区切りに「受付の期間」の欄を作ります。`<input type="date">` を3つ（はじめ・おわり・しめきり）と、「期間をつくる」のボタンです。
+        押したら `await addPeriod(backend, { start: periodStartInput.value, end: periodEndInput.value, deadline: periodDeadlineInput.value });` を呼びます。
+        入力欄を取り出す変数の名前は、前のステップで作った名前（`startInput` など）と重ならないようにします。同じ名前で `let` を2回書くと「has already been declared」のエラーになり、ファイル全体が動かなくなります。
+        重なる期間や、31日より長い期間は、部品がエラーで断ります。
+      - >-
+        区切りのボタンの上に、期間の `<select id="period-select">` と「表示する」のボタンを置きます。
+        `let items = await listPeriods(backend);` の配列を `for` で回し、option を作ります。`option.value = item.id;` と `option.textContent = item.label;` です。
+      - >-
+        えらんだ期間の id は、ファイルの上のほうに `let periodId = "";` を作っておき、「表示する」を押したときに `periodId = periodSelect.value;` と入れます。
+        このあとのステップでは、期間を取る部品に、この `periodId` をそのまま渡します。
+      - >-
+        select は、シフトの画面を見せたときと、期間を作ったあとに作り直します（ステップ4の名前の選択肢と同じ）。
+        最初の option（まだ終わっていない、いちばん早い期間）が、はじめからえらばれています。作り直したあとにも `periodId = periodSelect.value;` と入れておきます。
+      - >-
+        期間が1つも無いときは、`periodSelect.value` が `""` です。「受付の期間は、まだありません（店長がつくります）」と出します。
+    parts:
+      - name: addPeriod
+        from: lib/store.js
+        call: "await addPeriod(backend, { start: はじめ, end: おわり, deadline: しめきり })"
+        returns: 何も返しません。店長だけが使えます。ほかの期間と重なる・31日より長いときはエラーになります
+      - name: listPeriods
+        from: lib/store.js
+        call: await listPeriods(backend)
+        returns: "`{ id, start, end, deadline, label }` の配列。label は \"1/1(金)〜1/14(木) しめきり 12/25\" のような文。まだ終わっていない期間が先"
+    related:
+      assignments: [html-03-form, js-03-variables, js-08-dom]
+      lessons: [day7-form-table, day10-array, day13-dom]
+    done_check:
+      - >-
+        店長で、あしたから14日間、しめきり あした、の期間を作ると、select に「1/1(金)〜1/14(木) しめきり 12/25」と同じ形（はじめ(曜日)〜おわり(曜日) しめきり 月/日）で、作った日付が出る。
+      - >-
+        重なる期間を作ると、メッセージが出て足されない。32日の期間も、メッセージが出る。
+      - >-
+        読みこみ直しても、期間は残る。
+
+  - id: my-shifts
+    title: 自分のシフトを入れる・自分の分だけ見る
+    goal: >-
+      「わたし」に、日付・開始・終了の欄とボタンを作り、表示している期間に自分のシフトを入れられるようにします。
+      その下に、自分のシフトだけの一覧を出します。
+    hints:
+      - >-
+        このステップで使う部品は `addMyShift` と `listMyShifts` です。`import` の行に無ければ、`{ }` の中に足します。
+      - >-
+        「わたし」の中に `<div id="entry-box">` を作り、`<input type="date">`、開始と終了の `<input type="time" step="1800">`、「シフトを入れる」のボタンを入れます。
+        `step="1800"` は、30分（1800秒）きざみという意味です。
+      - >-
+        押したら `await addMyShift(backend, periodId, { date: myDateInput.value, start: myStartInput.value, end: myEndInput.value });` を呼びます。
+        変数の名前は、ステップ5の日付・開始・終了の入力欄と重ならないように、`my` を付けるなどして別の名前にします。
+        表示している期間の外の日付・30分きざみでない時間・開始より前の終了は、部品がエラーで断るので、ステップ2と同じように `catch` でメッセージに出します。
+      - >-
+        一覧は `<ul>` にします。`let shifts = await listMyShifts(backend, periodId);` の配列を `for` で回し、`<li>` の `textContent` に `shift.label + " " + shift.note` を入れます。
+        並べかえは部品がしているので、そのまま上から足します。`note` は、ふだんは `""` です。
+      - >-
+        `shifts.length === 0` のときは、「この期間は、まだ入っていません」と出します。
+      - >-
+        24時までのシフトは、終了を `00:00` にします（部品が `24:00` に直します）。
+        ステップ5の時間の欄にも `step="1800"` を付けてかまいません（付けなくても、部品が断ります）。
+      - >-
+        一覧は、シフトを入れたあと・「表示する」を押したあと・名前をえらんだあと・役を切りかえたあとに作り直します。関数にまとめておくと楽です。
+      - >-
+        期間がまだ1つも無いとき（`periodId` が `""`）に、期間を取る部品（`listMyShifts` など）を呼ぶと、「期間をえらんでください」のエラーになります。
+        作り直す関数の最初に `if (periodId === "")` を書き、その中でメッセージを出して `return;` すると、エラーになりません。
+    parts:
+      - name: addMyShift
+        from: lib/store.js
+        call: "await addMyShift(backend, periodId, { date: 日付, start: 開始, end: 終了 })"
+        returns: 足したシフト。表示している期間の外の日付・30分きざみでない時間などは、エラーになります
+      - name: listMyShifts
+        from: lib/store.js
+        call: await listMyShifts(backend, periodId)
+        returns: "`{ id, label, note, canCancel, … }` の配列。自分の分だけで、日付の順。label は \"1/5(火) 09:00〜17:00\"。名前をえらんでいなければ空"
+    related:
+      assignments: [js-01-loop, js-08-dom, js-11-async]
+      lessons: [day6-loop, day13-dom, day18-async]
+    done_check:
+      - >-
+        スタッフで、表示している期間の日を2つ（おそい日を先に）入れると、早い順で出る。
+      - >-
+        終了を開始より前にすると、メッセージが出て足されない。09:15 を入れると、メッセージが出る。期間の外の日付を入れると、メッセージが出る。
+      - >-
+        役を切りかえて別の名前をえらぶと、さっきの人のシフトは出ない。
+
+  - id: everyone-board
+    title: みんなのシフトと、足りない人数
+    goal: >-
+      「みんな」に、表示している期間の全部の日を出す表を作ります。列は「日付・入る人・不足」の3つです。
+      人が足りない日は、不足の欄に「-1」のような数を赤で出します。ここまでで、だれがいつ入るかと、足りない日が見えるようになります。
+    hints:
+      - >-
+        このステップで使う部品は `listDayBoard` です。`import` の行に無ければ、`{ }` の中に足します。
+      - >-
+        「みんな」の区切りに、見出しが「日付・入る人・不足」の表を作ります。ステップ1と同じように、行を足す `<tbody>` に id（たとえば `board-table`）を付けます。
+      - >-
+        `let days = await listDayBoard(backend, key, periodId);` の配列を `for` で回し、1日ごとに `<tr>` を作ります。
+        3つの `<td>` に、`day.label`・`day.who`・`day.shortText` を `textContent` で入れます。数え方や並べ方は、部品がしています。
+      - >-
+        8日目に HTML に書いた `class="…"` は、JavaScript では `要素.className = "short";` と書きます。
+        `if (day.short === true)` のときだけ、不足の `<td>` に付けます。`style.css` に `.short { color: red; }` のように、色を足します。
+      - >-
+        足りている日は、`shortText` が `""` なので、0 や 1 は出ません。店長が外したシフトは、部品が数えません。
+      - >-
+        表は、「表示する」を押したあとと、シフトを入れたあとに作り直します。名前が長いと折り返すので、表に `width: 100%;` を付けておくと、横にはみ出しません。
+    parts:
+      - name: listDayBoard
+        from: lib/store.js
+        call: await listDayBoard(backend, key, periodId)
+        returns: "期間の全部の日の配列。1日ずつ `{ label, who, shortText, short, … }`。who は \"さとう 09:00〜17:00、たなか 13:00〜18:00\"、shortText は足りない日だけ \"-1\" など"
+    related:
+      assignments: [html-04-table, css-01-color, js-01-loop, js-04-if]
+      lessons: [day6-loop, day8-layout, day9-if, day13-dom]
+    done_check:
+      - >-
+        期間の全部の日が出る。だれも入っていない日に「-1」が赤で出る。
+      - >-
+        自分が入れた日は、名前と時間が出て、不足の欄は空（0 も出ない）。
+      - >-
+        期間を変えると、表が変わる。
+
+  - id: cancel-mine
+    title: 自分のシフトを取り消す
+    goal: >-
+      「わたし」に、取り消すシフトをえらぶ select と「取り消す」のボタンを作ります。
+    hints:
+      - >-
+        このステップで使う部品は `cancelMyShift` です。`import` の行に無ければ、`{ }` の中に足します。select の中身は、前のステップの `listMyShifts` の結果から作ります。
+      - >-
+        「わたし」の一覧の下に、`<select id="cancel-select">` と「取り消す」のボタンを置きます。
+        一覧を作るループの中で、`if (shift.canCancel === true)` のときだけ option を足します。`option.value = shift.id;` と `option.textContent = shift.label;` です。
+      - >-
+        `canCancel` は、今その行を自分で取り消せるかを、部品が決めたものです（しめきりや、店長が手を入れたかを見ています）。自分で日付をくらべなくてかまいません。
+      - >-
+        押したら `await cancelMyShift(backend, cancelSelect.value);` を呼び、そのあと「わたし」の一覧と「みんな」の表を作り直します。
+        取り消せるシフトが無いまま押すと、部品が「シフトをえらんでください」のエラーを投げます。
+    parts:
+      - name: cancelMyShift
+        from: lib/store.js
+        call: await cancelMyShift(backend, シフトのid)
+        returns: 何も返しません。シフトのidは、取り消しの select の .value をそのまま渡します
+    related:
+      assignments: [js-04-if, js-08-dom, js-09-event]
+      lessons: [day9-if, day13-dom, day14-event]
+    done_check:
+      - >-
+        取り消すと、その行だけ「わたし」と「みんな」から消える。
+      - >-
+        取り消せるシフトが無いときに押すと、メッセージが出る。
+
+  - id: deadline
+    title: しめきりで、入力の欄を隠す
+    goal: >-
+      「わたし」に、しめきりの文（「1/1〜1/14 分は 12/25 まで」など）を出します。しめきりを過ぎた期間では、入力の欄を隠します。
+      店長には、表示している期間のしめきりを変える欄を作ります。
+    hints:
+      - >-
+        このステップで使う部品は `getEntryStatus` と `setPeriodDeadline` です。`import` の行に無ければ、`{ }` の中に足します。
+      - >-
+        「わたし」の上のほうに `<p id="entry-status">` を置きます。`let status = await getEntryStatus(backend, periodId);` の `status.text` を入れます。
+      - >-
+        `if (status.open === false)` のときは、入力の欄（`entry-box`）の `hidden` を `true` にします。`else` のほうでは `false` にします。
+        ここで `disabled` は使いません。`disabled` は2回押しを防ぐために使っていて、処理が終わるたびに `false` に戻るからです。
+      - >-
+        隠すのは親切のためです。部品のほうでも断ります（端末の時計がずれていても、本番ではサーバーが決めます）。
+      - >-
+        店長の区切りに、しめきりの `<input type="date">` と「しめきりを変える」のボタンを作ります。押したら `await setPeriodDeadline(backend, periodId, newDeadlineInput.value);` を呼びます。
+        ステップ8の「期間をつくる」のしめきりの欄とは別の欄なので、変数も別の名前（`newDeadlineInput` など）にします。同じ変数を使うと、期間をつくる欄の日付を読んでしまいます。
+        変えたら期間の select を作り直します。作り直したあとに `periodSelect.value = periodId;` と書くと、表示していた期間がえらばれたままになります。
+    parts:
+      - name: getEntryStatus
+        from: lib/store.js
+        call: await getEntryStatus(backend, periodId)
+        returns: "`{ deadline, open, text }`。open は今の自分が入れられるとき true（店長はいつも true）、text は「しめきりました」などの文"
+      - name: setPeriodDeadline
+        from: lib/store.js
+        call: await setPeriodDeadline(backend, periodId, 日付)
+        returns: 何も返しません。店長だけが使えます
+    related:
+      assignments: [js-04-if, js-11-async]
+      lessons: [day9-if, day18-async]
+    done_check:
+      - >-
+        店長で、1つめの期間のあとに、しめきりがきのうの期間をもう1つ作る。スタッフに切りかえて名前をえらび、その期間を表示すると、入力の欄が消えて「しめきりました」と出る。1つめの期間は入れられる。
+      - >-
+        店長に戻すと、しめきりのあとも足せる。
+      - >-
+        しめきりを先の日に変えると、スタッフはまた入れられる。
+
+  - id: required
+    title: "店長: 必要な人数を、曜日と日で決める"
+    goal: >-
+      店長が、1日に何人いるかを、曜日ごとに決められるようにします。予約が入った日などは、その日だけの人数も決められるようにします。
+      決めた人数は、「みんな」の不足の数に出ます。
+    hints:
+      - >-
+        このステップで使う部品は `setWeekdayRequired`・`setDayRequired`・`clearDayRequired` です。`import` の行に無ければ、`{ }` の中に足します。
+      - >-
+        曜日の欄は、`<select>` に `<option>日</option>` から `<option>土</option>` までの7つと、人数の `<input>` と、「曜日で決める」のボタンです。
+        押したら `await setWeekdayRequired(backend, weekdaySelect.value, weekdayInput.value);` を呼びます。
+      - >-
+        日の欄は、`<input type="date">` と人数の `<input>` と、「この日だけ決める」「曜日の数に戻す」の2つのボタンです。
+        `await setDayRequired(backend, dayInput.value, dayRequiredInput.value);` と `await clearDayRequired(backend, dayInput.value);` を、それぞれのボタンで呼びます。
+      - >-
+        人数は、入力欄の `.value` をそのまま渡してかまいません（数に直さなくてよい）。曜日も、select の `.value` をそのまま渡します。
+        ひとケタか2ケタの数でなければ、部品がエラーで断ります。
+      - >-
+        決めたあとは、「みんな」の表を作り直します。3つのボタンは同じ形（入力 → 部品 → 表を作り直す）なので、ステップ2の形をコピーして書きかえると楽です。
+    parts:
+      - name: setWeekdayRequired
+        from: lib/store.js
+        call: await setWeekdayRequired(backend, 曜日, 人数)
+        returns: 何も返しません。曜日は "日"〜"土"。店長だけが使えます。決めていない曜日は1人です
+      - name: setDayRequired
+        from: lib/store.js
+        call: await setDayRequired(backend, 日付, 人数)
+        returns: 何も返しません。その日だけ、曜日の数より優先されます
+      - name: clearDayRequired
+        from: lib/store.js
+        call: await clearDayRequired(backend, 日付)
+        returns: 何も返しません。その日を曜日の数に戻します
+    related:
+      assignments: [html-03-form, js-07-function]
+      lessons: [day7-form-table, day12-function]
+    done_check:
+      - >-
+        ある曜日を2にすると、その曜日の1人の日が「-1」、だれもいない日が「-2」になる。ほかの曜日は変わらない。
+      - >-
+        1日だけ3にすると、その日だけ変わる。「曜日の数に戻す」で戻る。
+      - >-
+        さいごに、曜日を1に戻しておく。
+
+  - id: trim
+    title: 店長がシフトを削る（外す・時間を変える）
+    goal: >-
+      店長のシフトの一覧を、表示している期間ごとに、状態つきで出すように作り直します。
+      えらんだシフトを外したり、時間を変えたり（短くする・のばす）できるようにします。
+    hints:
+      - >-
+        このステップで使う部品は `listAllShifts`・`cutShift`・`changeShiftTime` です。`import` の行に無ければ、`{ }` の中に足します。
+      - >-
+        店長の一覧（ステップ5の表）は、`let shifts = await listAllShifts(backend, key, periodId);` で作り直します。表示している期間の分だけが、日付の順に返ってきます。
+        列は、`shift.label`（日付・時間・名前）と `shift.note`（「外した」「時間を変えた」。ふだんは空）の2つにします。ステップ5の `backend.listShifts()` のループは、これに置きかえます。
+      - >-
+        「シフトを削る」の `<select>` は、同じループの中で、`if (shift.status === "active")` のときだけ option を足します。
+        「外す」のボタンを押したら `await cutShift(backend, trimSelect.value);` を呼びます。
+      - >-
+        開始・終了の `<input type="time" step="1800">` と「時間を変える」のボタンを足し、
+        `await changeShiftTime(backend, trimSelect.value, { start: trimStartInput.value, end: trimEndInput.value });` を呼びます。1つの select を、2つのボタンで使います。
+        開始・終了の変数は、ステップ5やステップ9の入力欄と重ならない名前（`trimStartInput` など）にします。
+      - >-
+        外したり時間を変えたりしたあとは、店長の一覧・「みんな」の表・「わたし」の一覧を作り直します。
+        店長は、しめきりのあとも、足す・外す・時間を変えるができます。
+      - >-
+        もっとやるなら: `restoreShift`（外したシフトを戻す）・`deleteShift`（行ごと消す）・`releaseStaff`（名前のひもづけを外す）・`deletePeriod`（期間を消す）の部品もあります。
+        使うときは、`import` の行に足してから、ボタンを作ります。
+    parts:
+      - name: listAllShifts
+        from: lib/store.js
+        call: await listAllShifts(backend, key, periodId)
+        returns: "その期間の全員のシフトの配列。1つずつ `{ id, label, note, status, … }`。外した行もふくみます。status は \"active\" か \"cut\""
+      - name: cutShift
+        from: lib/store.js
+        call: await cutShift(backend, シフトのid)
+        returns: 何も返しません。行は残り、本人には「店長が外しました」と出ます
+      - name: changeShiftTime
+        from: lib/store.js
+        call: "await changeShiftTime(backend, シフトのid, { start: 開始, end: 終了 })"
+        returns: 何も返しません。本人には「店長が時間を変えました」と出ます
+    related:
+      assignments: [js-04-if, js-06-object, js-09-event]
+      lessons: [day9-if, day11-object, day14-event]
+    done_check:
+      - >-
+        1人が1つだけ入っている日を用意する。店長で外すと、「みんな」からその人が消えて不足が1つ増え、店長の一覧のその行に「外した」と出る。
+      - >-
+        スタッフに切りかえて同じ名前をえらび直すと、「わたし」に「店長が外しました」と出る。同じ日にもう一度入れようとすると、メッセージが出て足されない。
+      - >-
+        店長に戻り、別のシフト 09:00〜17:00 を 09:00〜13:00 に変えると、「みんな」の時間が変わる。スタッフに切りかえて同じ名前をえらび直すと、「わたし」に「店長が時間を変えました」と出て、取り消しの select には出ない。
+
   - id: supabase-login
     title: Supabase でログインする
     goal: >-
@@ -246,16 +638,17 @@ steps:
       メールとパスワードでログインしてから、合言葉の画面へ進みます。
     hints:
       - >-
-        このステップは、メンターと一緒に始めます。メンターに「ステップ6に入ります」と伝えると、Supabase の準備（プロジェクト・SQL・ログイン用のアカウント作り）をしてくれます。
+        このステップは、メンターと一緒に始めます。メンターに「Supabase のステップに入ります」と伝えると、Supabase の準備（プロジェクト・SQL・ログイン用のアカウント作り）をしてくれます。
         準備ができたら、メンターから聞いた URL と、anon public のキー（新しい画面では Publishable key。`sb_publishable_` から始まります）を、自分で `config.js` に打ちこみます（公開してよいキーです）。
-        service_role / Secret key（`sb_secret_` から始まる）は、ぜったいに書きません（ステップ7でもう一度確かめます）。
+        service_role / Secret key（`sb_secret_` から始まる）は、ぜったいに書きません（「公開する」のステップでもう一度確かめます）。
       - >-
-        `app.js` の「ステップ6」のところにある、supabase-js の `import` の行の `//` を消して、ファイルのいちばん上の `import` の並びに移します（`import` は、ファイルの最初にまとめて書く決まりだからです）。
+        `app.js` の「Supabase でログインする」と書いてある目印のところにある、supabase-js の `import` の行の `//` を消して、ファイルのいちばん上の `import` の並びに移します（`import` は、ファイルの最初にまとめて書く決まりだからです）。
         この部品はネットから読みこみます。ネットにつながっていないと読みこみに失敗し、`app.js` 全体が動かなくなります（お試しモードも動きません）。
       - >-
         supabase-js の関数は、`{ data, error }` の形のオブジェクトを返します。
-        `const { data, error } = await client.from("workspaces").select("id").order("created_at");` のように書くと、`data` と `error` を2つの変数に同時に取り出せます。
-        `error` が `null` でなければ失敗です。`error.message` をメッセージに出します（エラーを投げないので、`catch` ではなく `if` で調べます）。
+        `let result = await client.from("workspaces").select("id").order("created_at");` のように、いつもの `let` で1つの変数に入れます。
+        中身は `result.data`（取り出したもの）と `result.error`（失敗したわけ）の2つです。
+        `result.error` が `null` でなければ失敗です。`result.error.message` をメッセージに出します（エラーを投げないので、`catch` ではなく `if` で調べます）。
       - >-
         index.html に足す部品は、「ログインの画面」（メールとパスワードの入力欄・ログインのボタン・お試しモードのボタン）と、ログアウトのボタンです。
         ログインの画面も `<section>` にして、ほかの画面と同じように `hidden` で切りかえます。パスワードの入力欄は `type="password"` にすると、文字が隠れます。
@@ -264,25 +657,33 @@ steps:
         ここからは、保存先が「お試し」か「Supabase」かで変わります。backend の変数は `let` にして、ログインできたあと（またはお試しモードのボタンを押したあと）に中身を入れ、それから `start()` を呼ぶ形に直します。
       - >-
         `config.js` が空のあいだは、`createClient` を呼ばないようにします（空のまま呼ぶとエラーになり、お試しモードも動かなくなります）。
-        `if` で、URL とキーが両方入っているときだけ呼びます。空のときは、お試しモードのボタンを出しておくと、ログインしなくても練習できます。
+        `if` で、URL とキーが両方入っているときだけ呼びます。`if` の中にもう1つ `if` を書いて、1つずつ調べれば大丈夫です。空のときは、お試しモードのボタンを出しておくと、ログインしなくても練習できます。
       - >-
         ログインに成功したら、自分の職場を探します。いくつも見つかったときは、いちばん古い職場を選びます
-        （`created_at` の順に並べて、1つ目の `data[0].id` を使います）。毎回同じ職場がひらくようにするためです。
-        1つも無いときは `data.length` が `0` です。
+        （`created_at`（その行を作った日時）の順に並べて、1つ目の `result.data[0].id` を使います）。毎回同じ職場がひらくようにするためです。
+        1つも無いときは `result.data.length` が `0` です。
       - >-
-        見つかった職場の id を `createSupabaseBackend` に渡すと、ステップ2〜5で作った処理が、そのまま Supabase で動きます（保存先の使い方が同じだからです）。
+        見つかった職場の id を `createSupabaseBackend` に渡すと、ここまでのステップで作った処理が、そのまま Supabase で動きます（保存先の使い方が同じだからです）。
       - >-
         職場が見つからないのは、はじめての店長か、まだ職場に足されていない人です。アプリからは、どちらなのか見分けられません。
         そこで、職場が見つからないときは「合言葉を決める」画面を出し、その画面の中に `<p>` を1つ足して、「店長の方だけが決めます。店長でない方は、店長に職場へ足してもらってから、ログインしなおしてください」と書いておきます。
       - >-
         ログアウトは `await client.auth.signOut()` です。ログアウトしたら、鍵の変数も `null` に戻し、合言葉とパスワードの入力欄の `value` を `""` にして空にし、ログインの画面だけを見せて、ほかの画面はすべて `hidden` に戻します。
+        名前の選択肢とシフトの表も、`textContent` を `""` にして空にします（隠しただけでは、読める名前がページの中に残るからです）。
         お試しモードでは client が無いので、`signOut` は client があるとき（`null` でないとき）だけ呼びます。
       - >-
         ログインできたら、ログインの画面を `hidden` で隠してから `start()` を呼びます。
+        ログインしたあとに読みこみ直すと、ログインの画面に戻ります。こわれたのではなく、鍵を変数にしか入れていないからです。そのままでかまいません。
         `config.js` に URL とキーが入っているときは、お試しモードのボタンは隠しておきます。
       - >-
         ここでもボタンの2回押しに気をつけます。合言葉を2回決めると、職場が2つできてしまいます。
         ステップ2と同じように、`disabled` と `try` と `finally` を使い、エラーのあとも押せるようにします。
+      - >-
+        「店長とスタッフを切りかえる」から後のステップで作った画面も、そのまま本物のアカウントで動きます。役は、サーバーが決めます（`me.trial` が `false` なので、お試しの切りかえの行は出ません）。
+        お試しで作った期間は、本番にはありません。店長が、本番で作り直します。
+        「データベースの準備が古いです」と出たら、Yuki に知らせます（メンターが Supabase の SQL を新しくします）。
+      - >-
+        ログアウトのときは、「わたし」の一覧・「みんな」の表・店長の一覧・名前をえらぶ select も、`textContent` を `""` にして空にします（読める名前がページの中に残らないようにするためです）。
     parts:
       - name: createClient
         from: supabase-js
@@ -290,12 +691,12 @@ steps:
         returns: Supabase につなぐもの（client）。1回だけ作ります。config.js が空のときは呼びません
       - name: client.auth.signInWithPassword
         from: supabase-js
-        call: "await client.auth.signInWithPassword({ email, password })"
-        returns: "`{ data, error }`。失敗したときは error にわけが入ります"
+        call: "await client.auth.signInWithPassword({ email: メール, password: パスワード })"
+        returns: "`data` と `error` の2つのキーを持つオブジェクト。失敗したときは error にわけが入ります"
       - name: client.from
         from: supabase-js
         call: await client.from("workspaces").select("id").order("created_at")
-        returns: "`{ data, error }`。data は自分が入っている職場の配列（古い順。入っていなければ空）"
+        returns: "`data` と `error` の2つのキーを持つオブジェクト。data は自分が入っている職場の配列（古い順。入っていなければ空）"
       - name: createSupabaseBackend
         from: lib/supabase-backend.js
         call: createSupabaseBackend(client, 職場のid)
@@ -309,7 +710,9 @@ steps:
       - メンターに職場の人のアカウントを職場に足してもらってから、そのアカウントでログインして同じ合言葉を入れると、同じシフトの表が出る。
       - Supabase の Table Editor で staff を見ても、名前が読めない（`name_enc` が「v1.」から始まる読めない文字）。
       - パスワードをわざと間違えるとメッセージが出て、ボタンは薄いままにならず、正しいパスワードを入れ直すとログインできる。
-      - ログアウトすると、ログインの画面に戻り、パスワードや合言葉の入力欄は空になっている。
+      - ログアウトすると、ログインの画面に戻り、パスワードや合言葉の入力欄は空になっている。名前の選択肢とシフトの表も空になっている。
+      - >-
+        メンターと一緒に、2つめのアカウントで確かめる: スタッフのアカウントで入ると、「店長」のボタンは見えず、「わたし」に名前をえらぶ欄が出る。
 
   - id: publish
     title: 公開して、職場の人に見てもらう
@@ -320,7 +723,7 @@ steps:
         公開は、codeship のこの画面にある「公開」の欄のボタンで行います。押すと、だれでも開ける URL が出ます。
         その URL をコピーして自分のスマホに送り、スマホのブラウザで開きます。コードを書きかえたあとは、もう一度公開し直すまで、公開中のページは変わりません。
       - >-
-        公開の前に、職場の名前（同僚の名前）を使ってよいか、店長などに許可をもらえているかを確かめます（day17 の「職場の許可を取りましょう」）。
+        公開の前に、職場の名前（同僚の名前）を使ってよいか、店長などに許可をもらえているかを確かめます（17日目の「職場の許可を取りましょう」）。
         許可が取れるまでは、「テスト1」のような仮の名前だけで試します。
       - >-
         `config.js` に書いてよいのは、URL と anon key だけです。公開すると、だれでも見られるからです。
@@ -337,6 +740,7 @@ steps:
         3つとも大丈夫なら、このステップは終わりです。
       - >-
         使ってもらって気づいたこと（使いにくいところ・ほしい機能）をメモしておくと、振り返りに使えます。
+        区切りがついたら、公開の欄の「振り返りを書く」か、ホームの「振り返りを書く」へ進みます。
     parts: []
     related:
       assignments: [web-01-where]
@@ -345,3 +749,10 @@ steps:
       - 公開した URL を、自分のスマホで開いてログインできる。
       - 職場の人が、自分のスマホで同じシフトの表を見られる。
       - config.js に service_role のキーが無い。
+      - >-
+        メンターと一緒に、店長とスタッフの2つのアカウントで確かめる: スタッフのスマホで「わたし」と「みんな」が見える。
+      - >-
+        メンターと一緒に、だれも入れていない先の期間（3か月先など）を作り、しめきりをきのうにする。スタッフはその期間に入れられない（本物の期間では試さない）。
+      - >-
+        確かめたら、店長の「しめきりを変える」で、ためしの期間のしめきりを先の日に戻す。アプリには期間を消す画面が無いので、ためしの期間はメンターに消してもらう（`docs/shift-supabase-setup.md` の 9-e に SQL があります）。
+        期間は重ねて作れないので、消してもらうまで、その日付と重なる本物の期間は作れません。消してもらったら、select からその期間が消えたことを見ます。

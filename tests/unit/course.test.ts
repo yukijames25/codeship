@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildCourse, lessonsBefore, nextAfterLesson, writeInLabel, writeTabsOf } from "@/lib/course";
+import {
+  buildCourse,
+  lessonsBefore,
+  nextAfterAssignment,
+  nextAfterLesson,
+  writeInLabel,
+  writeTabsOf,
+} from "@/lib/course";
 import type { Lesson } from "@/lib/content/lesson";
 import type { Assignment } from "@/lib/content/schema";
 
@@ -45,6 +52,29 @@ describe("nextAfterLesson", () => {
   });
 });
 
+describe("nextAfterAssignment", () => {
+  const course = buildCourse([A("a1", 1, 2), A("a2", 2, 1)], [L("l0", 0, 1), L("l1", 1, 3)]);
+  it("returns the following lesson on the same day", () => {
+    expect(nextAfterAssignment(course, "a1")).toEqual({ kind: "lesson", id: "l1", title: "T-l1" });
+  });
+  it("crosses a day boundary", () => {
+    expect(nextAfterAssignment(buildCourse([A("a1", 1, 1), A("a2", 2, 1)], []), "a1")).toEqual({
+      kind: "assignment",
+      id: "a2",
+      title: "T-a2",
+    });
+  });
+  it("returns null on the last item", () => {
+    expect(nextAfterAssignment(course, "a2")).toBeNull();
+  });
+  it("does not match a lesson with the same id", () => {
+    expect(nextAfterAssignment(course, "l0")).toBeNull();
+  });
+  it("returns null for an unknown assignment", () => {
+    expect(nextAfterAssignment(course, "nope")).toBeNull();
+  });
+});
+
 describe("lessonsBefore", () => {
   const course = buildCourse(
     [A("a1", 1, 2), A("a2", 2, 2)],
@@ -57,6 +87,16 @@ describe("lessonsBefore", () => {
   });
   it("returns [] for an unknown assignment", () => {
     expect(lessonsBefore(course, "nope")).toEqual([]);
+  });
+  it("lists every earlier lesson when nothing is submitted", () => {
+    expect(lessonsBefore(course, "a2", new Set()).map((l) => l.id)).toEqual(["l0a", "l0b", "l1", "l2"]);
+  });
+  it("starts after the last submitted assignment before it", () => {
+    // 別の端末やデータを消したあとでも、提出済みの課題より前の解説（0日目など）へ戻さない
+    expect(lessonsBefore(course, "a2", new Set(["a1"])).map((l) => l.id)).toEqual(["l2"]);
+  });
+  it("ignores submitted ids that are not in the course or come after it", () => {
+    expect(lessonsBefore(course, "a1", new Set(["nope", "a2"])).map((l) => l.id)).toEqual(["l0a", "l0b", "l1"]);
   });
 });
 

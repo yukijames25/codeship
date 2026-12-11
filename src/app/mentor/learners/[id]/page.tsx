@@ -7,14 +7,23 @@ import { loadAllAssignments } from "@/lib/content/load";
 import { loadAllLessons } from "@/lib/content/lesson";
 import { buildCourse } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
+import { loadRecentErrors } from "@/lib/error-log";
 import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
-import { isUuid } from "@/lib/mentor";
+import {
+  countAiReflection,
+  draftToShow,
+  isUuid,
+  learnerAccount,
+  showJudgeForm,
+  type DraftRow,
+  type LearnerAccount,
+} from "@/lib/mentor";
 import {
   sortAssignments,
   summarizeProgress,
   type SubmissionSummaryRow,
 } from "@/lib/progress";
-import { dayHeading, progressLabel, scoreLabel } from "@/lib/screen-text";
+import { dayHeading, judgmentText, progressLabel, scoreLabel } from "@/lib/screen-text";
 import {
   HISTORY_COLUMNS,
   HISTORY_LIMIT,
@@ -30,10 +39,12 @@ import {
   type VersionSummary,
 } from "@/lib/project/server";
 import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-host";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
 import { CodeShown } from "./code-shown";
 import { DevelopmentSection } from "./development-section";
+import { ErrorLogSection } from "./error-log-section";
 import {
   groupHintLog,
   HINT_LOG_LIMIT,
@@ -43,7 +54,12 @@ import {
   type HintMessageRow,
 } from "./hint-log";
 import { HintLogSection } from "./hint-log-section";
+import { JudgeForm } from "./judge-form";
+import { ProfileForm } from "./profile-form";
 import { ProjectSection } from "./project-section";
+import { RecoveryLinkForm } from "./recovery-link-form";
+import { MentorTargetDateHistory } from "./target-date-history";
+import type { TargetDateChange } from "@/app/target-date/target-date-section";
 
 export const metadata: Metadata = { title: "学習者の進捗 | codeship" };
 // ログイン中のユーザー（メンター）を見るので、ビルド時に静的生成しない
@@ -52,6 +68,7 @@ export const dynamic = "force-dynamic";
 interface LearnerRow {
   display_name: string;
   role: "learner" | "mentor";
+  purpose: "job_hunting" | "other";
   start_date: string | null;
   target_end_date: string | null;
   phase: "basics" | "development";
@@ -91,21 +108,32 @@ function ymd(s: string | null): string {
 export default async function LearnerPage(props: {
   params: Promise<{ id: string }>;
 }) {
-  const { profile } = await requireMentor();
   const { id } = await props.params;
+  // 確認コードのあとにこのページへ戻れるよう、自分のパスを渡す（safeMfaNext が外への道を消す）
+  const { profile } = await requireMentor(`/mentor/learners/${encodeURIComponent(id)}`);
   if (!isUuid(id)) notFound();
 
   const supabase = await createSupabaseServerClient();
   const { data: learner, error: learnerError } = await supabase
     .from("profiles")
-    .select("display_name, role, start_date, target_end_date, phase")
+    .select("display_name, role, purpose, start_date, target_end_date, phase")
     .eq("id", id)
     .maybeSingle<LearnerRow>();
   if (learnerError)
     throw new Error(`学習者を読めませんでした: ${learnerError.message}`);
   if (!learner || learner.role !== "learner") notFound();
 
-  const [subsRes, stumblesRes, artifactsRes, reviewsRes] = await Promise.all([
+  // 登録のメールと招待の状態（auth は service role でしか読めない）。読めなければこの欄だけ出さない
+  let account: LearnerAccount | null = null;
+  try {
+    const { data, error } = await createSupabaseAdminClient().auth.admin.getUserById(id);
+    if (error) console.error("load account failed", error.status, error.code);
+    else if (data.user) account = learnerAccount(data.user);
+  } catch (e) {
+    console.error("load account failed", e instanceof Error ? e.name : typeof e);
+  }
+
+  const [subsRes, stumblesRes, artifactsRes, reviewsRes, draftsRes, targetDateRes] = await Promise.all([
     supabase
       .from("submissions")
       .select(`${HISTORY_COLUMNS}, assignment_id, reflection, html, css, js`)
@@ -135,6 +163,19 @@ export default async function LearnerPage(props: {
       .eq("app_no", 1)
       .order("created_at", { ascending: true })
       .returns<ReviewRow[]>(),
+    // 提出前の書きかけ（メンターは RLS で読める）
+    supabase
+      .from("drafts")
+      .select("assignment_id, html, css, js, updated_at")
+      .eq("user_id", id)
+      .returns<DraftRow[]>(),
+    // 終了日を延ばした記録（メンターは RLS で読める）。全部を新しい順に
+    supabase
+      .from("target_date_changes")
+      .select("id, old_date, new_date, reason, created_at")
+      .eq("user_id", id)
+      .order("created_at", { ascending: false })
+      .returns<TargetDateChange[]>(),
   ]);
   if (subsRes.error)
     throw new Error(`提出を読めませんでした: ${subsRes.error.message}`);
@@ -155,7 +196,22 @@ export default async function LearnerPage(props: {
     if (list) list.push(r);
     else subsByAssignment.set(r.assignment_id, [r]);
   }
+  // 課題ごとの最新の提出（rows は新しい順）から、AI が ✗ にした考察を数える（設計書 §11）
+  const aiCounts = countAiReflection(
+    assignments.flatMap((a) => {
+      const latest = subsByAssignment.get(a.id)?.[0];
+      return latest ? [toSubmissionSummary(latest).judgments] : [];
+    }),
+  );
   const stumbles = stumblesRes.data ?? [];
+  // 書きかけは読めなくても他の画面は出す（書きかけを出さないだけ）
+  if (draftsRes.error)
+    console.error("load drafts failed", draftsRes.error.code, draftsRes.error.message);
+  const draftsByAssignment = new Map<string, DraftRow>();
+  for (const d of draftsRes.data ?? []) draftsByAssignment.set(d.assignment_id, d);
+  // 延ばした記録は読めなくても他の画面は出す
+  if (targetDateRes.error)
+    console.error("load target_date_changes failed", targetDateRes.error.code, targetDateRes.error.message);
   const devError = artifactsRes.error ?? reviewsRes.error;
   if (devError)
     console.error("load development failed", devError.code, devError.message);
@@ -185,7 +241,7 @@ export default async function LearnerPage(props: {
   {
     const convRes = await supabase
       .from("ai_conversations")
-      .select("id, created_at")
+      .select("id, created_at, project_id")
       .eq("user_id", id)
       .order("created_at", { ascending: false })
       // 1 件多く読み、もっと古い会話があるかを知る（あればメンターに伝える）
@@ -219,6 +275,8 @@ export default async function LearnerPage(props: {
       hintLog = groupHintLog(convs, msgs);
     }
   }
+  // 最近のエラー（メンターは RLS で読める）。テーブルをまだ作っていない・読めないときは空で、欄を出さない
+  const recentErrors = await loadRecentErrors(supabase, id);
   const host = configuredPublicAppHost();
   const publishedUrl = host && project?.public_id ? publicProjectUrl(host, project.public_id) : null;
 
@@ -240,8 +298,56 @@ export default async function LearnerPage(props: {
           </h1>
           <p className="meta">
             開始日 {ymd(learner.start_date)} ・ 目標の終了日{" "}
-            {ymd(learner.target_end_date)}
+            {ymd(learner.target_end_date)} ・ 目的{" "}
+            {learner.purpose === "job_hunting" ? "就活" : "その他"}
           </p>
+          {account && (
+            <div className="space-y-2">
+              <p className="meta break-words">
+                {"メール "}
+                {account.email ?? "（なし）"}
+                {" ・ 招待 "}
+                {account.accepted ? (
+                  <>
+                    {"承諾済み"}
+                    {account.lastSignInAt && (
+                      <>
+                        {"（最後のログイン "}
+                        <time dateTime={account.lastSignInAt}>{dateTimeInTokyo(account.lastSignInAt)}</time>
+                        {"）"}
+                      </>
+                    )}
+                  </>
+                ) : (
+                  "未承諾（招待リンクをまだ開いていません）"
+                )}
+              </p>
+              {account.accepted ? (
+                <RecoveryLinkForm learnerId={id} />
+              ) : (
+                <p className="meta">
+                  {"招待リンクの期限が切れたら、"}
+                  <Link href="/mentor/invite" className="text-link underline underline-offset-4">
+                    招待の画面
+                  </Link>
+                  {"で同じメールアドレスからもう一度招待してください。"}
+                </p>
+              )}
+            </div>
+          )}
+          <p className="meta">
+            {`AI が ✗ にした考察 ${aiCounts.aiViolatedCount} 件（うち保存庫に無い間違い ${aiCounts.aiUnknownCount} 件）`}
+          </p>
+          <MentorTargetDateHistory
+            history={targetDateRes.data ?? []}
+            error={Boolean(targetDateRes.error)}
+          />
+          <ProfileForm
+            learnerId={id}
+            purpose={learner.purpose}
+            startDate={learner.start_date}
+            targetEndDate={learner.target_end_date}
+          />
         </header>
 
         <section aria-labelledby="assignments">
@@ -263,6 +369,10 @@ export default async function LearnerPage(props: {
                     {dayAssignments.map((a) => {
                       const all = subsByAssignment.get(a.id) ?? [];
                       const subs = all.slice(0, HISTORY_LIMIT);
+                      const draft = draftToShow(
+                        draftsByAssignment.get(a.id),
+                        all[0]?.created_at,
+                      );
                       return (
                         <li key={a.id} className="px-4 py-3">
                           <details>
@@ -274,6 +384,22 @@ export default async function LearnerPage(props: {
                                 {progressLabel(byId[a.id])}
                               </span>
                             </summary>
+                            {draft && (
+                              <div className="mt-3 space-y-3">
+                                <p className="meta">
+                                  {"書きかけ（最終更新 "}
+                                  <time dateTime={draft.updated_at}>
+                                    {dateTimeInTokyo(draft.updated_at)}
+                                  </time>
+                                  {"）"}
+                                </p>
+                                <CodeShown
+                                  html={draft.html}
+                                  css={draft.css}
+                                  js={draft.js}
+                                />
+                              </div>
+                            )}
                             {subs.length === 0 ? (
                               <p className="mt-3 text-fg-muted">
                                 まだ提出がありません。
@@ -298,13 +424,34 @@ export default async function LearnerPage(props: {
                                           {" ・ "}
                                           {scoreLabel(summary)}
                                         </p>
-                                        <ResultView result={summary} />
+                                        <ResultView result={summary} viewer="mentor" />
                                         <div>
                                           <h4 className="meta">考察</h4>
                                           <p className="whitespace-pre-wrap break-words">
                                             {s.reflection || "（なし）"}
                                           </p>
                                         </div>
+                                        {summary.judgments
+                                          .filter(showJudgeForm)
+                                          .map((j) => (
+                                            <JudgeForm
+                                              key={j.criterionId}
+                                              submissionId={s.id}
+                                              criterionId={j.criterionId}
+                                              text={judgmentText(j)}
+                                              current={{
+                                                status: j.status,
+                                                by: j.by,
+                                                note: j.note,
+                                                mentorNote: j.mentorNote,
+                                                aiVerdict: j.aiVerdict,
+                                                aiMistakeId: j.aiMistakeId,
+                                                aiUnknown: j.aiUnknown,
+                                                aiNoteReplaced: j.aiNoteReplaced,
+                                                aiCopiedFrom: j.aiCopiedFrom,
+                                              }}
+                                            />
+                                          ))}
                                         <CodeShown
                                           html={s.html}
                                           css={s.css}
@@ -338,7 +485,11 @@ export default async function LearnerPage(props: {
           ) : learner.phase === "basics" ? (
             <p className="text-fg-muted">まだ基礎期です</p>
           ) : (
-            <DevelopmentSection statuses={statuses} />
+            <DevelopmentSection
+              statuses={statuses}
+              artifacts={artifactsRes.data ?? []}
+              reviews={reviewsRes.data ?? []}
+            />
           )}
         </section>
 
@@ -355,8 +506,11 @@ export default async function LearnerPage(props: {
               project={project}
               versions={versions}
               latestFiles={latestFiles}
+              workingFiles={project?.files ?? null}
+              workingUpdatedAt={project?.updated_at ?? null}
               publishedUrl={publishedUrl}
               publishedVersionId={project?.published_version_id ?? null}
+              learnerId={id}
             />
           )}
         </section>
@@ -373,6 +527,8 @@ export default async function LearnerPage(props: {
             <HintLogSection log={hintLog} truncated={hintTruncated} olderConversations={hintOlder} />
           )}
         </section>
+
+        <ErrorLogSection rows={recentErrors} />
 
         <section aria-labelledby="stumbles">
           <h2 id="stumbles" className="section-title">

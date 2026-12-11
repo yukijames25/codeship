@@ -42,21 +42,29 @@ export function remainingFrom(used: number): number {
 }
 
 /**
- * 自分の相談の会話か。メンターは RLS で他人の会話も読めるので、user_id で確かめる。
+ * 相談の種類。実装の相談（project）はプロジェクトに付いた会話、企画などの相談（phase）は project_id が null の会話。
+ * 種類を分けて確かめ、実装の会話を企画の画面で続けない（その逆もしない）。
+ */
+export type HintScope = "project" | "phase";
+
+/**
+ * 自分の相談の会話か（scope の種類のものだけ）。メンターは RLS で他人の会話も読めるので、user_id で確かめる。
  * 読めなければ例外。
  */
 export async function isOwnConversation(
   supabase: SupabaseClient,
   userId: string,
   conversationId: string,
+  scope: HintScope = "project",
 ): Promise<boolean> {
-  const { data, error } = await supabase
+  const base = supabase
     .from("ai_conversations")
     .select("id")
     .eq("id", conversationId)
     .eq("user_id", userId)
-    .eq("kind", "hint")
-    .maybeSingle<{ id: string }>();
+    .eq("kind", "hint");
+  const scoped = scope === "phase" ? base.is("project_id", null) : base.not("project_id", "is", null);
+  const { data, error } = await scoped.maybeSingle<{ id: string }>();
   if (error) throw new Error(`ai_conversations: ${error.message}`);
   return data !== null;
 }

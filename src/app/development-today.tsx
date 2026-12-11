@@ -12,9 +12,12 @@ export type DevelopmentTodayViewProps =
   | { kind: "row"; day: number; row: TaskRow }
   | { kind: "fallback"; reason: TodayFallback; day: number | null; lastDay: number | null };
 
+/** 休んだ日があると表の日とずれるので、直し方を一言そえる。 */
+const SHIFT_HINT = "予定とずれたら、タスク分解の表を直して保存しましょう";
+
 const FALLBACK_TEXT: Record<TodayFallback, string> = {
   noTasks: "タスク分解を書くと、ここに今日やることが出ます",
-  unreadable: "タスク分解の表（| 日 | やること | できたと分かること |）が読めませんでした",
+  unreadable: "タスク分解の表が読めませんでした。表の1行目を「| 日 | やること | できたと分かること |」に戻してください",
   outOfRange: "タスク分解の表に、今日の行がありません",
 };
 
@@ -36,6 +39,7 @@ export function DevelopmentTodayView(props: DevelopmentTodayViewProps) {
             <h3 className="meta">できたと分かること</h3>
             <p className="break-words">{props.row.done || "（空欄）"}</p>
           </div>
+          <p className="meta">{SHIFT_HINT}</p>
           <p className="text-sm">
             <Link href={TASKS_HREF} className="text-link underline underline-offset-4">
               タスク分解を開く
@@ -44,11 +48,12 @@ export function DevelopmentTodayView(props: DevelopmentTodayViewProps) {
         </div>
       ) : (
         <div className="space-y-2">
-          {props.day !== null && <p className="meta">今日は開発期の{props.day}日目です</p>}
+          {props.day !== null && <p className="meta">タスク分解を書いてから{props.day}日目です</p>}
           <p>
             {FALLBACK_TEXT[props.reason]}
             {props.reason === "outOfRange" && props.lastDay !== null && `（表は${props.lastDay}日目まで）`}
           </p>
+          {props.reason === "outOfRange" && <p className="meta">{SHIFT_HINT}</p>}
           {/* タスク分解がまだ無いとき、タスク分解のページは閉じていることが多いので、リンクは出さない */}
           {props.reason !== "noTasks" && (
             <p>
@@ -63,9 +68,9 @@ export function DevelopmentTodayView(props: DevelopmentTodayViewProps) {
   );
 }
 
-/** 開発期に入った日時と、最新のタスク分解の本文から、表示に渡す値を決める。 */
-export function todayViewProps(startedAt: string | null, tasksBody: string | null, now: Date): DevelopmentTodayViewProps {
-  const day = startedAt ? developmentDay(startedAt, now) : NaN;
+/** タスク分解を最初に保存した日時と、最新のタスク分解の本文から、表示に渡す値を決める。 */
+export function todayViewProps(tasksStartedAt: string | null, tasksBody: string | null, now: Date): DevelopmentTodayViewProps {
+  const day = tasksStartedAt ? developmentDay(tasksStartedAt, now) : NaN;
   const dayOrNull = Number.isFinite(day) && day >= 1 ? day : null;
   if (tasksBody === null) return { kind: "fallback", reason: "noTasks", day: dayOrNull, lastDay: null };
   const rows = parseTaskTable(tasksBody);
@@ -84,16 +89,25 @@ export function todayComesFirst(props: DevelopmentTodayViewProps): boolean {
   return props.kind === "row" || props.reason !== "noTasks";
 }
 
-/** 読めなくてもホームは出したいので、失敗は null にする。 */
-export async function loadTodayInputs(userId: string): Promise<{ startedAt: string | null; tasksBody: string | null }> {
+/**
+ * タスク分解を最初に保存した日時（1 日目の起点）と、最新の本文を読む。
+ * 読めなくてもホームは出したいので、失敗は null にする。
+ */
+export async function loadTodayInputs(
+  userId: string,
+): Promise<{ tasksStartedAt: string | null; tasksBody: string | null }> {
   try {
     const supabase = await createSupabaseServerClient();
-    const [profile, tasks] = await Promise.all([
+    const [first, tasks] = await Promise.all([
       supabase
-        .from("profiles")
-        .select("development_started_at")
-        .eq("id", userId)
-        .maybeSingle<{ development_started_at: string | null }>(),
+        .from("phase_artifacts")
+        .select("created_at")
+        .eq("user_id", userId)
+        .eq("app_no", APP_NO)
+        .eq("phase", "tasks")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle<{ created_at: string }>(),
       supabase
         .from("phase_artifacts")
         .select("body")
@@ -104,15 +118,15 @@ export async function loadTodayInputs(userId: string): Promise<{ startedAt: stri
         .limit(1)
         .maybeSingle<{ body: string }>(),
     ]);
-    if (profile.error) console.error("development_started_at", profile.error.code, profile.error.message);
+    if (first.error) console.error("first tasks artifact", first.error.code, first.error.message);
     if (tasks.error) console.error("tasks artifact", tasks.error.code, tasks.error.message);
     return {
-      startedAt: profile.data?.development_started_at ?? null,
+      tasksStartedAt: first.data?.created_at ?? null,
       tasksBody: tasks.data?.body ?? null,
     };
   } catch (e) {
     console.error("development today", e);
-    return { startedAt: null, tasksBody: null };
+    return { tasksStartedAt: null, tasksBody: null };
   }
 }
 

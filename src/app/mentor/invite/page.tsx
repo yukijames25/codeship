@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireMentor } from "@/lib/auth";
+import { todayInTokyo } from "@/lib/dates";
 import { Nav } from "../../_components/nav";
 import { InviteForm } from "./invite-form";
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = { title: "招待リンクの作成 | codeship"
 export const dynamic = "force-dynamic";
 
 export default async function MentorInvitePage() {
-  const { profile } = await requireMentor();
+  const { profile } = await requireMentor("/mentor/invite");
 
   return (
     <>
@@ -19,7 +20,7 @@ export default async function MentorInvitePage() {
           学習者の情報を入力すると招待リンクができます。メールは送られないので、リンクをコピーして
           LINE で渡してください。
         </p>
-        <InviteForm />
+        <InviteForm defaultStartDate={todayInTokyo()} />
       </main>
     </>
   );

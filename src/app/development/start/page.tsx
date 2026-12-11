@@ -5,6 +5,7 @@ import { Nav } from "@/app/_components/nav";
 import { loadMyProgress } from "@/app/_components/load-progress";
 import { requireUser } from "@/lib/auth";
 import { EnterForm } from "./enter-form";
+import { EnterNotice } from "./enter-notice";
 
 export const metadata: Metadata = { title: "開発期へ進む | codeship" };
 // ログイン中のユーザーを見るので、ビルド時に静的生成しない
@@ -35,11 +36,7 @@ export default async function DevelopmentStartPage() {
             開発期では、自分で作るアプリの「企画」「要件定義」「設計」「タスク分解」を順に書きます。書いたものは保存でき、AI
             にレビューしてもらえます。
           </p>
-          {unsubmitted > 0 && (
-            <p className="panel border-l-4 border-l-warn px-4 py-3">
-              未提出の課題が {unsubmitted} 個あります。進んでも、基礎期の課題はあとから解けます
-            </p>
-          )}
+          <EnterNotice unsubmitted={unsubmitted} />
         </div>
 
         <EnterForm />

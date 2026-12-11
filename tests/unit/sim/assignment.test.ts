@@ -177,11 +177,21 @@ describe("submit", () => {
     expect(h.seen[0].assignment?.id).toBe("fx-01-heading");
   });
 
-  it("ai の基準があると暫定の点数になる", async () => {
-    const h = await setup("fx-ai", { html: "<h1>やあ</h1>" });
+  it("ai の基準があり考察を書いたら、暫定の点数になる（シミュレータは AI を呼ばない）", async () => {
+    const h = await setup("fx-ai", { html: "<h1>やあ</h1>", "reflection.txt": "h1 で見出しを書きました" });
     const r = await runCommand(["submit", "fx-ai", "fx-ai"], h.deps);
-    expect(r.output.split("\n")[0]).toBe("暫定 10/10点（考察の採点は準備中です）");
+    expect(r.output.split("\n")[0]).toBe("暫定 10/10点（考察はメンターが読んで判定します）");
     expect(r.output).toContain("保留　考察が書けている");
+  });
+
+  it("シミュレータの提出: 空白だけの考察 → rule の ✗（アプリと同じ）", async () => {
+    const h = await setup("fx-ai", { html: "<h1>やあ</h1>", "reflection.txt": " 　\n" });
+    const r = await runCommand(["submit", "fx-ai", "fx-ai"], h.deps);
+    expect(r.output.split("\n")[0]).toBe("8/10点");
+    expect(r.output).toContain("考察が書かれていません");
+    const [rec] = records(h);
+    expect(rec.result.status).toBe("graded");
+    expect(rec.result.judgments.at(-1)).toMatchObject({ status: "violated", by: "rule" });
   });
 
   it("減点された基準は ✗ と点数と説明（4字下げ）を出す", async () => {

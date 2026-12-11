@@ -6,9 +6,17 @@ import { InlineCodeText } from "@/app/_components/inline-code-text";
 import { HINT_QUESTION_MAX } from "@/config/limits";
 import type { AskHintInput, AskHintResult } from "@/lib/hint/ask";
 import { todayInTokyo, tokyoDayStartIso } from "@/lib/dates";
-import { AI_TIMEOUT, CONVERSATION_NOT_FOUND, DAILY_LIMIT, NO_REPLY, SEND_FAILED } from "@/lib/hint/messages";
+import {
+  AI_TIMEOUT,
+  CONVERSATION_NOT_FOUND,
+  DAILY_LIMIT,
+  HINT_AI_NOTICE,
+  NO_REPLY,
+  PHASE_HINT_AI_NOTICE,
+  SEND_FAILED,
+} from "@/lib/hint/messages";
 
-// 開発期の「相談」の欄。AI にヒントだけを聞く。
+// 開発期の「相談」の欄。AI にヒントだけを聞く。実装の画面と、企画などのフェーズの画面（phase を付ける）で使う。
 
 /**
  * 画面が使う相談のサーバーの処理（page.tsx から Server Actions を渡す。テストでは代わりのものを渡す）。
@@ -25,6 +33,32 @@ export type HintAsk = (input: AskHintInput, signal: AbortSignal) => Promise<AskH
 
 export const HINT_API_PATH = "/api/hint";
 export const HINT_INTRO = "AI はヒントだけを出します。コードは自分で書きます";
+
+/** 相談の欄の文（実装の相談と、企画などの相談で入れかえる） */
+export interface HintCopy {
+  intro: string;
+  notice: string;
+  /** まだやりとりが無いときの説明 */
+  empty: string;
+  placeholder: string;
+}
+
+export const HINT_COPY: HintCopy = {
+  intro: HINT_INTRO,
+  notice: HINT_AI_NOTICE,
+  empty:
+    "つまずいたところや、エラーの文を書いて「送る」を押してください。いま開いているファイルとプロジェクトのコードを見て、考え方や調べることばを返します。",
+  placeholder: "例: ボタンを押しても一覧が増えません。どこから調べればいいですか？",
+};
+
+/** 企画・要件定義などの画面の相談の文 */
+export const PHASE_HINT_COPY: HintCopy = {
+  intro: "AI は考えるための問いとヒントだけを出します。文章は自分で書きます",
+  notice: PHASE_HINT_AI_NOTICE,
+  empty:
+    "迷っているところを書いて「送る」を押してください。保存した最新の文章と AI が見る基準を読んで、考えるための問いや、作るものの絞り方のヒントを返します。",
+  placeholder: "例: 作りたいものが多すぎる気がします。どう絞ればいいですか？",
+};
 export const HINT_THINKING = "考えています…";
 export const HINT_SEND_FAILED = SEND_FAILED;
 export const HINT_CLIENT_TIMEOUT = AI_TIMEOUT;
@@ -227,6 +261,7 @@ export async function sendHint({
   ask,
   flush,
   openPath,
+  phase = null,
   flushWaitMs = HINT_FLUSH_WAIT_MS,
   answerWaitMs = HINT_ANSWER_WAIT_MS,
 }: {
@@ -238,6 +273,8 @@ export async function sendHint({
   /** 書きかけの保存を送り、終わるまで待つ */
   flush: () => Promise<unknown>;
   openPath: string | null;
+  /** 企画などの相談のときのフェーズ（実装の相談では付けない） */
+  phase?: string | null;
   flushWaitMs?: number;
   answerWaitMs?: number;
 }): Promise<"answered" | "failed" | "skipped"> {
@@ -260,7 +297,8 @@ export async function sendHint({
     });
     aborted.catch(() => {});
     timer = setTimeout(() => controller.abort(), answerWaitMs);
-    const r = await Promise.race([ask({ question: trimmed, openPath, conversationId }, controller.signal), aborted]);
+    const input: AskHintInput = { question: trimmed, openPath, conversationId, ...(phase ? { phase } : {}) };
+    const r = await Promise.race([ask(input, controller.signal), aborted]);
     if (controller.signal.aborted) throw new Error("aborted");
     if (r.ok) {
       dispatch({ type: "answered", request, conversationId: r.conversationId, answer: r.answer, remaining: r.remaining });
@@ -280,9 +318,12 @@ export function shouldForgetConversation(message: string): boolean {
   return message === CONVERSATION_NOT_FOUND;
 }
 
-/** 会話の id を覚えておくキー（ユーザーごと）。再読みこみしても同じ相談を続けられる */
-export function hintConversationKey(userId: string): string {
-  return `codeship:hint-conversation:${userId}`;
+/**
+ * 会話の id を覚えておくキー（ユーザーごと。企画などの相談はフェーズごと）。再読みこみしても同じ相談を続けられる。
+ * 実装の相談の会話を企画の画面で続けないよう、キーを分ける。
+ */
+export function hintConversationKey(userId: string, phase: string | null = null): string {
+  return phase ? `codeship:hint-conversation:${userId}:${phase}` : `codeship:hint-conversation:${userId}`;
 }
 
 function readStoredConversation(key: string): string | null {
@@ -337,12 +378,14 @@ export function HintPanelView({
   onDraft,
   onSend,
   onReset,
+  copy = HINT_COPY,
 }: {
   state: HintState;
   draft: string;
   onDraft: (text: string) => void;
   onSend: () => void;
   onReset: () => void;
+  copy?: HintCopy;
 }) {
   const inputId = useId();
   const sectionRef = useRef<HTMLElement>(null);
@@ -383,7 +426,10 @@ export function HintPanelView({
           <p className="meta text-sm whitespace-nowrap">今日あと {state.remaining} 回</p>
         )}
       </div>
-      <p className="text-sm">{HINT_INTRO}</p>
+      <p className="text-sm">{copy.intro}</p>
+      <p id={`${inputId}-notice`} className="meta">
+        {copy.notice}
+      </p>
 
       <div
         ref={listRef}
@@ -393,9 +439,7 @@ export function HintPanelView({
         className="max-h-[28rem] min-h-24 space-y-3 overflow-y-auto rounded border border-line bg-surface p-3"
       >
         {state.items.length === 0 && !sending && (
-          <p className="meta text-sm">
-            つまずいたところや、エラーの文を書いて「送る」を押してください。いま開いているファイルとプロジェクトのコードを見て、考え方や調べることばを返します。
-          </p>
+          <p className="meta text-sm">{copy.empty}</p>
         )}
         {state.items.map((item) => (
           <HintBubble key={item.id} item={item} />
@@ -408,7 +452,7 @@ export function HintPanelView({
               </span>
               {HINT_THINKING}
             </p>
-            <p className="meta mt-1 text-xs">返事まで 1 分ほどかかることがあります。このまま書き進めてかまいません。</p>
+            <p className="meta mt-1">返事まで 1 分ほどかかることがあります。このまま書き進めてかまいません。</p>
           </div>
         )}
       </div>
@@ -433,8 +477,8 @@ export function HintPanelView({
           value={draft}
           onChange={(e) => onDraft(e.target.value)}
           rows={4}
-          placeholder="例: ボタンを押しても一覧が増えません。どこから調べればいいですか？"
-          aria-describedby={`${inputId}-count`}
+          placeholder={copy.placeholder}
+          aria-describedby={`${inputId}-notice ${inputId}-count`}
           className="field block min-h-24 w-full resize-y"
         />
         <div className="flex flex-wrap items-center gap-2">
@@ -470,7 +514,7 @@ export function HintPanelView({
             {HINT_DAILY_LIMIT_TEXT}
           </p>
         )}
-        <p className="meta text-xs">Enter で改行します。送るときは「送る」を押してください。</p>
+        <p className="meta">Enter で改行します。送るときは「送る」を押してください。</p>
       </form>
     </section>
   );
@@ -480,7 +524,7 @@ function HintBubble({ item }: { item: HintItem }) {
   if (item.kind === "user") {
     return (
       <div className="ml-6 rounded bg-surface-line px-3 py-2 text-sm">
-        <p className="meta mb-1 text-xs font-bold">あなた</p>
+        <p className="meta mb-1 font-bold">あなた</p>
         <p className="break-words whitespace-pre-wrap">{item.body}</p>
       </div>
     );
@@ -488,7 +532,7 @@ function HintBubble({ item }: { item: HintItem }) {
   if (item.kind === "assistant") {
     return (
       <div className="mr-6 rounded border border-line bg-surface-raised px-3 py-2 text-sm">
-        <p className="mb-1 text-xs font-bold text-accent">AI のヒント</p>
+        <p className="mb-1 text-sm font-bold text-accent">AI のヒント</p>
         <div className="leading-relaxed break-words whitespace-pre-wrap">
           <HintAnswerText text={item.body} />
         </div>
@@ -510,9 +554,12 @@ export function HintPanel({
   flush,
   getOpenPath,
   onArrive,
+  phase = null,
 }: {
   userId: string;
   actions: HintActions;
+  /** 企画などのフェーズの画面で使うとき、そのフェーズ。付けると文と会話のキーが相談用になる */
+  phase?: string | null;
   /** 相談を送る（ふつうは /api/hint。画面の確認では代わりのものを渡す） */
   ask?: HintAsk;
   /** 書きかけの保存を送り、終わるまで待つ（sync.settle） */
@@ -526,7 +573,7 @@ export function HintPanel({
   const [draft, setDraft] = useState("");
   /** 続けて 2 回押されても 1 回だけ送る（画面が描き直される前の 2 回目を止める） */
   const sendingRef = useRef(false);
-  const storageKey = hintConversationKey(userId);
+  const storageKey = hintConversationKey(userId, phase);
 
   /** 残りの回数を読んだ日（日本時間）。日が変わったら読み直す */
   const remainingDayRef = useRef<string | null>(null);
@@ -548,7 +595,7 @@ export function HintPanel({
       const stored = readStoredConversation(storageKey);
       if (!stored || cancelled) return;
       try {
-        const r = await actions.loadHintConversation(stored);
+        const r = await actions.loadHintConversation(stored, phase);
         if (cancelled) return;
         if (r.ok) dispatch({ type: "loaded", conversationId: stored, messages: r.messages });
         // 一時的な失敗（読みこみ・ログイン切れ）では覚えたままにする
@@ -560,7 +607,7 @@ export function HintPanel({
     return () => {
       cancelled = true;
     };
-  }, [actions, storageKey]);
+  }, [actions, storageKey, phase]);
 
   // 日本時間の日が変わったら（0 時・開いたままのページに戻ってきたとき）、残りの回数を読み直す。
   // 戻ってくるたびには読まない（Server Action は 1 つずつ送られ、自動保存を待たせるため）
@@ -612,7 +659,7 @@ export function HintPanel({
     const question = draft;
     setDraft("");
     try {
-      const r = await sendHint({ question, state, dispatch, ask, flush, openPath: getOpenPath() });
+      const r = await sendHint({ question, state, dispatch, ask, flush, openPath: getOpenPath(), phase });
       if (r !== "skipped") onArrive?.();
       // 送れなかった質問は、入力欄が空なら戻す（もう一度送りやすくする）
       if (r === "failed") setDraft((now) => (now === "" ? question : now));
@@ -627,5 +674,14 @@ export function HintPanel({
     dispatch({ type: "reset" });
   }
 
-  return <HintPanelView state={state} draft={draft} onDraft={setDraft} onSend={send} onReset={reset} />;
+  return (
+    <HintPanelView
+      state={state}
+      draft={draft}
+      onDraft={setDraft}
+      onSend={send}
+      onReset={reset}
+      copy={phase ? PHASE_HINT_COPY : HINT_COPY}
+    />
+  );
 }

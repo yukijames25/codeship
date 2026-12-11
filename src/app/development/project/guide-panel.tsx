@@ -83,7 +83,7 @@ function GuideStep({ step, no, relatedTitles }: { step: ProjectGuideStep; no: nu
       <summary className="flex min-h-11 cursor-pointer items-baseline gap-2 px-3 py-3 font-bold">
         <span
           aria-hidden="true"
-          className="inline-block text-xs text-accent transition-transform group-open/step:rotate-90"
+          className="inline-block text-sm text-accent transition-transform group-open/step:rotate-90"
         >
           ▶
         </span>
@@ -117,7 +117,7 @@ function GuideStep({ step, no, relatedTitles }: { step: ProjectGuideStep; no: nu
                 <li key={`${p.from}:${p.name}`} className="rounded border border-line bg-surface px-3 py-2">
                   <p className="flex flex-wrap items-baseline gap-x-2">
                     <code className="font-mono font-bold break-all">{p.name}</code>
-                    <span className="meta text-xs break-all">{partSource(p.from)}</span>
+                    <span className="meta break-all">{partSource(p.from)}</span>
                   </p>
                   <p className="mt-1">
                     <span className="meta">呼び方: </span>
@@ -136,7 +136,7 @@ function GuideStep({ step, no, relatedTitles }: { step: ProjectGuideStep; no: nu
         {related.length > 0 && (
           <div>
             <h4 className="font-bold">見返すとよい課題・解説</h4>
-            <p className="meta text-xs">リンクは別のタブで開きます（書いている途中の画面はそのまま残ります）。</p>
+            <p className="meta">リンクは別のタブで開きます（書いている途中の画面はそのまま残ります）。</p>
             <ul className="ml-5 list-disc space-y-1">
               {related.map((r) => (
                 <li key={r.key} className="break-words">

@@ -39,6 +39,7 @@ entries:
 
   - id: correct-answer-in-comment
     type: correct
+    example: true
     js: |
       // ここに書きます
       // 答えは 660 になるはず
@@ -521,6 +522,7 @@ entries:
 
   - id: reflection-about-handwritten-answer
     type: reflection-mismatch
+    example: true
     js: |
       // ここに書きます
       let price = 120 * 3 + 150 * 2;
@@ -532,6 +534,7 @@ entries:
 
   - id: reflection-off-topic-html
     type: reflection-mismatch
+    example: true
     js: |
       // ここに書きます
       let total = 120 * 3 + 150 * 2;

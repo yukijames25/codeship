@@ -38,6 +38,50 @@ describe("buildReviewMessages", () => {
     expect(user.content).toContain("残り日数は不明。60日を目安に");
   });
 
+  it("目標の終了日を過ぎているときは負の数を書かず、過ぎた日数と 60日の目安を伝える", () => {
+    const user = buildReviewMessages({ ...base, remainingDays: -3 }).find((x) => x.role === "user")!;
+    expect(user.content).toContain("目標の終了日を 3 日過ぎています");
+    expect(user.content).toContain("60日を目安に");
+    expect(user.content).not.toContain("-3");
+  });
+
+  it("残り日数が 0 なら 0 日と伝える", () => {
+    const user = buildReviewMessages({ ...base, remainingDays: 0 }).find((x) => x.role === "user")!;
+    expect(user.content).toContain("残り日数は 0 日です。");
+  });
+
+  it("振り返りでは残り日数・習得範囲を渡さず、規模を判断しないと伝える", () => {
+    for (const remainingDays of [30, -3, null]) {
+      const user = buildReviewMessages({ ...base, phaseId: "retro", remainingDays }).find((x) => x.role === "user")!;
+      expect(user.content).not.toContain("残り日数は");
+      expect(user.content).not.toContain("目標の終了日を");
+      expect(user.content).not.toContain("60日を目安");
+      expect(user.content).not.toContain("習得範囲");
+      expect(user.content).toContain("これは作ったあとの振り返りです。規模や残り日数の判断はしません。");
+    }
+  });
+
+  it("振り返りでも本文と基準は渡す", () => {
+    const user = buildReviewMessages({ ...base, phaseId: "retro" }).find((x) => x.role === "user")!;
+    expect(user.content).toContain(base.body);
+    expect(user.content).toContain("GOOD_EX_1");
+  });
+
+  it("振り返り以外では残り日数・習得範囲を渡す", () => {
+    for (const phaseId of [undefined, "plan", "tasks"]) {
+      const user = buildReviewMessages({ ...base, phaseId }).find((x) => x.role === "user")!;
+      expect(user.content).toContain("残り日数は 30 日です。");
+      expect(user.content).toContain("習得範囲");
+      expect(user.content).not.toContain("振り返りです");
+    }
+  });
+
+  it("システム指示は振り返りも対象にし、規模の判断は振り返り以外に限る", () => {
+    const sys = buildReviewMessages(base).find((x) => x.role === "system")!;
+    expect(sys.content).toContain("タスク分解・振り返りの文章");
+    expect(sys.content).toContain("（振り返り以外のフェーズでは）");
+  });
+
   it("前のフェーズがあれば渡す", () => {
     const user = buildReviewMessages({
       ...base,

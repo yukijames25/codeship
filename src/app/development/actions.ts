@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getUserIdOrNull } from "@/lib/auth";
 import { PHASE_IDS, getPhase, isPhaseId, loadLearnedScope, type PhaseId } from "@/lib/content/phase";
 import { daysRemaining, tokyoDayStartIso } from "@/lib/dates";
+import { errorDetail, logError, reasonDetail } from "@/lib/error-log";
 import {
   APP_NO,
   DAILY_REVIEW_LIMIT,
@@ -18,7 +19,7 @@ import {
   type PhaseStatus,
   type ReviewRow,
 } from "@/lib/development";
-import { requestReview } from "@/lib/review/client";
+import { requestReview, type ReviewOutcome } from "@/lib/review/client";
 import type { ReviewResult } from "@/lib/review/result";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -32,8 +33,15 @@ const NOT_SAVED = "先に保存してください";
 const REVIEW_TOO_LONG = "長すぎます。8,000字以内にしてからレビューを受けてください（保存はできています）";
 const DAILY_LIMIT = "今日のレビューは20回までです。明日またどうぞ";
 const RATE_LIMITED = "AI が混み合っています。しばらく待ってからもう一度どうぞ。先に進むことはできます";
+const RATE_LIMITED_DAY = "今日は AI の無料枠を使い切りました。明日またレビューできます。先に進むことはできます";
 const UNAVAILABLE = "いまは AI のレビューを受けられませんでした。先に進めます。あとでもう一度レビューできます";
 const TIMED_OUT = "AI の返事に時間がかかりすぎました。少し待ってからもう一度どうぞ。先に進むことはできます";
+
+function unavailableMessage(outcome: Extract<ReviewOutcome, { status: "unavailable" }>): string {
+  if (outcome.reason === "rate_limited") return outcome.scope === "day" ? RATE_LIMITED_DAY : RATE_LIMITED;
+  if (outcome.reason === "timeout") return TIMED_OUT;
+  return UNAVAILABLE;
+}
 const NOT_IN_DEVELOPMENT = "先に開発期へ進んでください";
 const REVIEW_SAVE_FAILED = "AI のレビューを保存できませんでした。時間をおいてもう一度お試しください";
 const ENTER_FAILED = "開発期へ進めませんでした。時間をおいてもう一度お試しください";
@@ -100,9 +108,12 @@ function statusOf(statuses: PhaseStatus[], phase: PhaseId): PhaseStatus {
 
 /** 成果物を1版保存する。最新版と同じ本文なら新しい版を作らずにその id を返す。 */
 export async function saveArtifact(phase: string, body: string): Promise<SaveArtifactResult> {
+  // 例外で終わったときに、誰の失敗かを記録するために持つ
+  let who: string | null = null;
   try {
     const userId = await getUserIdOrNull();
     if (!userId) return { ok: false, message: SESSION_EXPIRED };
+    who = userId;
     if (typeof phase !== "string" || !isPhaseId(phase)) return { ok: false, message: NOT_FOUND };
     if (typeof body !== "string") return { ok: false, message: SAVE_FAILED };
     if (body.length > SAVE_BODY_MAX) return { ok: false, message: SAVE_TOO_LONG };
@@ -124,6 +135,7 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
       .single<{ id: string }>();
     if (error || !data) {
       console.error("saveArtifact failed", error?.code, error?.message);
+      await logError(userId, "artifact_save", errorDetail(error ?? "phase_artifacts insert: no row"));
       return { ok: false, message: SAVE_FAILED };
     }
     revalidatePath("/development/" + phase);
@@ -131,6 +143,7 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
     return { ok: true, id: data.id };
   } catch (e) {
     console.error("saveArtifact failed", e);
+    await logError(who, "artifact_save", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }
@@ -140,9 +153,11 @@ export async function saveArtifact(phase: string, body: string): Promise<SaveArt
  * 断るとき（保存版が無い・長すぎる・鍵がかかっている・今日の上限）は AI を呼ばず、行も作らない。
  */
 export async function reviewArtifact(phase: string): Promise<ReviewArtifactResult> {
+  let who: string | null = null;
   try {
     const userId = await getUserIdOrNull();
     if (!userId) return { ok: false, message: SESSION_EXPIRED };
+    who = userId;
     if (typeof phase !== "string" || !isPhaseId(phase)) return { ok: false, message: NOT_FOUND };
 
     const supabase = await createSupabaseServerClient();
@@ -170,6 +185,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       admin = createSupabaseAdminClient();
     } catch (e) {
       console.error("reviewArtifact admin client failed", e);
+      await logError(userId, "review", errorDetail(e));
       return { ok: false, message: REVIEW_SAVE_FAILED };
     }
 
@@ -179,6 +195,7 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     const prevLatest = prevId ? statuses[index - 1].latest : null;
 
     const outcome = await requestReview({
+      phaseId: phase,
       phaseTitle: content.title,
       purpose: content.purpose,
       criteria: content.criteria,
@@ -187,6 +204,10 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       previous: prevId && prevLatest ? { title: getPhase(prevId).title, body: capPrevious(prevLatest.body) } : null,
       body: latest.body,
     });
+    // 受けられなかった理由（鍵が無い・429・時間切れなど）は artifact_reviews に列が無いので、記録に残す
+    if (outcome.status === "unavailable") {
+      await logError(userId, "review", reasonDetail(outcome.reason, outcome.scope));
+    }
 
     // AI を呼んだあとで行を書けなかったときは、保存の失敗ではなくレビューを残せなかったと伝える
     try {
@@ -201,10 +222,12 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
       });
       if (error) {
         console.error("reviewArtifact insert failed", error.code, error.message);
+        await logError(userId, "review", errorDetail(error));
         return { ok: false, message: REVIEW_SAVE_FAILED };
       }
     } catch (e) {
       console.error("reviewArtifact insert failed", e);
+      await logError(userId, "review", errorDetail(e));
       return { ok: false, message: REVIEW_SAVE_FAILED };
     }
     revalidatePath("/development/" + phase);
@@ -213,10 +236,11 @@ export async function reviewArtifact(phase: string): Promise<ReviewArtifactResul
     if (outcome.status === "ok") return { ok: true, review: { status: "ok", result: outcome.result } };
     return {
       ok: true,
-      review: { status: "unavailable", message: outcome.reason === "rate_limited" ? RATE_LIMITED : outcome.reason === "timeout" ? TIMED_OUT : UNAVAILABLE },
+      review: { status: "unavailable", message: unavailableMessage(outcome) },
     };
   } catch (e) {
     console.error("reviewArtifact failed", e);
+    await logError(who, "review", errorDetail(e));
     return { ok: false, message: SAVE_FAILED };
   }
 }

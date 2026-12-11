@@ -9,7 +9,7 @@ import { runForSubmission } from "@/lib/runner/run-submission";
 import type { RunResult } from "@/lib/runner/srcdoc";
 import type { RunStep } from "@/lib/runner/steps";
 import { useSandboxStorage } from "@/lib/use-sandbox-storage";
-import { RUN_TEXT, runErrorText } from "@/lib/screen-text";
+import { RUN_TEXT, runErrorText, submittingLabel } from "@/lib/screen-text";
 import { useDraftSaver } from "@/lib/draft-saver";
 import { createVersionedSave } from "@/lib/draft-version";
 import { registerPendingSaves } from "@/lib/pending-saves";
@@ -48,8 +48,9 @@ export interface SubmissionInput {
 export type SubmitOutcome = { ok: true } | { ok: false; message: string };
 
 const SUBMIT_FAILED = "提出できませんでした。通信状態を確かめてもう一度試してください";
-const CONFLICT_FALLBACK = "別の画面（タブ）で新しい内容が保存されています。ページを再読み込みしてください";
-const SUBMIT_BLOCKED_BY_CONFLICT = "提出する前に、ページを再読み込みしてください（別の画面で新しい内容が保存されています）";
+const CONFLICT_FALLBACK = "別の画面（タブ）で新しい内容が保存されています。ページを読みこみ直してください";
+const SUBMIT_NEEDS_REFLECTION = "考察を書いてから提出しましょう。";
+const SUBMIT_BLOCKED_BY_CONFLICT = "提出する前に、ページを読みこみ直してください（別の画面で新しい内容が保存されています）";
 
 const TABS: { key: EditorLanguage; label: string }[] = [
   { key: "html", label: "HTML" },
@@ -83,6 +84,7 @@ export function Workspace({
   initialTab,
   probes,
   runSteps,
+  hasAiCriterion,
   onSubmit,
 }: {
   assignmentId: string;
@@ -98,6 +100,8 @@ export function Workspace({
   probes: DomProbes | null;
   /** 提出のときに自動で行う操作（課題の run_steps）。無ければ null。「実行」では使わない */
   runSteps: RunStep[] | null;
+  /** 課題に AI が読む基準（check.type が ai）があるか。提出中の文を「採点しています…」にするかを決める */
+  hasAiCriterion: boolean;
   /** 提出する。失敗したら画面に出すメッセージを返す（エディタの内容は消さない） */
   onSubmit?: (input: SubmissionInput) => Promise<SubmitOutcome>;
 }) {
@@ -117,7 +121,7 @@ export function Workspace({
   const [submitError, setSubmitError] = useState<string | null>(null);
   /** 別の画面（タブ）で新しい下書きが保存されていた。以後は自動保存しない */
   const [conflict, setConflict] = useState<string | null>(null);
-  /** 「再読み込み」ボタンで離れるときは、未保存の確認を出さない */
+  /** 「ページを読みこみ直す」ボタンで離れるときは、未保存の確認を出さない */
   const skipUnloadPrompt = useRef(false);
 
   // 楽観的排他制御: 読み込んだときの updated_at を覚えて保存のたびに送り、ほかで新しく保存されていたら上書きしない。
@@ -188,7 +192,7 @@ export function Workspace({
     [saver],
   );
 
-  // ページを離れる（閉じる・再読み込み・別のサイトへ移る）前に:
+  // ページを離れる（閉じる・読みこみ直す・別のサイトへ移る）前に:
   // 保存できていない変更や結果待ちの保存があれば、ブラウザの確認を出す。送っていない変更は送ってみる（届くとは限らない）
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -286,6 +290,11 @@ export function Workspace({
     setSubmitting(true);
     setSubmitError(null);
     try {
+      // 考察が空（空白だけも含む）のままでは提出させない。送る値（latest）で確かめる
+      if (latest.current.reflection.trim() === "") {
+        setSubmitError(SUBMIT_NEEDS_REFLECTION);
+        return;
+      }
       // 先に下書きの保存を終わらせる（別の画面での保存との衝突を、提出の前に分かるように）
       await Promise.race([saver.settle(), new Promise((resolve) => setTimeout(resolve, SETTLE_BEFORE_SUBMIT_MS))]);
       if (versioned.inConflict()) {
@@ -328,7 +337,7 @@ export function Workspace({
                 aria-selected={tab === t.key}
                 aria-controls={`panel-${t.key}`}
                 onClick={() => setTab(t.key)}
-                className={`inline-flex min-h-8 items-center rounded-t border border-b-0 px-4 text-sm font-bold ${
+                className={`inline-flex min-h-8 pointer-coarse:min-h-11 items-center rounded-t border border-b-0 px-4 text-sm font-bold ${
                   tab === t.key ? "border-line-strong bg-surface" : "border-transparent bg-surface-raised text-fg-muted hover:bg-surface-line hover:text-fg"
                 }`}
               >
@@ -408,7 +417,7 @@ export function Workspace({
       <section aria-labelledby="reflection-heading">
         <h2 id="reflection-heading" className="section-title">
           <label htmlFor="reflection">
-            考察：<InlineCodeText text={reflectionPrompt} />
+            考察（必須）：<InlineCodeText text={reflectionPrompt} />
           </label>
         </h2>
         <textarea
@@ -427,7 +436,7 @@ export function Workspace({
           disabled={!onSubmit || submitting || conflict !== null}
           className="btn btn-ok px-8"
         >
-          {submitting ? "提出しています…" : "提出"}
+          {submitting ? submittingLabel(hasAiCriterion, reflection) : "提出"}
         </button>
         <p role="alert" className="text-sm text-ng">
           {submitError && (
@@ -467,14 +476,14 @@ function ConflictNotice({
       <p className="font-bold text-ng">{message}</p>
       <p className="mt-1 text-sm">
         この画面で書いた内容は保存されていません（新しい内容を消さないように、自動保存を止めました）。
-        残したい部分があれば、コピーしてから再読み込みしてください。
+        残したい部分があれば、コピーしてから「ページを読みこみ直す」を押してください。
       </p>
       <button
         type="button"
         onClick={onReload}
         className="btn btn-danger mt-3"
       >
-        再読み込み
+        ページを読みこみ直す
       </button>
     </div>
   );
@@ -483,7 +492,7 @@ function ConflictNotice({
 function RunOutput({ state, late }: { state: RunState; late: LateOutput }) {
   switch (state.kind) {
     case "idle":
-      return <span className="text-fg-muted">［実行］を押すと、console.log の出力がここに出ます</span>;
+      return <span className="text-fg-muted">「実行」を押すと、console.log の出力がここに出ます</span>;
     case "running":
       return <span className="text-fg-muted">実行しています…</span>;
     case "stopped":

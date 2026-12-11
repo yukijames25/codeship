@@ -38,7 +38,7 @@ export function VersionListView({
                 <span className="meta mr-3 whitespace-nowrap">{versionDate(v.created_at)}</span>
                 <span className="break-words">{v.note || <span className="meta">（ひとことなし）</span>}</span>
                 {v.id === publishedVersionId && (
-                  <span className="ml-2 rounded bg-ok px-2 py-0.5 text-xs font-bold text-on-accent">公開中</span>
+                  <span className="ml-2 rounded bg-ok px-2 py-0.5 text-sm font-bold text-on-accent">公開中</span>
                 )}
               </span>
               <span className="ml-auto flex gap-2">

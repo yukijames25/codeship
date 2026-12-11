@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
-export type Busy = "version" | "publish" | "unpublish" | "restore" | null;
+export type Busy = "version" | "publish" | "unpublish" | "restore" | "lib" | null;
 export type Message = { text: string; tone: "info" | "error" } | null;
 
 export const COPY_FAILED_TEXT = "コピーできませんでした。URL を選んでコピーしてください（スマホでは長押し）";
@@ -90,6 +91,16 @@ export function PublishPanelView({
           </div>
           <p role="status" aria-live="polite" className="text-sm text-ng">
             {copyState === "failed" ? COPY_FAILED_TEXT : null}
+          </p>
+          <p className="text-sm">
+            使ってもらって区切りがついたら、振り返りを書きます。
+            <br />
+            <Link href="/development/retro" className="font-bold text-link underline underline-offset-4">
+              振り返りを書く
+            </Link>
+            <Link href="/portfolio" className="ml-4 text-link underline underline-offset-4">
+              ポートフォリオを見る
+            </Link>
           </p>
         </div>
       ) : (

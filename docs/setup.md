@@ -10,7 +10,14 @@
 
 ## 第1部（今すぐできる）　完了（2026-12-03）
 
-Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Production と Preview に設定済み、Supabase の Site URL と Redirect URLs も設定済みです。
+Vercel の URL は `https://codeship-ten.vercel.app`。第4項の表のうち上の4つ（`NEXT_PUBLIC_SUPABASE_URL`・`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`・`SUPABASE_SECRET_KEY`・`NEXT_PUBLIC_SITE_URL`）は Production と Preview に設定済み、Supabase の Site URL と Redirect URLs も設定済みです。
+
+> **まだやっていないこと（2026-12-10 追加）: `CRON_SECRET` を足す。** 第1部のあとに追加した5つ目の環境変数で、まだ入っていません。入れるまでは毎日の自動アクセスが 401 で断られ、Supabase の一時停止を防げません。次の順で行う。
+> 1. Vercel の Project → Settings → Environment Variables で `CRON_SECRET` を足す。値は第4項の表のとおり自分で作った長いランダムな文字列、Environment は **Production だけ**。
+> 2. 第8項の手順で再デプロイする。
+> 3. 次の日に、Vercel の Project → Settings → Cron Jobs（または Logs）で `/api/keepalive` が 200 で終わっているかを確かめる（401 なら値か Environment がちがう）。
+>
+> 終わったら、Yuki に「CRON_SECRET 完了」と伝える。値そのものは伝えない。
 
 ### 1. Supabase のプロジェクトを作る
 
@@ -45,7 +52,7 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 
 1. https://vercel.com/new を開き、GitHub の `yukijames25/codeship` を「Import」する。
 2. Framework Preset は「Next.js」（自動で選ばれる）。Root Directory はそのまま。
-3. 「Environment Variables」に次の4つを入れる（第3項の値をそのままコピーして貼る）。
+3. 「Environment Variables」に次の5つを入れる（上の4つは第3項の値をそのままコピーして貼る）。
 
 | Name | Value |
 |------|-------|
@@ -53,8 +60,12 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase の Publishable key |
 | `SUPABASE_SECRET_KEY` | Supabase の Secret key |
 | `NEXT_PUBLIC_SITE_URL` | いったん `https://codeship.vercel.app` のように仮の値（第5項で正しい値に直す） |
+| `CRON_SECRET` | 自分で決めた長いランダムな文字列（例: 手元で `openssl rand -hex 32` を実行して出た値）。どこにもコピーして残さず、Vercel にだけ直接入れる。開発側に伝えたりチャットに書いたりする必要もない。Environment は **Production だけ** にする |
 
-4. 「Deploy」を押す。今の main ブランチにはまだアプリが無いので、表示が空でも問題ない。
+   - `CRON_SECRET` は、Supabase の一時停止を防ぐための毎日の自動アクセス（`vercel.json` の cron が 1 日 1 回 `/api/keepalive` を呼ぶ）の鍵。入れないと自動アクセスは 401 で断られ、一時停止を防げない。あとから足したときは第8項の手順で再デプロイする（第1部をもう終えているときは、上の「まだやっていないこと（2026-12-10 追加）」の手順で足す）。
+   - 動いているかは、Vercel の Project → Settings → Cron Jobs（または Logs）で `/api/keepalive` が毎日 200 で終わっているかで確かめる。
+
+4. 「Deploy」を押す。第1部をやった時点（2026-12-03）では main にまだアプリが無かったので、表示が空でも問題なかった。
 5. デプロイ後に表示される URL（例 `https://codeship-xxxx.vercel.app`）を控える。
 
 ### 5. URL をそろえる
@@ -63,7 +74,7 @@ Vercel の URL は `https://codeship-ten.vercel.app`。環境変数4つは Produ
 2. Supabase の「Authentication」→「URL Configuration」で:
    - Site URL: 同じ URL
    - Redirect URLs に `<その URL>/**` を追加
-3. Vercel の Project → Settings → Git で「Production Branch」が `main` になっていることを確認する（アプリは開発用ブランチで作成中。main への反映は Yuki の確認後）。
+3. Vercel の Project → Settings → Git で「Production Branch」が `main` になっていることを確認する（第1部をやった時点では、アプリは開発用ブランチで作成中だった。main への反映はいつも Yuki の確認後）。
 
 ここまで終わったら、Yuki に「第1部完了」と伝える。
 
@@ -110,6 +121,26 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 3. 「Authentication」→「Policies」の `ai_messages` に「ai_messages: 自分の弾いていない行かメンター」が1つだけあり、
    「ai_messages: 自分かメンターが読める」が無くなっていることを確認する。
 
+### 6-5. エラーの記録を足す（error_logs。都合のよいときに）
+
+学習者が「保存できなかった」「AI が答えなかった」と言ってきたときに、メンターがあとから理由を調べられるようにする。
+サーバーで失敗したときの理由（AI の 429・鍵が無い・時間切れ、DB のエラーコードなど）が `error_logs` に残り、
+`/mentor/learners/<学習者のid>` の「最近のエラー」に新しい 20 件が出る。学習者のコードや質問の文は残さない。
+
+**流す前でもアプリはふつうに動く。** 流していないあいだは、記録を書けないだけで（Vercel の Logs に `error_logs insert failed` と出る）、
+学習者の画面には何も出ず、メンターの画面にも「最近のエラー」の欄が出ない。急がなくてよい。
+
+1. 6-4 までを流したあとに、Supabase の「SQL Editor」→「New query」を開く。
+2. リポジトリの `supabase/migrations/20261212010000_error_logs.sql` の中身を全部貼って「Run」する。
+   - これは**2回流しても大丈夫**（あれば作らない・決まりは消してから作り直す。記録は消えない）。
+   - 6-3 をまだ流していないときは、先に 6-3（と 6-4）を流す。
+3. 「Table Editor」に `error_logs` が出ていて、「Authentication」→「Policies」の `error_logs` に
+   「error_logs: メンターだけが読める」が1つだけあることを確認する（学習者は読めない。書けるのはサーバーだけ）。
+4. 古い記録はひとりでには消えない。ときどき（月に1回ほど）SQL Editor で次を流し、30日より前の記録を消す。
+   ```sql
+   delete from public.error_logs where created_at < now() - interval '30 days';
+   ```
+
 ### 7. メンター（Yuki）のアカウントを作る
 
 1. 「Authentication」→「Users」→「Add user」→「Create new user」でメールとパスワードを入れ、「Auto Confirm User」を ON にして作る。パスワードはチャットに出さず、Yuki が自分で入力する。
@@ -140,6 +171,8 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
      delete from drafts where user_id = (select id from auth.users where email = '<テストのメール>');
      delete from stumbles where user_id = (select id from auth.users where email = '<テストのメール>');
      ```
+   - この SQL で消えるのは、基礎期（課題・つまずき）のデータだけ。テストユーザーを開発期に進めたときは、SQL で一部だけ消そうとせず、ユーザーを削除して（開発期のデータもいっしょに消える）新しく作り直す。
+5. （開発側の確認）`tests/browser/project.spec.ts` は、実装の画面の書きかけ・版・公開を実際に書きかえる。開発期に進めた使い捨てのテストアカウントでだけ流し、本番の学習者のアカウントでは流さない（使い方はファイルの先頭に書いてある）。
 
 ### 10. 学習者を招待する
 
@@ -153,8 +186,10 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 
 **学習者のユーザーを削除して招待し直さないこと。** 削除すると、その学習者の下書き・提出・つまずきの記録がすべて一緒に消える。
 
-1. codeship にメンターでログインし、`/mentor/invite` で学習者の**登録済みのメールアドレス**を入れる（表示名などは何でもよい。登録済みの学習者のプロフィールは変わらない）。
-2. 「招待リンクを作成」を押すと、登録済みのメールなので**「パスワード再設定リンク」**ができる（画面の見出しが「パスワード再設定リンクができました」になっていることを確かめる）。
+1. codeship にメンターでログインし、`/mentor` の一覧から学習者を開く。名前の下に、登録のメールと招待の状態（承諾済み・未承諾）が出る。
+2. 承諾済みなら「パスワード再設定リンクを作る」を押す。メールアドレスを打ち直さなくてよい（打ちまちがいで別の人を招待してしまうことがない）。
+   - 未承諾（招待リンクをまだ開いていない）ときはこのボタンは出ない。第10項のとおり、同じメールでもう一度招待する。
+   - 学習者の画面を開けないときは、これまでどおり `/mentor/invite` に学習者の**登録済みのメールアドレス**を入れて「招待リンクを作成」を押してもよい（見出しが「パスワード再設定リンクができました」になる。表示名などは何でもよく、プロフィールは変わらない）。
 3. そのリンクを LINE で学習者に送る。学習者がリンクを開いて「パスワードを再設定する」を押すと、新しいパスワードを決める画面に進む。記録はそのまま残る。
    - 有効期限・1回だけ使えること・リンクプレビューで消費されないことは、招待リンクと同じ。
 
@@ -180,7 +215,9 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 | `GROQ_API_KEY` | 第12項のキー |
 
 3. **環境変数を足しただけでは、いま動いているアプリには入らない。** 第8項と同じ手順で再デプロイする（Deployments → 最新の「…」→「Redeploy」）。または、次のデプロイ（ブランチへの push など）から使われる。
-4. 確かめ方: 学習者（テスト用）で開発期のフェーズを開き、文章を保存して「AI にレビューしてもらう」を押す。基準ごとの「できている」「直すとよい」が出れば OK。
+4. 確かめ方:
+   - まず: codeship にメンターでログインし、進捗ページ（`/mentor`）の右上の「AI の接続を確かめる」（`/mentor/ai-check`）を開いて、ボタンを押す。AI に短い依頼を1回だけ送って、つながるかを見る。
+   - （任意）学習者（テスト用）で開発期のフェーズを開き、文章を保存して「AI にレビューしてもらう」を押す。基準ごとの「できている」「直すとよい」が出れば OK。
 
 ### 14. （必要なときだけ）モデルや送り先を切り替える
 
@@ -194,7 +231,7 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
 
 ### 15. Groq の利用条件を確かめる（Yuki）
 
-学習者の文章（企画など）は、レビューのために Groq に送られます。送ったデータがどう扱われるか（保存されるか、学習に使われるか）を、Yuki が読んで確かめてください。
+企画などの文章（レビュー）と、ヒント相談の質問・プロジェクトのファイルが Groq に送られます。送ったデータがどう扱われるか（保存されるか、学習に使われるか）を、Yuki が読んで確かめてください。
 
 - プライバシーポリシー: https://groq.com/privacy-policy
 - 送ったデータの扱い: https://console.groq.com/docs/your-data
@@ -235,10 +272,37 @@ R3 の分（6-2）を流したあとに、R4 の分を足す。これまでの�
   そのため、公開したページでは、ブラウザに保存したデータ（お試しモードのデータ・ログイン状態）は読みこみ直すと消える。Supabase に保存したシフトは残る。ログインは開くたびに必要（学習者に聞かれたら、こう伝える）。
 - 手元（開発側）では `.env.local` に `PUBLIC_APP_HOST=127.0.0.1:3000` を入れ、`http://127.0.0.1:3000/p/<公開ID>/` で開く（codeship 本体は `http://localhost:3000`。Cookie が別になる）。
 
+### 18. 学習者の公開ページを急いで止めるとき
+
+公開ページに本名や別のプロジェクトのキーなど、見られては困るものが出ていたとき。
+
+1. まず学習者に、プロジェクトの画面で「公開をやめる」を押してもらう。
+2. 学習者に連絡がつかないときは、メンターで `/mentor/learners/<学習者のid>` を開き、「プロジェクト」の欄の「公開を止める」を押す。確認のあと、公開ページは「Not Found」になる。
+   - ボタンが使えないときは、Supabase の SQL Editor で次を実行する（id は `/mentor/learners/<id>` の URL の部分）。
+     ```sql
+     update public.projects set public_id = null, published_version_id = null where user_id = '<学習者のid>' and app_no = 1;
+     ```
+3. それでも足りないとき（全員の公開ページを止めたい）は、Vercel の `PUBLIC_APP_HOST` を消して再デプロイする（第8項）。公開ページはどれも「Not Found」になる。
+4. 学習者は「公開」をもう一度押せば公開できる（URL は新しくなる）。なぜ止めたかを学習者に伝える。
+
+---
+
+## 第5部（開発期: シフト管理アプリを作るとき）
+
+ここには道しるべだけを書く。中身はそれぞれの文書を見る。
+
+- 前もって読む: `templates/shift-privacy/README.md`（名前を暗号化する仕組みと限界）。
+- 学習者の Supabase を作る: `docs/shift-supabase-setup.md`。学習者が「Supabase でログインする、のステップに入ります」と伝えてきたら、学習者といっしょに進める（道すじのお試しモードのステップが終わったあと、「Supabase でログインする」のステップの前）。使うのは**学習者自身の無料の Supabase**。codeship の Supabase には入れない。
+- メンター用の答え: `templates/shift-app-answer/README.md`。**学習者には見せない。**
+
 ---
 
 ## 補足
 
 - **Secret key の更新（都合のよいときに）**: 画面に一度表示されたので、入れ替えておくと安心。Supabase で新しい Secret key を発行 → Vercel の `SUPABASE_SECRET_KEY` を置き換え → 再デプロイ（第8項）→ 古いキーを削除、の順。
+- **学習者から「うまくいかなかった」と連絡が来たとき**: まず `/mentor/learners/<学習者のid>` の「最近のエラー」を見る（6-5 を流したあと）。
+  そこに無いときや、画面に「読み込みに失敗しました」と出たときは、**連絡が来たらすぐに** Vercel の Project → Logs で同じ時刻のあたりを見る
+  （無料プランの Logs は短いあいだしか残らない）。学習者の画面に「この番号をメンターに伝えてください」と番号が出ていれば、
+  その番号で Logs を検索すると同じエラーが見つかる。
 - **main への反映**: main は本番ブランチ。Yuki の確認が取れてからだけマージする。
-- **長い休みのあと（Supabase の一時停止）**: Supabase の無料プランは、しばらく（目安7日ほど）使われないとプロジェクトが一時停止する。年末年始などの休みのあとに codeship が「読み込みに失敗しました」などと出て動かないときは、https://supabase.com/dashboard で codeship のプロジェクトを開き、「Paused」と出ていれば「Restore project」（再開）を押す。数分で元に戻り、データは消えない。休みの前に学習者へ「開けなかったら連絡してね」と伝えておくと安心。
+- **長い休みのあと（Supabase の一時停止）**: Supabase の無料プランは、しばらく（目安7日ほど）使われないとプロジェクトが一時停止する。ふだんは毎日の自動アクセス（第4項の `CRON_SECRET`。第1部の「まだやっていないこと（2026-12-10 追加）」を終えてから有効）で止まらないはずだが、それでも止まったときの手順。年末年始などの休みのあとに codeship を開くとログイン画面に戻され、「いまサーバーにつながりません」と出て動かないとき（画面によっては「読み込みに失敗しました」）は、https://supabase.com/dashboard で codeship のプロジェクトを開き、「Paused」と出ていれば「Restore project」（再開）を押す。数分で元に戻り、データは消えない。休みの前に学習者へ「開けなかったら連絡してね」と伝えておくと安心。

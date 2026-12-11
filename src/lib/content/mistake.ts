@@ -28,12 +28,14 @@ export interface MistakeEntry {
   reflection: string;
   hits: string[];
   explain: string;
+  /** 考察の AI 採点で、指示文に載せる手本にする（設計 2026-12-10 §10）。候補にもテストの問題集にも使わない */
+  example?: boolean;
 }
 
 export interface MistakeBank {
   assignmentId: string;
   entries: MistakeEntry[];
-  /** 読み込み元のファイル（loadAllMistakeBanks が付ける） */
+  /** 読み込み元のファイル（loadMistakeFile が付ける） */
   filePath?: string;
 }
 
@@ -57,6 +59,7 @@ const entrySchema = z
     reflection: z.string().default(""),
     hits: z.array(z.string().min(1)).default([]),
     explain: z.string().min(1),
+    example: z.boolean().optional(),
   })
   .strict();
 
@@ -100,6 +103,29 @@ function checkEntries(filePath: string, entries: MistakeEntry[]): void {
   }
 }
 
+/** 1 ファイルを読み、形・ファイル名・中身を確かめる。問題があれば MistakeFileError を投げる。 */
+export function loadMistakeFile(filePath: string): MistakeBank {
+  let data: unknown;
+  try {
+    data = parse(fs.readFileSync(filePath, "utf8"));
+  } catch (e) {
+    throw new MistakeFileError(filePath, `YAML を読めません（${(e as Error).message}）`);
+  }
+  const result = fileSchema.safeParse(data);
+  if (!result.success) {
+    const detail = result.error.issues
+      .map((i) => `${i.path.join(".") || "(全体)"}: ${i.message}`)
+      .join(" / ");
+    throw new MistakeFileError(filePath, `形式が正しくありません（${detail}）`);
+  }
+  // ファイル名を課題 id にそろえる。同じ課題のファイルが2つあると、統計や検証で片方が消えるため。
+  if (path.basename(filePath, ".yaml") !== result.data.assignment) {
+    throw new MistakeFileError(filePath, `ファイル名と assignment「${result.data.assignment}」が一致しません`);
+  }
+  checkEntries(filePath, result.data.entries);
+  return { assignmentId: result.data.assignment, entries: result.data.entries, filePath };
+}
+
 export function loadAllMistakeBanks(dir: string = defaultDir()): MistakeBank[] {
   let files: string[];
   try {
@@ -108,32 +134,98 @@ export function loadAllMistakeBanks(dir: string = defaultDir()): MistakeBank[] {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw new MistakeFileError(dir, `ディレクトリを読めません（${(e as Error).message}）`);
   }
-  const banks: MistakeBank[] = [];
   const yml = files.find((f) => f.endsWith(".yml"));
   if (yml !== undefined) throw new MistakeFileError(path.join(dir, yml), "拡張子は .yaml にしてください");
-  for (const file of files.filter((f) => f.endsWith(".yaml")).sort()) {
-    const filePath = path.join(dir, file);
-    let data: unknown;
+  return files
+    .filter((f) => f.endsWith(".yaml"))
+    .sort()
+    .map((file) => loadMistakeFile(path.join(dir, file)));
+}
+
+const bankCache = new Map<string, MistakeBank | null>();
+const ASSIGNMENT_ID = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * 課題 1 つ分の保存庫を実行時に読む（考察の AI 採点の手本・候補に使う）。プロセスの中でキャッシュする。
+ * 無い・読めない・壊れているときは console.error して null を返す（投げない）。採点は手本・候補なしで続ける。
+ */
+export function getMistakeBank(assignmentId: string, dir: string = defaultDir()): MistakeBank | null {
+  const key = `${dir}\u0000${assignmentId}`;
+  const cached = bankCache.get(key);
+  if (cached !== undefined) return cached;
+  let bank: MistakeBank | null = null;
+  if (!ASSIGNMENT_ID.test(assignmentId)) {
+    console.error(`間違い方の保存庫: 課題 id「${assignmentId}」は読めない形です`);
+  } else {
     try {
-      data = parse(fs.readFileSync(filePath, "utf8"));
+      bank = loadMistakeFile(path.join(dir, `${assignmentId}.yaml`));
     } catch (e) {
-      throw new MistakeFileError(filePath, `YAML を読めません（${(e as Error).message}）`);
+      console.error(`間違い方の保存庫を読めません: ${(e as Error).message}`);
     }
-    const result = fileSchema.safeParse(data);
-    if (!result.success) {
-      const detail = result.error.issues
-        .map((i) => `${i.path.join(".") || "(全体)"}: ${i.message}`)
-        .join(" / ");
-      throw new MistakeFileError(filePath, `形式が正しくありません（${detail}）`);
-    }
-    // ファイル名を課題 id にそろえる。同じ課題のファイルが2つあると、統計や検証で片方が消えるため。
-    if (path.basename(file, ".yaml") !== result.data.assignment) {
-      throw new MistakeFileError(filePath, `ファイル名と assignment「${result.data.assignment}」が一致しません`);
-    }
-    checkEntries(filePath, result.data.entries);
-    banks.push({ assignmentId: result.data.assignment, entries: result.data.entries, filePath });
   }
-  return banks;
+  bankCache.set(key, bank);
+  return bank;
+}
+
+const byId = (a: MistakeEntry, b: MistakeEntry) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** hits が空でなく、すべて考察（ai）の基準に入る例か */
+function isReflectionOnly(e: MistakeEntry, aiIds: ReadonlySet<string>): boolean {
+  return e.hits.length > 0 && e.hits.every((h) => aiIds.has(h));
+}
+
+/** 指示文に載せる手本。example: true の例を id 順に max 件。 */
+export function reflectionExamples(bank: MistakeBank, max: number): MistakeEntry[] {
+  return bank.entries
+    .filter((e) => e.example === true)
+    .sort(byId)
+    .slice(0, Math.max(0, max));
+}
+
+/** AI が選ぶ間違いの候補。hits がすべて考察の基準の例（example を除く）を id 順に max 件。 */
+export function reflectionCandidates(
+  bank: MistakeBank,
+  aiCriterionIds: string[],
+  max: number,
+): { id: string; explain: string }[] {
+  const aiIds = new Set(aiCriterionIds);
+  return bank.entries
+    .filter((e) => e.example !== true && isReflectionOnly(e, aiIds))
+    .sort(byId)
+    .slice(0, Math.max(0, max))
+    .map((e) => ({ id: e.id, explain: e.explain }));
+}
+
+const MAX_EXAMPLES_PER_ASSIGNMENT = 3;
+
+/** 手本（example: true）の付け方を調べる。エラーメッセージの配列を返す（空なら問題なし）。 */
+export function checkMistakeExamples(banks: MistakeBank[], assignments: Assignment[]): string[] {
+  const errors: string[] = [];
+  const byAssignment = new Map(assignments.map((a) => [a.id, a]));
+  for (const bank of banks) {
+    const file = bank.filePath ?? `content/mistakes/${bank.assignmentId}.yaml`;
+    const assignment = byAssignment.get(bank.assignmentId);
+    // 課題が無いことは checkMistakeRefs が報告する
+    if (!assignment) continue;
+    const aiIds = new Set(assignment.criteria.filter((c) => c.check.type === "ai").map((c) => c.id));
+    const examples = bank.entries.filter((e) => e.example === true);
+    if (examples.length > MAX_EXAMPLES_PER_ASSIGNMENT) {
+      errors.push(
+        `${file}: example: true は課題ごとに ${MAX_EXAMPLES_PER_ASSIGNMENT} 件までです（今は ${examples.length} 件）`,
+      );
+    }
+    for (const e of examples) {
+      if (e.type !== "correct" && !isReflectionOnly(e, aiIds)) {
+        errors.push(
+          `${file}: エントリ「${e.id}」に example: true がありますが、correct でも考察だけの例でもありません`,
+        );
+      }
+    }
+    if (aiIds.size > 0 && reflectionCandidates(bank, [...aiIds], 1).length === 0) {
+      errors.push(`${file}: example でない考察だけの例（AI の候補）が 1 件もありません`);
+    }
+  }
+  return errors;
 }
 
 /** 保存庫が実在する課題・基準を指しているか調べる。エラーメッセージの配列を返す（空なら問題なし）。 */

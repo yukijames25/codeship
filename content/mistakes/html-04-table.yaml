@@ -66,6 +66,7 @@ entries:
 
   - id: correct-header-without-tr
     type: correct
+    example: true
     html: |
       <h1>12月のシフト</h1>
       <!-- ここに書きます -->
@@ -581,6 +582,7 @@ entries:
 
   - id: reflection-mismatch-feelings-only
     type: reflection-mismatch
+    example: true
     html: |
       <h1>12月のシフト</h1>
       <!-- ここに書きます -->

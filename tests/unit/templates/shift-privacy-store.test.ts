@@ -33,7 +33,7 @@ describe("shift-privacy store", () => {
     const key = await setupWorkspace(backend, PASS, FAST);
     const row = await addStaff(backend, key, "  山田  ");
     await addShift(backend, { staffId: row.id, date: "2026-12-05", start: "09:00", end: "17:00" });
-    expect(await listStaffNames(backend, key)).toEqual([{ id: row.id, name: "山田" }]);
+    expect(await listStaffNames(backend, key)).toEqual([{ id: row.id, name: "山田", claimed: false, mine: false }]);
     const all = JSON.stringify({
       w: await backend.getWorkspace(),
       s: await backend.listStaff(),
@@ -64,9 +64,9 @@ describe("shift-privacy store", () => {
     const b = await addStaff(backend, key, "佐藤");
     const names = await listStaffNames(backend, key);
     expect(names).toEqual([
-      { id: a.id, name: "山田" },
-      { id: "bad", name: null },
-      { id: b.id, name: "佐藤" },
+      { id: a.id, name: "山田", claimed: false, mine: false },
+      { id: "bad", name: null, claimed: false, mine: false },
+      { id: b.id, name: "佐藤", claimed: false, mine: false },
     ]);
   });
 

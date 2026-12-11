@@ -4,13 +4,18 @@ const generateLink = vi.fn();
 const deleteUser = vi.fn(async () => ({ data: {}, error: null }));
 const updateSelect = vi.fn();
 const update = vi.fn(() => ({ eq: () => ({ select: updateSelect }) }));
-const from = vi.fn(() => ({ update }));
-
-const getUserRoleOrNull = vi.fn<() => Promise<{ userId: string; role: "learner" | "mentor" } | null>>();
-vi.mock("@/lib/auth", () => ({ getUserRoleOrNull }));
-vi.mock("@/lib/supabase/admin", () => ({
-  createSupabaseAdminClient: () => ({ auth: { admin: { generateLink, deleteUser } }, from }),
+const roleSingle = vi.fn(async (): Promise<{ data: { role: string } | null; error: { code: string } | null }> => ({
+  data: { role: "learner" },
+  error: null,
 }));
+const select = vi.fn(() => ({ eq: () => ({ maybeSingle: roleSingle }) }));
+const from = vi.fn(() => ({ update, select }));
+
+const MFA_PENDING_MESSAGE = "確認コードの入力がまだです。ページを読みなおしてください。";
+const getMentorAccess = vi.fn<() => Promise<"ok" | "signed_out" | "not_mentor" | "mfa">>();
+vi.mock("@/lib/auth", () => ({ getMentorAccess, MFA_PENDING_MESSAGE }));
+const createSupabaseAdminClient = vi.fn(() => ({ auth: { admin: { generateLink, deleteUser } }, from }));
+vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient }));
 
 const { createInvite } = await import("@/app/mentor/invite/actions");
 
@@ -34,8 +39,9 @@ function linkResult(createdAt: string) {
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://codeship.example.com");
   generateLink.mockReset();
-  getUserRoleOrNull.mockReset();
-  getUserRoleOrNull.mockResolvedValue({ userId: "mentor", role: "mentor" });
+  getMentorAccess.mockReset();
+  getMentorAccess.mockResolvedValue("ok");
+  createSupabaseAdminClient.mockClear();
   deleteUser.mockClear();
   update.mockClear();
   updateSelect.mockReset();
@@ -96,6 +102,22 @@ describe("createInvite", () => {
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
+  test("登録済みのメールがメンターのものなら、再設定リンクを渡さない", async () => {
+    generateLink.mockImplementation(async ({ type }: { type: string }) =>
+      type === "invite"
+        ? { data: { user: null, properties: null }, error: { status: 422, code: "email_exists", message: "already registered" } }
+        : {
+            data: { user: { id: "mentor-1", created_at: "2026-11-01T00:00:00Z" }, properties: { hashed_token: "rec" } },
+            error: null,
+          },
+    );
+    roleSingle.mockResolvedValueOnce({ data: { role: "mentor" }, error: null });
+    const result = await createInvite(input);
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).not.toContain("token_hash");
+    expect(update).not.toHaveBeenCalled();
+  });
+
   test("パスワード再設定リンクも作れなければ ok:false（ユーザーは消さない）", async () => {
     generateLink.mockImplementation(async ({ type }: { type: string }) =>
       type === "invite"
@@ -108,16 +130,24 @@ describe("createInvite", () => {
   });
 
   test("ログインが切れていたら redirect せず、ログイン切れのメッセージで ok:false", async () => {
-    getUserRoleOrNull.mockResolvedValue(null);
+    getMentorAccess.mockResolvedValue("signed_out");
     const result = await createInvite(input);
     expect(result).toEqual({ ok: false, message: "ログインが切れました。もう一度ログインしてください" });
     expect(generateLink).not.toHaveBeenCalled();
   });
 
   test("メンターでなければ ok:false（リンクを作らない）", async () => {
-    getUserRoleOrNull.mockResolvedValue({ userId: "u", role: "learner" });
+    getMentorAccess.mockResolvedValue("not_mentor");
     const result = await createInvite(input);
     expect(result.ok).toBe(false);
+    expect(generateLink).not.toHaveBeenCalled();
+  });
+
+  test("確認コードの入力がまだ（mfa）なら ok:false。service role のクライアントを作らない", async () => {
+    getMentorAccess.mockResolvedValue("mfa");
+    const result = await createInvite(input);
+    expect(result).toEqual({ ok: false, message: MFA_PENDING_MESSAGE });
+    expect(createSupabaseAdminClient).not.toHaveBeenCalled();
     expect(generateLink).not.toHaveBeenCalled();
   });
 

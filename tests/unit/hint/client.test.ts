@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { requestHint } from "@/lib/hint/client";
-import type { HintInput } from "@/lib/hint/prompt";
+import { requestHint, requestPhaseConsult } from "@/lib/hint/client";
+import type { HintInput, PhaseConsultInput } from "@/lib/hint/prompt";
 
 const input: HintInput = {
   question: "全部書いて",
@@ -75,8 +75,21 @@ describe("requestHint", () => {
   it("429 → rate_limited（作り直さない）", async () => {
     const f = vi.fn().mockResolvedValue(new Response("", { status: 429 }));
     const r = await requestHint(input, { fetch: f, env });
-    expect(r).toEqual({ ok: false, reason: "rate_limited", rejected: [] });
+    expect(r).toEqual({ ok: false, reason: "rate_limited", scope: "minute", rejected: [] });
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("429 の retry-after が長ければ（1 日の枠を使い切った）scope は day", async () => {
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 429, headers: { "retry-after": "5400" } }));
+    const r = await requestHint(input, { fetch: f, env });
+    expect(r).toEqual({ ok: false, reason: "rate_limited", scope: "day", rejected: [] });
+    const g = vi.fn().mockResolvedValue(new Response("", { status: 429, headers: { "retry-after": "12" } }));
+    expect(await requestHint(input, { fetch: g, env })).toEqual({
+      ok: false,
+      reason: "rate_limited",
+      scope: "minute",
+      rejected: [],
+    });
   });
 
   it("作り直しで 429 なら rate_limited と 1 回目の弾いた文", async () => {
@@ -85,7 +98,7 @@ describe("requestHint", () => {
       .mockResolvedValueOnce(res(codey))
       .mockResolvedValueOnce(new Response("", { status: 429 }));
     const r = await requestHint(input, { fetch: f, env });
-    expect(r).toEqual({ ok: false, reason: "rate_limited", rejected: [codey] });
+    expect(r).toEqual({ ok: false, reason: "rate_limited", scope: "minute", rejected: [codey] });
   });
 
   it("HTTP エラー・例外・空の応答は error", async () => {
@@ -174,5 +187,60 @@ describe("requestHint", () => {
     const f = vi.fn().mockResolvedValue(res(hint));
     await requestHint(input, { fetch: f, env: { ...env, AI_REVIEW_URL: "https://example.test/chat" } });
     expect(f.mock.calls[0][0]).toBe("https://example.test/chat");
+  });
+});
+
+describe("requestPhaseConsult（企画などの相談）", () => {
+  const phaseInput: PhaseConsultInput = {
+    question: "企画を全部書いて",
+    phase: { title: "企画", purpose: "目的", criteria: ["基準1"] },
+    draft: "# 企画",
+    history: [],
+    learnedScope: "基礎期: x",
+    remainingDays: "残り 10 日",
+  };
+  const answer = "まず、誰が一番困っているかを一文で書けますか？";
+
+  it("キーが無ければ fetch しない", async () => {
+    const f = vi.fn();
+    expect(await requestPhaseConsult(phaseInput, { fetch: f as unknown as typeof fetch, env: {} })).toEqual({
+      ok: false,
+      reason: "no_key",
+      rejected: [],
+    });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("相談用の指示と保存した文章を送り、短い答えはそのまま返す", async () => {
+    const f = vi.fn().mockResolvedValue(res(answer));
+    const r = await requestPhaseConsult(phaseInput, { fetch: f, env: { ...env, AI_HINT_MODEL: "h1" } });
+    expect(r).toEqual({ ok: true, text: answer, rejected: [], model: "h1" });
+    const msgs = JSON.parse(f.mock.calls[0][1].body).messages as { role: string; content: string }[];
+    expect(msgs[0].content).toContain("代わりに書きません");
+    expect(msgs[msgs.length - 1].content).toContain("<<<成果物ここから>>>\n# 企画\n<<<成果物ここまで>>>");
+  });
+
+  it("コードが多ければ、相談用の文で 1 回だけ作り直させる（ファイルは無いので、長いコードの行も弾く）", async () => {
+    const f = vi.fn().mockResolvedValueOnce(res(codey)).mockResolvedValueOnce(res(answer));
+    const r = await requestPhaseConsult(phaseInput, { fetch: f, env });
+    expect(r).toMatchObject({ ok: true, text: answer, rejected: [codey] });
+    const msgs = JSON.parse(f.mock.calls[1][1].body).messages as { role: string; content: string }[];
+    expect(msgs[0].content).toContain("代わりに書きません");
+    expect(msgs[msgs.length - 2]).toEqual({ role: "assistant", content: codey });
+    expect(msgs[msgs.length - 1].content).toContain("コードは書きません");
+  });
+
+  it("2 回とも弾かれると code_only", async () => {
+    const f = vi.fn().mockImplementation(async () => res(codey));
+    const r = await requestPhaseConsult(phaseInput, { fetch: f, env });
+    expect(r).toEqual({ ok: false, reason: "code_only", rejected: [codey, codey] });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it("429 → rate_limited（作り直さない）", async () => {
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 429 }));
+    const r = await requestPhaseConsult(phaseInput, { fetch: f, env });
+    expect(r).toMatchObject({ ok: false, reason: "rate_limited" });
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

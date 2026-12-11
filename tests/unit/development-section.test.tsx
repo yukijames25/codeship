@@ -71,3 +71,37 @@ describe("DevelopmentSection", () => {
     expect(html).toContain("2版");
   });
 });
+
+describe("DevelopmentSection の前の版", () => {
+  const artifacts = [
+    art("a1", "最初の企画AAA", "2026-12-02T00:00:00Z"),
+    art("a2", "直した企画BBB", "2026-12-03T00:00:00Z"),
+  ];
+  const review: ReviewRow = {
+    id: "r1",
+    artifact_id: "a1",
+    phase: "plan",
+    status: "ok",
+    result: { criteria: [{ id: "c1", verdict: "ok", reason: "古い版への理由OLD" }], summary: "古いまとめ" },
+    model: "m",
+    created_at: "2026-12-02T00:01:00Z",
+  };
+
+  it("前の版の本文と、その版へのレビューを読める", () => {
+    const html = renderToStaticMarkup(
+      <DevelopmentSection statuses={phaseStatuses(artifacts, [review])} artifacts={artifacts} reviews={[review]} />,
+    );
+    expect(html).toContain("前の版（1）");
+    expect(html).toContain("最初の企画AAA");
+    expect(html).toContain("直した企画BBB");
+    expect(html).toContain("古い版への理由OLD");
+  });
+
+  it("版が1つだけなら前の版は出さない", () => {
+    const one = [artifacts[0]];
+    const html = renderToStaticMarkup(
+      <DevelopmentSection statuses={phaseStatuses(one, [])} artifacts={one} reviews={[]} />,
+    );
+    expect(html).not.toContain("前の版");
+  });
+});

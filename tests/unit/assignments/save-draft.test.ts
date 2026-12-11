@@ -113,7 +113,7 @@ describe("saveDraft", () => {
     expect(result).toEqual({
       ok: false,
       conflict: true,
-      message: "別の画面（タブ）で新しい内容が保存されています。ページを再読み込みしてください",
+      message: "別の画面（タブ）で新しい内容が保存されています。ページを読みこみ直してください",
       showToUser: true,
     });
   });

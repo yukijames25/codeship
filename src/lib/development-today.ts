@@ -84,7 +84,8 @@ export function parseTaskTable(md: string): TaskRow[] | null {
 }
 
 /**
- * 開発期の何日目か。開発期に入った日（日本時間）が 1 日目。
+ * タスク分解の何日目か。タスク分解を最初に保存した日（日本時間）が 1 日目。
+ * 表の「1日目」は実装の最初の日なので、開発期に入った日ではなく、表を書いた日から数える。
  * startedAt が日時として読めなければ NaN（どの行にも当たらない）。
  */
 export function developmentDay(startedAt: string, now: Date = new Date()): number {

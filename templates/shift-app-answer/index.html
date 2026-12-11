@@ -53,28 +53,143 @@
 
     <!-- ひらいたあと -->
     <section id="main-screen" hidden>
-      <h2>シフトの一覧</h2>
-      <div class="table-wrap">
-        <table id="shift-table">
-          <thead><tr><th>日付</th><th>時間</th><th>名前</th></tr></thead>
+      <!-- お試しのときだけ: 役を切りかえる（本番では、サーバーが役を決める） -->
+      <div id="trial-row" class="row" hidden>
+        <label class="inline">お試し:
+          <select id="trial-role">
+            <option value="manager">店長</option>
+            <option value="member">スタッフ</option>
+          </select>
+        </label>
+        <button type="button" id="trial-role-button">切りかえる</button>
+      </div>
+
+      <!-- 区切り。「店長」は、役が店長のときだけ出す -->
+      <div class="tabs">
+        <button type="button" id="tab-me">わたし</button>
+        <button type="button" id="tab-all">みんな</button>
+        <button type="button" id="tab-manager">店長</button>
+      </div>
+
+      <!-- 受付の期間（3つの区切りで共通） -->
+      <div class="row">
+        <label class="inline">期間<select id="period-select"></select></label>
+        <button type="button" id="period-button">表示する</button>
+      </div>
+      <p id="period-empty" class="note" hidden>受付の期間は、まだありません（店長がつくります）</p>
+
+      <!-- わたし -->
+      <section id="me-section">
+        <div id="claim-box" hidden>
+          <h2>自分の名前をえらんでください</h2>
+          <div class="row">
+            <select id="claim-select"></select>
+            <button type="button" id="claim-button">この名前にする</button>
+          </div>
+          <p id="claim-empty" class="note" hidden>店長に名前を足してもらってください</p>
+          <p class="note">※ まちがえたら、店長に言ってください</p>
+        </div>
+
+        <div id="my-box">
+          <p id="entry-status"></p>
+          <div id="entry-box" class="form">
+            <label>日付<input id="my-date" type="date"></label>
+            <label>開始<input id="my-start" type="time" step="1800"></label>
+            <label>終了（24時までは 00:00）<input id="my-end" type="time" step="1800"></label>
+            <button type="button" id="my-button">シフトを入れる</button>
+          </div>
+
+          <h2>わたしのシフト</h2>
+          <ul id="my-list"></ul>
+          <p id="my-empty" class="note">この期間は、まだ入っていません</p>
+
+          <div class="row">
+            <label class="inline">取り消す<select id="cancel-select"></select></label>
+            <button type="button" id="cancel-button">取り消す</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- みんな -->
+      <section id="all-section" hidden>
+        <h2>みんなのシフト</h2>
+        <table id="board-table">
+          <thead><tr><th class="day">日付</th><th>入る人</th><th class="diff">不足</th></tr></thead>
           <tbody></tbody>
         </table>
-      </div>
+      </section>
 
-      <h2>シフトを足す</h2>
-      <div class="form">
-        <label>名前<select id="shift-staff"></select></label>
-        <label>日付<input id="shift-date" type="date"></label>
-        <label>開始<input id="shift-start" type="time"></label>
-        <label>終了<input id="shift-end" type="time"></label>
-        <button type="button" id="shift-button">シフトを足す</button>
-      </div>
+      <!-- 店長 -->
+      <section id="manager-section" hidden>
+        <h2>シフトの一覧</h2>
+        <div class="table-wrap">
+          <table id="shift-table">
+            <thead><tr><th>シフト</th><th>状態</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
 
-      <h2>スタッフを足す</h2>
-      <div class="form">
-        <label>名前<input id="staff-name" type="text"></label>
-        <button type="button" id="staff-button">スタッフを足す</button>
-      </div>
+        <h2>シフトを足す</h2>
+        <div class="form">
+          <label>名前<select id="shift-staff"></select></label>
+          <label>日付<input id="shift-date" type="date"></label>
+          <label>開始<input id="shift-start" type="time" step="1800"></label>
+          <label>終了<input id="shift-end" type="time" step="1800"></label>
+          <button type="button" id="shift-button">シフトを足す</button>
+        </div>
+
+        <h2>スタッフを足す</h2>
+        <div class="form">
+          <label>名前<input id="staff-name" type="text"></label>
+          <button type="button" id="staff-button">スタッフを足す</button>
+        </div>
+
+        <h2>受付の期間</h2>
+        <div class="form">
+          <label>はじめ<input id="period-start" type="date"></label>
+          <label>おわり<input id="period-end" type="date"></label>
+          <label>しめきり<input id="period-deadline" type="date"></label>
+          <button type="button" id="period-add-button">期間をつくる</button>
+        </div>
+
+        <h2>しめきり（表示している期間）</h2>
+        <div class="form">
+          <label>しめきり<input id="deadline-date" type="date"></label>
+          <button type="button" id="deadline-button">しめきりを変える</button>
+        </div>
+
+        <h2>必要な人数</h2>
+        <div class="form">
+          <label>曜日
+            <select id="weekday-select">
+              <option>日</option>
+              <option>月</option>
+              <option>火</option>
+              <option>水</option>
+              <option>木</option>
+              <option>金</option>
+              <option>土</option>
+            </select>
+          </label>
+          <label>人数<input id="weekday-required" type="number" min="0" max="99" value="1"></label>
+          <button type="button" id="weekday-button">曜日で決める</button>
+        </div>
+        <div class="form">
+          <label>日付<input id="day-date" type="date"></label>
+          <label>人数<input id="day-required" type="number" min="0" max="99" value="1"></label>
+          <button type="button" id="day-button">この日だけ決める</button>
+          <button type="button" id="day-clear-button">曜日の数に戻す</button>
+        </div>
+
+        <h2>シフトを削る</h2>
+        <div class="form">
+          <label>シフト<select id="trim-select"></select></label>
+          <button type="button" id="cut-button">外す</button>
+          <label>開始<input id="trim-start" type="time" step="1800"></label>
+          <label>終了<input id="trim-end" type="time" step="1800"></label>
+          <button type="button" id="time-button">時間を変える</button>
+        </div>
+      </section>
     </section>
   </main>
   <script type="module" src="app.js"></script>

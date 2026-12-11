@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** メンターだけ（それ以外は requireMentor が 404）。開いただけでは AI を呼ばない。 */
 export default async function MentorAiCheckPage() {
-  const { profile } = await requireMentor();
+  const { profile } = await requireMentor("/mentor/ai-check");
 
   return (
     <>
@@ -17,7 +17,7 @@ export default async function MentorAiCheckPage() {
       <main className="page max-w-page">
         <h1 className="page-title mb-3">AI の接続の確認</h1>
         <p className="mb-8 text-fg-muted">
-          レビューと同じ設定で、AI（Groq）にごく短い依頼を1回だけ送ります。ボタンを押したときだけ送ります。
+          レビューと同じ設定で、AI（Groq）にごく短い依頼を1回だけ送ります。AI_HINT_MODEL でヒントだけ別のモデルにしているときは、そのモデルにも1回送って確かめます。ボタンを押したときだけ送ります。
         </p>
         <AiCheckForm />
       </main>

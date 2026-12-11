@@ -1,6 +1,10 @@
 import "server-only";
 import { getAssignment } from "@/lib/content/load";
 import { tokyoDayRange } from "@/lib/dates";
+import type { PreviousSubmission } from "@/lib/grading/reflection-plan";
+import { gradeReflection } from "@/lib/grading/reflection-service";
+import { countReflectionAiToday, createReflectionServiceDeps } from "@/lib/grading/reflection-store";
+import { reviewConfig } from "@/lib/review/client";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { SubmissionDeps } from "./handle";
 
@@ -33,5 +37,28 @@ export function createSubmissionDeps(): SubmissionDeps {
       return { id: data.id, createdAt: data.created_at };
     },
     now: () => new Date(),
+    // 写す判断（設計書 §8.3）に要る 4 列だけを読む。insert の前に呼ばれるので、今回の提出は含まない
+    async findLatestSubmission(userId, assignmentId): Promise<PreviousSubmission | null> {
+      const { data, error } = await admin
+        .from("submissions")
+        .select("id, content_version, reflection, judgments")
+        .eq("user_id", userId)
+        .eq("assignment_id", assignmentId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle<{ id: string; content_version: string; reflection: string; judgments: unknown }>();
+      if (error) throw new Error(`直前の提出を読めませんでした: ${error.code} ${error.message}`);
+      if (!data) return null;
+      return {
+        id: data.id,
+        contentVersion: data.content_version,
+        reflection: data.reflection,
+        judgments: data.judgments,
+      };
+    },
+    countReflectionAiToday: (userId, todayTokyo) => countReflectionAiToday(admin, userId, todayTokyo),
+    gradeReflection: (input) => gradeReflection(createReflectionServiceDeps(), input),
+    hasAiKey: () => Boolean(reviewConfig(process.env).key),
   };
 }

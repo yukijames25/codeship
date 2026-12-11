@@ -18,7 +18,7 @@
 
 ## 本番の準備
 
-Supabase・Vercel の準備、メンターのアカウント作成、学習者の招待、本番での通し確認、ログインできなくなった学習者への対応（パスワード再設定リンク）の手順は [docs/setup.md](docs/setup.md) を参照してください。
+Supabase・Vercel の準備、メンターのアカウント作成、学習者の招待、本番での通し確認、ログインできなくなった学習者への対応（パスワード再設定リンク）の手順は [docs/setup.md](docs/setup.md) を参照してください。開発期にシフト管理アプリを作るときの、学習者の Supabase の準備は [docs/shift-supabase-setup.md](docs/shift-supabase-setup.md) にあります。
 
 ## 間違い方の保存庫
 

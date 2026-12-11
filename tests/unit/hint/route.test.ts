@@ -102,6 +102,17 @@ describe("POST /api/hint", () => {
     expect(askHint).toHaveBeenLastCalledWith({ question: "q", openPath: null, conversationId: null });
   });
 
+  test("企画などの相談は phase を付けて askHint に渡す。phase が文字列でなければ 400", async () => {
+    askHint.mockResolvedValueOnce({ ok: true, conversationId: CONV, answer: "問い", remaining: 29 });
+    const res = await route.POST(post(JSON.stringify({ question: "q", openPath: null, conversationId: null, phase: "plan" })));
+    expect(res.status).toBe(200);
+    expect(askHint).toHaveBeenCalledWith({ question: "q", openPath: null, conversationId: null, phase: "plan" });
+
+    const bad = await route.POST(post(JSON.stringify({ question: "q", phase: 1 })));
+    expect(bad.status).toBe(400);
+    expect(askHint).toHaveBeenCalledTimes(1);
+  });
+
   test("例外は 500 で、スタックを返さない", async () => {
     askHint.mockRejectedValueOnce(new Error("secret stack"));
     const res = await route.POST(post(JSON.stringify({ question: "q" })));

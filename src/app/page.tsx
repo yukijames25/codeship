@@ -7,12 +7,14 @@ import { nextPhase, phaseStatusLabel, remainingDaysLabel } from "@/lib/developme
 import { Nav } from "./_components/nav";
 import { getLesson } from "@/lib/content/lesson";
 import { lessonsBefore } from "@/lib/course";
+import { submittedIdsOf } from "@/lib/progress";
 import { loadMyProgress } from "./_components/load-progress";
 import { DevelopmentHome } from "./development-home";
 import { DevelopmentTodayView, loadTodayInputs, todayComesFirst, todayViewProps } from "./development-today";
 import { TargetDateSection } from "./target-date/target-date-section";
 import { loadMyDevelopment } from "./development/load-development";
 import { TodayTask } from "./today-task";
+import { BasicsNextLink } from "./basics-next-link";
 
 export const metadata: Metadata = { title: "ホーム | codeship" };
 // ログイン中のユーザーを見るので、ビルド時に静的生成しない
@@ -36,7 +38,7 @@ async function DevelopmentArea({ userId, targetEndDate }: { userId: string; targ
     loadTodayInputs(userId),
   ]);
   const nextId = nextPhase(statuses);
-  const todayProps = todayViewProps(todayInputs.startedAt, todayInputs.tasksBody, new Date());
+  const todayProps = todayViewProps(todayInputs.tasksStartedAt, todayInputs.tasksBody, new Date());
   const today = <DevelopmentTodayView {...todayProps} />;
   const first = todayComesFirst(todayProps);
   return (
@@ -58,11 +60,12 @@ async function DevelopmentArea({ userId, targetEndDate }: { userId: string; targ
 export default async function HomePage() {
   const { userId, profile } = await requireUser();
   const inDevelopment = profile.phase === "development";
-  const { assignments, course, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
+  const { assignments, course, byId, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
   const next = assignments.find((a) => a.id === nextAssignmentId);
   const nextLesson = next ? getLesson(next.lesson) : null;
-  // 0日目の解説のように課題の無い解説も、読んでいなければ先に案内する
-  const earlierLessons = next ? lessonsBefore(course, next.id) : [];
+  // 0日目の解説のように課題の無い解説も、読んでいなければ先に案内する。
+  // ただし提出済みの課題より前の解説は数えない（読んだ印は端末ごとなので、別の端末で振り出しに戻さない）
+  const earlierLessons = next ? lessonsBefore(course, next.id, submittedIdsOf(byId)) : [];
   const remaining = profile.targetEndDate ? daysRemaining(profile.targetEndDate) : null;
 
   return (
@@ -106,9 +109,10 @@ export default async function HomePage() {
           {/* 開発期では、残り日数は「開発期」の欄に出す */}
           {!inDevelopment && remaining !== null && (
             <p className="mt-1">
-              {remaining < 0 ? `目標日を${-remaining}日過ぎています` : `残り${remaining}日`}
+              {remaining < 0 ? `目標の終了日を${-remaining}日過ぎています` : `残り${remaining}日`}
             </p>
           )}
+          {inDevelopment && <BasicsNextLink next={next ? { id: next.id, title: next.title, day: next.day } : null} />}
           <p className="mt-4">
             <Link href="/assignments" className="text-link underline underline-offset-4">
               課題の一覧を見る

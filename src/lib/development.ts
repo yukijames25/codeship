@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PHASE_IDS, PRE_IMPLEMENTATION_PHASES, type PhaseId } from "@/lib/content/phase";
+import { PHASE_IDS, PRE_IMPLEMENTATION_PHASES, getPhase, type PhaseId } from "@/lib/content/phase";
 import { daysRemaining } from "@/lib/dates";
 import type { ReviewResult } from "@/lib/review/result";
 
@@ -91,7 +91,7 @@ export async function canWriteRetro(supabase: SupabaseClient, userId: string): P
 export function remainingDaysLabel(targetEndDate: string | null, now: Date = new Date()): string {
   if (!targetEndDate) return "未設定";
   const days = daysRemaining(targetEndDate, now);
-  return days >= 0 ? `残り ${days} 日` : `目標日を ${-days} 日過ぎています`;
+  return days >= 0 ? `残り ${days} 日` : `目標の終了日を ${-days} 日過ぎています`;
 }
 
 /** ホームに出すフェーズの状態。 */
@@ -112,4 +112,30 @@ export function nextStepAfter(phase: PhaseId): NextStep {
   const pre: readonly PhaseId[] = PRE_IMPLEMENTATION_PHASES;
   const next = pre[pre.indexOf(phase) + 1];
   return next ? { kind: "phase", phase: next } : { kind: "project", href: "/development/project" };
+}
+
+/** フェーズの名前（ふだんはフェーズの YAML から読む。テストでは差しかえる） */
+type TitleOf = (id: PhaseId) => string;
+const phaseTitle: TitleOf = (id) => getPhase(id).title;
+
+/** レビューを受けたあとに出す「次へ」のリンク。ページの上とレビューのすぐ下で同じものを使う */
+export function nextStepLink(phase: PhaseId, titleOf: TitleOf = phaseTitle): { href: string; label: string } {
+  const next = nextStepAfter(phase);
+  if (next.kind === "phase") return { href: `/development/${next.phase}`, label: `次は${titleOf(next.phase)}へ` };
+  if (next.kind === "project") return { href: next.href, label: "次は実装へ" };
+  return { href: next.href, label: "ホームへ戻る" };
+}
+
+/**
+ * 実装の画面に出す注意。実装の前のフェーズで、まだレビューを受けていないものがあれば、その最初のフェーズへ案内する。
+ * 止めはしない（すでに実装を始めた人も使えるように）。全部済んでいれば null。
+ */
+export function reviewFirstLink(
+  statuses: PhaseStatus[],
+  titleOf: TitleOf = phaseTitle,
+): { href: string; text: string; label: string } | null {
+  const phase = nextPhase(statuses);
+  if (!phase) return null;
+  const title = titleOf(phase);
+  return { href: `/development/${phase}`, text: `先に${title}のレビューを受けましょう`, label: `${title}へ` };
 }

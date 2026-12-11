@@ -11,7 +11,7 @@ async function logout() {
   redirect("/login");
 }
 
-const linkClass = "inline-flex min-h-8 items-center rounded px-2 hover:bg-surface-line";
+const linkClass = "inline-flex min-h-8 pointer-coarse:min-h-11 items-center rounded px-2 hover:bg-surface-line";
 
 /** width はページの幅（page / wide）に合わせて、ナビの左右の端をページの本文とそろえる */
 export function Nav({ profile, width = "page" }: { profile: Profile; width?: "page" | "wide" }) {
@@ -39,6 +39,9 @@ export function Nav({ profile, width = "page" }: { profile: Profile; width?: "pa
             </Link>
             <Link href="/mentor/invite" className={linkClass}>
               招待
+            </Link>
+            <Link href="/mentor/examples/shift" className={linkClass}>
+              作例
             </Link>
           </span>
         )}

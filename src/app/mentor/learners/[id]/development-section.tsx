@@ -1,6 +1,6 @@
 import { getPhase } from "@/lib/content/phase";
 import { dateTimeInTokyo } from "@/lib/dates";
-import type { PhaseStatus, ReviewRow } from "@/lib/development";
+import type { ArtifactRow, PhaseStatus, ReviewRow } from "@/lib/development";
 
 function ReviewView({ review, phase }: { review: ReviewRow; phase: PhaseStatus["phase"] }) {
   if (review.status !== "ok" || !review.result) {
@@ -34,8 +34,55 @@ function ReviewView({ review, phase }: { review: ReviewRow; phase: PhaseStatus["
   );
 }
 
-/** 開発期の成果物（フェーズごとの最新版）と最新の AI レビューを、メンターが読む。本文は文字のまま出す */
-export function DevelopmentSection({ statuses }: { statuses: PhaseStatus[] }) {
+/** 前の版（新しい順）と、それぞれの版へのレビュー。閉じておく */
+function OlderVersions({ older, reviews, phase }: { older: ArtifactRow[]; reviews: ReviewRow[]; phase: PhaseStatus["phase"] }) {
+  if (older.length === 0) return null;
+  return (
+    <details>
+      <summary className="cursor-pointer meta">{`前の版（${older.length}）`}</summary>
+      <ul className="mt-2 space-y-4">
+        {older.map((a) => {
+          const mine = reviews.filter((r) => r.artifact_id === a.id);
+          return (
+            <li key={a.id} className="space-y-2 border-t border-line pt-3">
+              <p className="meta">
+                <time dateTime={a.created_at}>{dateTimeInTokyo(a.created_at)}</time>
+              </p>
+              <pre className="whitespace-pre-wrap break-words rounded border border-line bg-surface-raised p-3 text-sm">
+                {a.body}
+              </pre>
+              {mine.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="meta">この版への AI レビュー</h4>
+                  {mine.map((r) => (
+                    <ReviewView key={r.id} review={r} phase={phase} />
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
+const newestFirst = <T extends { created_at: string }>(rows: T[]): T[] =>
+  [...rows].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+/**
+ * 開発期の成果物（フェーズごとの最新版）と最新の AI レビューを、メンターが読む。本文は文字のまま出す。
+ * artifacts / reviews を渡すと、前の版とその版へのレビューも閉じた形で出す（レビューを受けてどう直したかを追える）。
+ */
+export function DevelopmentSection({
+  statuses,
+  artifacts = [],
+  reviews = [],
+}: {
+  statuses: PhaseStatus[];
+  artifacts?: ArtifactRow[];
+  reviews?: ReviewRow[];
+}) {
   return (
     <div className="space-y-4">
       {statuses.map((s) => (
@@ -63,6 +110,11 @@ export function DevelopmentSection({ statuses }: { statuses: PhaseStatus[] }) {
                   <p className="text-fg-muted">まだレビューを受けていません</p>
                 )}
               </div>
+              <OlderVersions
+                older={newestFirst(artifacts.filter((a) => a.phase === s.phase && a.id !== s.latest?.id))}
+                reviews={reviews}
+                phase={s.phase}
+              />
             </>
           )}
         </section>

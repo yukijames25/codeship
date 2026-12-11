@@ -64,6 +64,33 @@ export const inviteInputSchema: z.ZodType<InviteInput> = z.object({
     .nullable(),
 });
 
+/** メンターが学習者の画面から直す内容。日付は null で「未設定」に戻せる。 */
+export interface LearnerProfileInput {
+  id: string;
+  purpose: "job_hunting" | "other";
+  startDate: string | null;
+  targetEndDate: string | null;
+}
+
+const calendarDate = (label: string) =>
+  z
+    .string()
+    .refine((s) => parseCalendarDate(s) !== null, { error: `${label}は YYYY-MM-DD 形式で入力してください` })
+    .nullable();
+
+export const learnerProfileInputSchema: z.ZodType<LearnerProfileInput> = z
+  .object({
+    id: z.uuid({ error: "学習者が見つかりません" }),
+    purpose: z.enum(["job_hunting", "other"], { error: "目的を選んでください" }),
+    startDate: calendarDate("開始日"),
+    targetEndDate: calendarDate("目標の終了日"),
+  })
+  // YYYY-MM-DD は文字列のまま比べられる
+  .refine((v) => !v.startDate || !v.targetEndDate || v.targetEndDate > v.startDate, {
+    error: "目標の終了日は、開始日より後の日付にしてください",
+    path: ["targetEndDate"],
+  });
+
 /** サーバーと Supabase の時計のずれとして許す幅 */
 const CLOCK_SKEW_MS = 5_000;
 

@@ -5,10 +5,10 @@ import { CodeBlock } from "@/app/_components/code-block";
 import { InlineCodeText } from "@/app/_components/inline-code-text";
 import ReactMarkdown from "react-markdown";
 import { requireUser } from "@/lib/auth";
-import { getAssignment } from "@/lib/content/load";
+import { getAssignment, loadAllAssignments } from "@/lib/content/load";
 import { probesFor } from "@/lib/grading/probes";
-import { getLesson } from "@/lib/content/lesson";
-import { writeInLabel, writeTabsOf } from "@/lib/course";
+import { getLesson, loadAllLessons } from "@/lib/content/lesson";
+import { buildCourse, nextAfterAssignment, nextLinkFor, writeInLabel, writeTabsOf } from "@/lib/course";
 import {
   HISTORY_COLUMNS,
   HISTORY_LIMIT,
@@ -70,6 +70,9 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
   const history = (historyRows ?? []).map(toSubmissionSummary);
 
   const lesson = getLesson(assignment.lesson);
+  // 採点結果の下の「次へ」。最後の課題なら、課題一覧ではなくホームへ案内する
+  const nextItem = nextAfterAssignment(buildCourse(loadAllAssignments(), loadAllLessons()), assignment.id);
+  const next = nextItem ? nextLinkFor(nextItem) : { href: "/", label: "ホームへ" };
   const { starter } = assignment;
   const initialFiles = draft
     ? { html: draft.html ?? "", css: draft.css ?? "", js: draft.js ?? "" }
@@ -157,8 +160,10 @@ export default async function AssignmentPage(props: { params: Promise<{ id: stri
           initialTab={assignment.writeIn}
           probes={probesFor(assignment)}
           runSteps={assignment.runSteps ?? null}
+          hasAiCriterion={assignment.criteria.some((c) => c.check.type === "ai")}
           initialHistory={history}
           historyError={historyError !== null}
+          next={next}
         />
       </main>
     </>

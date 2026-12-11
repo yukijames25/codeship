@@ -200,6 +200,7 @@ entries:
 
   - id: correct-answer-in-first-column
     type: correct
+    example: true
     html: |
       <h1>codeship のしくみ</h1>
       <!-- 2列目に、フロントエンド・バックエンド・DB のどれかを書きます -->
@@ -773,6 +774,7 @@ entries:
 
   - id: reflection-mismatch-empty
     type: reflection-mismatch
+    example: true
     html: |
       <h1>codeship のしくみ</h1>
       <!-- 2列目に、フロントエンド・バックエンド・DB のどれかを書きます -->
@@ -789,6 +791,7 @@ entries:
 
   - id: reflection-mismatch-dontknow
     type: reflection-mismatch
+    example: true
     html: |
       <h1>codeship のしくみ</h1>
       <!-- 2列目に、フロントエンド・バックエンド・DB のどれかを書きます -->

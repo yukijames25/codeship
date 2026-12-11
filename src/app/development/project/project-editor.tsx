@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type {
   publishProject,
+  refreshProjectLib,
   restoreProjectVersion,
   saveProjectDraft,
   saveProjectVersion,
@@ -19,7 +20,7 @@ import { filesReducer, initialFilesState, languageOf, sortedPaths, type FilesAct
 import { GuidePanel, type RelatedTitles } from "./guide-panel";
 import { HintPanel, type HintActions } from "./hint-panel";
 import { PreviewPane } from "./preview-pane";
-import { createProjectSync, type SyncStatus } from "./project-sync";
+import { createProjectSync, type ProjectSync, type SyncStatus } from "./project-sync";
 import { PublishPanelView, type Busy, type Message } from "./publish-panel";
 import { VersionListView, versionDate, type VersionItem } from "./version-list";
 
@@ -41,6 +42,7 @@ export interface ProjectActions extends HintActions {
   restoreProjectVersion: typeof restoreProjectVersion;
   publishProject: typeof publishProject;
   unpublishProject: typeof unpublishProject;
+  refreshProjectLib: typeof refreshProjectLib;
 }
 
 export type MobileTab = "editor" | "preview" | "guide" | "hint";
@@ -96,6 +98,55 @@ export function restoreConfirmText(createdAt: string): string {
 export const UNPUBLISH_CONFIRM_TEXT =
   "公開をやめます。いまの URL を開いても、見られなくなります（もう一度公開すると、新しい URL になります）。\nやめますか？";
 
+export const LIB_REFRESH_HELP =
+  "lib/ の中だけを、新しい部品に入れかえます。app.js・index.html・style.css・config.js は変わりません";
+export const LIB_REFRESHED_TEXT = "部品を新しくしました（版にも残しました）";
+const LIB_ALREADY_NEW_TEXT = "部品は、もう新しくなっています";
+
+/**
+ * 「部品を新しくする」を行う。画面の今の中身（未保存の編集をふくむ）を送る。
+ * done ならボタンを隠す。files があれば、画面の中身をそれに入れかえる（版に戻すと同じ）。
+ */
+export async function runLibRefresh(
+  sync: Pick<ProjectSync, "runOp" | "change">,
+  refresh: ProjectActions["refreshProjectLib"],
+  current: () => ProjectFiles,
+): Promise<{ done: boolean; files: ProjectFiles | null; message: Message }> {
+  const r = await sync.runOp((files, baseUpdatedAt) => refresh(files, baseUpdatedAt));
+  if (!r.ok) return { done: false, files: null, message: { text: r.message, tone: "error" } };
+  if (r.versionId === null) {
+    // サーバーは何も書いていないが、同期は送った中身を保存済みとみなすので、画面の中身をもう一度渡す
+    sync.change(current());
+    return { done: true, files: null, message: { text: LIB_ALREADY_NEW_TEXT, tone: "info" } };
+  }
+  return { done: true, files: r.files, message: { text: LIB_REFRESHED_TEXT, tone: "info" } };
+}
+
+/** 保存の欄の「部品を新しくする」ボタンと説明 */
+export function LibRefreshView({
+  busy,
+  conflict,
+  onRefresh,
+}: {
+  busy: Busy;
+  conflict: boolean;
+  onRefresh: () => void;
+}) {
+  return (
+    <div className="space-y-2 border-t border-line pt-3">
+      <p className="meta text-sm">{LIB_REFRESH_HELP}</p>
+      <button
+        type="button"
+        onClick={onRefresh}
+        disabled={busy !== null || conflict}
+        className="btn btn-secondary min-h-11 px-4"
+      >
+        {busy === "lib" ? "入れかえています…" : "部品を新しくする"}
+      </button>
+    </div>
+  );
+}
+
 export function ProjectEditor({
   userId,
   initialFiles,
@@ -106,6 +157,7 @@ export function ProjectEditor({
   guide,
   relatedTitles,
   actions,
+  libOutdated = false,
   initialMobileTab = "editor",
   confirm = (text: string) => window.confirm(text),
 }: {
@@ -121,6 +173,8 @@ export function ProjectEditor({
   /** 道すじに出てくる課題・解説の題名 */
   relatedTitles: RelatedTitles;
   actions: ProjectActions;
+  /** lib/ がシフト管理のひな形より古い（「部品を新しくする」ボタンを出す） */
+  libOutdated?: boolean;
   /** スマホの幅で最初に見せる欄（画面の確認用） */
   initialMobileTab?: MobileTab;
   confirm?: (text: string) => boolean;
@@ -145,6 +199,7 @@ export function ProjectEditor({
   const [url, setUrl] = useState<string | null>(publishedUrl);
   const [publishedId, setPublishedId] = useState<string | null>(publishedVersionId);
   const [note, setNote] = useState("");
+  const [showLibRefresh, setShowLibRefresh] = useState(libOutdated);
   const [tab, setTab] = useState<MobileTab>(guide || initialMobileTab !== "guide" ? initialMobileTab : "editor");
   const skipUnloadPrompt = useRef(false);
   const noteId = useId();
@@ -267,6 +322,17 @@ export function ProjectEditor({
     }
   }
 
+  async function refreshLib() {
+    if (busy || conflict) return;
+    setBusy("lib");
+    setSaveMessage(null);
+    const r = await runLibRefresh(sync, actions.refreshProjectLib, () => stateRef.current.files);
+    setBusy(null);
+    if (r.files) apply({ type: "replace", files: r.files });
+    if (r.done) setShowLibRefresh(false);
+    setSaveMessage(r.message);
+  }
+
   function removeFile(path: string) {
     if (!confirm(removeConfirmText(path))) return;
     apply({ type: "remove", path });
@@ -326,6 +392,7 @@ export function ProjectEditor({
               </button>
             </div>
           </form>
+          {showLibRefresh && <LibRefreshView busy={busy} conflict={conflict} onRefresh={refreshLib} />}
           <p role="status" aria-live="polite" className={`text-sm ${saveMessage?.tone === "error" ? "text-ng" : ""}`}>
             {saveMessage?.text}
           </p>
@@ -365,7 +432,7 @@ export function ProjectEditor({
               <summary className="flex min-h-11 cursor-pointer items-baseline py-2">
                 <span
                   aria-hidden="true"
-                  className="mr-2 inline-block text-xs text-accent transition-transform group-open/guide:rotate-90"
+                  className="mr-2 inline-block text-sm text-accent transition-transform group-open/guide:rotate-90"
                 >
                   ▶
                 </span>
@@ -465,10 +532,10 @@ function ConflictNotice({ onReload }: { onReload: () => void }) {
     <div role="alert" className="rounded border-2 border-ng-strong bg-ng-soft px-4 py-3 text-fg">
       <p className="font-bold text-ng">別の画面（タブ）で、このプロジェクトが変わりました</p>
       <p className="mt-1 text-sm">
-        新しい内容を消さないように、この画面の自動保存を止めました。この画面で書いた内容のうち残したい部分があれば、コピーしてから「読みこみ直す」を押してください。
+        新しい内容を消さないように、この画面の自動保存を止めました。この画面で書いた内容のうち残したい部分があれば、コピーしてから「ページを読みこみ直す」を押してください。
       </p>
       <button type="button" onClick={onReload} className="btn btn-danger mt-3 min-h-11">
-        読みこみ直す
+        ページを読みこみ直す
       </button>
     </div>
   );

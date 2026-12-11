@@ -9,7 +9,7 @@ export function EnterForm() {
   return (
     <form action={formAction} className="space-y-3">
       <button type="submit" className="btn btn-primary" disabled={pending}>
-        開発期へ進む
+        {pending ? "進んでいます…" : "開発期へ進む"}
       </button>
       {state && !state.ok && (
         <p role="alert" className="text-ng">

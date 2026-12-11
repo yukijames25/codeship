@@ -1,6 +1,6 @@
 "use server";
 
-import { getUserRoleOrNull } from "@/lib/auth";
+import { getMentorAccess, MFA_PENDING_MESSAGE } from "@/lib/auth";
 import {
   addDays,
   buildAcceptUrl,
@@ -21,7 +21,8 @@ export type CreateInviteResult =
 
 const GENERIC_ERROR = "招待リンクを作成できませんでした。時間をおいてもう一度お試しください";
 const RECOVERY_ERROR = "パスワード再設定リンクを作成できませんでした。時間をおいてもう一度お試しください";
-const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";
+const NOT_LEARNER_EMAIL = "このメールアドレスは学習者のアカウントではないので、ここではリンクを作れません";
+const SESSION_EXPIRED ="ログインが切れました。もう一度ログインしてください";
 const NOT_MENTOR = "この操作はメンターだけができます";
 
 function isDuplicateEmailError(error: { status?: number; code?: string; message?: string }): boolean {
@@ -35,9 +36,11 @@ function isDuplicateEmailError(error: { status?: number; code?: string; message?
  * ログインが切れていても redirect せず ok:false を返す（入力した内容を画面に残すため）。
  */
 export async function createInvite(input: InviteInput): Promise<CreateInviteResult> {
-  const me = await getUserRoleOrNull().catch(() => null);
-  if (!me) return { ok: false, message: SESSION_EXPIRED };
-  if (me.role !== "mentor") return { ok: false, message: NOT_MENTOR };
+  // 二段階認証まで確かめてから先へ進む（service role・AI はこのあと）
+  const access = await getMentorAccess();
+  if (access === "signed_out") return { ok: false, message: SESSION_EXPIRED };
+  if (access === "not_mentor") return { ok: false, message: NOT_MENTOR };
+  if (access !== "ok") return { ok: false, message: MFA_PENDING_MESSAGE };
 
   const parsed = inviteInputSchema.safeParse(input);
   if (!parsed.success) {
@@ -66,6 +69,19 @@ export async function createInvite(input: InviteInput): Promise<CreateInviteResu
           console.error("generateLink(recovery) failed", recovery.error.status, recovery.error.code);
           return { ok: false, message: RECOVERY_ERROR };
         }
+        // 学習者のリンクだけを渡す。メンターの再設定リンクをここで作ると、二段階認証の前の入口になってしまう
+        const recoveredId = recovery.data.user?.id;
+        if (!recoveredId) return { ok: false, message: RECOVERY_ERROR };
+        const { data: profile, error: profileError } = await admin
+          .from("profiles")
+          .select("role")
+          .eq("id", recoveredId)
+          .maybeSingle<{ role: string }>();
+        if (profileError) {
+          console.error("createInvite profile check failed", profileError.code);
+          return { ok: false, message: RECOVERY_ERROR };
+        }
+        if (profile?.role !== "learner") return { ok: false, message: NOT_LEARNER_EMAIL };
         return {
           ok: true,
           kind: "recovery",

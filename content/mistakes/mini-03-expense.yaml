@@ -2,6 +2,7 @@ assignment: mini-03-expense
 entries:
   - id: correct-clear-all
     type: correct
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -4488,6 +4489,7 @@ entries:
 
   - id: reflection-no-flow
     type: reflection-mismatch
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>
@@ -4630,6 +4632,7 @@ entries:
 
   - id: reflection-no-next
     type: reflection-mismatch
+    example: true
     html: |
       <!-- ここに書きます -->
       <h1>出費メモ</h1>

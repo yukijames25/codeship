@@ -71,7 +71,33 @@ async function openPreview(page: Page, files: Record<string, string>, readySelec
   return frame;
 }
 
-/** お試しモードで合言葉を決め、「山田 花子」とシフトを足して、一覧に出るのを確かめる */
+/** 日本時間の今日から days 日あとの日付（"YYYY-MM-DD"） */
+function jstDay(days: number): string {
+  return new Date(Date.now() + 9 * 60 * 60 * 1000 + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** "YYYY-MM-DD" の曜日（"日"〜"土"） */
+function weekdayOf(date: string): string {
+  return "日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()];
+}
+
+/** 一覧の label の日付の部分（"1/5(火)"） */
+function dayLabel(date: string): string {
+  const [, m, d] = date.split("-").map(Number);
+  return `${m}/${d}(${weekdayOf(date)})`;
+}
+
+/** 店長の「受付の期間」の欄で期間を作る */
+async function makePeriod(target: Page | Frame, start: string, end: string, deadline: string) {
+  await target.locator("#period-start").fill(start);
+  await target.locator("#period-end").fill(end);
+  await target.locator("#period-deadline").fill(deadline);
+  await target.locator("#period-add-button").click();
+  await expect(target.locator("#period-select option", { hasText: `${dayLabel(start)}〜${dayLabel(end)}` })).toBeAttached();
+  await expect(target.locator("#message")).toHaveText("");
+}
+
+/** お試しモードで合言葉を決め、期間と「山田 花子」とシフトを足して、店長の一覧に出るのを確かめる */
 async function addShiftInTrial(target: Page | Frame, { doubleTapSetup = false } = {}) {
   await expect(target.getByText("config.js に Supabase の URL とキーを書いてください")).toBeVisible();
   await target.getByRole("button", { name: "お試しモードで使う" }).click();
@@ -83,16 +109,19 @@ async function addShiftInTrial(target: Page | Frame, { doubleTapSetup = false } 
   await target.locator("#setup-pass2").fill(PASS);
   // 2回押しても、合言葉の設定は1回だけ（2回目は処理の途中なので無視される）
   await target.getByRole("button", { name: "合言葉を決める" }).click({ clickCount: doubleTapSetup ? 2 : 1 });
+  // お試しの最初の役は店長なので、店長の区切りが出ている
+  await expect(target.locator("#manager-section")).toBeVisible();
+  await makePeriod(target, jstDay(1), jstDay(14), jstDay(1));
   await target.locator("#staff-name").fill(NAME);
   await target.getByRole("button", { name: "スタッフを足す" }).click();
   await expect(target.locator("#shift-staff option", { hasText: NAME })).toBeAttached();
-  await target.locator("#shift-date").fill("2026-12-10");
+  await target.locator("#shift-date").fill(jstDay(1));
   await target.locator("#shift-start").fill("09:00");
   await target.locator("#shift-end").fill("17:00");
   await target.getByRole("button", { name: "シフトを足す" }).click();
   const row = target.locator("#shift-table tbody tr");
   await expect(row).toHaveCount(1);
-  await expect(row.locator("td")).toHaveText(["2026-12-10", "09:00〜17:00", NAME]);
+  await expect(row.locator("td")).toHaveText([`${dayLabel(jstDay(1))} 09:00〜17:00 ${NAME}`, ""]);
   await expect(target.locator("#message")).toHaveText("");
 }
 
@@ -171,6 +200,155 @@ test.describe("シフト管理（メンター用の答え）", () => {
     // ログアウトで最初の画面へ戻る
     await page.getByRole("button", { name: "ログアウト" }).click();
     await expect(page.getByRole("button", { name: "お試しモードで使う" })).toBeVisible();
+  });
+
+  test("お試しで、役の切りかえ・名前・期間・全体表の不足・しめきり・人数・外す・時間を変えるが通る", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await serveTemplate(page);
+    await page.goto(`${ORIGIN}/index.html`);
+    const SATO = "さとう";
+    const TANAKA = "たなか";
+    const msg = page.locator("#message");
+    const switchRole = async (role: "manager" | "member") => {
+      await page.locator("#trial-role").selectOption(role);
+      await page.locator("#trial-role-button").click();
+      await expect(page.locator("#tab-manager")).toBeVisible({ visible: role === "manager" });
+      await expect(msg).toHaveText("");
+    };
+    const claim = async (name: string) => {
+      await expect(page.locator("#claim-box")).toBeVisible();
+      await page.locator("#claim-select").selectOption({ label: name });
+      await page.locator("#claim-button").click();
+      await expect(page.locator("#claim-box")).toBeHidden();
+      await expect(msg).toHaveText("");
+    };
+    const addMine = async (date: string) => {
+      await page.locator("#my-date").fill(date);
+      await page.locator("#my-start").fill("09:00");
+      await page.locator("#my-end").fill("17:00");
+      await page.locator("#my-button").click();
+      await expect(page.locator("#my-list li", { hasText: `${dayLabel(date)} 09:00〜17:00` })).toHaveCount(1);
+      await expect(msg).toHaveText("");
+    };
+    const boardRow = (date: string) => page.locator("#board-table tbody tr", { hasText: dayLabel(date) });
+
+    // 合言葉を決める（最初の役は店長）
+    await page.getByRole("button", { name: "お試しモードで使う" }).click();
+    await page.locator("#setup-pass1").fill(PASS);
+    await page.locator("#setup-pass2").fill(PASS);
+    await page.getByRole("button", { name: "合言葉を決める" }).click();
+    await expect(page.locator("#trial-row")).toBeVisible();
+    await expect(page.locator("#tab-manager")).toBeVisible();
+    // 期間が無いときの文
+    await expect(page.locator("#period-empty")).toBeVisible();
+
+    // 店長: 名前を2人と、期間（あしたから14日、しめきり あした）
+    for (const name of [SATO, TANAKA]) {
+      await page.locator("#staff-name").fill(name);
+      await page.locator("#staff-button").click();
+      await expect(page.locator("#shift-staff option", { hasText: name })).toBeAttached();
+    }
+    await makePeriod(page, jstDay(1), jstDay(14), jstDay(1));
+    await expect(page.locator("#period-empty")).toBeHidden();
+
+    // スタッフに切りかえると、店長の区切りが消え、名前をえらぶ欄が出る
+    await switchRole("member");
+    await expect(page.locator("#manager-section")).toBeHidden();
+    await expect(page.locator("#staff-name")).toBeHidden();
+    await claim(SATO);
+    await expect(page.locator("#entry-status")).toContainText("分は");
+    await expect(page.locator("#entry-box")).toBeVisible();
+    // あさってと、その2日あとに入れる（おそい日を先に）
+    await addMine(jstDay(4));
+    await addMine(jstDay(2));
+    await expect(page.locator("#my-list li").first()).toContainText(dayLabel(jstDay(2)));
+
+    // みんな: 入れた日は不足が空、だれもいない日は赤の -1
+    await page.locator("#tab-all").click();
+    await expect(page.locator("#all-section")).toBeVisible();
+    await expect(page.locator("#me-section")).toBeHidden();
+    await expect(page.locator("#board-table tbody tr")).toHaveCount(14);
+    await expect(boardRow(jstDay(2)).locator("td")).toHaveText([dayLabel(jstDay(2)), `${SATO} 09:00〜17:00`, ""]);
+    await expect(boardRow(jstDay(1)).locator("td").nth(2)).toHaveText("-1");
+    await expect(boardRow(jstDay(1)).locator("td").nth(2)).toHaveClass(/short/);
+    await expect(boardRow(jstDay(2)).locator("td").nth(2)).not.toHaveClass(/short/);
+
+    // 店長: しめきりがきのうの2つめの期間を作る
+    await switchRole("manager");
+    await makePeriod(page, jstDay(15), jstDay(21), jstDay(-1));
+
+    // スタッフで2つめの期間を表示すると、入力の欄が隠れて「しめきりました」
+    await switchRole("member");
+    await claim(SATO);
+    const second = await page.locator("#period-select option").nth(1).getAttribute("value");
+    await page.locator("#period-select").selectOption(second ?? "");
+    await page.locator("#period-button").click();
+    await expect(page.locator("#entry-status")).toHaveText("しめきりました");
+    await expect(page.locator("#entry-box")).toBeHidden();
+    // ほかのボタンを押したあとも隠れたまま（2回押し防止が disabled を戻しても）
+    await page.locator("#cancel-button").click();
+    await expect(msg).toHaveText("シフトをえらんでください");
+    await expect(page.locator("#entry-box")).toBeHidden();
+    // 1つめの期間に戻すと、また入れられる
+    const first = await page.locator("#period-select option").nth(0).getAttribute("value");
+    await page.locator("#period-select").selectOption(first ?? "");
+    await page.locator("#period-button").click();
+    await expect(page.locator("#entry-box")).toBeVisible();
+
+    // 店長: だれもいない日（あした）の曜日を2人にすると -2
+    await switchRole("manager");
+    await page.locator("#weekday-select").selectOption(weekdayOf(jstDay(1)));
+    await page.locator("#weekday-required").fill("2");
+    await page.locator("#weekday-button").click();
+    await expect(msg).toHaveText("");
+    await page.locator("#tab-all").click();
+    await expect(boardRow(jstDay(1)).locator("td").nth(2)).toHaveText("-2");
+
+    // 店長: あさってのシフトを外すと、全体表から消えて不足が出て、一覧に「外した」
+    await page.locator("#tab-manager").click();
+    await page.locator("#trim-select").selectOption({ label: `${dayLabel(jstDay(2))} 09:00〜17:00 ${SATO}` });
+    await page.locator("#cut-button").click();
+    await expect(msg).toHaveText("");
+    const cutRow = page.locator("#shift-table tbody tr", { hasText: dayLabel(jstDay(2)) });
+    await expect(cutRow.locator("td").nth(1)).toHaveText("外した");
+    await expect(page.locator("#trim-select option", { hasText: dayLabel(jstDay(2)) })).toHaveCount(0);
+    // もう1つのシフトの時間を変える
+    await page.locator("#trim-select").selectOption({ label: `${dayLabel(jstDay(4))} 09:00〜17:00 ${SATO}` });
+    await page.locator("#trim-start").fill("09:00");
+    await page.locator("#trim-end").fill("13:00");
+    await page.locator("#time-button").click();
+    await expect(msg).toHaveText("");
+    await expect(page.locator("#shift-table tbody tr", { hasText: dayLabel(jstDay(4)) }).locator("td")).toHaveText([
+      `${dayLabel(jstDay(4))} 09:00〜13:00 ${SATO}`,
+      "時間を変えた",
+    ]);
+    await page.locator("#tab-all").click();
+    await expect(boardRow(jstDay(2)).locator("td").nth(1)).toHaveText("");
+    await expect(boardRow(jstDay(2)).locator("td").nth(2)).toHaveText("-1");
+    await expect(boardRow(jstDay(4)).locator("td").nth(1)).toHaveText(`${SATO} 09:00〜13:00`);
+
+    // スタッフで同じ名前をえらび直すと、「店長が外しました」「店長が時間を変えました」
+    await switchRole("member");
+    await claim(SATO);
+    await expect(page.locator("#my-list li", { hasText: dayLabel(jstDay(2)) })).toContainText("店長が外しました");
+    await expect(page.locator("#my-list li", { hasText: dayLabel(jstDay(4)) })).toContainText("店長が時間を変えました");
+    // 外された行も、時間を変えられた行も、取り消しの select には出ない
+    await expect(page.locator("#cancel-select option")).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    // 読みこみ直しても、役（スタッフ）が残る
+    await page.reload();
+    await page.getByRole("button", { name: "お試しモードで使う" }).click();
+    await page.locator("#unlock-pass").fill(PASS);
+    await page.getByRole("button", { name: "ひらく" }).click();
+    await expect(page.locator("#me-section")).toBeVisible();
+    await expect(page.locator("#trial-role")).toHaveValue("member");
+    await expect(page.locator("#tab-manager")).toBeHidden();
+    await expect(page.locator("#manager-section")).toBeHidden();
+    expect(errors).toEqual([]);
   });
 });
 

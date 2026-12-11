@@ -78,6 +78,8 @@ test("shift-privacy の crypto.js と store.js を import するモジュール�
     "lib/crypto.js": template("crypto.js"),
     "lib/store.js": template("store.js"),
     "lib/memory-backend.js": template("memory-backend.js"),
+    "lib/local-backend.js": template("local-backend.js"),
+    "lib/rules.js": template("rules.js"),
     "app.js": `
 import { setupWorkspace, addStaff, listStaffNames, unlock } from "./lib/store.js";
 import { createMemoryBackend } from "./lib/memory-backend.js";

@@ -60,6 +60,7 @@ entries:
     explain: 正解です。エラーのわけ（`error.message`）は、付けても付けなくてもかまいません。
   - id: correct-const-arrow
     type: correct
+    example: true
     html: |
       <h1>メモの保存</h1>
       <p>
@@ -2500,6 +2501,7 @@ entries:
     explain: 解説の例をそのまま写しています。この課題のボタンの `id` は `save`、メッセージの場所は `message` で、呼ぶのは `slowSave(メモ)` です。
   - id: reflection-about-double
     type: reflection-mismatch
+    example: true
     html: |
       <h1>メモの保存</h1>
       <p>
@@ -2560,6 +2562,7 @@ entries:
     explain: 考察が、2回押しを防ぐ話だけになっています。確かめ方の 3. で、エラーのあとボタンがどうなったか、なぜ `finally` に書くかを書きます。
   - id: reflection-empty-words
     type: reflection-mismatch
+    example: true
     html: |
       <h1>メモの保存</h1>
       <p>

@@ -10,7 +10,9 @@ import {
   HINT_THINKING,
   HintAnswerText,
   HintPanelView,
+  PHASE_HINT_COPY,
   canSend,
+  hintConversationKey,
   hintReducer,
   postHint,
   shouldForgetConversation,
@@ -23,7 +25,7 @@ import {
   type HintState,
 } from "@/app/development/project/hint-panel";
 import { HINT_QUESTION_MAX } from "@/config/limits";
-import { CONVERSATION_NOT_FOUND, LOAD_FAILED, SESSION_EXPIRED } from "@/lib/hint/messages";
+import { CONVERSATION_NOT_FOUND, HINT_AI_NOTICE, LOAD_FAILED, SESSION_EXPIRED } from "@/lib/hint/messages";
 
 const CONV = "11111111-2222-3333-4444-555555555555";
 const CODE_ONLY = "ヒントにできませんでした。聞き方を変えてみてください";
@@ -349,6 +351,15 @@ describe("HintPanelView", () => {
     expect(view({ ...initialHintState, remaining: 7 })).toContain("今日あと 7 回");
   });
 
+  it("外部の AI に送られる注意書きを、やりとりがあってもいつも出し、質問の欄の説明にする", () => {
+    expect(HINT_AI_NOTICE).toContain("外部の AI サービス（Groq）");
+    const withItems = { ...initialHintState, items: [{ id: "u1", kind: "user" as const, body: "q" }] };
+    for (const html of [view(initialHintState), view(withItems)]) {
+      expect(html).toMatch(new RegExp(`<p id="([^"]*)-notice" class="[^"]*">${HINT_AI_NOTICE}</p>`));
+      expect(html).toMatch(/<textarea[^>]* aria-describedby="([^" ]*)-notice \1-count"/);
+    }
+  });
+
   it("今日の回数を使いきったら、送るボタンを止めて上限の文を出す", () => {
     const html = view({ ...initialHintState, remaining: 0 }, "質問");
     expect(html).toMatch(/<button type="submit" disabled=""[^>]*>送る</);
@@ -462,5 +473,48 @@ describe("読み上げ", () => {
     expect(s.announce).toBe("");
     s = hintReducer(s, { type: "failed", request: 2, message: CODE_ONLY });
     expect(s.announce).toBe(CODE_ONLY);
+  });
+});
+
+describe("企画などの相談（phase 付き）", () => {
+  it("会話を覚えるキーを段階ごとに分ける（実装の相談のキーは今のまま）", () => {
+    expect(hintConversationKey("u1")).toBe("codeship:hint-conversation:u1");
+    expect(hintConversationKey("u1", "plan")).toBe("codeship:hint-conversation:u1:plan");
+    expect(hintConversationKey("u1", "requirements")).not.toBe(hintConversationKey("u1", "plan"));
+  });
+
+  it("sendHint は phase を付けて聞く（実装の相談では付けない）", async () => {
+    const ask = vi.fn(
+      async (input: AskHintInput): Promise<AskHintResult> => ({
+        ok: true,
+        conversationId: input.conversationId ?? CONV,
+        answer: "a",
+        remaining: 1,
+      }),
+    );
+    const st = store();
+    await sendHint({ question: "q", state: st.get(), dispatch: st.dispatch, ask, flush: async () => true, openPath: null, phase: "plan" });
+    expect(ask.mock.calls[0][0]).toEqual({ question: "q", openPath: null, conversationId: null, phase: "plan" });
+  });
+
+  it("相談用の説明と注意書きを出し、実装の相談の文は出さない", () => {
+    const html = renderToStaticMarkup(
+      <HintPanelView
+        state={initialHintState}
+        draft=""
+        onDraft={() => {}}
+        onSend={() => {}}
+        onReset={() => {}}
+        copy={PHASE_HINT_COPY}
+      />,
+    );
+    expect(PHASE_HINT_COPY.notice).toContain("外部の AI サービス（Groq）");
+    expect(PHASE_HINT_COPY.notice).toContain("保存した最新の文章");
+    expect(html).toContain(PHASE_HINT_COPY.intro);
+    expect(html).toContain(PHASE_HINT_COPY.notice);
+    expect(html).toContain(PHASE_HINT_COPY.empty);
+    expect(html).not.toContain(HINT_INTRO);
+    expect(html).not.toContain(HINT_AI_NOTICE);
+    expect(html).not.toContain("プロジェクトのコード");
   });
 });

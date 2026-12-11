@@ -72,7 +72,7 @@ export function VersionView({
           {paths.map((p) => (
             <details key={p} className="group panel" open={p === "index.html"}>
               <summary className="flex min-h-11 cursor-pointer items-center px-3 font-mono text-sm break-all">
-                <span aria-hidden="true" className="mr-2 inline-block text-xs text-accent transition-transform group-open:rotate-90">▶</span>
+                <span aria-hidden="true" className="mr-2 inline-block text-sm text-accent transition-transform group-open:rotate-90">▶</span>
                 {p}
               </summary>
               {typeof version.files[p] === "string" ? (

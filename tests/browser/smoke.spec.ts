@@ -59,3 +59,9 @@ test("ログインしていないとき /mentor はログインへ送られる",
   await page.goto(new URL("/mentor", baseURL).toString());
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("ログインしていないとき /mentor/examples/shift（作例）はログインへ送られる", async ({ page }) => {
+  if (!baseURL) throw new Error("E2E_BASE_URL を設定してください");
+  await page.goto(new URL("/mentor/examples/shift", baseURL).toString());
+  await expect(page).toHaveURL(/\/login/);
+});

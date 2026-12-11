@@ -19,6 +19,7 @@ entries:
 
   - id: correct-one-line-no-last-semicolon
     type: correct
+    example: true
     html: |
       <h1>図書館だより</h1>
       <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
@@ -623,6 +624,7 @@ entries:
   # ---- reflection-mismatch（考察とコードが合っていない） ----
   - id: reflection-padding-as-margin
     type: reflection-mismatch
+    example: true
     html: |
       <h1>図書館だより</h1>
       <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>
@@ -655,6 +657,7 @@ entries:
 
   - id: reflection-no-comparison
     type: reflection-mismatch
+    example: true
     html: |
       <h1>図書館だより</h1>
       <p>明日は図書館がお休みです。本の返却は、入り口のポストにどうぞ。</p>

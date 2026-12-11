@@ -17,6 +17,7 @@ const TABLES = [
   "ai_conversations",
   "ai_messages",
   "target_date_changes",
+  "error_logs",
 ] as const;
 
 let t: TestDb;
@@ -230,6 +231,21 @@ describe("submissions", () => {
       [id],
     );
     expect(rows).toEqual([{ score: 10 }]);
+  });
+
+  test("学習者は自分の judgments を update できない（考察の判定の偽造防止）", async () => {
+    const id = await insertSubmission(A, 10);
+    await t.asUser(A);
+    const forged = JSON.stringify([{ criterionId: "reflection", status: "ok", by: "ai", aiRev: 9 }]);
+    await expect(
+      t.db.query("update submissions set judgments = $1::jsonb, status = 'graded' where id = $2", [forged, id]),
+    ).rejects.toThrow(/permission denied/);
+    await t.reset();
+    const { rows } = await t.db.query<{ judgments: unknown; status: string }>(
+      "select judgments, status from submissions where id = $1",
+      [id],
+    );
+    expect(rows).toEqual([{ judgments: [], status: "graded" }]);
   });
 
   test("学習者は submissions を delete / truncate できない", async () => {
@@ -509,6 +525,7 @@ describe("日時列", () => {
         "ai_messages.created_at",
         "artifact_reviews.created_at",
         "drafts.updated_at",
+        "error_logs.created_at",
         "phase_artifacts.created_at",
         "profiles.created_at",
       ].map((col) => ({ col, is_nullable: "NO", column_default: "now()" })),

@@ -39,6 +39,7 @@ entries:
 
   - id: correct-age-first
     type: correct
+    example: true
     js: |
       // ここに書きます
       let years = 4;
@@ -575,6 +576,7 @@ entries:
   # ---------- reflection-mismatch ----------
   - id: reflection-says-both-quoted
     type: reflection-mismatch
+    example: true
     js: |
       // ここに書きます
       let name = "ミケ";
@@ -599,6 +601,7 @@ entries:
 
   - id: reflection-about-calc-task
     type: reflection-mismatch
+    example: true
     js: |
       // ここに書きます
       let name = "ミケ";

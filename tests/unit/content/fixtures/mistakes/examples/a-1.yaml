@@ -1,0 +1,49 @@
+assignment: a-1
+entries:
+  - id: ok-b
+    type: correct
+    js: |
+      console.log("b");
+    explain: 正解です。
+  - id: ok-a
+    type: correct
+    example: true
+    js: |
+      console.log("a");
+    explain: 正解です。
+  - id: refl-c
+    type: reflection-mismatch
+    js: |
+      console.log("c");
+    reflection: ちがうことを書きました。
+    hits: [c-ai]
+    explain: 考察 c の説明です。
+  - id: refl-a
+    type: reflection-mismatch
+    example: true
+    js: |
+      console.log("a2");
+    reflection: 感想だけです。
+    hits: [c-ai]
+    explain: 考察 a の説明です。
+  - id: refl-b
+    type: reflection-mismatch
+    js: |
+      console.log("b2");
+    reflection: 短いです。
+    hits: [c-ai]
+    explain: 考察 b の説明です。
+  - id: refl-d
+    type: reflection-mismatch
+    js: |
+      console.log("d2");
+    reflection: ほかのことです。
+    hits: [c-ai]
+    explain: 考察 d の説明です。
+  - id: both-1
+    type: misconception
+    js: |
+      console.log("x");
+    reflection: x です。
+    hits: [c-1, c-ai]
+    explain: コードの説明です。
