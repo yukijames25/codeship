@@ -30,7 +30,8 @@ import { handleSubmission, type NewSubmissionRow, type SubmissionDeps } from "@/
 
 /**
  * 発展課題（track: extra）の仕組みのテスト（設計書 2026-12-11 §5）。
- * 本物の発展課題はまだ無いので、本物の content をテスト用の一時ディレクトリに写し、そこへ発展課題を足して確かめる。
+ * 本物の content のうち必須だけをテスト用の一時ディレクトリに写し、そこへテスト用の発展課題を足して確かめる。
+ * （本物の発展課題 ext-*.yaml・ext-*.md は写しません。並びや「次へ」をテスト用の3問だけで確かめるためです。）
  */
 
 const REPO = path.join(__dirname, "..", "..", "..");
@@ -71,8 +72,9 @@ beforeAll(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "codeship-extra-"));
   withExtras = path.join(root, "content", "assignments");
   lessonsWithExtras = path.join(root, "content", "lessons");
-  fs.cpSync(path.join(REPO, "content", "assignments"), withExtras, { recursive: true });
-  fs.cpSync(path.join(REPO, "content", "lessons"), lessonsWithExtras, { recursive: true });
+  const coreOnly = (src: string) => !path.basename(src).startsWith("ext-");
+  fs.cpSync(path.join(REPO, "content", "assignments"), withExtras, { recursive: true, filter: coreOnly });
+  fs.cpSync(path.join(REPO, "content", "lessons"), lessonsWithExtras, { recursive: true, filter: coreOnly });
   // わざと必須と同じ day・order にして、必須の流れにまざらないことを確かめる
   fs.writeFileSync(path.join(withExtras, "ext-02-b.yaml"), extraYaml("ext-02-b", 8, 1, "ext-02-b"));
   fs.writeFileSync(path.join(withExtras, "ext-01-a.yaml"), extraYaml("ext-01-a", 8, 0, "ext-01-a"));
