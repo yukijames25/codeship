@@ -1,0 +1,1996 @@
+assignment: ext-08-delete
+entries:
+  - id: correct-basic
+    type: correct
+    example: true
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。ボタンを作って `li` の中に入れ、押したときの関数の中で `expenses.splice(i, 1)` で1件だけ取り除き、`render()` で作り直しています。"
+
+  - id: correct-arrow-const
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.textContent = "消す";
+          deleteButton.addEventListener("click", () => {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(deleteButton);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      splice(i) にすると、パンから後ろの3件がまとめて消えて、ジュースに150円 と 合計150円 だけになりました。2つ目の数は「何件消すか」で、無いと最後まで消してしまいます。render(); を消したときは、ボタンを押しても一覧も合計もそのままでしたが、console.log では 3 が出ました。expenses からは1件減っていても、画面を作り直す render を呼ばないと、画面には映らないからだと思います。
+    explain: "正解です。`const` や `=>`（アロー関数）も、別の書き方です。この講座では `let` と `function` で書きます。"
+
+  - id: correct-foreach-index
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        const list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        expenses.forEach((expense, index) => {
+          const li = document.createElement("li");
+          li.textContent = `${expense.item}に${expense.price}円`;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", () => {
+            expenses.splice(index, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total += expense.price;
+        });
+        document.getElementById("total").textContent = `合計${total}円`;
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。`forEach` の関数の2つ目の引数 `index` にも、何番目かが入ります。`` `${…}` ``（テンプレート文字列）も、文字をつなぐ書き方です。"
+
+  - id: correct-for-of-indexof
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (const expense of expenses) {
+          let li = document.createElement("li");
+          li.textContent = expense.item + "に" + expense.price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(expenses.indexOf(expense), 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expense.price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。`for (const expense of expenses)` で回し、押したときに `indexOf` で、その出費が今何番目かを探してから `splice` しています。"
+
+  - id: correct-onclick-property
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.onclick = function () {
+            expenses.splice(i, 1);
+            render();
+          };
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。`button.onclick = function () { … }` も、押したときの動きを決める書き方です。この講座では `addEventListener(\"click\", …)` で書きます。"
+
+  - id: correct-named-function
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function removeExpense(index) {
+        expenses.splice(index, 1);
+        render();
+      }
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            removeExpense(i);
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。取り除いて作り直す手順を `removeExpense` という関数にまとめ、押したときに `removeExpense(i)` と呼んでいます。"
+
+  - id: correct-delegation-dataset
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.dataset.index = i;
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("list").addEventListener("click", function (event) {
+        if (event.target.tagName === "BUTTON") {
+          expenses.splice(Number(event.target.dataset.index), 1);
+          render();
+        }
+      });
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。ボタンに `data-index` で番号を持たせ、一覧 `#list` に1つだけ付けた `click` で、押されたボタンの番号を読んで取り除いています。ボタンごとに付ける書き方とは別のやり方です。"
+
+  - id: correct-innerhtml-onclick
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function removeExpense(index) {
+        expenses.splice(index, 1);
+        render();
+      }
+
+      function render() {
+        let list = document.getElementById("list");
+        list.innerHTML = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          list.innerHTML += "<li>" + expenses[i].item + "に" + expenses[i].price + "円" +
+            '<button type="button" onclick="removeExpense(' + i + ')">消す</button></li>';
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").innerHTML = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。`innerHTML` で行とボタンを文字で作り、HTML の `onclick=\"removeExpense(1)\"` のように番号を書きこんでいます。この講座では `createElement` と `addEventListener` で書きます。"
+
+  - id: correct-to-spliced
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses = expenses.toSpliced(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。`toSpliced(i, 1)` は、1件を取り除いた新しい配列を返します。それを `expenses` に入れ直しています。この講座では `splice` で書きます。"
+
+  - id: correct-prepend-input-button
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("input");
+          button.type = "button";
+          button.value = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.prepend(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    explain: "正解です。`<input type=\"button\">` もボタンになり、`prepend` で行の前に入れても、押した行が消えます。この講座では `button` を作り、`appendChild` で後ろに入れます。"
+
+  - id: correct-no-semicolons
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button")
+          button.type = "button"
+          button.textContent = "消す"
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1)
+            render()
+          })
+          li.appendChild(button)
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2では、パンを消すつもりが、パン、電車、ノートの3つが消えました。splice の2つ目の数は、消す数です。3では、画面はそのままで、出力は3でした。配列は変わっても、render をしないと、画面は前のままだからです。
+    explain: "正解です。行の終わりの `;` は、無くても動きます。この講座では付けて書きます。"
+
+  - id: blind-hardcoded-result
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+      expenses.splice(1, 1);
+      expenses.splice(2, 1);
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. と 3. をやってみましたが、何も変わりませんでした。
+    explain: "ボタンを押したときの動きを書かずに、最初から2件を取り除いています。採点では見えませんが、ほかの行の「消す」を押しても何も起きません。押したときの関数の中で `splice(i, 1)` しましょう。"
+
+  - id: misconception-no-render
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "`splice` で配列からは取り除けていますが、`render()` を呼んでいないので、画面が作り直されません。配列を変えても、画面は自分では変わりません。"
+
+  - id: misconception-splice-no-count
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-third]
+    explain: "`splice(i)` のように2つ目の数（何件）を書かないと、押した行から最後まで全部を取り除きます。1件だけなら `splice(i, 1)` です。"
+
+  - id: misconception-splice-fixed-index
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(1, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-third]
+    explain: "`splice(1, 1)` は、どのボタンを押しても1番目（2行目）を取り除きます。1つ目の数には、押した行の番号 `i` を入れましょう。"
+
+  - id: misconception-pop
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.pop();
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-third, uses-splice]
+    explain: "`pop()` は、いつも最後の1件を取り除きます。押した行を取り除くには、`splice(i, 1)` で番号を指定します。"
+
+  - id: misconception-shift
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.shift();
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, uses-splice]
+    explain: "`shift()` は、いつも最初の1件を取り除きます。押した行を取り除くには、`splice(i, 1)` で番号を指定します。"
+
+  - id: misconception-remove-li-only
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            li.remove();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, uses-splice]
+    explain: "画面の `li` を消しただけで、`expenses` には残っているので、合計が変わりません。`expenses.splice(i, 1)` で配列から取り除き、`render()` で作り直しましょう。"
+
+  - id: misconception-delete-operator
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            delete expenses[i];
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-third, uses-splice]
+    explain: "`delete expenses[i]` は、その場所を空っぽにするだけで、後ろをつめません。配列の長さは変わらず、空の場所の `.item` を読んでエラーになります。`splice(i, 1)` を使いましょう。"
+
+  - id: misconception-var-loop
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (var i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "for 文の `i` を `var` にすると、どのボタンも同じ1つの `i` を見ます。押すときには `i` は最後の数（4）になっていて、何も取り除けません。`let` に戻しましょう。"
+
+  - id: misconception-button-before-text
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "ボタンを入れたあとで `li.textContent = …` をすると、`li` の中がまるごと書きかわり、ボタンが消えます。ボタンは、`textContent` の行より後ろで入れましょう。"
+
+  - id: misconception-button-in-list
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          list.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "ボタンを `list`（`ul`）に直接入れているので、行の `li` の中にありません。`ul` の中には `li` だけを入れ、ボタンは `li.appendChild(button)` で行の中に入れましょう。"
+
+  - id: misconception-splice-item
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(expenses[i], 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first]
+    explain: "`splice` の1つ目には、出費そのものではなく、番号（何番目か）を入れます。出費を入れると番号として読めず、0番目（最初の行）が取り除かれます。`splice(i, 1)` にしましょう。"
+
+  - id: misconception-slice
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.slice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, uses-splice]
+    explain: "`slice` は、一部を写した新しい配列を返すだけで、元の配列は変えません。名前が似ていますが、取り除くのは `splice` です。"
+
+  - id: misconception-splice-args-swapped
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(1, i);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-third]
+    explain: "`splice` の `( )` は、1つ目が「何番目から」、2つ目が「何件」です。`splice(1, i)` だと、押した行の番号の数だけ、2行目から取り除きます。`splice(i, 1)` にしましょう。"
+
+  - id: misconception-handler-called
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function removeExpense(index) {
+        expenses.splice(index, 1);
+        render();
+      }
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", removeExpense(i));
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, keeps-third]
+    explain: "`addEventListener(\"click\", removeExpense(i))` のように `()` を付けて渡すと、押す前に、作るそばから動いてしまいます。`function () { removeExpense(i); }` のように、関数で包んで渡しましょう。"
+
+  - id: misconception-render-before-splice
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            render();
+            expenses.splice(i, 1);
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "`render()` を、`splice` より前に呼んでいます。作り直したあとで取り除くので、画面には、取り除く前の一覧が出たままになります。取り除いてから `render()` を呼びましょう。"
+
+  - id: off-by-one-plus-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i + 1, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-third]
+    explain: "番号は 0 から数えるので、`i` がそのまま押した行の番号です。`i + 1` にすると、1つ下の行が消えます。"
+
+  - id: off-by-one-minus-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i - 1, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, keeps-third]
+    explain: "番号は 0 から数えるので、`i` がそのまま押した行の番号です。`i - 1` にすると、1つ上の行が消えます。"
+
+  - id: typo-splice-capital
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.Splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, uses-splice]
+    explain: "`Splice` ではなく、すべて小文字の `splice` です。大文字にすると、押したときに「関数ではありません」というエラーになります。"
+
+  - id: typo-click-capital
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("Click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "イベントの名前は、小文字の `\"click\"` です。`\"Click\"` と書くと、押しても何も起きません。"
+
+  - id: typo-button-tag
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("buton");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "`createElement(\"buton\")` のように名前をまちがえると、ボタンではない部品ができて、押せません。`\"button\"` と書きましょう。"
+
+  - id: typo-appendchild-case
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendchild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, keeps-third]
+    explain: "`appendchild` ではなく、`C` が大文字の `appendChild` です。まちがえると、一覧を作るところでエラーになり、行が1つも出ません。"
+
+  - id: typo-render-capital
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            Render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "関数の名前は `render` です。`Render()` と書くと、「見つかりません」というエラーになり、画面が作り直されません。"
+
+  - id: typo-expense-singular
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expense.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "配列の名前は `expenses`（最後に `s`）です。`expense` と書くと、「見つかりません」というエラーになります。"
+
+  - id: fullwidth-paren
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice（i, 1）;
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, keeps-third, uses-splice]
+    explain: "`（ ）` が全角になっています。全角の記号があると、JavaScript 全体が動かず、一覧が1行も出ません。半角の `( )` で打ちましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement(“button”);
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, keeps-third]
+    explain: "`“button”` の `“ ”` が全角です。文字を囲むのは、半角の `\" \"` です。全角だと、JavaScript 全体が動きません。"
+
+  - id: fullwidth-comma
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i，1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, keeps-third]
+    explain: "`splice(i，1)` の `，` が全角です。区切りは半角の `,` にしましょう。全角だと、JavaScript 全体が動きません。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, uses-splice]
+    explain: "まだ「消す」ボタンを作っていません。`// ここに「消す」ボタンを書きます` の下に、ボタンを作って `li` に入れ、押したときの動きを書きましょう。"
+
+  - id: incomplete-no-listener
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, uses-splice]
+    explain: "ボタンは出ていますが、押したときの動きを決めていないので、押しても何も起きません。`addEventListener(\"click\", function () { … })` を付けましょう。"
+
+  - id: incomplete-no-append
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "ボタンを作っただけで、`li` の中に入れていないので、画面に出ません。`li.appendChild(button);` を足しましょう。"
+
+  - id: misread-clear-all
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(0, expenses.length);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete, keeps-first, keeps-third]
+    explain: "押した行の1件だけを消す課題です。`splice(0, expenses.length)` だと、全部が消えます。`splice(i, 1)` にしましょう。"
+
+  - id: off-syllabus-filter
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses = expenses.filter(function (expense, index) {
+              return index !== i;
+            });
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [uses-splice]
+    explain: "`filter` で、押した行のほかを残す書き方でも消せます。でも、今回は `splice` で途中の1件を取り除く練習です。`expenses.splice(i, 1);` で書いてみましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "外す";
+          button.addEventListener("click", function () {
+            books.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。
+    hits: [total-after-delete]
+    explain: "解説の例の `books` が残っています。この課題の配列は `expenses` です。名前を写したままだと、押したときに「見つかりません」というエラーになります。"
+
+  - id: reflection-code-description
+    type: reflection-mismatch
+    example: true
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      ボタンを createElement で作り、addEventListener で押したときに expenses.splice(i, 1) をして、render() を呼びました。2回押して、合計370円になりました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。2. で `splice(i)` にしたときにどの行が消えたか、2つ目の数の意味、3. で画面と出力の数がどうなったか、なぜ `render()` が要るのかを書きましょう。"
+
+  - id: reflection-wrong-observation
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. で splice(i) にしても、パンだけが消えて、ほかは何も変わりませんでした。3. で render(); を消しても、パンの行はちゃんと消えました。なので、2つ目の数も render も、なくても大丈夫だと思います。
+    hits: [reflection]
+    explain: "2. では、パンから後ろが全部消えて、ジュースだけが残ります。3. では、画面は変わりません。実際に動かして、見たとおりに書きましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      消すボタンが作れてよかったです。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。2. と 3. で見たことと、その理由を書きましょう。"
+
+  - id: reflection-no-why
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [
+        { item: "ジュース", price: 150 },
+        { item: "パン", price: 200 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 300 },
+      ];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          // ここに「消す」ボタンを書きます
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      render();
+    reflection: |
+      2. では、ジュースだけが残りました。3. では、画面は変わらず、出力の欄に 3 と出ました。
+    hits: [reflection]
+    explain: "見たことは書けていますが、`splice` の2つ目の数が何を決めているのかと、なぜ `render()` が要るのかが書かれていません。理由も書きましょう。"

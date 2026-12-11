@@ -1,0 +1,12 @@
+{
+  "html": "<h1>出費メモ</h1>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n",
+  "css": "",
+  "js": "let expenses = [\n  { item: \"ジュース\", price: 150 },\n  { item: \"パン\", price: 200 },\n  { item: \"電車\", price: 220 },\n  { item: \"ノート\", price: 300 },\n];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    // ここに「消す」ボタンを書きます\n    let button = document.createElement(\"button\");\n    button.type = \"button\";\n    button.textContent = \"消す\";\n    button.addEventListener(\"click\", function () {\n      expenses.splice(i, 1);\n      render();\n    });\n    li.appendChild(button);\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\nrender();\n",
+  "reflection": "2. で splice(i) にしてパンの「消す」を押すと、パンだけでなく、電車とノートも消えて、ジュースだけが残りました。splice の2つ目の数は、何件取り除くかを決めていて、書かないと、その番号から最後まで全部取り除きます。3. で render(); を消すと、押しても画面は4行のまま変わりませんでしたが、出力の欄には 3 と出ました。配列からは消えていても、画面は自分では変わらないので、render() で作り直す必要があります。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ ジュースに150円消す 電車に220円消す 合計370円",
+    "timedOut": false
+  }
+}
