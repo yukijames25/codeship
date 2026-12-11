@@ -15,6 +15,7 @@ function a(id: string, day: number, order: number, points = 10): Assignment {
     reflectionPrompt: "",
     starter: { html: "", css: "", js: "" },
     criteria: [],
+    track: "core",
     contentVersion: "v",
   };
 }

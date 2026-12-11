@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import { getLesson, loadAllLessons } from "@/lib/content/lesson";
-import { buildCourse, nextAfterLesson, nextLinkFor } from "@/lib/course";
+import { buildCourse, nextLinkForLesson } from "@/lib/course";
+import { EXTRA_HEADING } from "../../_components/extra-assignments";
 import { Nav } from "../../_components/nav";
 import { LessonMarkdown } from "../_components/lesson-markdown";
 import { NextLink, ReadButton } from "./read-button";
@@ -24,8 +25,12 @@ export default async function LessonPage(props: { params: Promise<{ id: string }
   const lesson = getLesson(id);
   if (!lesson) notFound();
 
-  const course = buildCourse(loadAllAssignments(), loadAllLessons());
-  const link = nextLinkFor(nextAfterLesson(course, lesson.id));
+  const isExtra = lesson.track === "extra";
+  // 発展課題の解説はコースの流れに無いので、「次へ」はその解説を指す発展課題（無ければ課題一覧）
+  // 使う方だけ読み込む
+  const link = isExtra
+    ? nextLinkForLesson(lesson, [], loadExtraAssignments())
+    : nextLinkForLesson(lesson, buildCourse(loadAllAssignments(), loadAllLessons()), []);
 
   return (
     <>
@@ -37,7 +42,9 @@ export default async function LessonPage(props: { params: Promise<{ id: string }
               課題の一覧へ戻る
             </Link>
           </p>
-          <p className="meta">{lesson.day === 0 ? "はじめに" : `${lesson.day}日目の解説`}</p>
+          <p className="meta">
+            {isExtra ? `${EXTRA_HEADING}の解説` : lesson.day === 0 ? "はじめに" : `${lesson.day}日目の解説`}
+          </p>
           <h1 className="page-title">{lesson.title}</h1>
         </div>
         <LessonMarkdown body={lesson.body} />

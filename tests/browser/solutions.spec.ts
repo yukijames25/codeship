@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { readdirSync } from "node:fs";
-import { loadAllAssignments } from "../../src/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "../../src/lib/content/load";
 import { probesFor } from "../../src/lib/grading/probes";
 import { runFiles, setupRunnerPage } from "../helpers/browser-runner";
 import { normalizeBodyText, readSolution, SOLUTIONS_DIR } from "../helpers/solutions";
 
-const assignments = loadAllAssignments();
+// 発展課題の模範解答も同じ場所に置く
+const assignments = [...loadAllAssignments(), ...loadExtraAssignments()];
 
 test("fixture と課題が1対1で対応する", () => {
   const ids = assignments.map((a) => a.id).sort();

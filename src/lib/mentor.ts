@@ -56,14 +56,18 @@ export function developmentStageLabel(s: Pick<LearnerSummary, "nextDevelopmentPh
 /**
  * 学習者1人分の集計。pendingCount は最新の提出が partial（考察の採点待ち）の課題の数。
  * stumbleCount は呼び出し側で数えた、未解決のつまずきの数。
+ * extras は発展課題（任意）。「提出済み n / N」には入れず、考察の保留と最後の活動には入れる（設計書 2026-12-11 D5・D9）。
  */
 export function summarizeLearner(
   assignments: Assignment[],
   rows: SubmissionSummaryRow[],
   stumbleCount: number,
   development: DevelopmentInput = { phase: "basics", artifacts: [], reviews: [] },
+  extras: Assignment[] = [],
 ): LearnerSummary {
-  const { byId, submittedCount } = summarizeProgress(assignments, rows);
+  const { submittedCount } = summarizeProgress(assignments, rows);
+  // 考察の保留と最後の提出は、必須と発展の両方から数える（メンターが判定しに行けるように）
+  const { byId } = summarizeProgress([...assignments, ...extras], rows);
   const pendingCount = Object.values(byId).filter((p) => p.latestStatus === "partial").length;
   const last = latest(rows.filter((r) => byId[r.assignment_id]).map((r) => r.created_at));
   const lastArtifactAt =

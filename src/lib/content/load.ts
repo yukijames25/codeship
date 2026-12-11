@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
-import { assignmentFileSchema, type Assignment } from "./schema";
+import { assignmentFileSchema, sortExtraAssignments, type Assignment } from "./schema";
 
 export class AssignmentFileError extends Error {
   constructor(
@@ -18,7 +18,8 @@ function defaultDir(): string {
   return path.join(/*turbopackIgnore: true*/ process.cwd(), "content/assignments");
 }
 
-export function loadAllAssignments(dir: string = defaultDir()): Assignment[] {
+/** content/assignments のすべての課題（必須と発展の両方）。id の重複は両方をまとめて調べる */
+function readAssignments(dir: string): Assignment[] {
   let entries: string[];
   try {
     entries = fs.readdirSync(dir);
@@ -71,11 +72,32 @@ export function loadAllAssignments(dir: string = defaultDir()): Assignment[] {
   return list.sort((a, b) => a.day - b.day || a.order - b.order);
 }
 
+/**
+ * 必須の課題（track: core）だけ。進み具合・開発期の開始・メンター一覧の数・コースの流れはこれを使う。
+ * 発展課題は入れない（設計書 2026-12-11 D2）。
+ */
+export function loadAllAssignments(dir: string = defaultDir()): Assignment[] {
+  return readAssignments(dir).filter((a) => a.track === "core");
+}
+
+/** 発展課題（track: extra）だけ。無ければ空。 */
+export function loadExtraAssignments(dir: string = defaultDir()): Assignment[] {
+  return sortExtraAssignments(readAssignments(dir).filter((a) => a.track === "extra"));
+}
+
+/** id で課題を1つ探す（キャッシュしない）。必須と発展の両方から探す。 */
+export function findAssignment(id: string, dir: string = defaultDir()): Assignment | null {
+  return readAssignments(dir).find((a) => a.id === id) ?? null;
+}
+
 let cache: Assignment[] | null = null;
 
+/**
+ * id で課題を1つ探す（課題ページ・提出・採点・考察の採点・メンター）。必須と発展の両方から探す。
+ */
 export function getAssignment(id: string): Assignment | null {
   // 開発中は YAML の編集をすぐ反映するため、本番だけキャッシュする。
-  const list =
-    process.env.NODE_ENV === "production" ? (cache ??= loadAllAssignments()) : loadAllAssignments();
-  return list.find((a) => a.id === id) ?? null;
+  if (process.env.NODE_ENV !== "production") return findAssignment(id);
+  cache ??= readAssignments(defaultDir());
+  return cache.find((a) => a.id === id) ?? null;
 }

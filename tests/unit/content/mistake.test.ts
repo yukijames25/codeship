@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test, vi } from "vitest";
-import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import type { Assignment } from "@/lib/content/schema";
 import type { GradeResult } from "@/lib/grading/grade";
 import {
@@ -36,6 +36,7 @@ const assignment = (id = "a-1"): Assignment => ({
     { id: "c-2", condition: "c", deduct: 3, explain: "e", check: { type: "text_includes", text: "y" } },
     { id: "c-ai", condition: "c", deduct: 4, explain: "e", check: { type: "ai" } },
   ],
+  track: "core",
   contentVersion: "v",
 });
 
@@ -269,11 +270,11 @@ describe("example（手本）", () => {
   });
 
   test("実際の content/mistakes で checkMistakeExamples が空", () => {
-    expect(checkMistakeExamples(loadAllMistakeBanks(), loadAllAssignments())).toEqual([]);
+    expect(checkMistakeExamples(loadAllMistakeBanks(), [...loadAllAssignments(), ...loadExtraAssignments()])).toEqual([]);
   });
 
   test("実際の content/mistakes は、どの課題にも correct の手本 1 件と考察だけの手本がある", () => {
-    const assignments = new Map(loadAllAssignments().map((a) => [a.id, a]));
+    const assignments = new Map([...loadAllAssignments(), ...loadExtraAssignments()].map((a) => [a.id, a]));
     for (const b of loadAllMistakeBanks()) {
       const ex = b.entries.filter((e) => e.example);
       expect(ex.filter((e) => e.type === "correct"), b.assignmentId).toHaveLength(1);

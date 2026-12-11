@@ -8,10 +8,13 @@ import { isTryLang, parseTryBlock } from "./try-block";
 export interface Lesson {
   id: string;
   title: string;
+  /** extra の解説では、その発展課題の after_day と同じ数（並べるためだけに使う） */
   day: number;
   order: number;
   summary: string;
   body: string;
+  /** core は日ごとのコースの流れに出る解説。extra は発展課題の解説で、課題から開く（コースの流れには出さない） */
+  track: "core" | "extra";
 }
 
 export class LessonFileError extends Error {
@@ -31,6 +34,7 @@ const frontMatterSchema = z
     day: z.number().int().min(0),
     order: z.number().int().min(0),
     summary: z.string().min(1),
+    track: z.enum(["core", "extra"]).default("core"),
   })
   .strict();
 
@@ -60,7 +64,8 @@ function checkTryBlocks(filePath: string, body: string): void {
   }
 }
 
-export function loadAllLessons(dir: string = defaultDir()): Lesson[] {
+/** content/lessons のすべての解説（必須と発展の両方）。id の重複は両方をまとめて調べる */
+function readLessons(dir: string): Lesson[] {
   let entries: string[];
   try {
     entries = fs.readdirSync(dir);
@@ -101,13 +106,29 @@ export function loadAllLessons(dir: string = defaultDir()): Lesson[] {
   return list.sort((a, b) => a.day - b.day || a.order - b.order);
 }
 
+/** コースの日ごとの流れに出す解説（track: core）だけ。発展課題の解説は入れない（設計書 2026-12-11 D6）。 */
+export function loadAllLessons(dir: string = defaultDir()): Lesson[] {
+  return readLessons(dir).filter((l) => l.track === "core");
+}
+
+/** 発展課題の解説（track: extra）だけ。無ければ空。 */
+export function loadExtraLessons(dir: string = defaultDir()): Lesson[] {
+  return readLessons(dir).filter((l) => l.track === "extra");
+}
+
+/** id で解説を1つ探す（キャッシュしない）。必須と発展の両方から探す。 */
+export function findLesson(id: string, dir: string = defaultDir()): Lesson | null {
+  return readLessons(dir).find((l) => l.id === id) ?? null;
+}
+
 let cache: Lesson[] | null = null;
 
+/** id で解説を1つ探す。発展課題の解説も /lessons/<id> で開けるよう、両方から探す。 */
 export function getLesson(id: string): Lesson | null {
   // 開発中は編集をすぐ反映するため、本番だけキャッシュする。
-  const list =
-    process.env.NODE_ENV === "production" ? (cache ??= loadAllLessons()) : loadAllLessons();
-  return list.find((l) => l.id === id) ?? null;
+  if (process.env.NODE_ENV !== "production") return findLesson(id);
+  cache ??= readLessons(defaultDir());
+  return cache.find((l) => l.id === id) ?? null;
 }
 
 /** 課題が指す解説が実在するか調べる。エラーメッセージの配列を返す（空なら問題なし）。 */
@@ -116,6 +137,34 @@ export function checkLessonRefs(assignments: Assignment[], lessons: Lesson[]): s
   return assignments
     .filter((a) => !ids.has(a.lesson))
     .map((a) => `課題「${a.id}」が指す解説「${a.lesson}」が content/lessons にありません`);
+}
+
+/**
+ * 発展課題と解説のつながりを調べる（設計書 2026-12-11 D6）。エラーメッセージの配列を返す（空なら問題なし）。
+ * - 必須の課題は、発展課題の解説を指さない（「まず解説を読もう」に発展の解説が出ないように）
+ * - 発展課題の解説は、どれかの発展課題から指される（コースの流れに出ないので、指されないと開けない）
+ * - 発展課題の解説の day は、それを指す発展課題の after_day と同じ数にする
+ */
+export function checkExtraLessonRefs(assignments: Assignment[], lessons: Lesson[]): string[] {
+  const errors: string[] = [];
+  const byId = new Map(lessons.map((l) => [l.id, l]));
+  for (const a of assignments) {
+    const l = byId.get(a.lesson);
+    if (!l) continue;
+    if (a.track === "core" && l.track === "extra") {
+      errors.push(`必須の課題「${a.id}」が発展課題の解説「${l.id}」を指しています`);
+    }
+    if (a.track === "extra" && l.track === "extra" && a.afterDay !== undefined && l.day !== a.afterDay) {
+      errors.push(`発展課題の解説「${l.id}」の day（${l.day}）が、課題「${a.id}」の after_day（${a.afterDay}）と違います`);
+    }
+  }
+  const pointed = new Set(assignments.filter((a) => a.track === "extra").map((a) => a.lesson));
+  for (const l of lessons) {
+    if (l.track === "extra" && !pointed.has(l.id)) {
+      errors.push(`発展課題の解説「${l.id}」を指す発展課題がありません（コースの流れに出ないので開けません）`);
+    }
+  }
+  return errors;
 }
 
 export interface LessonFigure {

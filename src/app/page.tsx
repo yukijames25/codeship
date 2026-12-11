@@ -8,6 +8,7 @@ import { Nav } from "./_components/nav";
 import { getLesson } from "@/lib/content/lesson";
 import { lessonsBefore } from "@/lib/course";
 import { submittedIdsOf } from "@/lib/progress";
+import { ExtraAssignmentsSection } from "./_components/extra-assignments";
 import { loadMyProgress } from "./_components/load-progress";
 import { DevelopmentHome } from "./development-home";
 import { DevelopmentTodayView, loadTodayInputs, todayComesFirst, todayViewProps } from "./development-today";
@@ -60,7 +61,8 @@ async function DevelopmentArea({ userId, targetEndDate }: { userId: string; targ
 export default async function HomePage() {
   const { userId, profile } = await requireUser();
   const inDevelopment = profile.phase === "development";
-  const { assignments, course, byId, submittedCount, nextAssignmentId } = await loadMyProgress(userId);
+  const { assignments, course, byId, submittedCount, nextAssignmentId, extras, extraById } =
+    await loadMyProgress(userId);
   const next = assignments.find((a) => a.id === nextAssignmentId);
   const nextLesson = next ? getLesson(next.lesson) : null;
   // 0日目の解説のように課題の無い解説も、読んでいなければ先に案内する。
@@ -124,6 +126,9 @@ export default async function HomePage() {
             </p>
           )}
         </section>
+
+        {/* 発展課題（任意）は必須の進み具合のあと。数には入れない。無ければ何も出さない */}
+        <ExtraAssignmentsSection extras={extras} byId={extraById} />
       </main>
     </>
   );

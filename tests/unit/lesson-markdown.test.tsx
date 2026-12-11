@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
-import { loadAllLessons } from "@/lib/content/lesson";
+import { loadAllLessons, loadExtraLessons } from "@/lib/content/lesson";
 
 const render = (body: string) => renderToStaticMarkup(<LessonMarkdown body={body} />);
 const count = (s: string, needle: string) => s.split(needle).length - 1;
@@ -52,8 +52,8 @@ describe("LessonMarkdown", () => {
     expect(html).not.toContain("|---|");
   });
 
-  it("実際の解説に、表にならずに残った | の段落がない", () => {
-    const lessons = loadAllLessons();
+  it("実際の解説に、表にならずに残った | の段落がない（発展課題の解説も）", () => {
+    const lessons = [...loadAllLessons(), ...loadExtraLessons()];
     expect(lessons.length).toBeGreaterThan(0);
     let tables = 0;
     for (const l of lessons) {

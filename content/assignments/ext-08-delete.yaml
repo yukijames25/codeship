@@ -1,0 +1,69 @@
+id: ext-08-delete
+title: 「消す」ボタンで1件消す
+day: 14
+order: 8
+points: 10
+track: extra
+after_day: 14
+statement: |
+  出費メモの一覧の行ごとに「消す」ボタンを付けて、押した行の出費だけを消せるようにしましょう。HTML と、出費 `expenses`（品名と金額）と、一覧と合計を作る `render` 関数は、最初から用意してあります。
+
+  「実行」を押すと、4件の出費と `合計870円` が出ます。2行目（パン）の「消す」を押し、続けて、そのとき3行目にある行（ノート）の「消す」を押すと、実行結果のページが、次のようになれば成功です。どの行にも、品名と金額のあとに「消す」ボタンがあります。
+
+  ```
+  ジュースに150円 [消す]
+  電車に220円 [消す]
+  合計370円
+  ```
+
+  - **書く場所**: JS タブに、JavaScript で書きます。HTML タブは書きかえません。最初から入っているコードは残して、`// ここに「消す」ボタンを書きます` の下に書きましょう。
+  - **使う書き方**:
+    - `document.createElement("button")` でボタンを作り、`type` を `"button"`、`textContent` を `"消す"` にします。そのボタンを、`li.appendChild(…)` で、その行の `li` の**中**に入れます。`li.textContent = …` の行より後ろで入れます（解説の「行ごとにボタンを作る」）。
+    - 作ったボタンに、`addEventListener("click", function () { … })` で、押したときの動きを決めます。for 文の中で付けるので、押したときの関数の中で `i` を使えば、押した行の番号が分かります（解説の「ボタンごとに、押したときの動きを決める」）。
+    - 押したときの関数の中で、`expenses.splice(…)` を使って、押した行の出費を1件だけ取り除きます。`( )` に何を入れるかは、解説の「splice で、配列から取り除く」「2つ目の数を忘れると」を読んで考えましょう。
+    - 取り除いたあと、同じ関数の中で `render();` を呼んで、一覧と合計を作り直します（解説の「消したら、作り直す」）。
+  - **確かめ方**: 次の順に、かならずやりましょう。提出のときは、1. と同じ2回の「消す」を、自動で押して確かめます。
+    1. 「実行」を押し、2行目（パン）の「消す」を押して、パンの行が消え、合計が `合計670円` になることを見ます。続けて、3行目（ノート）の「消す」を押し、上の3行になることを見ます。
+    2. `splice` の `( )` の2つ目の数を消して実行し、2行目（パン）の「消す」を押して、どの行が消えるかを見ます。見たら、元に戻します。
+    3. 押したときの関数の中の `render();` を消して実行し、2行目（パン）の「消す」を押して、画面がどうなるかを見ます。`render();` があった場所に `console.log(expenses.length);` を書いて、出力の欄に出る数も見ます。見たら、`console.log(…)` を消して、`render();` を元に戻します。
+write_in: js
+lesson: ext-08-delete
+reflection_prompt: "確かめ方の 2. で、どの行が消えましたか。`splice` の2つ目の数は、何を決めていますか。3. で `render();` を消したとき、画面と、出力の欄の数はどうなりましたか。それはなぜですか。"
+starter:
+  html: "<h1>出費メモ</h1>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n"
+  css: ""
+  js: "let expenses = [\n  { item: \"ジュース\", price: 150 },\n  { item: \"パン\", price: 200 },\n  { item: \"電車\", price: 220 },\n  { item: \"ノート\", price: 300 },\n];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    // ここに「消す」ボタンを書きます\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\nrender();\n"
+run_steps:
+  - click: "#list li:nth-child(2) button, #list li:nth-child(2) input[type=button]"
+  - click: "#list li:nth-child(3) button, #list li:nth-child(3) input[type=button]"
+criteria:
+  - id: total-after-delete
+    condition: "2回消したあと、画面に「合計370円」が出ていない"
+    label: "2回消したあと、画面に「合計370円」が出ている"
+    deduct: 4
+    explain: "押したときの関数の中で、押した行の出費を `splice` で1件だけ取り除き、そのあと `render();` を呼んで作り直してください。合計が `合計870円` のままなら、取り除いていないか、作り直していません。`合計150円` のように少なすぎるなら、`splice` の2つ目の数（何件）を書いていないかを見ましょう。押した行とちがう行が消えるなら、`( )` の1つ目に、押した行の番号ではなく、決まった数を書いていないかを見ます。ボタンは、`li.textContent = …` の行より後ろで、その行の `li` の中に入れます。前に入れると、ボタンが消えてしまい、自動で押せません。for 文の `i` は `let` のままにしましょう。"
+    check: { type: text_includes, text: "合計370円" }
+  - id: keeps-first
+    condition: "2回消したあと、画面に「ジュースに150円」が残っていない"
+    label: "2回消したあと、画面に「ジュースに150円」が残っている"
+    deduct: 1
+    explain: "押していない行は、消さずに残します。1行目のジュースが消えるときは、押した行の番号ではない数で取り除いていないか、`shift` のように先頭を取る書き方を使っていないかを見ましょう。"
+    check: { type: text_includes, text: "ジュースに150円" }
+  - id: keeps-third
+    condition: "2回消したあと、画面に「電車に220円」が残っていない"
+    label: "2回消したあと、画面に「電車に220円」が残っている"
+    deduct: 1
+    explain: "押していない行は、消さずに残します。電車の行が消えるときは、`splice` の2つ目の数を書かずに、押した行から後ろを全部取り除いていないかを見ましょう。"
+    check: { type: text_includes, text: "電車に220円" }
+  - id: uses-splice
+    condition: "splice で取り除いていない"
+    label: "splice で取り除いている"
+    deduct: 2
+    explain: "`expenses.splice(…)` のように、配列の後ろに `.splice( )` と書いて、取り除いてください。今回は、`splice` で途中の1件を取り除く練習です。画面の `li` だけを消しても、`expenses` には残るので、合計が変わりません。`splice` はすべて小文字で、`( )` は半角で打ちます。"
+    check: { type: regex, target: js, pattern: "\\.\\s*(splice|toSpliced)\\s*\\(", violated_when: no_match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 2. で、押した行から後ろが全部消えた（ジュースだけが残った）ことと、`splice` の2つ目の数は「何件取り除くか」を決めていることを書いてください。そのうえで、3. で画面は変わらなかったのに、出力の欄の数は 3 に減っていたことと、配列を変えても画面は自分では変わらず、`render()` で作り直す必要があることを書きましょう。"
+    check: { type: ai }

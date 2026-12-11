@@ -1,5 +1,5 @@
 import { formatAgreement, readEvalResults, type EvalResults } from "../src/lib/content/eval-results";
-import { loadAllAssignments } from "../src/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "../src/lib/content/load";
 import { loadAllMistakeBanks, MistakeFileError } from "../src/lib/content/mistake";
 
 const MIN_COUNT = 30;
@@ -9,7 +9,8 @@ const MIN_CORRECT = 2;
 const strict = process.argv.includes("--strict");
 
 try {
-  const assignments = loadAllAssignments();
+  // 発展課題も同じ目安（30件以上・型6種以上・correct 2件以上）で数える
+  const assignments = [...loadAllAssignments(), ...loadExtraAssignments()];
   const banks = loadAllMistakeBanks();
   const byAssignment = new Map(banks.map((b) => [b.assignmentId, b]));
   let thinWithBank = false;

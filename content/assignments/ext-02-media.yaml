@@ -1,0 +1,97 @@
+id: ext-02-media
+title: スマホでは1列、広い画面では2列
+day: 8
+order: 2
+points: 10
+track: extra
+after_day: 8
+statement: |
+  今月の出費のカードを、スマホのようなせまい画面では1列、パソコンのような広い画面では2列に並べましょう。画面の幅で注文を切りかえるのが `@media`（メディア）です。
+
+  - **書く場所**: CSS タブに、CSS で書きます。HTML タブには、出費のカードがもう書いてあります。HTML は書きかえなくて大丈夫です。CSS タブの `.list` と `.card` の注文と、`/* ここに書きます */` は消さずに、その下に書きましょう。
+  - **使う書き方**:
+    - カードを囲む箱は、HTML で `<div class="list">` と書いてあります。CSS タブの `.list` には、もう `display: grid;` と `gap: 8px;` が書いてあり、今は1列です。列の数は `grid-template-columns` で決めます。`1fr 1fr` のように、列の幅を半角スペースで区切って2つ書くと2列です（解説の「grid-template-columns で列の数を決める」）。
+    - 広い画面のときだけ届く注文は、`@media (min-width: 600px) { … }` の `{ }` の中に書きます。`min-width: 600px` は「幅が600px以上のとき」という意味です。数と `px` の間はあけず、`( )` と `:` は半角で打ちます（解説の「@media で広いときだけの注文を書く」）。
+    - `@media` の `{ }` の中には、いつものように `.list { … }` の注文を書きます。`{ }` が2重になるので、閉じる `}` を2つ書きます（解説の「{ } が2重になる」）。
+    - 最後の数は、自分で決めてかまいません。`600px` くらいが目安です。
+  - **確かめ方**: 「実行」を押すと、「実行結果」にページが出ます。`@media` は、実行結果の枠の幅で切りかわります。次の順に、3回実行します。
+    1. 何も書かずに実行します。カードが何列に並んでいるかを見ます。
+    2. `@media (min-width: 100px) { }` の `{ }` の中に、`.list` を2列にする注文を書いて実行します。カードが何列になったかを見ます。
+    3. `100px` を `2000px` に変えて実行します。カードが何列になったかを見ます。
+
+    最後に、数を `600px` くらいにして実行します。実行結果の枠が600pxより広ければ2列、せまければ1列になります。
+write_in: css
+lesson: ext-02-media
+reflection_prompt: "確かめ方の 1.・2.・3. で、カードは何列になりましたか。2. と 3. で列の数がちがったのはなぜですか。"
+starter:
+  html: |
+    <h1>今月の出費</h1>
+    <div class="list">
+      <div class="card">
+        <p>昼ごはん</p>
+        <p>600円</p>
+      </div>
+      <div class="card">
+        <p>ノート</p>
+        <p>150円</p>
+      </div>
+      <div class="card">
+        <p>電車</p>
+        <p>220円</p>
+      </div>
+      <div class="card">
+        <p>映画</p>
+        <p>1800円</p>
+      </div>
+    </div>
+  css: |
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .card {
+      background-color: lightyellow;
+      border: 1px solid gray;
+      padding: 8px;
+    }
+
+    /* ここに書きます */
+  js: ""
+criteria:
+  - id: media
+    condition: "ブラウザが読める、画面の幅の @media を書いていない"
+    label: "ブラウザが読める、画面の幅の @media を書いている"
+    deduct: 3
+    explain: "`@media (min-width: 600px) { … }` のように書きます。`@media` のつづり、`( )` と `:` が半角か、数と `px` の間をあけていないかを見ましょう。`min-width: 600` のように `px` が無いと、ブラウザはこの `@media` をまるごと捨てます。確かめ方の 2. で列が変わらなかったら、ここを見ます。"
+    check:
+      type: regex
+      target: css
+      pattern: "@media[^{}]*(?:\\([ \\t\\r\\n]*(?:min-width[ \\t\\r\\n]*:[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|width[ \\t\\r\\n]*>=?[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|\\d*\\.?\\d+(?:px|em|rem)[ \\t\\r\\n]*<=?[ \\t\\r\\n]*width)[ \\t\\r\\n]*\\)|\\([ \\t\\r\\n]*(?:max-width[ \\t\\r\\n]*:[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|width[ \\t\\r\\n]*<=?[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|\\d*\\.?\\d+(?:px|em|rem)[ \\t\\r\\n]*>=?[ \\t\\r\\n]*width)[ \\t\\r\\n]*\\))[^{}]*\\{"
+      violated_when: no_match
+  - id: media-columns
+    condition: "広い画面のときに .list が2列になる注文を、@media の中に書いていない"
+    label: "広い画面のときに .list が2列になる注文を、@media の中に書いている"
+    deduct: 3
+    explain: "`min-width` の `@media` の `{ }` の中に、`.list { grid-template-columns: 1fr 1fr; }` のような注文を入れます。列を決めるのは、カードを囲む `.list` です。`.card` に書いても列は増えません。列の幅は半角スペースで区切って、ちょうど2つ書きます。`max-width` は「幅が○px以下のとき」なので、そこで2列にすると、せまい画面のほうが2列になってしまいます。"
+    check:
+      type: regex
+      target: css
+      pattern: "@media[^{}]*\\([ \\t\\r\\n]*(?:min-width[ \\t\\r\\n]*:[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|width[ \\t\\r\\n]*>=?[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|\\d*\\.?\\d+(?:px|em|rem)[ \\t\\r\\n]*<=?[ \\t\\r\\n]*width)[ \\t\\r\\n]*\\)[^{}]*\\{(?:[^{}]*\\{[^{}]*\\})*?[^{}]*?\\.list(?![\\w-])[ \\t\\r\\n]*(?:,[^{}]*)?\\{[^{}]*?(?<![\\w-])grid-template-columns[ \\t\\r\\n]*:[ \\t\\r\\n]*(?:repeat\\([ \\t\\r\\n]*2[ \\t\\r\\n]*,[^(){};]*(?:\\([^(){};]*\\)[^(){};]*)?\\)|(?:\\d*\\.?\\d+(?:fr|px|%|em|rem|vw)|auto|min-content|max-content|minmax\\([^(){};]*\\))[ \\t\\r\\n]+(?:\\d*\\.?\\d+(?:fr|px|%|em|rem|vw)|auto|min-content|max-content|minmax\\([^(){};]*\\)))[ \\t\\r\\n]*(?:!important[ \\t\\r\\n]*)?(?:;|\\})|@media[^{}]*\\([ \\t\\r\\n]*(?:max-width[ \\t\\r\\n]*:[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|width[ \\t\\r\\n]*<=?[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|\\d*\\.?\\d+(?:px|em|rem)[ \\t\\r\\n]*>=?[ \\t\\r\\n]*width)[ \\t\\r\\n]*\\)[^{}]*\\{(?:[^{}]*\\{[^{}]*\\})*?[^{}]*?\\.list(?![\\w-])[ \\t\\r\\n]*(?:,[^{}]*)?\\{[^{}]*?(?<![\\w-])grid-template-columns[ \\t\\r\\n]*:[ \\t\\r\\n]*(?:repeat\\([ \\t\\r\\n]*1[ \\t\\r\\n]*,[^(){};]*(?:\\([^(){};]*\\)[^(){};]*)?\\)|(?:\\d*\\.?\\d+(?:fr|px|%|em|rem|vw)|auto|min-content|max-content|minmax\\([^(){};]*\\))|none)[ \\t\\r\\n]*(?:!important[ \\t\\r\\n]*)?(?:;|\\})"
+      violated_when: no_match
+  - id: base-one-column
+    condition: "@media の外にも2列の注文があり、せまい画面でも2列になる"
+    label: "@media の外には2列の注文が無く、せまい画面では1列のまま"
+    deduct: 2
+    explain: "`@media` の外に書いた注文は、画面の幅にかかわらず、いつも届きます。2列の注文は `@media (min-width: …)` の `{ }` の中だけに書き、外の `.list` は1列のままにしましょう。確かめ方の 3. で2列のままだったら、ここを見ます。"
+    check:
+      type: regex
+      target: css
+      pattern: "^(?![\\s\\S]*@media[^{}]*\\([ \\t\\r\\n]*(?:max-width[ \\t\\r\\n]*:[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|width[ \\t\\r\\n]*<=?[ \\t\\r\\n]*\\d*\\.?\\d+(?:px|em|rem)|\\d*\\.?\\d+(?:px|em|rem)[ \\t\\r\\n]*>=?[ \\t\\r\\n]*width)[ \\t\\r\\n]*\\))(?:[^{}@]*\\{[^{}]*\\}|[^{}@]*@[^{}]*\\{(?:[^{}]*\\{[^{}]*\\})*[^{}]*\\})*?[^{}@]*?\\.list(?![\\w-])[ \\t\\r\\n]*(?:,[^{}@]*)?\\{[^{}]*?(?<![\\w-])grid-template-columns[ \\t\\r\\n]*:[ \\t\\r\\n]*(?:repeat\\([ \\t\\r\\n]*2[ \\t\\r\\n]*,[^(){};]*(?:\\([^(){};]*\\)[^(){};]*)?\\)|(?:\\d*\\.?\\d+(?:fr|px|%|em|rem|vw)|auto|min-content|max-content|minmax\\([^(){};]*\\))[ \\t\\r\\n]+(?:\\d*\\.?\\d+(?:fr|px|%|em|rem|vw)|auto|min-content|max-content|minmax\\([^(){};]*\\)))[ \\t\\r\\n]*(?:!important[ \\t\\r\\n]*)?(?:;|\\})"
+      violated_when: match
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 1.（何も書かない）、2.（`min-width: 100px`）、3.（`min-width: 2000px`）で、カードが何列になったかを書いてください。そのうえで、実行結果の枠の幅と、`min-width` の数をくらべて、なぜ列の数がちがったのかを書きましょう。"
+    check: { type: ai }

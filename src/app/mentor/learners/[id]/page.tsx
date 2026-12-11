@@ -1,35 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ResultView } from "@/app/assignments/[id]/result-view";
 import { requireMentor } from "@/lib/auth";
-import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import { loadAllLessons } from "@/lib/content/lesson";
-import { buildCourse } from "@/lib/course";
+import { buildCourse, extraRecommendLabel } from "@/lib/course";
 import { dateTimeInTokyo } from "@/lib/dates";
 import { loadRecentErrors } from "@/lib/error-log";
 import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
 import {
   countAiReflection,
-  draftToShow,
   isUuid,
   learnerAccount,
-  showJudgeForm,
   type DraftRow,
   type LearnerAccount,
 } from "@/lib/mentor";
-import {
-  sortAssignments,
-  summarizeProgress,
-  type SubmissionSummaryRow,
-} from "@/lib/progress";
-import { dayHeading, judgmentText, progressLabel, scoreLabel } from "@/lib/screen-text";
-import {
-  HISTORY_COLUMNS,
-  HISTORY_LIMIT,
-  toSubmissionSummary,
-  type SubmissionHistoryRow,
-} from "@/lib/submissions/history";
+import { sortAssignments, summarizeProgress } from "@/lib/progress";
+import { dayHeading, progressLabel } from "@/lib/screen-text";
+import { HISTORY_COLUMNS, toSubmissionSummary } from "@/lib/submissions/history";
 import type { ProjectFiles } from "@/lib/project/files";
 import {
   listVersions,
@@ -42,7 +30,8 @@ import { configuredPublicAppHost, publicProjectUrl } from "@/lib/project/public-
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Nav } from "../../../_components/nav";
-import { CodeShown } from "./code-shown";
+import { EXTRA_HEADING } from "../../../_components/extra-assignments";
+import { MentorAssignmentItem, type MentorSubmissionRow } from "./assignment-item";
 import { DevelopmentSection } from "./development-section";
 import { ErrorLogSection } from "./error-log-section";
 import {
@@ -54,7 +43,6 @@ import {
   type HintMessageRow,
 } from "./hint-log";
 import { HintLogSection } from "./hint-log-section";
-import { JudgeForm } from "./judge-form";
 import { ProfileForm } from "./profile-form";
 import { ProjectSection } from "./project-section";
 import { RecoveryLinkForm } from "./recovery-link-form";
@@ -74,13 +62,7 @@ interface LearnerRow {
   phase: "basics" | "development";
 }
 
-type SubmissionRow = SubmissionHistoryRow &
-  SubmissionSummaryRow & {
-    reflection: string;
-    html: string;
-    css: string;
-    js: string;
-  };
+type SubmissionRow = MentorSubmissionRow;
 
 interface StumbleRow {
   id: string;
@@ -190,15 +172,19 @@ export default async function LearnerPage(props: {
   const course = buildCourse(assignments, loadAllLessons());
   const rows = subsRes.data ?? [];
   const { byId } = summarizeProgress(assignments, rows);
+  // 発展課題（任意）。必須の数とは別に数える
+  const extras = loadExtraAssignments();
+  const extraById = summarizeProgress(extras, rows).byId;
   const subsByAssignment = new Map<string, SubmissionRow[]>();
   for (const r of rows) {
     const list = subsByAssignment.get(r.assignment_id);
     if (list) list.push(r);
     else subsByAssignment.set(r.assignment_id, [r]);
   }
-  // 課題ごとの最新の提出（rows は新しい順）から、AI が ✗ にした考察を数える（設計書 §11）
+  // 課題ごとの最新の提出（rows は新しい順）から、AI が ✗ にした考察を数える（設計書 §11）。
+  // メンターが見て判定するものなので、発展課題の考察も数える
   const aiCounts = countAiReflection(
-    assignments.flatMap((a) => {
+    [...assignments, ...extras].flatMap((a) => {
       const latest = subsByAssignment.get(a.id)?.[0];
       return latest ? [toSubmissionSummary(latest).judgments] : [];
     }),
@@ -366,111 +352,38 @@ export default async function LearnerPage(props: {
                     {dayHeading(day, "course")}
                   </h3>
                   <ul className="panel divide-y divide-line">
-                    {dayAssignments.map((a) => {
-                      const all = subsByAssignment.get(a.id) ?? [];
-                      const subs = all.slice(0, HISTORY_LIMIT);
-                      const draft = draftToShow(
-                        draftsByAssignment.get(a.id),
-                        all[0]?.created_at,
-                      );
-                      return (
-                        <li key={a.id} className="px-4 py-3">
-                          <details>
-                            <summary className="flex cursor-pointer flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                              <span className="font-bold break-words">
-                                {a.title}
-                              </span>
-                              <span className="meta shrink-0">
-                                {progressLabel(byId[a.id])}
-                              </span>
-                            </summary>
-                            {draft && (
-                              <div className="mt-3 space-y-3">
-                                <p className="meta">
-                                  {"書きかけ（最終更新 "}
-                                  <time dateTime={draft.updated_at}>
-                                    {dateTimeInTokyo(draft.updated_at)}
-                                  </time>
-                                  {"）"}
-                                </p>
-                                <CodeShown
-                                  html={draft.html}
-                                  css={draft.css}
-                                  js={draft.js}
-                                />
-                              </div>
-                            )}
-                            {subs.length === 0 ? (
-                              <p className="mt-3 text-fg-muted">
-                                まだ提出がありません。
-                              </p>
-                            ) : (
-                              <>
-                                {all.length > subs.length && (
-                                  <p className="mt-3 text-warn">
-                                    新しい{HISTORY_LIMIT}
-                                    回だけを出しています（全{all.length}回）
-                                  </p>
-                                )}
-                                <ol className="mt-4 space-y-8">
-                                  {subs.map((s) => {
-                                    const summary = toSubmissionSummary(s);
-                                    return (
-                                      <li key={s.id} className="space-y-3">
-                                        <p className="meta">
-                                          <time dateTime={s.created_at}>
-                                            {dateTimeInTokyo(s.created_at)}
-                                          </time>
-                                          {" ・ "}
-                                          {scoreLabel(summary)}
-                                        </p>
-                                        <ResultView result={summary} viewer="mentor" />
-                                        <div>
-                                          <h4 className="meta">考察</h4>
-                                          <p className="whitespace-pre-wrap break-words">
-                                            {s.reflection || "（なし）"}
-                                          </p>
-                                        </div>
-                                        {summary.judgments
-                                          .filter(showJudgeForm)
-                                          .map((j) => (
-                                            <JudgeForm
-                                              key={j.criterionId}
-                                              submissionId={s.id}
-                                              criterionId={j.criterionId}
-                                              text={judgmentText(j)}
-                                              current={{
-                                                status: j.status,
-                                                by: j.by,
-                                                note: j.note,
-                                                mentorNote: j.mentorNote,
-                                                aiVerdict: j.aiVerdict,
-                                                aiMistakeId: j.aiMistakeId,
-                                                aiUnknown: j.aiUnknown,
-                                                aiNoteReplaced: j.aiNoteReplaced,
-                                                aiCopiedFrom: j.aiCopiedFrom,
-                                              }}
-                                            />
-                                          ))}
-                                        <CodeShown
-                                          html={s.html}
-                                          css={s.css}
-                                          js={s.js}
-                                        />
-                                      </li>
-                                    );
-                                  })}
-                                </ol>
-                              </>
-                            )}
-                          </details>
-                        </li>
-                      );
-                    })}
+                    {dayAssignments.map((a) => (
+                      <MentorAssignmentItem
+                        key={a.id}
+                        title={a.title}
+                        progress={progressLabel(byId[a.id])}
+                        submissions={subsByAssignment.get(a.id) ?? []}
+                        draft={draftsByAssignment.get(a.id)}
+                      />
+                    ))}
                   </ul>
                 </section>
               );
             })}
+            {/* 発展課題（任意）は日ごとの欄のあと。同じ部品で提出・考察・判定を出す。一覧の数には入れない（設計書 2026-12-11 D5） */}
+            {extras.length > 0 && (
+              <section aria-labelledby="extra-assignments">
+                <h3 id="extra-assignments" className="mb-2 font-bold">
+                  {EXTRA_HEADING}
+                </h3>
+                <ul className="panel divide-y divide-line">
+                  {extras.map((a) => (
+                    <MentorAssignmentItem
+                      key={a.id}
+                      title={`${a.title}（${extraRecommendLabel(a)}）`}
+                      progress={progressLabel(extraById[a.id])}
+                      submissions={subsByAssignment.get(a.id) ?? []}
+                      draft={draftsByAssignment.get(a.id)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         </section>
 

@@ -1,0 +1,954 @@
+assignment: ext-06-sort
+entries:
+  - id: correct-basic
+    type: correct
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。`sort` に比べる関数を渡し、`b.price - a.price` で高い順に並べてから、for 文で出しています。最後の行は、並べたあとの `expenses[0]` から品名を取り出しています。"
+
+  - id: correct-arrow-foreach-template
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort((a, b) => b.price - a.price);
+      expenses.forEach((expense) => {
+        console.log(`${expense.item}に${expense.price}円`);
+      });
+      console.log(`いちばん高いのは${expenses[0].item}`);
+    reflection: |
+      a と b を入れかえたら、高い順が安い順に逆になって、最後の行がガムになりました。何も渡さずに sort した数は 150、1800、220、600、90 の順で、数の大きさの順ではありませんでした。sort は何も渡さないと文字の順で比べるので、金額の大小で並べるには、引き算で比べ方を教える関数が要るのだと思います。
+    explain: "正解です。`(a, b) => b.price - a.price`（アロー関数）も、比べる関数を渡す書き方です。`` `${…}` ``（テンプレート文字列）も、文字をつなぐ書き方です。"
+
+  - id: correct-ascending-reverse
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return a.price - b.price;
+      });
+      expenses.reverse();
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。いったん安い順に並べてから、`reverse()` で逆にしています。`return b.price - a.price;` と書けば、1回で高い順にできます。"
+
+  - id: correct-ternary-compare
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        if (b.price > a.price) {
+          return 1;
+        } else {
+          return -1;
+        }
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。if 文で、`b` のほうが高いときは0より大きい数、そうでないときは0より小さい数を返しています。引き算の `b.price - a.price` でも同じ順になり、短く書けます。"
+
+  - id: correct-copy-for-of-const
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      const sorted = [...expenses].sort((a, b) => b.price - a.price);
+      for (const expense of sorted) {
+        console.log(expense.item + "に" + expense.price + "円");
+      }
+      console.log("いちばん高いのは" + sorted[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。`[...expenses]` で写しを作ってから並べているので、元の `expenses` の順は残ります。`for … of` も、配列を1件ずつ回す書き方です。"
+
+  - id: correct-named-compare
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      function byPrice(a, b) {
+        return b.price - a.price;
+      }
+      expenses.sort(byPrice);
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      let highest = expenses[0];
+      console.log("いちばん高いのは" + highest.item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。先に `function` で作った比べる関数を、`( )` を付けずに名前で渡しています。"
+
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      // 映画がいちばん高いはず
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。`//` のあとはコメントなので、予想の品名を書いても減点されません。"
+
+  - id: correct-ascending-backward-loop
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return a.price - b.price;
+      });
+      for (let i = expenses.length - 1; i >= 0; i--) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[expenses.length - 1].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。安い順に並べてから、後ろから前へ回して出しています。いちばん高い出費は、最後の1件 `expenses[expenses.length - 1]` です。高い順に並べれば、`[0]` で取り出せます。"
+
+  - id: correct-no-semicolons
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price
+      })
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円")
+      }
+      console.log("いちばん高いのは" + expenses[0].item)
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。行の終わりの `;` を書かなくても動きます。ただ、この講座では `;` を書くことにしています。"
+
+  - id: correct-sorted-variable
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      let sorted = expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < sorted.length; i++) {
+        let name = sorted[i].item;
+        let yen = sorted[i].price;
+        console.log(name + "に" + yen + "円");
+      }
+      console.log("いちばん高いのは" + sorted[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    explain: "正解です。`sort` は並べかえた同じ配列を返すので、`sorted` と `expenses` は同じものを指しています。どちらで出しても同じです。"
+
+  - id: typo-sort-uppercase
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.Sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output, uses-sort]
+    explain: "`sort` を `Sort` と打っています。`sort` はすべて小文字です。大文字にすると「関数ではない」というエラーで止まります。"
+
+  - id: typo-prise
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.prise - a.prise;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`price` を `prise` と打っています。無い名前を読むと `undefined` になり、引き算が `NaN` になるので、並びかわりません。"
+
+  - id: typo-retrun
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        retrun b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`return` を `retrun` と打っています。つづりを直しましょう。"
+
+  - id: typo-missing-close-paren
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      };
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "比べる関数の `}` のあとに、sort の `( )` を閉じる `)` がありません。最後は `});` と書きます。"
+
+  - id: typo-plural-in-compare
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return expenses.price - expenses.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "比べる関数の中で、引数の `a` と `b` ではなく、配列の `expenses` を使っています。配列には `.price` が無いので `NaN` になり、並びかわりません。`a.price` と `b.price` を比べましょう。"
+
+  - id: typo-missing-plus
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`expenses[i].item` と `\"に\"` の間に `+` がありません。文字をつなぐときは `+` を書きます。"
+
+  - id: fullwidth-paren-sort
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort（function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output, uses-sort]
+    explain: "`sort` のあとの `（` が全角です。半角の `(` で打ち直しましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + “に” + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`“に”` の引用符が全角です。半角の `\"` で囲み直しましょう。"
+
+  - id: fullwidth-minus
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price － a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "引き算の `－` が全角です。半角の `-` で打ち直しましょう。"
+
+  - id: fullwidth-dot
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses．sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output, uses-sort]
+    explain: "`expenses` と `sort` の間の `．` が全角です。半角の `.` にしましょう。"
+
+  - id: fullwidth-space-in-text
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは　" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`\"いちばん高いのは　\"` の中に全角の空白が入っています。課題文の形は空白なしです。消しましょう。"
+
+  - id: misconception-sort-no-compare
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort();
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`sort()` に何も渡さないと、出費のオブジェクトはどれも同じ文字として比べられ、並びかわりません。`( )` の中に、金額の引き算を返す関数を渡しましょう。"
+
+  - id: misconception-ascending
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return a.price - b.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`a.price - b.price` だと、安い順になります。高い順にするには、引き算の `a` と `b` を入れかえましょう。"
+
+  - id: misconception-boolean-compare
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price > a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`>` の答えは true か false で、0より小さい数を返すことがないので、うまく並びません。`return b.price - a.price;` のように、引き算の答えを返しましょう。"
+
+  - id: misconception-compare-objects
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b - a;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`a` と `b` には、出費のオブジェクトがまるごと入ります。オブジェクトどうしは引き算できず `NaN` になり、並びかわりません。`.price` で金額を取り出して引きましょう。"
+
+  - id: misconception-top-before-sort
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      let highest = expenses[0];
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + highest.item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`highest` を、並べる前に取り出しているので、元の順の1件目（昼ごはん）が入っています。`expenses[0]` は、sort の後ろで読みましょう。"
+
+  - id: misconception-print-before-sort
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "1行ずつ出す for 文が、sort より前にあるので、元の順のまま出ています。コードは上から順に動きます。先に並べてから出しましょう。"
+
+  - id: misconception-box-named-top
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      let top = expenses[0];
+      console.log("いちばん高いのは" + top.item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`top` は、ブラウザーの中ですでに使われている名前なので、`let top` と箱を作ると「すでにある」というエラーになり、1行も出ません。`highest` のような、ほかの名前にしましょう。"
+
+  - id: off-by-one-loop-le
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i <= expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`i <= expenses.length` だと、`i` が5のときも回ります。`expenses[5]` は無いのでエラーになり、最後の行が出ません。`<` にしましょう。"
+
+  - id: off-by-one-top-index-1
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[1].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "配列の番号は0から始まります。いちばん最初の1件は `expenses[1]` ではなく `expenses[0]` です。"
+
+  - id: misread-hand-order
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      console.log("映画に1800円");
+      console.log("昼ごはんに600円");
+      console.log("電車に220円");
+      console.log("ノートに150円");
+      console.log("ガムに90円");
+      console.log("いちばん高いのは映画");
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [uses-sort, no-hardcode]
+    explain: "表示は合っていますが、順も品名も自分で書いています。`expenses.sort(…)` で並べかえてから、配列から取り出して出しましょう。"
+
+  - id: misread-reorder-starter
+    type: misread
+    js: |
+      let expenses = [
+        { item: "映画", price: 1800 },
+        { item: "昼ごはん", price: 600 },
+        { item: "電車", price: 220 },
+        { item: "ノート", price: 150 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [uses-sort]
+    explain: "表示は合っていますが、最初から入っていた配列の行を、手で高い順に入れかえています。配列はそのまま残し、`sort` に比べる関数を渡して並べかえましょう。"
+
+  - id: misread-hardcode-top
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは映画");
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [no-hardcode]
+    explain: "並べかえはできていますが、最後の行の品名を自分で書いています。並べたあとの `expenses[0].item` から取り出しましょう。"
+
+  - id: misread-comma-log
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item, expenses[i].price);
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "`console.log` に `,` で2つ渡すと、間に空白が入り、`映画 1800` のように出ます。課題文の形どおり、`\"に\"` と `\"円\"` を `+` でつなぎましょう。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output, uses-sort]
+    explain: "まだ何も書かれていません。`// ここに書きます` の下に、sort で並べかえるコードと、1行ずつ出すコードを書きましょう。"
+
+  - id: incomplete-no-top-line
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "5行の表示はできていますが、最後の `いちばん高いのは映画` の行がありません。並べたあとの `expenses[0]` から品名を取り出して出しましょう。"
+
+  - id: incomplete-check-line-left
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      console.log([600, 150, 1800, 220, 90].sort());
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "確かめ方の 3. で足した `console.log([600, 150, 1800, 220, 90].sort());` の行が残っていて、出力が1行多くなっています。見たら消しましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      books.sort(function (a, b) {
+        return b.pages - a.pages;
+      });
+      for (let i = 0; i < books.length; i++) {
+        console.log(books[i].title + "は" + books[i].pages + "ページ");
+      }
+      console.log("いちばん長いのは" + books[0].title);
+    reflection: |
+      2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。
+    hits: [output]
+    explain: "解説の本の例をそのまま写しています。この課題の配列は `books` ではなく `expenses` で、中身は `item` と `price` です。表示の形も、課題文に合わせましょう。"
+
+  - id: reflection-code-description
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      sort に function (a, b) を渡して、b.price - a.price を return しました。for 文で1行ずつ出して、最後に expenses[0].item を出しました。6行とも合っていました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。2. で `a` と `b` を入れかえたときに順と最後の行がどう変わったか、3. で比べる関数なしに並べた数の順、比べる関数が要る理由を書きましょう。"
+
+  - id: reflection-wrong-observation
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. で a と b を入れかえても、順は何も変わりませんでした。3. で比べる関数を渡さずに並べた数は、90、150、220、600、1800 と小さい順になりました。なので、比べる関数はなくても並ぶと思います。
+    hits: [reflection]
+    explain: "2. で `a` と `b` を入れかえると、安い順に並びかわり、最後の行もガムに変わります。3. も、数の大きさの順にはなりません。実際に動かして、見たとおりに書きましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      sort は便利だと思いました。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。2. と 3. で見た順と、比べる関数が要る理由を書きましょう。"
+
+  - id: reflection-no-why
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "映画", price: 1800 },
+        { item: "電車", price: 220 },
+        { item: "ガム", price: 90 },
+      ];
+      // ここに書きます
+      expenses.sort(function (a, b) {
+        return b.price - a.price;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("いちばん高いのは" + expenses[0].item);
+    reflection: |
+      2. では安い順になって、最後の行がガムになりました。3. では [150,1800,220,600,90] と出ました。
+    hits: [reflection]
+    explain: "見た順は書けていますが、なぜ比べる関数が要るのかが書かれていません。3. で見た順をもとに、理由を書きましょう。"

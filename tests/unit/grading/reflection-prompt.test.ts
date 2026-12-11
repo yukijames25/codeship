@@ -274,6 +274,7 @@ describe("buildReflectionInput", () => {
     writeTabs: ["js", "html"],
     lesson: "x",
     starter: { html: "", css: "", js: "" },
+    track: "core",
     contentVersion: "v1",
     criteria: [
       { id: "uses-for", condition: "for 文を使っていない", deduct: 3, explain: "for", check: { type: "js_uses", node: "ForStatement" } },

@@ -5,7 +5,7 @@ import {
   MAX_DOM_SELECTOR_CHARS,
   MAX_DOM_SELECTORS,
 } from "@/config/limits";
-import { getAssignment, loadAllAssignments } from "@/lib/content/load";
+import { getAssignment, loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import { jsNodes, probesFor } from "@/lib/grading/probes";
 
 const byId = (id: string) => {
@@ -87,7 +87,7 @@ describe("probesFor", () => {
   });
 
   test("すべての課題で上限の中に収まり、JSON にしても同じ値になる", () => {
-    for (const a of loadAllAssignments()) {
+    for (const a of [...loadAllAssignments(), ...loadExtraAssignments()]) {
       const p = probesFor(a);
       if (p === null) continue;
       expect(p.selectors.length, a.id).toBeLessThanOrEqual(MAX_DOM_SELECTORS);

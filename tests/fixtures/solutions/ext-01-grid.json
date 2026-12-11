@@ -1,0 +1,67 @@
+{
+  "html": "<h1>出費メモ</h1>\n<div class=\"cards\">\n  <div class=\"card\">\n    <p>昼ごはん</p>\n    <p>600円</p>\n  </div>\n  <div class=\"card\">\n    <p>ノート</p>\n    <p>150円</p>\n  </div>\n  <div class=\"card\">\n    <p>電車</p>\n    <p>220円</p>\n  </div>\n  <div class=\"card\">\n    <p>ジュース</p>\n    <p>150円</p>\n  </div>\n</div>\n",
+  "css": ".card {\n  background-color: lightyellow;\n  border: 1px solid gray;\n  padding: 8px;\n}\n\n/* ここに書きます */\n.cards {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 12px;\n}\n",
+  "js": "",
+  "reflection": "1. の何も書かないときは、4枚のカードが縦に1枚ずつ積み重なっていました。2. で display: grid; だけを書いても、見た目は変わらず縦のままでした。grid は列の数を決めないと1列なので、何も書かないときと同じに見えたのだと思います。3. で grid-template-columns: 1fr 1fr; を足すと、カードが2枚ずつ2列に並び、3枚目からは次の段に回りましたが、カードどうしがくっついていました。4. で gap: 12px; を足すと、左右のとなりとの間にも、上下の段の間にも、同じ12pxのすきまができました。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ 昼ごはん 600円 ノート 150円 電車 220円 ジュース 150円",
+    "timedOut": false,
+    "dom": {
+      "selectorCounts": [],
+      "cssDecls": [
+        {
+          "selector": ".cards",
+          "property": "display",
+          "value": "grid"
+        },
+        {
+          "selector": null,
+          "property": "display",
+          "value": "grid"
+        },
+        {
+          "selector": ".cards",
+          "property": "grid-template-columns",
+          "value": "1fr 1fr"
+        },
+        {
+          "selector": null,
+          "property": "grid-template-columns",
+          "value": "1fr 1fr"
+        },
+        {
+          "selector": ".cards",
+          "property": "gap",
+          "value": "12px"
+        },
+        {
+          "selector": null,
+          "property": "gap",
+          "value": "12px"
+        },
+        {
+          "selector": ".cards",
+          "property": "column-gap",
+          "value": "12px"
+        },
+        {
+          "selector": null,
+          "property": "column-gap",
+          "value": "12px"
+        },
+        {
+          "selector": ".cards",
+          "property": "row-gap",
+          "value": "12px"
+        },
+        {
+          "selector": null,
+          "property": "row-gap",
+          "value": "12px"
+        }
+      ]
+    }
+  }
+}

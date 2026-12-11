@@ -1,0 +1,2535 @@
+assignment: ext-10-save-delete
+entries:
+  - id: correct-basic
+    type: correct
+    example: true
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    explain: "正解です。押したときの関数の中で、`expenses.splice(i, 1)` で取り除き、`localStorage.setItem(\"expenses\", JSON.stringify(expenses))` で保存し直し、`render()` で作り直しています。"
+
+  - id: correct-filter
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses = expenses.filter(function (expense, index) {
+              return index !== i;
+            });
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2では、読み込み直すとパンが戻ってきました。3でも、パンが戻りました。setItem は、そのときの配列をメモ帳に写すだけなので、splice で消しても、メモ帳は消す前のままです。3では、消す前の配列を写してしまっていました。消したら、そのあとで保存し直します。
+    explain: "正解です。`filter` で、押した行の番号 `i` でないものだけを残し、`expenses` に入れ直してから保存しています。`splice` とは別の書き方です。"
+
+  - id: correct-render-then-save
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            render();
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      setItem を消すと、読み込み直したときにパンが戻ってきた。setItem を splice の前に書いても、パンが戻ってきた。setItem はそのときの expenses を保存するので、消す前に保存すると、パンが入ったままの中身が保存されるから。消したあとに保存しないと、保存した中身はパンが入ったまま。
+    explain: "正解です。`render()` を先に呼んでも、`setItem` が `splice` より後ろなので、消したあとの出費が保存されます。"
+
+  - id: correct-save-function
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function save() {
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+      }
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            save();
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    explain: "正解です。保存の1行を `save` という関数にまとめ、取り除いたあとに `save()` と呼んでいます。"
+
+  - id: correct-arrow-const
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", () => {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            const text = JSON.stringify(expenses);
+            localStorage.setItem("expenses", text);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2では、読み込み直すとパンが戻ってきました。3でも、パンが戻りました。setItem は、そのときの配列をメモ帳に写すだけなので、splice で消しても、メモ帳は消す前のままです。3では、消す前の配列を写してしまっていました。消したら、そのあとで保存し直します。
+    explain: "正解です。`=>`（アロー関数）や `const` も、別の書き方です。この講座では `let` と `function` で書きます。"
+
+  - id: correct-to-spliced
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses = expenses.toSpliced(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    explain: "正解です。`toSpliced(i, 1)` は、1件を取り除いた新しい配列を返します。それを `expenses` に入れ直してから保存しています。この講座では `splice` で書きます。"
+
+  - id: correct-filter-same-object
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            let target = expenses[i];
+            expenses = expenses.filter(function (expense) {
+              return expense !== target;
+            });
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      setItem を消すと、読み込み直したときにパンが戻ってきた。setItem を splice の前に書いても、パンが戻ってきた。setItem はそのときの expenses を保存するので、消す前に保存すると、パンが入ったままの中身が保存されるから。消したあとに保存しないと、保存した中身はパンが入ったまま。
+    explain: "正解です。押した行の出費を `target` に入れ、`filter` で、それ以外だけを残しています。同じ品名・金額の出費が2つあっても、押した1件だけが消えます。"
+
+  - id: correct-no-semicolons
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1)
+            localStorage.setItem("expenses", JSON.stringify(expenses))
+            render()
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2では、読み込み直すとパンが戻ってきました。3でも、パンが戻りました。setItem は、そのときの配列をメモ帳に写すだけなので、splice で消しても、メモ帳は消す前のままです。3では、消す前の配列を写してしまっていました。消したら、そのあとで保存し直します。
+    explain: "正解です。行の終わりの `;` は、無くても動きます。この講座では付けて書きます。"
+
+  - id: misconception-no-save
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "画面と `expenses` からは消えていますが、保存し直していないので、保存した中身にはパンが残っています。読み込み直すとパンが戻り、そのあと3行目を押すと、ノートではなく電車が消えます。取り除いたあとに `setItem` で保存し直しましょう。"
+
+  - id: misconception-save-before-splice
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "`setItem` を `splice` より前に呼んでいるので、取り除く前の出費（パンの入った4件）が保存されます。`setItem` は、呼んだそのときの配列を写すだけです。取り除いてから保存しましょう。"
+
+  - id: misconception-no-render
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload]
+    explain: "取り除いて保存はできていますが、`render()` を呼んでいないので、押しても画面が変わりません。読み込み直すと正しい一覧になりますが、最後に押した「消す」は画面に出ません。保存のあとに `render()` を呼びましょう。"
+
+  - id: misconception-no-stringify
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", expenses);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third]
+    explain: "`expenses` をそのまま `setItem` に入れると、`[object Object],[object Object]` のような文字になり、読み込み直したときに `JSON.parse` でエラーになって、一覧が出ません。`JSON.stringify(expenses)` で文字にしてから入れましょう。"
+
+  - id: misconception-remove-item
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.removeItem("expenses");
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third]
+    explain: "`removeItem` は、保存した中身を丸ごと消します。読み込み直すと何も残らず、出費が全部消えます。1件だけ消したいときは、取り除いたあとの `expenses` を `setItem` で保存し直します。"
+
+  - id: misconception-remove-li-only
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            li.remove();
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third, removes-from-array]
+    explain: "画面の `li` を消しただけで、`expenses` には残っているので、合計も保存した中身も変わりません。`expenses.splice(i, 1)` で配列から取り除いてから保存し、`render()` で作り直しましょう。"
+
+  - id: misconception-splice-no-count
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "`splice(i)` のように2つ目の数（何件）を書かないと、押した行から最後まで全部を取り除き、そのまま保存されます。1件だけなら `splice(i, 1)` です。"
+
+  - id: misconception-slice
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.slice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, removes-from-array]
+    explain: "`slice` は、一部を写した新しい配列を返すだけで、元の配列は変えません。名前が似ていますが、取り除くのは `splice` です。"
+
+  - id: misconception-filter-not-assigned
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.filter(function (expense, index) {
+              return index !== i;
+            });
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2では、読み込み直すとパンが戻ってきました。3でも、パンが戻りました。setItem は、そのときの配列をメモ帳に写すだけなので、splice で消しても、メモ帳は消す前のままです。3では、消す前の配列を写してしまっていました。消したら、そのあとで保存し直します。
+    hits: [total-after-reload]
+    explain: "`filter` は、元の配列を変えずに、新しい配列を返します。`expenses = expenses.filter(…)` のように入れ直さないと、`expenses` は4件のままで、そのまま保存されます。"
+
+  - id: misconception-pop
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.pop();
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third, removes-from-array]
+    explain: "`pop()` は、いつも最後の1件を取り除きます。押した行を取り除くには、`splice(i, 1)` で番号を指定します。"
+
+  - id: misconception-var-loop
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (var i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload]
+    explain: "for 文の `i` を `var` にすると、どのボタンも同じ1つの `i` を見ます。押すときには `i` は最後の数（出費の件数）になっていて、何も取り除けません。`let` に戻しましょう。"
+
+  - id: misconception-load-push
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses.push(JSON.parse(saved));
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third]
+    explain: "読み込みの部分は、最初から入っているコードのまま残します。`push` で読み戻すと、配列の中に配列が入ってしまい、品名と金額が読めません。`expenses = JSON.parse(saved);` に戻しましょう。"
+
+  - id: misconception-save-clicked-only
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            localStorage.setItem("expenses", JSON.stringify(expenses[i]));
+            expenses.splice(i, 1);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third]
+    explain: "`expenses[i]`（押した1件）を保存すると、保存した中身は配列ではなく、出費1件になります。読み込み直すと、`expenses` が配列でなくなり、一覧が出ません。保存するのは、取り除いたあとの `expenses` 全体です。"
+
+  - id: off-by-one-plus-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i + 1, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "番号は 0 から数えるので、`i` がそのまま押した行の番号です。`i + 1` にすると、1つ下の行が消えます。"
+
+  - id: off-by-one-minus-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i - 1, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third]
+    explain: "番号は 0 から数えるので、`i` がそのまま押した行の番号です。`i - 1` にすると、1つ上の行が消えます。"
+
+  - id: typo-setitem-case
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setitem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload]
+    explain: "`setitem` ではなく、`I` が大文字の `setItem` です。小文字にすると、押したときに「関数ではありません」というエラーになり、保存も作り直しもされません。"
+
+  - id: typo-localstorage-lower
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localstorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload]
+    explain: "`localstorage` ではなく、`S` が大文字の `localStorage` です。押したときに「定義されていません」というエラーになり、保存も作り直しもされません。"
+
+  - id: typo-stringify-case
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.Stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload]
+    explain: "`JSON.Stringify` ではなく、すべて小文字の `JSON.stringify` です。大文字にすると、押したときにエラーになり、保存も作り直しもされません。"
+
+  - id: typo-splice-capital
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.Splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, removes-from-array]
+    explain: "`Splice` ではなく、すべて小文字の `splice` です。大文字にすると、押したときに「関数ではありません」というエラーになります。"
+
+  - id: typo-key-singular
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expense", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "保存の名前が `\"expense\"`（s が無い）になっていて、読み込みで読む `\"expenses\"` とちがいます。別のふせんに書いたのと同じで、読み込み直すとパンが戻ります。「追加」と同じ `\"expenses\"` にしましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem(“expenses”, JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third]
+    explain: "`“expenses”` の `“ ”` が全角です。JS 全体が読めなくなり、「追加」も動きません。半角の `\"` で囲みましょう。"
+
+  - id: fullwidth-paren
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice（i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third, removes-from-array]
+    explain: "`splice（` の `（` が全角です。JS 全体が読めなくなり、「追加」も動きません。`( )` は半角で打ちましょう。"
+
+  - id: fullwidth-semicolon
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1)；
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-first, keeps-third]
+    explain: "行の終わりの `；` が全角です。JS 全体が読めなくなり、「追加」も動きません。`;` は半角で打ちましょう。"
+
+  - id: misread-fixed-index
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(1, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "課題文の「2行目（パン）」を見て `splice(1, 1)` と書くと、どのボタンを押しても2行目が消えます。押した行の番号は `i` なので、`splice(i, 1)` にしましょう。"
+
+  - id: misread-save-without-splice
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, removes-from-array]
+    explain: "保存と作り直しだけで、取り除いていません。今回は、消す処理も、押したときの関数の中に書きます。`expenses.splice(i, 1);` で取り除いてから保存しましょう。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, removes-from-array]
+    explain: "最初のコードのままで、押したときの動きが書かれていません。`// ここに「消す」を押したときの動きを書きます` の下に、取り除く・保存する・作り直す、の3行を書きましょう。"
+
+  - id: incomplete-commented-out
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            // expenses.splice(i, 1);
+            // localStorage.setItem("expenses", JSON.stringify(expenses));
+            // render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, removes-from-array]
+    explain: "書いた行が、`//` でコメントになっているので、動きません。行の先頭の `//` を消しましょう。"
+
+  - id: incomplete-splice-only
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload]
+    explain: "取り除くだけで、保存も作り直しもしていません。押しても画面が変わらず、読み込み直すとパンが戻ります。`splice` のあとに、`setItem` と `render()` を書きましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            books.splice(i, 1);
+            localStorage.setItem("toRead", JSON.stringify(books));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload]
+    explain: "解説の本の例の `books` と `\"toRead\"` が、そのまま残っています。この課題の配列は `expenses`、保存の名前は `\"expenses\"` です。`books` は無いので、押すとエラーになります。"
+
+  - id: off-syllabus-session-storage
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            sessionStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "`sessionStorage` は、codeship の画面では読み込み直すと残りません。また、読み込みは `localStorage` から読んでいます。`localStorage.setItem` で保存しましょう。"
+
+  - id: off-syllabus-property-style
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.expenses = JSON.stringify(expenses);
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem の行を消すと、読み込み直したとき、消したはずのパンが戻ってきて、4行に戻りました。3. で setItem を splice より前に動かしたときも、パンが戻ってきました。setItem は、呼んだそのときの expenses を文字にして写すだけなので、あとで splice で配列を変えても、保存した中身は変わりません。2. では消したあとに保存していないので、3. では取り除く前の expenses を保存しているので、パンの入った中身が読み戻されます。だから、取り除いたあとに setItem を呼んで、保存し直す必要があります。
+    hits: [total-after-reload, keeps-third]
+    explain: "`localStorage.expenses = …` の書き方は、codeship の画面では保存されず、読み込み直すとパンが戻ります。`localStorage.setItem(\"expenses\", …)` で保存しましょう。"
+
+  - id: reflection-code-description
+    type: reflection-mismatch
+    example: true
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      押したときの関数の中に、expenses.splice(i, 1); と localStorage.setItem("expenses", JSON.stringify(expenses)); と render(); を書きました。splice で取り除き、setItem で保存し、render で作り直します。
+    hits: [reflection]
+    explain: "書いたコードの説明だけで、2. と 3. で読み込み直したときに何が起きたかと、その理由が書かれていません。"
+
+  - id: reflection-wrong-observation
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. で setItem を消しても、読み込み直したとき、パンは消えたままでした。3. で setItem を前に動かしても、同じでした。setItem はどこに書いても、最後の expenses が保存されるからです。
+    hits: [reflection]
+    explain: "2. と 3. では、読み込み直すとパンが戻ってきます。`setItem` は、呼んだそのときの `expenses` を写すので、書く場所で保存される中身が変わります。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      消したあとも保存できてよかったです。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。2. と 3. で見たことと、その理由を書きましょう。"
+
+  - id: reflection-no-why
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <p>
+        <label for="item">品名</label>
+        <input type="text" id="item">
+      </p>
+      <p>
+        <label for="price">金額</label>
+        <input type="number" id="price">
+      </p>
+      <button type="button" id="add">追加</button>
+      <ul id="list"></ul>
+      <p id="total">合計0円</p>
+    js: |
+      let expenses = [];
+
+      function render() {
+        let list = document.getElementById("list");
+        list.textContent = "";
+        let total = 0;
+        for (let i = 0; i < expenses.length; i++) {
+          let li = document.createElement("li");
+          li.textContent = expenses[i].item + "に" + expenses[i].price + "円";
+          let button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "消す";
+          button.addEventListener("click", function () {
+            // ここに「消す」を押したときの動きを書きます
+            expenses.splice(i, 1);
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+            render();
+          });
+          li.appendChild(button);
+          list.appendChild(li);
+          total = total + expenses[i].price;
+        }
+        document.getElementById("total").textContent = "合計" + total + "円";
+      }
+
+      document.getElementById("add").addEventListener("click", function () {
+        let item = document.getElementById("item").value;
+        let price = Number(document.getElementById("price").value);
+        expenses.push({ item: item, price: price });
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        render();
+      });
+
+      let saved = localStorage.getItem("expenses");
+      if (saved !== null) {
+        expenses = JSON.parse(saved);
+        render();
+      }
+    reflection: |
+      2. でも 3. でも、読み込み直すと、パンが戻ってきました。
+    hits: [reflection]
+    explain: "見たことは書けていますが、なぜパンが戻ってきたのか（`setItem` は呼んだときの `expenses` を写すだけ）が書かれていません。理由も書きましょう。"

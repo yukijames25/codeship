@@ -1,0 +1,12 @@
+{
+  "html": "<h1>出費メモ</h1>\n<p>\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n</p>\n<p>\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n</p>\n<button type=\"button\" id=\"add\">追加</button>\n<p id=\"error\"></p>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n",
+  "css": "",
+  "js": "let expenses = [];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", function () {\n  let item = document.getElementById(\"item\").value;\n  let price = Number(document.getElementById(\"price\").value);\n  // ここに入力のチェックを書きます\n  if (item === \"\") {\n    document.getElementById(\"error\").textContent = \"品名を入れてください\";\n    return;\n  }\n  if (price <= 0) {\n    document.getElementById(\"error\").textContent = \"金額は1円以上にしてください\";\n    return;\n  }\n  document.getElementById(\"error\").textContent = \"\";\n  expenses.push({ item: item, price: price });\n  render();\n});\n\nrender();\n",
+  "reflection": "2. で品名のチェックの return; を消して、品名を空のまま 300 で「追加」を押すと、エラーの文は出ないまま、一覧に「に300円」の行が足され、合計も増えました。return が無いと関数がそこで止まらないので、エラーの文を入れたあと、後ろのエラーの文を空にする行と push と render() まで動いてしまうからです。3. で <= を < にすると、パン・0 で「パンに0円」の行が足され、エラーの文も出ませんでした。0 < 0 は「いいえ」なので、0 がチェックを通ってしまうからです。",
+  "run": {
+    "logs": [],
+    "errors": [],
+    "bodyText": "出費メモ 品名 金額 追加 金額は1円以上にしてください ジュースに150円 合計150円",
+    "timedOut": false
+  }
+}

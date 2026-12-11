@@ -33,6 +33,7 @@ const assignment: Assignment = {
     { id: "has-color", condition: "色が無い", deduct: 3, explain: "色を書きます。", check: { type: "css_has", property: "color" } },
     { id: "reflection", condition: "考察が問いに答えていない", deduct: 2, explain: "問いに答えます。", check: { type: "ai" } },
   ],
+  track: "core",
   contentVersion: "v1",
 };
 

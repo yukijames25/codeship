@@ -16,7 +16,7 @@ function assignmentWith(o: { points: number; deducts: number[]; ai?: boolean }):
   return {
     id: "t", title: "t", day: 1, order: 0, points: o.points, statement: "s", reflectionPrompt: "r",
     writeIn: "html", lesson: "day1-html",
-    starter: { html: "", css: "", js: "" }, contentVersion: "v",
+    starter: { html: "", css: "", js: "" }, track: "core", contentVersion: "v",
     criteria: [
       ...o.deducts.map((d, i) => ({
         id: `c${i}`, condition: `cond${i}`, deduct: d, explain: `exp${i}`,

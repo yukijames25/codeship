@@ -1,0 +1,93 @@
+id: ext-09-validate
+title: 空や0以下のときはエラーを出して足さない
+day: 14
+order: 9
+points: 10
+track: extra
+after_day: 14
+statement: |
+  出費メモの「追加」ボタンに、入力のチェックを付けましょう。品名が空のときや、金額が 0 以下のときは、エラーの文を出して、出費を足さないようにします。HTML と、出費 `expenses`、一覧と合計を作る `render` 関数、「追加」を押したときに足す関数は、最初から用意してあります。
+
+  「実行」を押して、次の4回の「追加」を順にすると、実行結果のページが、下の3行のようになれば成功です。エラーの文は、`<p id="error">` に出します。
+
+  | 回 | 品名 | 金額 | どうなるか |
+  |---|---|---|---|
+  | 1 | ジュース | 150 | 一覧に足される |
+  | 2 | （空のまま） | 300 | `品名を入れてください` と出て、足されない |
+  | 3 | パン | -100 | `金額は1円以上にしてください` と出て、足されない |
+  | 4 | パン | 0 | `金額は1円以上にしてください` と出て、足されない |
+
+  ```
+  金額は1円以上にしてください
+  ジュースに150円
+  合計150円
+  ```
+
+  - **書く場所**: JS タブに、JavaScript で書きます。HTML タブは書きかえません。最初から入っているコードは残して、「追加」を押したときの関数の中の `// ここに入力のチェックを書きます` の下（その次の行より前）に書きましょう。
+  - **使う書き方**:
+    - 品名が空かどうかは、`item` を空の文字 `""` と `===` で比べます（解説の「空の文字と比べる」）。
+    - 金額が 0 以下かどうかは、`price` を `<=` で比べます。金額の欄が空のときは、`Number("")` が `0` になるので、同じチェックで止まります（解説の「0 以下を止める」）。
+    - だめなときは、`document.getElementById("error").textContent` に、上の表のエラーの文を入れます。文は、1文字も変えずに使います。
+    - エラーの文を入れたら、同じ `{ }` の中で `return;` と書いて、関数をそこで終わらせます。`return` より後ろの `push` や `render()` は動きません（解説の「return で、そこで終わらせる」）。
+    - チェックは、`expenses.push(…)` より**前**に書きます（解説の「チェックは足す前に」）。
+  - **確かめ方**: 次の順に、かならずやりましょう。提出のときは、1. と同じ4回の「追加」を、自動で入力して押して確かめます。
+    1. 「実行」を押し、表の4回を順に入れて「追加」を押します。1回ごとに、一覧・合計・エラーの文がどう変わるかを見ます。最後に、上の3行になることを見ます。
+    2. 品名のチェックの `return;` を消して実行し、品名を空のまま、金額に `300` を入れて「追加」を押します。エラーの文が出るかと、一覧がどうなるかを見ます。見たら、`return;` を元に戻します。
+    3. 金額のチェックの `<=` を `<` にかえて実行し、品名に `パン`、金額に `0` を入れて「追加」を押して、どうなるかを見ます。見たら `<=` に戻し、1. をやり直して、上の3行に戻ったことを確かめます。
+write_in: js
+lesson: ext-09-validate
+reflection_prompt: "確かめ方の 2. で `return;` を消したとき、エラーの文と一覧はどうなりましたか。それはなぜですか。3. で `<=` を `<` にしたとき、金額 0 の出費はどうなりましたか。"
+starter:
+  html: "<h1>出費メモ</h1>\n<p>\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n</p>\n<p>\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n</p>\n<button type=\"button\" id=\"add\">追加</button>\n<p id=\"error\"></p>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n"
+  css: ""
+  js: "let expenses = [];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", function () {\n  let item = document.getElementById(\"item\").value;\n  let price = Number(document.getElementById(\"price\").value);\n  // ここに入力のチェックを書きます\n  document.getElementById(\"error\").textContent = \"\";\n  expenses.push({ item: item, price: price });\n  render();\n});\n\nrender();\n"
+run_steps:
+  - fill: { selector: "#item", value: "ジュース" }
+  - fill: { selector: "#price", value: "150" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "" }
+  - fill: { selector: "#price", value: "300" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "パン" }
+  - fill: { selector: "#price", value: "-100" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "パン" }
+  - fill: { selector: "#price", value: "0" }
+  - click: "#add"
+criteria:
+  - id: adds-valid
+    condition: "正しい入力（ジュース・150）のあと、画面に「ジュースに150円」が出ていない"
+    label: "正しい入力（ジュース・150）のあと、画面に「ジュースに150円」が出ている"
+    deduct: 1
+    explain: "正しい入力のときは、これまでどおり足します。何も足されないときは、`return;` を `if` の `{ }` の外に書いていないか、条件の向きが逆（`item !== \"\"` や `price > 0` で止めている）になっていないかを見ましょう。エラーで止まって動かないときは、出力の欄のエラーも読みます。"
+    check: { type: text_includes, text: "ジュースに150円" }
+  - id: total-only-valid
+    condition: "4回押したあと、画面に「合計150円」が出ていない"
+    label: "4回押したあと、画面に「合計150円」が出ている"
+    deduct: 3
+    explain: "品名が空のときと、金額がマイナスのときは、足さずに止めます。合計が多すぎるときは、品名が空の出費（`に300円` の行）が足されていないか、合計が少なすぎるときは、マイナスの出費が足されていないかを見ましょう。エラーの文を出したあと、同じ `{ }` の中で `return;` を書いていないと、そのまま足されます。チェックを `push` より後ろに書いても、もう足されています。"
+    check: { type: text_includes, text: "合計150円" }
+  - id: price-message
+    condition: "最後（金額 0）のあと、画面に「金額は1円以上にしてください」が出ていない"
+    label: "最後（金額 0）のあと、画面に「金額は1円以上にしてください」が出ている"
+    deduct: 2
+    explain: "金額が `0` のときも止めて、`#error` に `金額は1円以上にしてください` を出します。`< 0` で比べると、`0` は通ってしまい、`パンに0円` の行が足されて、エラーの文も消えます。0 も入れて止めたいときの比べ方は、解説の「0 以下を止める」を読みましょう。文は、表のとおり1文字も変えずに使います。"
+    check: { type: text_includes, text: "金額は1円以上にしてください" }
+  - id: item-message
+    condition: "品名が空のときのエラーの文「品名を入れてください」を書いていない"
+    label: "品名が空のときのエラーの文「品名を入れてください」を書いている"
+    deduct: 1
+    explain: "品名が空のときは、`#error` の `textContent` に `品名を入れてください` を入れます。文は、表のとおり1文字も変えずに、`\"` で囲んで書きましょう。"
+    check: { type: regex, target: js, pattern: "品名を入れてください", violated_when: no_match }
+  - id: uses-return
+    condition: "return で関数を終わらせていない"
+    label: "return で関数を終わらせている"
+    deduct: 1
+    explain: "だめなときは、エラーの文を入れたあと、`return;` と書いて、関数をそこで終わらせます。今回は、`return` で途中で止める練習です。`return` はすべて小文字で、半角で打ちます。"
+    check: { type: regex, target: js, pattern: "(?<![\\w$])return(?![\\w$])", violated_when: no_match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 2. で `return;` を消したとき、エラーの文は出ない（すぐ消える）まま、品名の無い `に300円` の行が足されたことを書いてください。理由は、`return` が無いと関数が止まらず、後ろの「エラーの文を空にする行」と `push` と `render()` まで動くからです。そのうえで、3. で `<` にしたとき、金額 0 の出費が足されたことを書きましょう。"
+    check: { type: ai }

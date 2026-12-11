@@ -1,0 +1,1923 @@
+assignment: ext-01-grid
+entries:
+  # ---------- correct ----------
+  - id: correct-fr-gap
+    type: correct
+    example: true
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+    reflection: |
+      1. では4枚のカードが縦に積み重なっていました。2. で display: grid; だけを書いても、見た目は変わらず縦のままでした。列の数をまだ決めていないので、1列のままだったのだと思います。3. で grid-template-columns を足すと2列になり、カードがくっついていました。4. で gap を足すと、横のとなりとの間にも、上下の段の間にもすきまができました。
+    explain: "正解です。`1fr 1fr` で幅を2等分した2列になり、`gap` で横のとなりと上下の段の両方にすきまができています。"
+
+  - id: correct-repeat-one-line
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    reflection: |
+      何も書かないと縦に4枚でした。display:grid だけでは変わりませんでした。grid は列の数を決めないと1列なので、見た目が同じなのだと思います。repeat(2,1fr) を足すと2列になり、くっついていました。gap:10px で、左右と上下の両方に10pxのすきまができました。
+    explain: "正解です。`repeat(2, 1fr)` は `1fr 1fr` と同じ意味です。1行にまとめて、空白を入れずに書いても、ブラウザは同じように読みます。"
+
+  - id: correct-px-column-row-gap
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 180px 180px;
+        column-gap: 16px;
+        row-gap: 8px;
+      }
+    reflection: |
+      1. は縦に4つ積み重なっていました。2. は変化なしでした。列を決めていないからです。3. で 180px ずつの2列になり、カードがすきまなく並びました。4. では column-gap で横のすきま、row-gap で上下のすきまを別々に付けました。横のほうが広くなりました。
+    explain: "正解です。列の幅は `px` でもかまいません。`column-gap` と `row-gap` を使うと、横と上下のすきまを別の大きさにできます。"
+
+  - id: correct-minmax-em
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1em;
+      }
+    reflection: |
+      1. では4枚のカードが縦に積み重なっていました。2. で display: grid; だけを書いても、見た目は変わらず縦のままでした。列の数をまだ決めていないので、1列のままだったのだと思います。3. で grid-template-columns を足すと2列になり、カードがくっついていました。4. で gap を足すと、横のとなりとの間にも、上下の段の間にもすきまができました。
+    explain: "正解です。`minmax(0, 1fr)` は、中身が長くても列の幅が2等分からくずれないようにする書き方です。すきまの単位は `em` でも大丈夫です。"
+
+  - id: correct-separate-rules-2fr-1fr
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+      }
+
+      .cards {
+        grid-template-columns: 2fr 1fr;
+        gap: 6px;
+      }
+    reflection: |
+      1. はカードが縦に並んでいました。2. の display: grid; だけでは、何も変わりませんでした。列の数がまだ1つだからだと思います。3. で 2fr 1fr にすると、左が広い2列になりました。4. で gap を足すと、左右の間と上下の段の間の両方にすきまができました。
+    explain: "正解です。`.cards` の注文を2つに分けて書いても、同じ箱に届きます。`2fr 1fr` のように列の幅がちがっても、2列です。"
+
+  - id: correct-grid-gap-old-name
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-gap: 8px;
+      }
+    reflection: |
+      1. では4枚のカードが縦に積み重なっていました。2. で display: grid; だけを書いても、見た目は変わらず縦のままでした。列の数をまだ決めていないので、1列のままだったのだと思います。3. で grid-template-columns を足すと2列になり、カードがくっついていました。4. で gap を足すと、横のとなりとの間にも、上下の段の間にもすきまができました。
+    explain: "正解です。`grid-gap` は `gap` の古い名前で、今のブラウザでも `gap` と同じように読まれます。これからは `gap` と書くのがおすすめです。"
+
+  - id: correct-inline-grid-auto
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: inline-grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 12px;
+      }
+    reflection: |
+      1. では縦一列でした。2. は display: inline-grid; にしてみました。縦のままでしたが、カードの幅が中身に合わせて縮みました。列の数を書いていないので、まだ1列です。3. で2列になりました。4. の gap: 4px 12px; で、上下は4px、左右は12pxのすきまになりました。
+    explain: "正解です。`inline-grid` でも列にそろえて並びます（箱の幅が中身に合わせて縮みます）。`gap` に数を2つ書くと、上下の段の間と左右の間を別々に決められます。"
+
+  - id: correct-grid-template-shorthand
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template: auto / 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚のカードが縦に積み重なっていました。2. で display: grid; だけを書いても、見た目は変わらず縦のままでした。列の数をまだ決めていないので、1列のままだったのだと思います。3. で grid-template-columns を足すと2列になり、カードがくっついていました。4. で gap を足すと、横のとなりとの間にも、上下の段の間にもすきまができました。
+    explain: "正解です。`grid-template` は、`/` の左に段、右に列をまとめて書く書き方です。`/` の右に幅を2つ書いているので2列です。課題文のとおり `grid-template-columns` と書くほうが読みやすいです。"
+
+  - id: correct-last-brace-missing
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    reflection: |
+      1. では4枚のカードが縦に積み重なっていました。2. で display: grid; だけを書いても、見た目は変わらず縦のままでした。列の数をまだ決めていないので、1列のままだったのだと思います。3. で grid-template-columns を足すと2列になり、カードがくっついていました。4. で gap を足すと、横のとなりとの間にも、上下の段の間にもすきまができました。
+    explain: "採点では減点されず、ブラウザも最後の `}` を補って読んでくれます。でも、あとに注文を足すとそれも `.cards` の中に入ってしまうので、`}` は忘れずに閉じましょう。"
+
+  - id: blind-half-percent-overflow
+    type: correct
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 50% 50%;
+        gap: 16px;
+      }
+    reflection: |
+      1. では4枚のカードが縦に積み重なっていました。2. で display: grid; だけを書いても、見た目は変わらず縦のままでした。列の数をまだ決めていないので、1列のままだったのだと思います。3. で grid-template-columns を足すと2列になり、カードがくっついていました。4. で gap を足すと、横のとなりとの間にも、上下の段の間にもすきまができました。
+    explain: "採点では減点されませんが、`50% 50%` に `gap` を足すと、全体が幅より `gap` の分だけ広くなり、右のカードが少しはみ出します。あまった幅を分ける `1fr 1fr` にすると、はみ出しません。"
+
+  # ---------- typo ----------
+  - id: typo-dispaly
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        dispaly: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [cards-display, cards-grid]
+    explain: "`dispaly` は `display` のつづりまちがいです。ブラウザが知らない名前なので捨てられ、方眼紙になりません。"
+
+  - id: typo-gird
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: gird;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [cards-display, cards-grid]
+    explain: "`gird` は `grid` のつづりまちがいです。ブラウザが知らない値なので捨てられ、縦のままです。"
+
+  - id: typo-colums
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-colums: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [columns, two-columns]
+    explain: "`grid-template-colums` は `n` がぬけています。正しくは `grid-template-columns` です。プロパティの名前がちがうと、ブラウザに捨てられて1列のままです。"
+
+  - id: typo-no-space-between-tracks
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [columns, two-columns]
+    explain: "`1fr1fr` のように、列の幅と幅の間に半角スペースが無いと、ブラウザは読めずに捨てます。`1fr 1fr` と、間をあけて書きましょう。"
+
+  - id: typo-rf-unit
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1rf 1rf;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [columns]
+    explain: "`rf` という単位はありません。`fr` です。単位がまちがっていると、ブラウザに捨てられて1列のままです。"
+
+  - id: typo-gap-no-unit
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8;
+      }
+    reflection: |
+      1. は縦でした。2. も縦のままでした。3. で2列になりました。4. で gap を足しましたが、カードはくっついたままでした。
+    hits: [gap]
+    explain: "`gap: 8` のように単位が無いと、ブラウザに捨てられます。`gap: 8px;` のように、数のすぐあとに `px` を付けましょう。"
+
+  - id: typo-repeat-no-comma
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2 1fr);
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [columns, two-columns]
+    explain: "`repeat(…)` は、くり返す数と幅の間を `,`（カンマ）で区切ります。`repeat(2, 1fr)` のように書きましょう。カンマが無いと、ブラウザに捨てられます。"
+
+  - id: typo-missing-semicolon-after-display
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. は縦に並んでいました。2. で display: grid を書いても変わりませんでした。3. で grid-template-columns を足しても縦のままでした。4. で gap を足すと、上下にすきまができました。
+    hits: [cards-display, columns]
+    explain: "`display: grid` のあとに `;` がありません。次の行までが1つの値とみなされ、`display` も `grid-template-columns` も捨てられます。行の終わりに `;` を付けましょう。"
+
+  - id: typo-crads-selector
+    type: typo
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .crads {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. も 2. も 3. も 4. も、カードは縦に4枚のままで、すきまもできませんでした。
+    hits: [cards-display, columns, gap]
+    explain: "`.crads` は `.cards` のつづりまちがいです。HTML の class の名前と1文字でもちがうと、注文はどの箱にも届きません。"
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-colon-display
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display：grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [cards-display, cards-grid]
+    explain: "`display` のあとの `：` が全角です。CSS の記号は半角で打ちます。全角だとブラウザに捨てられます。"
+
+  - id: fullwidth-semicolon-after-display
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid；
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [cards-display, columns]
+    explain: "`grid` のあとの `；` が全角です。半角の `;` が無いので、次の行までが1つの値とみなされ、`display` も `grid-template-columns` も捨てられます。"
+
+  - id: fullwidth-space-between-tracks
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr　1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [columns]
+    explain: "`1fr` と `1fr` の間のスペースが全角です。CSS では全角のスペースは区切りにならないので、ブラウザに捨てられます。半角のスペースで区切りましょう。"
+
+  - id: fullwidth-digit-gap
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: ８px;
+      }
+    reflection: |
+      1. は縦一列、2. も縦一列でした。3. で2列になりました。4. で gap を書いても、くっついたままでした。
+    hits: [gap]
+    explain: "`８` が全角の数字です。CSS の数は半角で打ちます。全角だと `gap` が捨てられて、すきまができません。"
+
+  - id: fullwidth-dot-cards
+    type: fullwidth
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      ．cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      何を足しても、カードは縦に4枚のままでした。
+    hits: [cards-display, columns, gap]
+    explain: "`.cards` の `.` が全角の `．` になっています。セレクタが読めないので、`{ }` の中の注文がまとめて捨てられます。"
+
+  # ---------- misconception ----------
+  - id: misconception-grid-on-card
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      2. と 3. で、カードの中の品名と金額が横に並びました。4. で品名と金額の間があきました。カードは縦に4枚のままでした。
+    hits: [cards-display, columns, gap]
+    explain: "並べる注文は、並べたいものを囲んでいる外側の箱に書きます。`.card` に書くと、カードの中の品名と金額が2列になります。カードを並べたいので、`.cards` に書きましょう。"
+
+  - id: misconception-without-dot
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      1. から 4. まで、ずっと縦に並んだままでした。
+    hits: [cards-display, columns, gap]
+    explain: "`.`（ドット）が無い `cards` は、`<cards>` というタグをさがします。class の名前で選ぶときは `.cards` と書きます。"
+
+  - id: misconception-grid-only
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        gap: 8px;
+      }
+    reflection: |
+      1. は縦でした。2. の display: grid; で並ぶと思いましたが、縦のままでした。gap を足すと上下にすきまができました。
+    hits: [columns, two-columns]
+    explain: "`display: grid;` だけでは、列は1つのままです。`grid-template-columns` で列の数を決めると、横に並びます。"
+
+  - id: misconception-columns-number
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 2;
+        gap: 8px;
+      }
+    reflection: |
+      1. では4枚が縦に並んでいました。2. で display: grid; を書いても縦のままでした。列の数を決めていないので1列だからです。3. で grid-template-columns を書いたのに、並び方は変わりませんでした。
+    hits: [columns, two-columns]
+    explain: "`grid-template-columns` には、列の数ではなく、列の幅を列の数だけ書きます。`2` だけではブラウザに捨てられます。"
+
+  - id: misconception-rows-instead-of-columns
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      3. で grid-template-rows を足しましたが、縦に並んだままでした。
+    hits: [columns, two-columns]
+    explain: "`grid-template-rows` は段（行）の高さを決める書き方で、列は増えません。列を決めるのは `grid-template-columns` です。"
+
+  - id: misconception-columns-without-display
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      grid-template-columns と gap を書きましたが、縦のままで、すきまもできませんでした。
+    hits: [cards-display, cards-grid]
+    explain: "`grid-template-columns` は、`display: grid;` の箱の中でだけ効きます。同じ `.cards` の `{ }` に `display: grid;` も書きましょう。"
+
+  - id: misconception-flex-wrap
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .card {
+        width: 45%;
+      }
+    reflection: |
+      display: flex; と flex-wrap: wrap; でカードが2枚ずつ並びました。gap ですきまもできました。
+    hits: [cards-grid, columns, two-columns]
+    explain: "flex と幅でも2枚ずつ並びますが、この課題は grid の練習です。`display: grid;` と `grid-template-columns` で、列の数を先に決めて並べましょう。"
+
+  - id: misconception-gap-on-card
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .card {
+        gap: 8px;
+      }
+    reflection: |
+      3. で2列になりました。4. で .card に gap を書きましたが、カードはくっついたままでした。
+    hits: [gap]
+    explain: "`gap` は、並べたいものを囲んでいる外側の箱に書きます。中の `.card` に書いても、カードとカードの間にはすきまができません。"
+
+  - id: misconception-hash-cards
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      #cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      何を書いても縦のままでした。
+    hits: [cards-display, columns, gap]
+    explain: "`#` は id で選ぶ印です。HTML は `class=\"cards\"` なので、`.cards` と `.`（ドット）で選びます。"
+
+  - id: misconception-columns-property
+    type: misconception
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        columns: 2;
+        column-gap: 8px;
+      }
+    reflection: |
+      columns: 2; で2列になりましたが、左に2枚、右に2枚と、縦の順に入りました。
+    hits: [cards-display, cards-grid, columns, two-columns]
+    explain: "`columns` は、新聞のように文章を段に分ける別の書き方です。カードを左から右へ2列に並べるには、`display: grid;` と `grid-template-columns` を使います。"
+
+  # ---------- off-by-one ----------
+  - id: off-by-one-three-columns
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      3. で3列になり、4枚目は次の段に回りました。4. ですきまができました。
+    hits: [two-columns]
+    explain: "幅を3つ書くと3列です。2列にするには、幅を2つだけ書きます。"
+
+  - id: off-by-one-repeat-one
+    type: off-by-one
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        gap: 8px;
+      }
+    reflection: |
+      repeat を書いても、縦一列のままでした。gap で上下にすきまができました。
+    hits: [two-columns]
+    explain: "`repeat(1, 1fr)` は「`1fr` を1回」なので1列です。2列にするには、最初の数を `2` にします。"
+
+  # ---------- misread ----------
+  - id: misread-style-in-html-tab
+    type: misread
+    html: |
+      <style>
+        .cards {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+      </style>
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+    reflection: |
+      HTML タブに style を書くと、2列になりました。
+    hits: [cards-display, cards-grid, columns, two-columns, gap]
+    explain: "この課題は、CSS タブに書きます。HTML タブの `<style>` ではなく、CSS タブの `/* ここに書きます */` の下に書きましょう。"
+
+  - id: misread-margin-instead-of-gap
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .card {
+        margin: 4px;
+      }
+    reflection: |
+      3. で2列になりました。margin を付けると、カードの間があきました。
+    hits: [gap]
+    explain: "`margin` でも間はあきますが、この課題では外側の `.cards` に `gap` を書いてすきまを作ります。`gap` は1行で、横と上下のすきまがそろいます。"
+
+  - id: misread-changed-html-class
+    type: misread
+    html: |
+      <h1>出費メモ</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      class を list に変えて .list に書くと、2列になり、すきまもできました。
+    hits: [cards-display, columns, gap]
+    explain: "HTML は書きかえずに、`class=\"cards\"` のまま、`.cards` に注文を書きます。"
+
+  # ---------- incomplete ----------
+  - id: incomplete-only-comment
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+    reflection: |
+      1. ではカードが縦に並んでいました。
+    hits: [cards-display, cards-grid, columns, two-columns, gap]
+    explain: "まだ何も書かれていません。`.cards` の `{ }` の中に、`display`・`grid-template-columns`・`gap` の3つを書きましょう。"
+
+  - id: incomplete-no-gap
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+    reflection: |
+      1. は縦でした。2. も縦でした。3. で2列になりましたが、カードがくっついていました。
+    hits: [gap]
+    explain: "2列にはなっています。あと少しです。同じ `{ }` の中に `gap` を足して、カードの間にすきまを作りましょう。"
+
+  - id: incomplete-step2-only
+    type: incomplete
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+      }
+    reflection: |
+      1. も 2. も、縦に4枚でした。
+    hits: [columns, two-columns, gap]
+    explain: "確かめ方の 2. のところで止まっています。`grid-template-columns` と `gap` も足しましょう。"
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-auto-fill
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 8px;
+      }
+    reflection: |
+      auto-fill を使うと、画面の幅に合わせて列の数が変わりました。
+    hits: [two-columns]
+    explain: "`auto-fill` は、画面の幅に入るだけ列を作る書き方で、広い画面では3列や4列になります。この課題は2列にそろえるので、幅を2つ書くか、`repeat(2, …)` にします。"
+
+  - id: off-syllabus-float
+    type: off-syllabus
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .card {
+        float: left;
+        width: 45%;
+        margin: 4px;
+      }
+    reflection: |
+      float: left; で2枚ずつ並びました。
+    hits: [cards-display, cards-grid, columns, two-columns, gap]
+    explain: "`float` は昔の並べ方で、あとの要素の並びがくずれやすい書き方です。この課題では、外側の `.cards` に `display: grid;` を書いて並べましょう。"
+
+  # ---------- copied ----------
+  - id: copied-lesson-shelf
+    type: copied
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .shelf {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+      }
+    reflection: |
+      解説のとおりに書きましたが、並び方は変わりませんでした。
+    hits: [cards-display, columns, two-columns, gap]
+    explain: "解説の `.shelf` は本棚の例です。この課題の HTML の箱は `.cards` で、列は2つです。セレクタと列の数を、課題に合わせて書きましょう。"
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-final-only
+    type: reflection-mismatch
+    example: true
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    reflection: |
+      カードが2列に並びました。きれいになりました。
+    hits: [reflection]
+    explain: "考察が、最後の形だけになっています。確かめ方の 1.・2.・3.・4. で、それぞれ並び方とすきまがどう変わったかと、2. で変わらなかったわけを書きましょう。"
+
+  - id: reflection-no-observation
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+    reflection: |
+      grid は便利だと思いました。アプリでも使いたいです。
+    hits: [reflection]
+    explain: "考察に、見たことが書かれていません。1. はどう並んでいたか、2. で変わったか、3. で何列になったか、4. ですきまがどこにできたかを書きましょう。"
+
+  - id: reflection-wrong-step2
+    type: reflection-mismatch
+    html: |
+      <h1>出費メモ</h1>
+      <div class="cards">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>ジュース</p>
+          <p>150円</p>
+        </div>
+      </div>
+    css: |
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+    reflection: |
+      1. は縦でした。2. で display: grid; を書くと、2列になりました。3. と 4. はあまり変わりませんでした。
+    hits: [reflection]
+    explain: "2. の `display: grid;` だけでは、列は1つのままで、見た目は変わりません。実際に 2. を実行して、何が起きたかを見てから書きましょう。"

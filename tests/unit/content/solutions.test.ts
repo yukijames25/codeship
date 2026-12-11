@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { runCheck } from "@/lib/grading/checks";
 import { gradeSubmission } from "@/lib/grading/grade";
-import { loadAllAssignments } from "@/lib/content/load";
+import { loadAllAssignments, loadExtraAssignments } from "@/lib/content/load";
 import { readSolution } from "../../helpers/solutions";
 
 describe("模範解答", () => {
-  const assignments = loadAllAssignments();
+  // 発展課題にも模範解答を用意する
+  const assignments = [...loadAllAssignments(), ...loadExtraAssignments()];
 
   it("課題が1つ以上ある", () => {
     expect(assignments.length).toBeGreaterThan(0);

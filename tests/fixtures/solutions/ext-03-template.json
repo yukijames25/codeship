@@ -1,0 +1,19 @@
+{
+  "html": "",
+  "css": "",
+  "js": "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"ノート\", price: 150 },\n  { item: \"電車\", price: 220 },\n  { item: \"映画\", price: 1800 },\n];\n// ここに書きます\nlet total = 0;\nfor (let i = 0; i < expenses.length; i++) {\n  console.log(`${expenses[i].item}に${expenses[i].price}円`);\n  total = total + expenses[i].price;\n}\nconsole.log(`全部で${expenses.length}件`);\nconsole.log(`合計${total}円`);\n",
+  "reflection": "2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを \" に変えると、${expenses[i].item}に${expenses[i].price}円 と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。",
+  "run": {
+    "logs": [
+      "昼ごはんに600円",
+      "ノートに150円",
+      "電車に220円",
+      "映画に1800円",
+      "全部で4件",
+      "合計2770円"
+    ],
+    "errors": [],
+    "bodyText": "",
+    "timedOut": false
+  }
+}

@@ -1,0 +1,1794 @@
+assignment: ext-02-media
+entries:
+  # ---------- correct ----------
+  - id: correct-basic
+    type: correct
+    example: true
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. では、カードが縦に1列に4枚並んでいました。2. で min-width: 100px にすると、2列になりました。3. で 2000px にすると、1列に戻りました。実行結果の枠は100pxより広く、2000pxよりせまいので、2. では @media の中の注文が届き、3. では届かなかったのだと思います。
+    explain: "正解です。外の `.list` は1列のままにして、`@media (min-width: 600px)` の中だけで2列にしています。せまい画面から先に考えて、広いときに足す書き方です。"
+
+  - id: correct-repeat-em
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media screen and (min-width: 40em) { .list { grid-template-columns: repeat(2, 1fr); } }
+    reflection: |
+      1. は1列でした。2. の100pxでは2列に、3. の2000pxでは1列になりました。枠の幅が min-width の数以上のときだけ、中の注文が使われるからです。最後は40emにしました。
+    explain: "正解です。`repeat(2, 1fr)` は `1fr 1fr` と同じ2列です。`screen and` を付けても、`em` で幅を書いてもかまいません（1em はふつう16pxです）。"
+
+  - id: correct-range-syntax
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (width >= 600px) {
+        .list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    reflection: |
+      何も書かないと1列でした。100pxにすると2列、2000pxにすると1列でした。実行結果の枠が2000pxよりせまいので、3. では @media の中が使われませんでした。
+    explain: "正解です。`(width >= 600px)` は `(min-width: 600px)` と同じ意味の、新しい書き方です。`minmax(0, 1fr)` も2列になります。"
+
+  - id: correct-fixed-px-columns
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width:700px){
+        .list{
+          grid-template-columns:200px 200px;
+        }
+      }
+    reflection: |
+      1. では1列でした。2. では2列、3. では1列でした。2. は枠の幅が100px以上なので注文が届き、3. は2000px以上ではないので届きませんでした。
+    explain: "正解です。列の幅を `200px 200px` のように決めても2列になります。`1fr` にすると、空いている幅を2つに分けるので、画面に合わせてのびちぢみします。"
+
+  - id: correct-max-width-desktop-first
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (max-width: 599px) {
+        .list {
+          grid-template-columns: 1fr;
+        }
+      }
+    reflection: |
+      1. では1列でした。2. と 3. は min-width でためして、100pxで2列、2000pxで1列になりました。そのあと、広い画面の2列を先に書いて、599px以下で1列に戻す書き方にしました。せまい枠では1列、広い枠では2列になります。
+    explain: "正解です。先に2列にして、`max-width: 599px`（599px以下）のときだけ1列に戻す書き方でも、同じように切りかわります。解説のように `min-width` で広いときに足すほうが、せまい画面の注文が短くなっておすすめです。"
+
+  - id: correct-div-list-with-card
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 640px) {
+        .card {
+          padding: 12px;
+        }
+        div.list {
+          grid-template-columns: auto auto;
+        }
+      }
+    reflection: |
+      1. はカードが1列でした。2. で min-width: 100px にすると2列に並び、3. で 2000px にすると1列に戻りました。実行結果の枠は2000pxもないので、3. では @media の中の注文が使われなかったからです。
+    explain: "正解です。`@media` の `{ }` の中には、いくつ注文を書いてもかまいません。`div.list` は「class が list の div」で、`.list` と同じ箱を選びます。"
+
+  - id: correct-base-1fr-explicit
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      何も書かないと1列で、100pxでは2列、2000pxでは1列でした。@media の中の注文は、枠の幅が数以上のときだけ、外の1fr を上書きします。
+    explain: "正解です。外の `.list` に `grid-template-columns: 1fr;` と1列をはっきり書いても大丈夫です。あとに書いた `@media` の中の注文が、広いときだけ上書きします。"
+
+  - id: correct-one-line
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media(min-width:600px){.list{grid-template-columns:1fr 1fr}}
+    reflection: |
+      1. は1列、2. は2列、3. は1列でした。枠の幅が100pxより広く、2000pxよりせまいからです。
+    explain: "正解です。`@media` と `(` の間の空白や、最後の `;` は無くても読まれます。ただ、`{ }` が2重になると読みにくいので、行を分けて書くのがおすすめです。"
+
+  # ---------- blind（採点では当たらない） ----------
+  - id: blind-override-after-media
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .list {
+        grid-template-columns: 1fr;
+      }
+    reflection: |
+      1. は1列でした。2. で100pxにしても1列のままで、3. でも1列でした。
+    explain: "採点では減点されませんが、いつも1列のままです。あとに書いた `.list { grid-template-columns: 1fr; }` が、`@media` の中の2列を上書きしています。CSS は、同じものへの注文なら、あとに書いたほうが勝ちます。`@media` は、外の注文より下に書きましょう。"
+
+  - id: blind-left-2000px
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 2000px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列、2. の100pxでは2列、3. の2000pxでは1列でした。枠が2000pxよりせまいからだと思います。
+    explain: "採点では減点されませんが、`2000px` のままなので、ふつうのパソコンの画面でも1列です。確かめ方の最後のとおり、数を `600px` くらいに戻しましょう。"
+
+  - id: blind-missing-last-brace
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+    reflection: |
+      1. では1列でした。2. で2列になり、3. で1列に戻りました。枠の幅が min-width の数より広いかどうかで変わりました。
+    explain: "採点では減点されませんが、`@media` を閉じる `}` が1つ足りません。ブラウザは最後で閉じてくれるので今は動きますが、この下に注文を足すと、ぜんぶ `@media` の中に入ってしまいます。`}` は2つ書きましょう。"
+
+  - id: blind-starter-comment-deleted
+    type: correct
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列に4枚でした。2. で100pxにすると2列、3. で2000pxにすると1列になりました。
+    explain: "採点では減点されませんが、最初からあった `/* ここに書きます */` が消えています。目印のコメントなので、消しても採点には関係ありません。"
+
+  # ---------- typo ----------
+  - id: typo-midia
+    type: typo
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @midia (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で100pxにしても1列のままで、3. でも1列でした。
+    hits: [media, media-columns]
+    explain: "`@midia` は `@media` のつづりちがいです。ブラウザが知らない書き方なので、`{ }` の中ごと捨てられます。確かめ方の 2. で2列にならなかったら、`m-e-d-i-a` と打ち直しましょう。"
+
+  - id: typo-min-widht
+    type: typo
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-widht: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. も 3. も1列のままで、変わりませんでした。
+    hits: [media, media-columns]
+    explain: "`min-widht` は `min-width` のつづりちがいです。`( )` の中が読めないと、その `@media` は一度も当てはまりません。`w-i-d-t-h` と打ち直しましょう。"
+
+  - id: typo-space-before-px
+    type: typo
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600 px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. では1列でした。2. で 100 px にしても1列で、3. も1列でした。
+    hits: [media, media-columns]
+    explain: "`600 px` のように数と `px` の間をあけると、ブラウザに読まれません。`600px` とくっつけて書きましょう。"
+
+  - id: typo-no-unit
+    type: typo
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で100にしても1列で、3. の2000でも1列でした。
+    hits: [media, media-columns]
+    explain: "`min-width: 600` は `px` が無いので、ブラウザに読まれず、`@media` がまるごと使われません。`600px` のように数と `px` を書きましょう。"
+
+  - id: typo-no-parens
+    type: typo
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media min-width: 600px {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で書いても1列のままで、3. も同じでした。
+    hits: [media, media-columns]
+    explain: "幅の条件は `( )` で囲みます。`@media (min-width: 600px) {` のように、`min-width: 600px` を半角の `( )` に入れましょう。"
+
+  - id: typo-colums
+    type: typo
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-colums: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で100pxにしても1列で、3. も1列でした。@media は合っているはずなのに変わりませんでした。
+    hits: [media-columns]
+    explain: "`grid-template-colums` は `columns` の `n` がぬけています。ブラウザが知らないプロパティは捨てられます。`c-o-l-u-m-n-s` と打ち直しましょう。"
+
+  - id: typo-1fr1fr
+    type: typo
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr1fr;
+        }
+      }
+    reflection: |
+      1. は1列、2. も1列、3. も1列でした。
+    hits: [media-columns]
+    explain: "`1fr1fr` のようにくっつけると、ブラウザは読めません。2つの列の幅は、`1fr 1fr` のように半角スペースで区切ります。"
+
+  # ---------- fullwidth ----------
+  - id: fullwidth-colon-min-width
+    type: fullwidth
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width：600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. と 3. でも1列のままでした。
+    hits: [media, media-columns]
+    explain: "`min-width：` の `：` が全角なので、条件が読まれません。`:` を半角で打ち直しましょう。"
+
+  - id: fullwidth-parens
+    type: fullwidth
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media （min-width: 600px） {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. では1列でした。2. で書いても2列にならず、3. も1列でした。
+    hits: [media, media-columns]
+    explain: "`（ ）` が全角です。ブラウザは全角のかっこを読めないので、`@media` がまるごと捨てられます。`( )` を半角で打ち直しましょう。"
+
+  - id: fullwidth-digits
+    type: fullwidth
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: ６００px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で１００pxにしても1列で、3. も1列でした。
+    hits: [media, media-columns]
+    explain: "`６００` が全角の数字なので、幅が読まれません。数は半角で打ちましょう。"
+
+  - id: fullwidth-space-columns
+    type: fullwidth
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr　1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で100pxにしても1列で、3. の2000pxも1列でした。
+    hits: [media-columns]
+    explain: "`1fr` と `1fr` の間の空白が全角なので、ブラウザは値を読めません。列を区切る空白は、半角で打ちましょう。"
+
+  - id: fullwidth-at
+    type: fullwidth
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      ＠media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. も 3. も、ずっと1列でした。
+    hits: [media, media-columns]
+    explain: "`＠` が全角なので、`@media` として読まれません。`@` は半角で打ちましょう。"
+
+  # ---------- misconception ----------
+  - id: misconception-max-width-two-columns
+    type: misconception
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (max-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. では1列でした。2. で max-width: 100px にすると1列のままで、3. で 2000px にすると2列になりました。
+    hits: [media-columns]
+    explain: "`max-width: 600px` は「幅が600px以下のとき」です。これだと、せまい画面のほうが2列になります。広いときに2列にするので、`min-width` を使いましょう。確かめ方の 2. と 3. の結果が逆になったら、ここを見ます。"
+
+  - id: misconception-columns-outside-media
+    type: misconception
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+      }
+      .list {
+        grid-template-columns: 1fr 1fr;
+      }
+    reflection: |
+      1. は1列でした。2. の100pxでは2列で、3. の2000pxでも2列のままでした。
+    hits: [media-columns, base-one-column]
+    explain: "2列の注文が `@media` の `{ }` の外にあるので、幅にかかわらずいつも2列です。`.list { … }` を、`@media (min-width: 600px) {` と、それを閉じる `}` の間に入れましょう。"
+
+  - id: misconception-columns-on-card
+    type: misconception
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .card {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で100pxにしても1列で、3. も1列でした。
+    hits: [media-columns]
+    explain: "`grid-template-columns` は、並べたいものを囲んでいる外側の箱に書きます。カード1枚の `.card` ではなく、カードを囲む `.list` に書きましょう。"
+
+  - id: misconception-list-without-dot
+    type: misconception
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. では1列でした。2. と 3. でも1列で、変わりませんでした。
+    hits: [media-columns]
+    explain: "`list` と書くと、`<list>` というタグをさがしてしまい、どこにも届きません。class で選ぶので、`@media` の中でも `.list` と `.` を付けます。"
+
+  - id: misconception-columns-number
+    type: misconception
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 2;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で列の数の 2 を書きましたが、1列のままでした。3. も1列でした。
+    hits: [media-columns]
+    explain: "`grid-template-columns` には、列の数ではなく、列の幅を並べて書きます。2列なら `1fr 1fr` のように、幅を2つ書きましょう。"
+
+  - id: misconception-media-without-condition
+    type: misconception
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。@media だけで書いたら、2列になりました。3. で数を変えるところがありませんでした。
+    hits: [media, media-columns]
+    explain: "`@media` のあとに、幅の条件 `(min-width: 600px)` がありません。条件が無いと、どんな幅でも中の注文が届くので、スマホでも2列になります。"
+
+  - id: misconception-two-columns-everywhere
+    type: misconception
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. で2列にしておきました。2. でも2列、3. でも2列でした。
+    hits: [base-one-column]
+    explain: "外の `.list` にも `grid-template-columns: 1fr 1fr;` を書いたので、せまい画面でも2列です。外の `.list` は1列のままにして、2列は `@media` の中だけに書きましょう。"
+
+  # ---------- misread ----------
+  - id: misread-three-columns
+    type: misread
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で3列になり、3. で1列に戻りました。
+    hits: [media-columns]
+    explain: "解説の例は3列でしたが、この課題は、広い画面で2列です。`1fr 1fr 1fr` は3列なので、幅を2つにして `1fr 1fr` にしましょう。"
+
+  - id: misread-shelf-selector
+    type: misread
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .shelf {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列でした。2. と 3. は、どちらも1列でした。
+    hits: [media-columns]
+    explain: "`.shelf` は解説の本棚の class です。この課題の HTML は `class=\"list\"` なので、セレクタを `.list` に変えましょう。"
+
+  # ---------- incomplete ----------
+  - id: incomplete-only-comment
+    type: incomplete
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+    reflection: |
+      1. で実行すると、カードが1列に並んでいました。2. と 3. は、まだやっていません。
+    hits: [media, media-columns]
+    explain: "CSS タブに、まだ何も足していません。`/* ここに書きます */` の下に、`@media (min-width: 600px) { }` を書き、その中に `.list` を2列にする注文を書きましょう。"
+
+  - id: incomplete-empty-media
+    type: incomplete
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+      }
+    reflection: |
+      1. は1列でした。2. で @media を書きましたが、1列のままでした。3. も1列でした。
+    hits: [media-columns]
+    explain: "`@media` の `{ }` の中が空です。中に `.list { grid-template-columns: 1fr 1fr; }` を書いて、広いときの注文を入れましょう。"
+
+  # ---------- off-syllabus ----------
+  - id: off-syllabus-flex-wrap
+    type: off-syllabus
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          display: flex;
+          flex-wrap: wrap;
+        }
+        .card {
+          width: calc(50% - 22px);
+        }
+      }
+    reflection: |
+      1. は1列でした。2. で100pxにすると、flex で2つずつ並びました。3. の2000pxでは1列でした。
+    hits: [media-columns]
+    explain: "`flex` と幅の計算でも2つずつ並びますが、この課題は解説の「grid-template-columns で列の数を決める」を使います。`.list` はもう grid なので、`@media` の中は `.list { grid-template-columns: 1fr 1fr; }` の1つで足ります。"
+
+  - id: off-syllabus-js-inner-width
+    type: off-syllabus
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+    js: |
+      if (window.innerWidth >= 600) {
+        document.querySelector(".list").style.gridTemplateColumns = "1fr 1fr";
+      }
+    reflection: |
+      1. は1列でした。JS で幅を調べて、600以上なら2列にしました。
+    hits: [media, media-columns]
+    explain: "JS で幅を調べても列は変えられますが、この課題は CSS タブに `@media` で書きます。CSS なら、画面の幅が変わったときにも、すぐに切りかわります。"
+
+  # ---------- reflection-mismatch ----------
+  - id: reflection-no-observation
+    type: reflection-mismatch
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      @media は便利だと思いました。スマホでも見やすいページを作りたいです。
+    hits: [reflection]
+    explain: "考察に、見たことが書かれていません。1.・2.・3. で、カードが何列になったかと、2. と 3. でちがったわけを書きましょう。"
+
+  - id: reflection-only-step1
+    type: reflection-mismatch
+    example: true
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 640px) {
+        .list {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+    reflection: |
+      1. では、昼ごはん・ノート・電車・映画のカードが、縦に1列に並んでいました。カードは黄色で、灰色の線がありました。
+    hits: [reflection]
+    explain: "1. のことしか書かれていません。2.（100px）と 3.（2000px）で何列になったかと、実行結果の枠の幅と `min-width` の数をくらべて、なぜちがったのかを書きましょう。"
+
+  - id: reflection-wrong-reason
+    type: reflection-mismatch
+    html: |
+      <h1>今月の出費</h1>
+      <div class="list">
+        <div class="card">
+          <p>昼ごはん</p>
+          <p>600円</p>
+        </div>
+        <div class="card">
+          <p>ノート</p>
+          <p>150円</p>
+        </div>
+        <div class="card">
+          <p>電車</p>
+          <p>220円</p>
+        </div>
+        <div class="card">
+          <p>映画</p>
+          <p>1800円</p>
+        </div>
+      </div>
+    css: |
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .card {
+        background-color: lightyellow;
+        border: 1px solid gray;
+        padding: 8px;
+      }
+
+      /* ここに書きます */
+      @media (min-width: 600px) {
+        .list {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    reflection: |
+      1. は1列、2. は2列、3. は1列でした。2000px はカードの幅より大きいので、カードが入りきらなくなって1列になったのだと思います。
+    hits: [reflection]
+    explain: "列の数を見たところは合っていますが、わけがちがいます。`min-width` は、カードの幅ではなく、画面（実行結果の枠）の幅とくらべます。枠の幅が2000pxより小さいので、`@media` の中の注文が届かなかったのです。"
