@@ -1,0 +1,82 @@
+id: ext-10-save-delete
+title: 消したことも保存する
+day: 15
+order: 10
+points: 10
+track: extra
+after_day: 15
+statement: |
+  出費メモで、「消す」を押して消した出費が、読み込み直しても消えたままになるようにしましょう。HTML と、出費 `expenses`、一覧と合計を作る `render` 関数（行ごとの「消す」ボタンつき）、「追加」を押したときに足して保存する関数、ページを開いたときに読み戻す部分は、最初から用意してあります。いまは「消す」を押しても、何も起きません。
+
+  ジュース（150円）・パン（200円）・電車（220円）・ノート（300円）の順に足し、2行目（パン）の「消す」を押して読み込み直し、続けて、そのとき3行目にある行（ノート）の「消す」を押すと、実行結果のページが、次のようになれば成功です。
+
+  ```
+  ジュースに150円 [消す]
+  電車に220円 [消す]
+  合計370円
+  ```
+
+  - **書く場所**: JS タブに、JavaScript で書きます。HTML タブは書きかえません。最初から入っているコードは残して、`// ここに「消す」を押したときの動きを書きます` の下に書きましょう。
+  - **使う書き方**:
+    - 押したときの関数の中で、`expenses.splice(…)` を使って、押した行の出費を1件だけ取り除きます。押した行の番号は `i` です（発展課題「「消す」ボタンで1件消す」と同じです）。
+    - 取り除いたあと、`localStorage.setItem("expenses", JSON.stringify(expenses));` で保存し直します。保存の名前（キー）は、「追加」のときと同じ `"expenses"` にします（解説の「変えたら、そのたびに保存する」）。
+    - 保存は、取り除いた**あと**に書きます。前に書くと、取り除く前の出費が保存されます（解説の「保存する順番」）。
+    - 最後に `render();` を呼んで、一覧と合計を作り直します。
+  - **確かめ方**: 次の順に、かならずやりましょう。提出のときは、1. と同じ足す・消す・読み込み直す・消すを、自動で行って確かめます。
+    1. 「実行」を押し、4件を足して、2行目（パン）の「消す」を押します。パンの行が消え、`合計670円` になることを見ます。もう一度「実行」を押し（読み込み直したのと同じです）、パンが戻ってこないことを見ます。続けて3行目（ノート）の「消す」を押し、上の3行になることを見ます。
+    2. 実行結果の下の「保存したデータを消す」ボタンを押します。押したときの関数の中の `localStorage.setItem(…)` の行を消して、1. をやり直し、読み込み直したときにどうなるかを見ます。見たら元に戻し、「保存したデータを消す」を押します。
+    3. `localStorage.setItem(…)` の行を、`splice` の行より**前**に動かして、1. をやり直し、読み込み直したときにどうなるかを見ます。見たら元の順に戻し、「保存したデータを消す」を押してから、1. をやり直します。
+write_in: js
+lesson: ext-10-save-delete
+reflection_prompt: "確かめ方の 2. と 3. で、読み込み直したとき、消したはずのパンはどうなりましたか。それはなぜですか。`setItem` は、いつの `expenses` を保存しますか。"
+starter:
+  html: "<h1>出費メモ</h1>\n<p>\n  <label for=\"item\">品名</label>\n  <input type=\"text\" id=\"item\">\n</p>\n<p>\n  <label for=\"price\">金額</label>\n  <input type=\"number\" id=\"price\">\n</p>\n<button type=\"button\" id=\"add\">追加</button>\n<ul id=\"list\"></ul>\n<p id=\"total\">合計0円</p>\n"
+  css: ""
+  js: "let expenses = [];\n\nfunction render() {\n  let list = document.getElementById(\"list\");\n  list.textContent = \"\";\n  let total = 0;\n  for (let i = 0; i < expenses.length; i++) {\n    let li = document.createElement(\"li\");\n    li.textContent = expenses[i].item + \"に\" + expenses[i].price + \"円\";\n    let button = document.createElement(\"button\");\n    button.type = \"button\";\n    button.textContent = \"消す\";\n    button.addEventListener(\"click\", function () {\n      // ここに「消す」を押したときの動きを書きます\n    });\n    li.appendChild(button);\n    list.appendChild(li);\n    total = total + expenses[i].price;\n  }\n  document.getElementById(\"total\").textContent = \"合計\" + total + \"円\";\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", function () {\n  let item = document.getElementById(\"item\").value;\n  let price = Number(document.getElementById(\"price\").value);\n  expenses.push({ item: item, price: price });\n  localStorage.setItem(\"expenses\", JSON.stringify(expenses));\n  render();\n});\n\nlet saved = localStorage.getItem(\"expenses\");\nif (saved !== null) {\n  expenses = JSON.parse(saved);\n  render();\n}\n"
+run_steps:
+  - fill: { selector: "#item", value: "ジュース" }
+  - fill: { selector: "#price", value: "150" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "パン" }
+  - fill: { selector: "#price", value: "200" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "電車" }
+  - fill: { selector: "#price", value: "220" }
+  - click: "#add"
+  - fill: { selector: "#item", value: "ノート" }
+  - fill: { selector: "#price", value: "300" }
+  - click: "#add"
+  - click: "#list li:nth-child(2) button"
+  - reload: true
+  - click: "#list li:nth-child(3) button"
+criteria:
+  - id: total-after-reload
+    condition: "消して読み込み直し、もう1回消したあと、画面に「合計370円」が出ていない"
+    label: "消して読み込み直し、もう1回消したあと、画面に「合計370円」が出ている"
+    deduct: 4
+    explain: "押したときの関数の中で、`expenses.splice(i, 1);` で取り除き、そのあと `localStorage.setItem(\"expenses\", JSON.stringify(expenses));` で保存し直し、`render();` で作り直してください。読み込み直すと、パンが戻ってくるなら、消したあとに保存していないか、保存を `splice` より前に書いています。`setItem` は、呼んだときの `expenses` を写すだけです。消しても画面が変わらないなら、`render();` を呼んでいるかを見ましょう。合計が少なすぎるなら、`splice` の2つ目の数（何件）を書いているかを見ます。保存の名前は、「追加」と同じ `\"expenses\"` にします。"
+    check: { type: text_includes, text: "合計370円" }
+  - id: keeps-first
+    condition: "最後に、画面に「ジュースに150円」が残っていない"
+    label: "最後に、画面に「ジュースに150円」が残っている"
+    deduct: 1
+    explain: "押していない行は、消さずに残します。1行目のジュースが消えるときは、押した行の番号 `i` ではない数で取り除いていないかを見ましょう。"
+    check: { type: text_includes, text: "ジュースに150円" }
+  - id: keeps-third
+    condition: "最後に、画面に「電車に220円」が残っていない"
+    label: "最後に、画面に「電車に220円」が残っている"
+    deduct: 1
+    explain: "押していない行は、消さずに残します。電車の行が消えるときは、`splice` の2つ目の数を書かずに、押した行から後ろを全部取り除いていないかを見ましょう。"
+    check: { type: text_includes, text: "電車に220円" }
+  - id: removes-from-array
+    condition: "splice（または filter）で配列から取り除いていない"
+    label: "splice（または filter）で配列から取り除いている"
+    deduct: 2
+    explain: "`expenses.splice(i, 1)` のように、配列の後ろに `.splice( )` と書いて、押した出費を `expenses` から取り除いてください。`filter` で残すものを選んで `expenses = …` と入れ直す書き方でもかまいません。画面の `li` だけを消しても、`expenses` と保存した中身には残るので、読み込み直すと戻ってきます。"
+    check: { type: regex, target: js, pattern: "\\.\\s*(splice|toSpliced|filter)\\s*\\(", violated_when: no_match }
+  - id: reflection
+    condition: "考察が、課題の内容と合っていない"
+    label: "考察が、課題の内容と合っている"
+    deduct: 2
+    explain: "考察では、確かめ方の 2. と 3. で、読み込み直すと、消したはずのパンが戻ってきたことを書いてください。理由は、`setItem` は呼んだそのときの `expenses` を文字にして写すだけで、あとで配列を変えても、保存した中身は変わらないからです。2. では消したあとに保存していないので、3. では取り除く前の `expenses` を保存しているので、パンの入った中身が読み戻されます。"
+    check: { type: ai }
