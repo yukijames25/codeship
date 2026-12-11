@@ -19,6 +19,40 @@ const PASS = "ひみつの合言葉をながくします123";
 const NAME = "山田 花子";
 const LOGIN_PASS = "test-pass-1234";
 
+/** 日本時間の今日から days 日あとの日付（"YYYY-MM-DD"） */
+function jstDay(days: number): string {
+  return new Date(Date.now() + 9 * 60 * 60 * 1000 + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** 一覧の label の日付の部分（"1/5(火)"） */
+function dayLabel(date: string): string {
+  const [, m, d] = date.split("-").map(Number);
+  return `${m}/${d}(${"日月火水木金土"[new Date(`${date}T00:00:00Z`).getUTCDay()]})`;
+}
+
+/** 店長の「受付の期間」の欄で、明日から2週間の期間を作る（シフトはこの期間の中にしか足せない） */
+async function makePeriod(page: Page) {
+  const start = jstDay(1);
+  const end = jstDay(14);
+  await page.locator("#period-start").fill(start);
+  await page.locator("#period-end").fill(end);
+  await page.locator("#period-deadline").fill(start);
+  await page.locator("#period-add-button").click();
+  await expect(page.locator("#period-select option", { hasText: `${dayLabel(start)}〜${dayLabel(end)}` })).toBeAttached();
+}
+
+/** シフトを1つ足して、店長の一覧に1行だけ出るのを確かめる */
+async function addOneShift(page: Page, add: () => Promise<void>) {
+  await expect(page.locator("#shift-staff option", { hasText: NAME })).toBeAttached();
+  await page.locator("#shift-date").fill(jstDay(1));
+  await page.locator("#shift-start").fill("09:00");
+  await page.locator("#shift-end").fill("17:00");
+  await add();
+  const row = page.locator("#shift-table tbody tr");
+  await expect(row).toHaveCount(1);
+  await expect(row.locator("td")).toHaveText([`${dayLabel(jstDay(1))} 09:00〜17:00 ${NAME}`, ""]);
+}
+
 const ID_A = "AAAAAAAAAAAAAAAAAAAAAA";
 const ID_B = "BBBBBBBBBBBBBBBBBBBBBB";
 /** LEARNER_FILES と同じ中身だが、JS の応答から Access-Control-Allow-Origin を外して配る */
@@ -195,16 +229,11 @@ test.describe("公開ページの sandbox", () => {
     await page.locator("#setup-pass1").fill(PASS);
     await page.locator("#setup-pass2").fill(PASS);
     await page.getByRole("button", { name: "合言葉を決める" }).click();
+    await expect(page.locator("#manager-section")).toBeVisible();
+    await makePeriod(page);
     await page.locator("#staff-name").fill(NAME);
     await page.getByRole("button", { name: "スタッフを足す" }).click();
-    await expect(page.locator("#shift-staff option", { hasText: NAME })).toBeAttached();
-    await page.locator("#shift-date").fill("2026-12-10");
-    await page.locator("#shift-start").fill("09:00");
-    await page.locator("#shift-end").fill("17:00");
-    await page.getByRole("button", { name: "シフトを足す" }).click();
-    const row = page.locator("#shift-table tbody tr");
-    await expect(row).toHaveCount(1);
-    await expect(row.locator("td")).toHaveText(["2026-12-10", "09:00〜17:00", NAME]);
+    await addOneShift(page, () => page.getByRole("button", { name: "シフトを足す" }).click());
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
@@ -227,16 +256,11 @@ test.describe("公開ページの sandbox", () => {
     await page.locator("#setup-pass2").fill(PASS);
     await page.locator("#setup-button").click();
     await expect(page.locator("#main-screen")).toBeVisible();
+    await expect(page.locator("#manager-section")).toBeVisible();
+    await makePeriod(page);
     await page.locator("#staff-name").fill(NAME);
     await page.locator("#staff-button").click();
-    await expect(page.locator("#shift-staff option", { hasText: NAME })).toBeAttached();
-    await page.locator("#shift-date").fill("2026-12-10");
-    await page.locator("#shift-start").fill("09:00");
-    await page.locator("#shift-end").fill("17:00");
-    await page.locator("#shift-button").click();
-    const row = page.locator("#shift-table tbody tr");
-    await expect(row).toHaveCount(1);
-    await expect(row.locator("td")).toHaveText(["2026-12-10", "09:00〜17:00", NAME]);
+    await addOneShift(page, () => page.locator("#shift-button").click());
 
     // ログイン状態はメモリだけ（この設計で決めたこと）。読みこみ直すと、ログインの画面に戻る
     await page.reload();
