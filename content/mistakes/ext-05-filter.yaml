@@ -1,0 +1,1075 @@
+assignment: ext-05-filter
+entries:
+  - id: correct-basic
+    type: correct
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。`filter` に関数を渡して、1000円以上かどうかの答えを `return` し、残った配列 `big` を for 文で回しています。件数は `big.length` で出しています。"
+
+  - id: correct-arrow-foreach
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      const big = expenses.filter((e) => e.price >= 1000);
+      big.forEach((e) => {
+        console.log(e.item + "に" + e.price + "円");
+      });
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。`(e) => e.price >= 1000` は、`{ }` を付けないアロー関数なので、式の答えがそのまま `return` されます。表示は forEach で回しています。"
+
+  - id: correct-for-of-template
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let expensive = expenses.filter(function (x) {
+        return x.price >= 1000;
+      });
+      for (let x of expensive) {
+        console.log(`${x.item}に${x.price}円`);
+      }
+      console.log(`1000円以上は${expensive.length}件`);
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。`for (let x of …)` は配列の1件ずつを `x` に入れて回す書き方で、`` `${…}` ``（テンプレート文字列）も、文字をつなぐ書き方です。"
+
+  - id: correct-named-function
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      function isBig(expense) {
+        return expense.price >= 1000;
+      }
+      let big = expenses.filter(isBig);
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。先に作った関数 `isBig` を、`( )` を付けずに名前で渡しています。"
+
+  - id: correct-if-return-true
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        if (expense.price >= 1000) {
+          return true;
+        } else {
+          return false;
+        }
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。`if` で `true` と `false` を分けて返しています。`return expense.price >= 1000;` と1行で書いても、同じ意味です。"
+
+  - id: correct-greater-than-999
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      var big = expenses.filter(function (expense) {
+        return expense.price > 999;
+      });
+      for (var i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      var count = big.length;
+      console.log("1000円以上は" + count + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。金額は整数なので、`> 999` も「1000以上」と同じ答えになります。ただ、課題文のとおり `>= 1000` と書くほうが、読む人に意味が伝わりやすくなります。"
+
+  - id: correct-not-less-than
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (e) {
+        return !(e.price < 1000);
+      });
+      let i = 0;
+      while (i < big.length) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+        i++;
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。`!(e.price < 1000)` は「1000より小さくない」で、「1000以上」と同じ意味です。while 文で回しても大丈夫です。"
+
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      // 靴に4800円、映画に1800円、傘に1000円の3件になるはずです
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000; // 1000ちょうども残します
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件"); // 3件
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。`//` のあとはコメントなので、予想の答えを書いても減点されません。"
+
+  - id: correct-no-semicolons
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000
+      })
+      for (let i = 0; i < big.length; i++) {
+        let line = big[i].item + "に" + big[i].price + "円"
+        console.log(line)
+      }
+      console.log("1000円以上は" + big.length + "件")
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    explain: "正解です。行の終わりの `;` を書かなくても動きます。ただ、この講座では `;` を書くことにしています。"
+
+  - id: typo-fillter
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.fillter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output, uses-filter]
+    explain: "`filter` を `fillter` と打っています。`l` は1つです。つづりがちがうと「関数ではない」というエラーで止まります。"
+
+  - id: typo-filter-capital
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.Filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output, uses-filter]
+    explain: "`Filter` の `F` が大文字です。`filter` はすべて小文字で打ちます。"
+
+  - id: typo-prise
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.prise >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`price` を `prise` と打っています。無い名前は `undefined` になり、1000以上にならないので、1件も残りません。"
+
+  - id: typo-arrow-instead-of-ge
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price => 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`>=` を `=>` と逆に打っています。「以上」は `>` が先で、`>=` です。`=>` は関数を作る記号なので、ここではエラーになります。"
+
+  - id: typo-plural-inside
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expenses.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "関数の中で、引数の `expense` ではなく、配列の `expenses` を使っています。配列には `.price` が無いので `undefined` になり、1件も残りません。`( )` に書いた引数の名前を使いましょう。"
+
+  - id: typo-lenght
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.lenght + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`length` を `lenght` と打っています。無い名前なので `undefined` が出ます。`th` の順に打ちましょう。"
+
+  - id: typo-fucntion
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(fucntion (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`function` を `fucntion` と打っています。つづりを直しましょう。"
+
+  - id: fullwidth-gt
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price ＞= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`＞` が全角です。半角の `>` で打ち直しましょう。"
+
+  - id: fullwidth-paren
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter（function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output, uses-filter]
+    explain: "`filter` のあとの `（` が全角です。半角の `(` で打ち直しましょう。"
+
+  - id: fullwidth-digits
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= １０００;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`１０００` が全角の数字です。半角の `1000` で打ち直しましょう。"
+
+  - id: fullwidth-quote
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + ”に” + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`”に”` の引用符が全角です。半角の `\"` で囲み直しましょう。"
+
+  - id: fullwidth-space-in-text
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件　");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`\"件　\"` の中に全角の空白が入っています。課題文の形は空白なしです。消しましょう。"
+
+  - id: misconception-no-return
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "渡す関数に `return` がありません。`return` が無い関数は `undefined` を返し、filter はそれを「残さない」と受け取るので、1件も残りません。比べた答えを `return` しましょう。"
+
+  - id: misconception-arrow-braces
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter((expense) => {
+        expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "アロー関数に `{ }` を付けたときは、`return` を書かないと答えが返りません。`{ }` の中に `return` を足すか、`{ }` を外して式だけを書きましょう。"
+
+  - id: misconception-result-not-used
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+      }
+      console.log("1000円以上は" + expenses.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "filter の答えを箱に入れずに捨てて、元の `expenses` を回しています。filter は元の配列を変えません。`let big = expenses.filter(…)` のように答えを箱に入れ、その箱を回しましょう。"
+
+  - id: misconception-assign
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price = 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`=` は「入れる」なので、すべての金額が 1000 に書きかわり、全部が残ってしまいます。比べるときは `>=` を使いましょう。"
+
+  - id: misconception-return-price
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "金額をそのまま返しています。filter は 0 以外の数を「残す」と受け取るので、全部が残ります。`expense.price >= 1000` のように、比べた答え（true か false）を返しましょう。"
+
+  - id: misconception-count-in-loop
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+        console.log("1000円以上は" + big.length + "件");
+      }
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "件数を出す行が for 文の `{ }` の中にあるので、3回出ています。`}` の後ろに出しましょう。"
+
+  - id: misconception-hardcode-count
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は3件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [no-hardcode]
+    explain: "表示は合っていますが、件数の 3 を自分で数えて書いています。`big.length` を使えば、出費が増えても正しい件数になります。"
+
+  - id: misconception-hardcode-lines
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      console.log("靴に4800円");
+      console.log("映画に1800円");
+      console.log("傘に1000円");
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [no-hardcode]
+    explain: "filter で集めた配列を使わずに、表示する行を自分で書いています。残った配列を回して、1件ずつの品名と金額から行を作りましょう。"
+
+  - id: misread-total
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      let total = 0;
+      for (let i = 0; i < big.length; i++) {
+        total = total + big[i].price;
+      }
+      console.log("1000円以上は" + total + "円");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "最後の行は、金額の合計ではなく、何件あったかです。残った配列の `length` を使いましょう。"
+
+  - id: misread-colon-format
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "：" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "品名と金額の間は `：` ではなく `に` です。課題文の形と1文字ずつ見比べましょう。"
+
+  - id: misread-cheap
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price < 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "1000円より安い出費を残しています。今回は1000円以上の出費だけを残します。"
+
+  - id: misread-count-all
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + expenses.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "件数に、元の `expenses` の数（5件）を出しています。残った配列の `length` を使いましょう。"
+
+  - id: misread-log-array
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      console.log(big);
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "残った配列をそのまま出しています。課題文の形のように、1件ずつ回して「品名に金額円」の行にしましょう。"
+
+  - id: off-by-one-greater-than
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price > 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`>` は「より大きい」なので、ちょうど1000円の傘が残りません。「以上」は `>=` です。"
+
+  - id: off-by-one-1001
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1001;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "`>= 1001` では、ちょうど1000円の傘が残りません。課題は1000円以上なので、`>= 1000` と比べましょう。"
+
+  - id: off-by-one-loop-le
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i <= big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "for 文の条件が `<=` なので、最後に無い番号 `big[3]` を読もうとしてエラーで止まり、件数の行が出ません。`<` にしましょう。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output, uses-filter]
+    explain: "まだ何も書かれていません。`expenses.filter(…)` で1000円以上の出費を集め、1件ずつと件数を出しましょう。"
+
+  - id: incomplete-no-count
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "1件ずつの行は出ていますが、最後の件数の行がありません。`big.length` を使って足しましょう。"
+
+  - id: incomplete-filter-only
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "filter で集めるところまではできていますが、何も表示していません。残った配列を回して表示し、件数も出しましょう。"
+
+  - id: off-syllabus-for-if-push
+    type: off-syllabus
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = [];
+      for (let i = 0; i < expenses.length; i++) {
+        if (expenses[i].price >= 1000) {
+          big.push(expenses[i]);
+        }
+      }
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [uses-filter]
+    explain: "答えは合っていますが、for 文と `if` と `push` で集めていて、filter を使っていません。今回は `expenses.filter(…)` で集める練習です。"
+
+  - id: off-syllabus-foreach-if
+    type: off-syllabus
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let count = 0;
+      expenses.forEach(function (expense) {
+        if (expense.price >= 1000) {
+          console.log(expense.item + "に" + expense.price + "円");
+          count++;
+        }
+      });
+      console.log("1000円以上は" + count + "件");
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [uses-filter]
+    explain: "答えは合っていますが、forEach と `if` で選んでいて、filter を使っていません。filter で新しい配列を作り、それを回しましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let longBooks = books.filter(function (book) {
+        return book.pages >= 300;
+      });
+      console.log(longBooks);
+    reflection: |
+      2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。
+    hits: [output]
+    explain: "解説の本の例をそのまま写しています。この課題の配列は `books` ではなく `expenses` で、中身は `item` と `price` です。"
+
+  - id: reflection-code-description
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      filter に function を渡して、price が 1000 以上なら true を返すようにしました。それを for 文で回して表示しました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。2. で `>` にしたときにどの出費が消えたかとその理由、3. で元の `expenses` が何件だったかを書きましょう。"
+
+  - id: reflection-wrong-observation
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. で `>` にしても、何も変わりませんでした。3. では、expenses は3件になっていました。filter で1000円より安いものが消えたからです。
+    hits: [reflection]
+    explain: "`>` にすると、ちょうど1000円の傘が消えて、件数は2件になります。3. でも、元の `expenses` は5件のままのはずです。実際に動かして、見たとおりに書きましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      filter は便利だと思いました。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。2. で消えた出費とその理由、3. で元の配列がどうなっていたかを書きましょう。"
+
+  - id: reflection-no-why
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "靴", price: 4800 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "傘", price: 1000 },
+      ];
+      // ここに書きます
+      let big = expenses.filter(function (expense) {
+        return expense.price >= 1000;
+      });
+      for (let i = 0; i < big.length; i++) {
+        console.log(big[i].item + "に" + big[i].price + "円");
+      }
+      console.log("1000円以上は" + big.length + "件");
+    reflection: |
+      2. では、傘の行が消えて2件になりました。
+    hits: [reflection]
+    explain: "消えた出費と件数は書けていますが、なぜ消えたのか、3. で元の配列がどうなっていたかが書かれていません。"

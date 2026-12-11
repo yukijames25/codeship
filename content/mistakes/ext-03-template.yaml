@@ -1,0 +1,1016 @@
+assignment: ext-03-template
+entries:
+  - id: correct-for-index
+    type: correct
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    explain: "正解です。6行とも、バッククォートで囲んだ文の中に `${ }` で値を入れて作れています。"
+
+  - id: correct-for-of-const
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (const expense of expenses) {
+        console.log(`${expense.item}に${expense.price}円`);
+        total += expense.price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expense.price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expense.item}に${expense.price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    explain: "正解です。`for...of` と `const`、`+=` を使った書き方でも、同じ6行が出ます。"
+
+  - id: correct-function-return
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      function toLine(expense) {
+        return `${expense.item}に${expense.price}円`;
+      }
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(toLine(expenses[i]));
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expense.price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expense.item}に${expense.price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    explain: "正解です。1行の文を作る手順を関数にまとめ、テンプレート文字列を `return` で返しています。"
+
+  - id: correct-foreach-arrow
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach((e) => {
+        console.log(`${e.item}に${e.price}円`);
+        total = total + e.price;
+      });
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{e.price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${e.item}に${e.price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    explain: "正解です。`forEach` とアロー関数（`=>`）で回しても、同じ6行が出ます。"
+
+  - id: correct-destructuring-reduce
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      for (const { item, price } of expenses) {
+        console.log(`${item}に${price}円`);
+      }
+      const total = expenses.reduce((sum, e) => sum + e.price, 0);
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${item}に${price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    explain: "正解です。`{ item, price }` で取り出す書き方や、`reduce` で合計を出す書き方でも、同じ6行が出ます。"
+
+  - id: correct-line-in-variable
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      let count = expenses.length;
+      for (let i = 0; i < count; i++) {
+        let line = `${expenses[i].item}に${expenses[i].price}円`;
+        console.log(line);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${count}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    explain: "正解です。作った文をいったん箱に入れてから出しても、件数を箱に入れてから `${ }` で入れても、かまいません。"
+
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      // 前は "合計" + total + "円" と書いていました
+      // 全部で4件、合計2770円になるはず
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    explain: "正解です。`//` のあとはコメントなので、前の書き方や、予想の 2770 を書いても減点されません。"
+
+  - id: correct-total-inside-braces
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+      }
+      for (let i = 0; i < expenses.length; i++) {
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total * 1}円`);
+    reflection: |
+      2. で $ を消すと、{expenses[i].price} という文字が、そのまま出ました。3. で " に変えると、${expenses[i].item} も ${expenses[i].price} も、そのまま出ました。バッククォートで囲んだときだけ、${ } の中が計算されて、値になります。
+    explain: "正解です。合計を別の for 文で出しても、`${ }` の中で計算しても、同じ6行が出ます。"
+
+  - id: typo-consol
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        consol.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`consol` ではなく `console` です。つづりがちがうと、エラーで止まり、そこから下が出ません。"
+
+  - id: typo-lenght
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.lenght}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`lenght` ではなく `length` です。つづりがちがうと、`全部でundefined件` と出ます。"
+
+  - id: typo-item-name
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].name}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "品名の名前は `item` です。`name` は無いので、`undefinedに600円` と出ます。最初から入っている `expenses` の中の名前を見ましょう。"
+
+  - id: typo-missing-close-brace
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].itemに${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`${` を書いたら、`}` で閉じます。閉じ忘れると、エラーで何も出ません。"
+
+  - id: typo-unclosed-backtick
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "最後のバッククォートを閉じ忘れています。閉じていないと、エラーで何も出ません。前と後ろの2つがそろっているか見ましょう。"
+
+  - id: typo-dollar-after-brace
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`{$expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`$` は `{` の前に書きます。`{$` の順だと、ただの文字になり、`{$expenses[i].item}に600円` のように出ます。"
+
+  - id: fullwidth-backtick
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(｀${expenses[i].item}に${expenses[i].price}円｀);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "バッククォートが全角になっています。全角だとエラーで何も出ません。半角入力にして、Shift を押しながら `@` のキーで打ちます。"
+
+  - id: fullwidth-dollar
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`＄{expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`＄` が全角になっています。全角の `＄` では値に入れかわらず、文字のまま出ます。半角の `$` にしましょう。"
+
+  - id: fullwidth-braces
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に$｛expenses[i].price｝円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`｛ ｝` が全角になっています。全角だと値に入れかわらず、文字のまま出ます。半角の `{ }` にしましょう。"
+
+  - id: fullwidth-space-in-text
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}　に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "品名と「に」の間に、全角の空白が入っています。バッククォートの中の空白も、そのまま出ます。空白は付けません。"
+
+  - id: misconception-double-quotes
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log("${expenses[i].item}に${expenses[i].price}円");
+        total = total + expenses[i].price;
+      }
+      console.log("全部で${expenses.length}件");
+      console.log("合計${total}円");
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output, uses-template]
+    explain: "`\"` で囲むと、`${ }` は値に入れかわらず、そのまま文字で出ます。`${ }` が働くのは、バッククォートで囲んだときだけです。"
+
+  - id: misconception-single-quotes
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log('${expenses[i].item}に${expenses[i].price}円');
+        total = total + expenses[i].price;
+      }
+      console.log('全部で${expenses.length}件');
+      console.log('合計${total}円');
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output, uses-template]
+    explain: "`'` で囲んでも、`${ }` は値に入れかわりません。バッククォートで囲みましょう。"
+
+  - id: misconception-no-dollar
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`{expenses[i].item}に{expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で{expenses.length}件`);
+      console.log(`合計{total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output, uses-template]
+    explain: "`{ }` だけでは、ただの文字です。`{` のすぐ前に `$` を付けて、`${ }` にします。"
+
+  - id: misconception-plus-inside-braces
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item + "に" + expenses[i].price + "円"}`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [no-plus]
+    explain: "`${ }` の中で、文字を `+` でつないでいます。`に` や `円` は、`${ }` の外に、そのまま書きます。"
+
+  - id: misconception-template-plus-text
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}` + "円");
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [no-plus]
+    explain: "テンプレート文字列のあとに、`\"円\"` を `+` でつないでいます。`円` も、バッククォートの中に書けます。"
+
+  - id: misconception-whole-object
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i]}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "出費をまるごと `${ }` に入れると、`[object Object]` と出ます。`.item` を付けて、品名だけを取り出しましょう。"
+
+  - id: misconception-quoted-inside-braces
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${"expenses[i].item"}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`${ }` の中を `\"` で囲むと、品名ではなく、`expenses[i].item` という文字が入ります。`${ }` の中には、`\"` を付けずに書きます。"
+
+  - id: misconception-total-log-inside-loop
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+        console.log(`合計${total}円`);
+      }
+      console.log(`全部で${expenses.length}件`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "合計の `console.log` が for 文の中にあるので、出費ごとに途中の合計が出ます。合計の行は、for 文が終わったあと（`}` の下）に書きます。"
+
+  - id: misread-spaces
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (const expense of expenses) {
+        console.log(`${expense.item} に ${expense.price} 円`);
+        total = total + expense.price;
+      }
+      console.log(`全部で ${expenses.length} 件`);
+      console.log(`合計 ${total} 円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "バッククォートの中の空白も、そのまま出ます。課題文の形のとおり、空白は付けません。"
+
+  - id: misread-colon
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}: ${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "1行の形は「品名に金額円」です。`:` ではなく `に` でつなぎます。課題文の6行と見比べましょう。"
+
+  - id: misread-one-log
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let lines = [];
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        lines.push(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      lines.push(`全部で${expenses.length}件`);
+      lines.push(`合計${total}円`);
+      console.log(lines.join(`
+      `));
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "6行を、1回の `console.log` でまとめて出しています。課題文のとおり、1行に1回ずつ `console.log` で出しましょう。"
+
+  - id: misread-order-swapped
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`合計${total}円`);
+      console.log(`全部で${expenses.length}件`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "件数の行と合計の行の順番が逆です。「全部で4件」を先に、「合計2770円」を最後に出します。"
+
+  - id: misread-plus-old-way
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("全部で" + expenses.length + "件");
+      console.log("合計" + total + "円");
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [uses-template, no-plus]
+    explain: "6行は出ていますが、文字と `+` でつなぐ、これまでの書き方です。今回は、バッククォートで囲み、`${ }` で値を入れて作りましょう。"
+
+  - id: misread-forgot-to-revert
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log("${expenses[i].item}に${expenses[i].price}円");
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "確かめ方の 3. で `\"` に変えたまま、戻し忘れています。`${ }` がそのまま出ています。バッククォートに戻して、もう一度実行しましょう。"
+
+  - id: off-by-one-lte-length
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i <= expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`<=` にすると、無い5件目まで読もうとして、エラーで止まります。`i < expenses.length` にしましょう。"
+
+  - id: off-by-one-start-at-one
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 1; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "配列の番号は 0 から始まります。`i = 1` から始めると、1件目の昼ごはんが出ず、合計も小さくなります。"
+
+  - id: off-by-one-length-minus-one
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length - 1}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "件数は `expenses.length` そのままです。`- 1` すると、`全部で3件` になります。番号の最後（3）と件数（4）は別です。"
+
+  - id: incomplete-nothing-written
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+    hits: [output, uses-template]
+    explain: "まだ何も書いていません。`// ここに書きます` の下に、for 文とテンプレート文字列で、6行を出すコードを書きましょう。"
+
+  - id: incomplete-no-count-total
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+      }
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "出費の4行は出ています。続けて、`全部で4件` と `合計2770円` の2行も出しましょう。"
+
+  - id: incomplete-first-only
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      console.log(`${expenses[0].item}に${expenses[0].price}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "1件目だけが出ています。for 文で `expenses` を回して、4件とも出し、件数と合計の行も出しましょう。"
+
+  - id: copied-six-logs
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      console.log(`昼ごはんに600円`);
+      console.log(`ノートに150円`);
+      console.log(`電車に220円`);
+      console.log(`映画に1800円`);
+      console.log(`全部で4件`);
+      console.log(`合計2770円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [uses-template, no-hardcode]
+    explain: "6行の答えを、そのまま書いています。`${ }` で `expenses` の中身を入れて、出費が変わっても正しく出るようにしましょう。"
+
+  - id: copied-hardcoded-count-total
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+      }
+      console.log(`全部で4件`);
+      console.log(`合計2770円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [no-hardcode]
+    explain: "件数と合計を、自分で数えて書いています。`${expenses.length}` と、for 文で足した合計の箱を、`${ }` で入れましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].title}は${expenses[i].pages / 10}日で読めます`);
+      }
+      console.log(`本は${expenses.length}冊です`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "解説の本の例を、そのまま写しています。出費の名前は `item` と `price` です。課題文の6行の形に合わせましょう。"
+
+  - id: off-syllabus-locale-string
+    type: off-syllabus
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price.toLocaleString()}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [output]
+    explain: "`toLocaleString()` を使うと、`1,800円` のように `,` が入ります。課題文のとおり、`,` は付けません。"
+
+  - id: off-syllabus-concat-method
+    type: off-syllabus
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item.concat("に", expenses[i].price, "円"));
+        total = total + expenses[i].price;
+      }
+      console.log("全部で".concat(expenses.length, "件"));
+      console.log("合計".concat(total, "円"));
+    reflection: |
+      2. で $ を消すと、「昼ごはんに{expenses[i].price}円」のように、{ } の中に書いた名前が、そのまま文字で出ました。3. でバッククォートを " に変えると、「${expenses[i].item}に${expenses[i].price}円」と、${ } ごと文字で出ました。${ } が値に入れかわるのは、バッククォートで囲んで、$ と { } を続けて書いたときだけです。
+    hits: [uses-template]
+    explain: "`concat` でも6行は出ますが、今回は、バッククォートで囲んだテンプレート文字列の中に、`${ }` で値を入れて作りましょう。"
+
+  - id: reflection-describes-code-only
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      for 文で expenses を回して、バッククォートと ${ } で6行を出しました。合計2770円が出ました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。確かめ方の 2.・3. で出力がどう変わったかと、`${ }` が値に入れかわるのはどんなときかを書きましょう。"
+
+  - id: reflection-says-no-change
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消しても、3. で " に変えても、出力は同じ6行のままでした。${ } はどの引用符で囲んでも使えると思います。
+    hits: [reflection]
+    explain: "`$` を消したり、`\"` で囲んだりすると、`${ }` の中の名前がそのまま文字で出るはずです。2. と 3. を実際に動かして、見たとおりに書きましょう。"
+
+  - id: reflection-says-error
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      2. で $ を消すと、エラーが出て、何も出なくなりました。3. もエラーでした。
+    hits: [reflection]
+    explain: "`$` を消しても、`\"` で囲んでも、エラーにはならず、文字がそのまま出るはずです。2. と 3. を実際に動かして、出力の欄に出た文字を書きましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0; // 合計
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(`${expenses[i].item}に${expenses[i].price}円`);
+        total = total + expenses[i].price;
+      }
+      console.log(`全部で${expenses.length}件`);
+      console.log(`合計${total}円`);
+    reflection: |
+      バッククォートは打ちにくかったです。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。確かめ方の 2.・3. で出力がどう変わったかと、`${ }` が値に入れかわるのはどんなときかを書きましょう。"

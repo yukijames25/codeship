@@ -1,0 +1,980 @@
+assignment: ext-04-foreach
+entries:
+  - id: correct-basic
+    type: correct
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。`forEach` に名前のない関数を渡し、中で1行ずつ出して、合計を外の箱 `total` に足しています。"
+
+  - id: correct-arrow-plus-equals
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach((e) => {
+        console.log(e.item + "に" + e.price + "円");
+        total += e.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。`(e) => { … }`（アロー関数）も、関数を渡す書き方です。`total += e.price` は `total = total + e.price` と同じ意味です。"
+
+  - id: correct-named-function
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      function add(expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      }
+      expenses.forEach(add);
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。先に `function` で作った関数を、`( )` を付けずに名前で渡しています。"
+
+  - id: correct-two-foreach-template
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      expenses.forEach(function (expense) {
+        console.log(`${expense.item}に${expense.price}円`);
+      });
+      let sum = 0;
+      expenses.forEach(function (expense) {
+        sum = sum + expense.price;
+      });
+      console.log(`合計${sum}円`);
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。表示と合計を、2つの forEach に分けています。`` `${…}` ``（テンプレート文字列）も、文字をつなぐ書き方です。"
+
+  - id: correct-const-function-var
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      const show = function (x) {
+        console.log(x.item + "に" + x.price + "円");
+      };
+      expenses.forEach(show);
+      var total = 0;
+      expenses.forEach((x) => (total = total + x.price));
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。`const` の箱に入れた関数を渡し、合計は `=>` の1行の関数で足しています。書き方はちがっても、動きは同じです。"
+
+  - id: correct-index-param
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense, i) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。渡す関数の2つ目の引数には、番号が入ります。ただ、1つ目の引数 `expense` に1件がもう入っているので、`expenses[i]` と書かなくても大丈夫です。"
+
+  - id: correct-reduce-total
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+      });
+      let total = expenses.reduce(function (sum, expense) {
+        return sum + expense.price;
+      }, 0);
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。合計は `reduce`（足し上げる書き方）で出しています。表示には forEach を使えているので、減点されません。今回は、forEach の中で外の箱に足す書き方も練習しておきましょう。"
+
+  - id: correct-answer-in-comment
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      // 2770円になるはずです
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。`//` のあとはコメントなので、予想の 2770 を書いても減点されません。"
+
+  - id: correct-no-semicolons
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0
+      expenses.forEach(function (expense) {
+        let line = expense.item + "に" + expense.price + "円"
+        console.log(line)
+        total = total + expense.price
+      })
+      console.log("合計" + total + "円")
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    explain: "正解です。行の終わりの `;` を書かなくても動きます。ただ、この講座では `;` を書くことにしています。"
+
+  - id: typo-foreach-lowercase
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.foreach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output, uses-foreach]
+    explain: "`forEach` を `foreach` と打っています。`E` だけ大文字です。小文字だと「関数ではない」というエラーで止まります。"
+
+  - id: typo-fucntion
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(fucntion (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`function` を `fucntion` と打っています。つづりを直しましょう。"
+
+  - id: typo-plural-inside
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expenses.item + "に" + expenses.price + "円");
+        total = total + expenses.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "関数の中で、引数の `expense` ではなく、配列の `expenses` を使っています。配列には `.item` が無いので `undefined` になります。`( )` に書いた引数の名前を使いましょう。"
+
+  - id: typo-missing-close-paren
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "関数の `}` のあとに、forEach の `( )` を閉じる `)` がありません。最後は `});` と書きます。"
+
+  - id: typo-prise
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.prise;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`price` を `prise` と打っています。無い名前を読むと `undefined` になり、合計が `NaN` になります。"
+
+  - id: typo-consol
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      consol.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`console` を `consol` と打っています。最後の行がエラーで止まり、合計が出ません。"
+
+  - id: typo-missing-plus
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`expense.item` と `\"に\"` の間に `+` がありません。文字をつなぐときは `+` を書きます。"
+
+  - id: typo-param-mismatch
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expence) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "引数を `expence` と書き、中では `expense` を使っています。`( )` に書いた名前と、中で使う名前をそろえましょう。"
+
+  - id: fullwidth-paren-foreach
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach（function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output, uses-foreach]
+    explain: "`forEach` のあとの `（` が全角です。半角の `(` で打ち直しましょう。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + “に” + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`“に”` の引用符が全角です。半角の `\"` で囲み直しましょう。"
+
+  - id: fullwidth-brace
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) ｛
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`｛` が全角です。半角の `{` で打ち直しましょう。"
+
+  - id: fullwidth-dot
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses．forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`expenses` と `forEach` の間の `．` が全角です。半角の `.` にしましょう。"
+
+  - id: fullwidth-space-in-text
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に　" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`\"に　\"` の中に全角の空白が入っています。課題文の形は空白なしです。消しましょう。"
+
+  - id: misconception-call-instead-of-pass
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      function add(expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      }
+      expenses.forEach(add());
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`add()` と `( )` を付けると、forEach に渡す前に、自分で1回呼んでしまいます。そのとき引数には何も入っていないのでエラーになります。`expenses.forEach(add);` と、名前だけを渡しましょう。"
+
+  - id: misconception-total-inside
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      expenses.forEach(function (expense) {
+        let total = 0;
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`let total = 0;` を渡す関数の中に書くと、呼ばれるたびに0から始まり、関数の外からは見えません。最後の行で「`total` が無い」エラーになります。forEach の前に書きましょう。"
+
+  - id: misconception-log-total-inside
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+        console.log("合計" + total + "円");
+      });
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "合計を出す行が、渡す関数の中にあるので、1件ごとに途中の合計が出ます。足し終わったあと、forEach の後ろ（`});` の下）で1回だけ出しましょう。"
+
+  - id: misconception-return-total
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        return expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "forEach は答えを返しません。`return` しても捨てられ、`total` は `undefined` になります。forEach の前に `let total = 0;` を作り、関数の中で足しましょう。"
+
+  - id: misconception-param-is-index
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (i) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "渡す関数の1つ目の引数には、番号ではなく1件の出費が入ります。`expenses[i]` ではなく、引数そのもの（`i.item` など）を使いましょう。名前も `expense` のように、1件を表す名前にするとまちがえにくいです。"
+
+  - id: misconception-total-string
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = "";
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "`total` の最初を `\"\"`（空の文字）にしているので、足し算ではなく文字のつなぎになり、`合計6001502201800円` になります。最初は数の `0` にしましょう。"
+
+  - id: misconception-foreach-no-function
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(
+        console.log(expense.item + "に" + expense.price + "円")
+      );
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "forEach の `( )` の中には、関数を渡します。`console.log(…)` をそのまま入れると、`expense` が無いというエラーになります。`function (expense) { … }` で包みましょう。"
+
+  - id: misread-for-loop
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        console.log(expenses[i].item + "に" + expenses[i].price + "円");
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [uses-foreach, no-loop]
+    explain: "答えは合っていますが、for 文で回しています。今回は `expenses.forEach(function (expense) { … });` で回しましょう。"
+
+  - id: misread-for-of
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (const expense of expenses) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [uses-foreach, no-loop]
+    explain: "答えは合っていますが、`for … of` で回しています。今回は forEach に関数を渡して回しましょう。"
+
+  - id: misread-total-with-for
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+      });
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        total = total + expenses[i].price;
+      }
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [no-loop]
+    explain: "表示は forEach でできていますが、合計は for 文で出しています。合計も、forEach に渡す関数の中で足しましょう。"
+
+  - id: misread-hardcode-total
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+      });
+      console.log("合計2770円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [no-hardcode]
+    explain: "合計を自分で計算して書いています。出費が増えても変わりません。`let total = 0;` を作り、渡す関数の中で足しましょう。"
+
+  - id: misread-hardcode-sum-literals
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 600 + 150 + 220 + 1800;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [no-hardcode]
+    explain: "合計を、金額を並べて自分で足しています。出費が増えても合計は変わりません。`let total = 0;` から始めて、渡す関数の中で `expense.price` を足しましょう。"
+
+  - id: misread-order-swapped
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.price + "円の" + expense.item);
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "1行の形が `600円の昼ごはん` になっています。課題文の形は `昼ごはんに600円` で、品名が先、金額があとです。"
+
+  - id: misread-total-wa
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計は" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "最後の行が `合計は2770円` になっています。課題文の形は `合計2770円` です。"
+
+  - id: misread-no-yen
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price);
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "1件ずつの行の最後に `\"円\"` が付いていません。`昼ごはんに600円` のように `円` まで出しましょう。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output, uses-foreach]
+    explain: "まだ何も書いていません。`// ここに書きます` の下に、`expenses.forEach(function (expense) { … });` を書きましょう。"
+
+  - id: incomplete-no-total
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+      });
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "4行は出ていますが、合計の行がありません。forEach の前に `let total = 0;` を作って足し、forEach の後ろで出しましょう。"
+
+  - id: incomplete-check-log-left
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense);
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "確かめ方の 2. で足した `console.log(expense);` が残っていて、出費のオブジェクトの行が4行多く出ています。見たら消しましょう。"
+
+  - id: incomplete-added-book-left
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+        { item: "本", price: 900 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "確かめ方の 3. で足した `{ item: \"本\", price: 900 },` が残っていて、行が1つ多く、合計も変わっています。見たら消しましょう。"
+
+  - id: off-syllabus-map-reduce
+    type: off-syllabus
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      expenses.map(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+      });
+      let total = expenses.reduce(function (sum, expense) {
+        return sum + expense.price;
+      }, 0);
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [uses-foreach]
+    explain: "答えは合っていますが、`map` と `reduce` で書いていて、forEach を使っていません。`map` は新しい配列を作る書き方です。今回は forEach に関数を渡して回しましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      books.forEach(function (book) {
+        total = total + book.pages;
+      });
+      console.log("全部で" + total + "ページ");
+    reflection: |
+      2. では、渡した関数が4回呼ばれました。引数には毎回、{"item":"昼ごはん","price":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。
+    hits: [output]
+    explain: "解説の本の例をそのまま写しています。この課題の配列は `books` ではなく `expenses` で、中身は `item` と `price` です。1件ずつの行も出しましょう。"
+
+  - id: reflection-code-description
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      forEach に function を渡して、中で console.log と足し算をしました。最後に合計2770円が出ました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。2. で関数が何回呼ばれ、引数に何が入っていたか、3. で forEach を書きかえる必要があったかを書きましょう。"
+
+  - id: reflection-wrong-count
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では、渡した関数は1回だけ呼ばれて、引数には配列の全部が入っていました。3. で1件足したときは、forEach の中に本の行を足す必要がありました。
+    hits: [reflection]
+    explain: "渡した関数は、出費の数と同じ4回呼ばれ、引数には1件ずつのオブジェクトが入ります。3. も、forEach を書きかえなくても行が増えるはずです。実際に動かして、見たとおりに書きましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      forEach は便利だと思いました。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。2. で関数が呼ばれた回数と引数の中身、3. で forEach を書きかえる必要があったかを書きましょう。"
+
+  - id: reflection-no-why
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600 },
+        { item: "ノート", price: 150 },
+        { item: "電車", price: 220 },
+        { item: "映画", price: 1800 },
+      ];
+      // ここに書きます
+      let total = 0;
+      expenses.forEach(function (expense) {
+        console.log(expense.item + "に" + expense.price + "円");
+        total = total + expense.price;
+      });
+      console.log("合計" + total + "円");
+    reflection: |
+      2. では4回出ました。3. では、本に900円の行が出ました。
+    hits: [reflection]
+    explain: "何回出たかは書けていますが、引数に何が入っていたか、forEach を書きかえる必要があったか、その理由が書かれていません。"

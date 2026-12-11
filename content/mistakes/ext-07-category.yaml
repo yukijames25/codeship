@@ -1,0 +1,1202 @@
+assignment: ext-07-category
+entries:
+  - id: correct-basic
+    type: correct
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。空のオブジェクト `totals` に、`totals[kind]` で種類ごとに足し上げています。はじめての種類のときに `0` を入れてから足し、最後に `for...in` で名前を1つずつ取り出して出しています。"
+
+  - id: correct-const-for-of-or-zero
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      const totals = {};
+      for (const expense of expenses) {
+        totals[expense.kind] = (totals[expense.kind] || 0) + expense.price;
+      }
+      Object.keys(totals).forEach((kind) => {
+        console.log(`${kind}は${totals[kind]}円`);
+      });
+    reflection: |
+      新しい種類（遊び）の出費を足したら、コードを書きかえていないのに「遊びは1800円」の行が増えました。0 から始める部分を外すと、全部の合計が NaN になりました。最初に読んだときは、その種類の名前がまだオブジェクトに無いので undefined で、undefined に金額を足すと数ではなくなるからだと思います。
+    explain: "正解です。`(totals[expense.kind] || 0)` は、`undefined` のときだけ `0` を使って足す書き方です。`for...of` で1件ずつ見て、`Object.keys` で名前の配列を作って出しても、同じ3行になります。"
+
+  - id: correct-nullish-entries
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      const totals = {};
+      expenses.forEach((e) => {
+        totals[e.kind] ??= 0;
+        totals[e.kind] += e.price;
+      });
+      for (const [kind, sum] of Object.entries(totals)) {
+        console.log(kind + "は" + sum + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。`??=` は「まだ決まっていないときだけ入れる」書き方で、`+=` は足して入れ直す書き方です。`Object.entries` で名前と合計を組にして回しても、同じ3行になります。"
+
+  - id: correct-in-operator
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (!(kind in totals)) {
+          totals[kind] = 0;
+        }
+        totals[kind] += expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。`kind in totals` は、その名前がもうオブジェクトにあるかを答えます。無いときに `0` を入れてから足しているので、正しく合計できています。"
+
+  - id: correct-if-else
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        let price = expenses[i].price;
+        if (totals[kind] === undefined) {
+          totals[kind] = price;
+        } else {
+          totals[kind] = totals[kind] + price;
+        }
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で if をやめて、いつも totals[kind] + price で足すようにすると、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。はじめての種類のときは金額をそのまま入れ、2回目からは足しています。`0` を入れてから足すのと同じ合計になります。"
+
+  - id: correct-reduce
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      const totals = expenses.reduce((sums, e) => {
+        sums[e.kind] = (sums[e.kind] ?? 0) + e.price;
+        return sums;
+      }, {});
+      for (const kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。`reduce` で空のオブジェクトから始めて、種類ごとに足し上げています。この課題では習っていない書き方ですが、`[ ]` で名前を決めて足し上げているので、同じ3行になります。"
+
+  - id: correct-map
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      const totals = new Map();
+      for (const e of expenses) {
+        totals.set(e.kind, (totals.get(e.kind) ?? 0) + e.price);
+      }
+      for (const [kind, sum] of totals) {
+        console.log(kind + "は" + sum + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。`Map` の `set` と `get` で、種類ごとに足し上げています。オブジェクトの `[ ]` のかわりに使える書き方です。"
+
+  - id: correct-kinds-array
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let kinds = [];
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (!kinds.includes(kind)) {
+          kinds.push(kind);
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let j = 0; j < kinds.length; j++) {
+        console.log(kinds[j] + "は" + totals[kinds[j]] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる1行を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。出てきた種類の名前を配列 `kinds` に順に入れておき、その配列を回して表示しています。`for...in` を使わなくても、同じ順で3行が出ます。"
+
+  - id: correct-comment-kind-names
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      // 食費・交通・日用品ごとに足します
+      // 食費は1680円になるはず
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。`//` のあとはコメントなので、種類の名前を書いても減点されません。"
+
+  - id: correct-function-no-semicolons
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      function addTo(totals, expense) {
+        if (totals[expense.kind] === undefined) totals[expense.kind] = 0
+        totals[expense.kind] += expense.price
+      }
+      var totals = {}
+      for (var i = 0; i < expenses.length; i++) addTo(totals, expenses[i])
+      for (var name in totals) console.log(name + "は" + totals[name] + "円")
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。足し上げる部分を関数に分けても、`;` を省いても、`var` で箱を作っても、同じ3行になります。"
+
+  - id: correct-string-key-variable
+    type: correct
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let e = expenses[i];
+        totals[e["kind"]] = (totals[e["kind"]] || 0) + e["price"];
+      }
+      let names = Object.keys(totals);
+      for (let i = 0; i < names.length; i++) {
+        console.log(names[i] + "は" + totals[names[i]] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    explain: "正解です。`e[\"kind\"]` は `e.kind` と同じです。`Object.keys` で作った名前の配列を、for 文で回して出しています。"
+
+  - id: typo-total-name
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = total[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`totals` を `total` と打っています。作っていない名前の箱を読むと、「定義されていない」というエラーで止まります。"
+
+  - id: typo-kinds
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kinds;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`kind` を `kinds` と打っています。無い名前を読むと `undefined` になり、全部の出費が `undefined` という名前に足されて、`undefinedは2260円` の1行になります。"
+
+  - id: typo-prise
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].prise;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`price` を `prise` と打っています。無い名前を読むと `undefined` になり、足すと `NaN` になります。"
+
+  - id: typo-missing-brace
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`if` の `{` を閉じる `}` がありません。`{` と `}` の数をそろえましょう。"
+
+  - id: typo-undefined-quoted
+    type: typo
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === "undefined") {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`undefined` を `\"undefined\"` と文字にしています。まだ決まっていない `undefined` と、「undefined」という文字は別のものなので、`0` が入らず `NaN` になります。`\"` を外しましょう。"
+
+  - id: fullwidth-bracket
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        totals［kind］ = (totals［kind］ || 0) + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output, uses-bracket]
+    explain: "`［ ］` が全角になっています。`[ ]` は半角で打ちましょう。全角だとエラーで止まります。"
+
+  - id: fullwidth-quotes
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + ”は” + totals[kind] + ”円”);
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "文字を囲む `\"` が全角の `”` になっています。半角の `\"` で囲みましょう。"
+
+  - id: fullwidth-plus
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] ＋ expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "足す記号が全角の `＋` になっています。半角の `+` で打ちましょう。"
+
+  - id: fullwidth-space-in-text
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は　" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`\"は　\"` の中に、全角の空白が入っています。`食費は　1680円` のように出て、課題文の形と合いません。空白は付けません。"
+
+  - id: fullwidth-dot
+    type: fullwidth
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i]．kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`expenses[i]．kind` の `．` が全角です。名前をつなぐ `.` は半角で打ちましょう。"
+
+  - id: misconception-no-init
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "はじめての種類のとき、`totals[kind]` はまだ `undefined` です。`undefined` に数を足すと `NaN` になり、そのあと足しても `NaN` のままです。`0` を入れてから足しましょう。"
+
+  - id: misconception-dot-key
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals.kind === undefined) {
+          totals.kind = 0;
+        }
+        totals.kind = totals.kind + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output, uses-bracket]
+    explain: "`totals.kind` は、`kind` に入っている種類の名前ではなく、`\"kind\"` という名前そのものになります。全部が1つに足されて `kindは2260円` と出ます。変数の中の名前を使うときは `totals[kind]` と書きます。"
+
+  - id: misconception-quoted-key
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals["kind"] === undefined) {
+          totals["kind"] = 0;
+        }
+        totals["kind"] = totals["kind"] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`totals[\"kind\"]` と `\"` で囲むと、`\"kind\"` という名前そのものになります。`[ ]` の中は、`\"` を付けずに変数 `kind` を書きましょう。"
+
+  - id: misconception-reset-in-loop
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        totals[kind] = 0;
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "ループのたびに `totals[kind] = 0;` で `0` に戻しているので、最後の1件の金額しか残りません。`0` を入れるのは、はじめての種類のとき（`undefined` のとき）だけにしましょう。"
+
+  - id: misconception-assign-not-add
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        totals[kind] = expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`totals[kind] = expenses[i].price;` は、足すのではなく入れ直しています。最後の1件の金額だけが残ります。今の合計に足して、入れ直しましょう。"
+
+  - id: misconception-for-of-object
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind of totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "オブジェクトは `for...of` で回せず、「くり返せない」というエラーになります。オブジェクトの名前を1つずつ取り出すときは `for (let kind in totals)` と、`in` を使います。"
+
+  - id: misconception-print-in-loop
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "足している途中のループの中で表示しているので、出費の数だけ（6行）、途中の合計が出ます。表示は、足し終わったあと、別のループで行いましょう。"
+
+  - id: misconception-separate-variables
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let food = 0;
+      let train = 0;
+      let daily = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        if (expenses[i].kind === "食費") {
+          food = food + expenses[i].price;
+        } else if (expenses[i].kind === "交通") {
+          train = train + expenses[i].price;
+        } else {
+          daily = daily + expenses[i].price;
+        }
+      }
+      console.log("食費は" + food + "円");
+      console.log("交通は" + train + "円");
+      console.log("日用品は" + daily + "円");
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [uses-bracket, no-hardcode]
+    explain: "3行は出ていますが、種類ごとに別の変数を作り、種類の名前を自分で書いています。新しい種類の出費が増えると、`else` に入って日用品に足されてしまいます。1つのオブジェクトに `totals[kind]` で足し上げましょう。"
+
+  - id: misconception-string-init
+    type: misconception
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = "";
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "はじめに `\"\"`（空の文字）を入れているので、`+` が足し算ではなく文字のつなぎになり、`食費は600180900円` のように出ます。はじめに入れるのは数の `0` です。"
+
+  - id: off-by-one-loop-le
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i <= expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`i <= expenses.length` だと、最後に `i` が `6` になり、無い7件目の `expenses[6]` から `kind` を読もうとしてエラーで止まります。`<` を使いましょう。"
+
+  - id: off-by-one-start-1
+    type: off-by-one
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 1; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`i` を `1` から始めているので、最初の昼ごはん（600円）が足されず、`食費は1080円` になります。配列の番号は `0` から始まります。"
+
+  - id: misread-preset-kinds
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = { 食費: 0, 交通: 0, 日用品: 0 };
+      for (let i = 0; i < expenses.length; i++) {
+        totals[expenses[i].kind] += expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [no-hardcode]
+    explain: "3行は出ていますが、種類の名前を最初から自分で並べています。確かめ方の 2. で「遊び」の出費を足すと、`遊びはNaN円` になります。空の `{}` から始めて、はじめての種類のときに `0` を入れましょう。"
+
+  - id: misread-hardcode-print
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      console.log("食費は" + totals["食費"] + "円");
+      console.log("交通は" + totals["交通"] + "円");
+      console.log("日用品は" + totals["日用品"] + "円");
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [no-hardcode]
+    explain: "合計はできていますが、表示の行に種類の名前を自分で書いています。新しい種類が増えると、その行が出ません。`for (let kind in totals)` で名前を1つずつ取り出して出しましょう。"
+
+  - id: misread-grand-total
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let total = 0;
+      for (let i = 0; i < expenses.length; i++) {
+        total = total + expenses[i].price;
+      }
+      console.log("合計は" + total + "円");
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output, uses-bracket]
+    explain: "全部の出費の合計を1つ出しています。この課題は、種類（`kind`）ごとの合計です。`totals[kind]` で、種類ごとに分けて足し上げましょう。"
+
+  - id: misread-print-object
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      console.log(totals);
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "合計のオブジェクトを、そのまま出しています。課題文の形のとおり、`食費は1680円` のように1行ずつ出しましょう。"
+
+  - id: misread-comma-log
+    type: misread
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind, totals[kind]);
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "`console.log` に `,` で2つ渡すと、間に空白が入り、`食費 1680` のように出ます。課題文の形どおり、`\"は\"` と `\"円\"` を `+` でつなぎましょう。"
+
+  - id: incomplete-starter-only
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output, uses-bracket]
+    explain: "まだ何も書かれていません。`// ここに書きます` の下に、種類ごとに足し上げるコードと、1行ずつ出すコードを書きましょう。"
+
+  - id: incomplete-no-print
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "足し上げはできていますが、表示がありません。足し終わったあとで、`for (let kind in totals)` で1行ずつ出しましょう。"
+
+  - id: incomplete-check-line-left
+    type: incomplete
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      expenses.push({ item: "映画", price: 1800, kind: "遊び" });
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "確かめ方の 2. で足した `expenses.push(…)` の行が残っていて、`遊びは1800円` の行が多く出ています。見たら消しましょう。"
+
+  - id: copied-lesson-books
+    type: copied
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let sums = {};
+      for (let i = 0; i < logs.length; i++) {
+        let genre = logs[i].genre;
+        if (sums[genre] === undefined) {
+          sums[genre] = 0;
+        }
+        sums[genre] = sums[genre] + logs[i].pages;
+      }
+      for (let genre in sums) {
+        console.log(genre + "は" + sums[genre] + "ページ");
+      }
+    reflection: |
+      2. で遊びの出費を足すと、ほかのコードは変えていないのに、4行目に「遊びは1800円」が出ました。種類の名前を kind から取り出しているので、新しい種類が来ても、名前が1つ増えるだけです。3. で 0 を入れる if を消すと、3行とも「食費はNaN円」のように NaN になりました。はじめての種類のときは totals[kind] がまだ undefined で、undefined に数を足すと NaN になるからです。いちど NaN になると、あとから足しても NaN のままでした。
+    hits: [output]
+    explain: "解説の読書の例をそのまま写しています。この課題の配列は `logs` ではなく `expenses` で、中身は `kind` と `price` です。表示の形も、課題文に合わせましょう。"
+
+  - id: reflection-code-description
+    type: reflection-mismatch
+    example: true
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      let totals = {} を作って、for 文で kind ごとに totals[kind] に price を足しました。undefined のときは 0 を入れました。最後に for in で3行出しました。
+    hits: [reflection]
+    explain: "考察が、書いたコードの説明になっています。2. で新しい種類を足したときに出力がどう変わったか、3. で何が出たか、それはなぜかを書きましょう。"
+
+  - id: reflection-wrong-observation
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. で遊びの出費を足しても、出力は3行のまま変わりませんでした。3. で 0 を入れる部分を外しても、同じ3行が出ました。なので、0 を入れなくても合計できると思います。
+    hits: [reflection]
+    explain: "2. では `遊びは1800円` の行が増え、3. では `NaN` が出ます。実際に動かして、見たとおりに書きましょう。"
+
+  - id: reflection-too-short
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      オブジェクトで合計できて便利だと思いました。
+    hits: [reflection]
+    explain: "感想だけで、課題の内容にふれていません。2. と 3. で見たことと、`NaN` になる理由を書きましょう。"
+
+  - id: reflection-no-why
+    type: reflection-mismatch
+    js: |
+      let expenses = [
+        { item: "昼ごはん", price: 600, kind: "食費" },
+        { item: "電車", price: 220, kind: "交通" },
+        { item: "パン", price: 180, kind: "食費" },
+        { item: "ノート", price: 150, kind: "日用品" },
+        { item: "バス", price: 210, kind: "交通" },
+        { item: "夕ごはん", price: 900, kind: "食費" },
+      ];
+      // ここに書きます
+      let totals = {};
+      for (let i = 0; i < expenses.length; i++) {
+        let kind = expenses[i].kind;
+        if (totals[kind] === undefined) {
+          totals[kind] = 0;
+        }
+        totals[kind] = totals[kind] + expenses[i].price;
+      }
+      for (let kind in totals) {
+        console.log(kind + "は" + totals[kind] + "円");
+      }
+    reflection: |
+      2. では「遊びは1800円」の行が増えました。3. では食費はNaN円、交通はNaN円、日用品はNaN円と出ました。
+    hits: [reflection]
+    explain: "見たことは書けていますが、なぜ `NaN` になったのかが書かれていません。はじめての種類のとき、合計が何になっているかをもとに、理由を書きましょう。"

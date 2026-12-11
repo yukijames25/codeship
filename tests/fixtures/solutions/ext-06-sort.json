@@ -1,0 +1,19 @@
+{
+  "html": "",
+  "css": "",
+  "js": "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"ノート\", price: 150 },\n  { item: \"映画\", price: 1800 },\n  { item: \"電車\", price: 220 },\n  { item: \"ガム\", price: 90 },\n];\n// ここに書きます\nexpenses.sort(function (a, b) {\n  return b.price - a.price;\n});\nfor (let i = 0; i < expenses.length; i++) {\n  console.log(expenses[i].item + \"に\" + expenses[i].price + \"円\");\n}\nconsole.log(\"いちばん高いのは\" + expenses[0].item);\n",
+  "reflection": "2. で a と b を入れかえると、ガムに90円から映画に1800円まで、安い順に並びました。最後の行も「いちばん高いのはガム」に変わりました。3. で比べる関数を渡さずに並べると、[150,1800,220,600,90] になり、小さい順にも大きい順にもなりませんでした。比べる関数が無いと、sort は数を文字として1文字目から比べるので、1800 が 220 より先になってしまいます。金額を数として比べてほしいので、引き算を返す関数が要ります。",
+  "run": {
+    "logs": [
+      "映画に1800円",
+      "昼ごはんに600円",
+      "電車に220円",
+      "ノートに150円",
+      "ガムに90円",
+      "いちばん高いのは映画"
+    ],
+    "errors": [],
+    "bodyText": "",
+    "timedOut": false
+  }
+}

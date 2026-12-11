@@ -1,0 +1,18 @@
+{
+  "html": "",
+  "css": "",
+  "js": "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"ノート\", price: 150 },\n  { item: \"電車\", price: 220 },\n  { item: \"映画\", price: 1800 },\n];\n// ここに書きます\nlet total = 0;\nexpenses.forEach(function (expense) {\n  console.log(expense.item + \"に\" + expense.price + \"円\");\n  total = total + expense.price;\n});\nconsole.log(\"合計\" + total + \"円\");\n",
+  "reflection": "2. では、渡した関数が4回呼ばれました。引数には毎回、{\"item\":\"昼ごはん\",\"price\":600} のような出費のオブジェクトが1件ずつ、前から順に入っていました。3. で本を1件足したときは、forEach のところを書きかえなくても、「本に900円」の行が増えて、合計も3670円に変わりました。forEach は配列の数だけ自分で関数を呼んでくれるので、数や番号を書かなくてよいからです。",
+  "run": {
+    "logs": [
+      "昼ごはんに600円",
+      "ノートに150円",
+      "電車に220円",
+      "映画に1800円",
+      "合計2770円"
+    ],
+    "errors": [],
+    "bodyText": "",
+    "timedOut": false
+  }
+}

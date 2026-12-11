@@ -1,0 +1,17 @@
+{
+  "html": "",
+  "css": "",
+  "js": "let expenses = [\n  { item: \"昼ごはん\", price: 600 },\n  { item: \"靴\", price: 4800 },\n  { item: \"電車\", price: 220 },\n  { item: \"映画\", price: 1800 },\n  { item: \"傘\", price: 1000 },\n];\n// ここに書きます\nlet big = expenses.filter(function (expense) {\n  return expense.price >= 1000;\n});\nfor (let i = 0; i < big.length; i++) {\n  console.log(big[i].item + \"に\" + big[i].price + \"円\");\n}\nconsole.log(\"1000円以上は\" + big.length + \"件\");\n",
+  "reflection": "2. で `>` にしたときは、「傘に1000円」の行が消えて、件数も2件になりました。傘はちょうど1000円で、`>` は「より大きい」なので、1000ちょうどは残らないからです。3. では、元の expenses は5件のままでした。filter は元の配列を変えずに、残ったものだけの新しい配列を返すからです。",
+  "run": {
+    "logs": [
+      "靴に4800円",
+      "映画に1800円",
+      "傘に1000円",
+      "1000円以上は3件"
+    ],
+    "errors": [],
+    "bodyText": "",
+    "timedOut": false
+  }
+}
