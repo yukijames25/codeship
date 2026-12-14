@@ -493,3 +493,153 @@ export function fieldsToBody(shape: TemplateShape, values: FormValues): string {
   }
   return `${out.join("\n")}\n`;
 }
+
+// ---- ひな形から分かること（learnerText と bodyToFields で使う） ----
+
+interface ShapeFacts {
+  /** 題・節・小節の見出しと、その最後の（…）を取った名前 */
+  headingNames: Set<string>;
+  /** まとめの名前のひな形の形（数字だけちがうものも） */
+  placeholders: RegExp[];
+  /** ○ を含む節の見出し */
+  headingBlanks: string[][];
+  /** ひな形の（）の行 */
+  hintLines: Set<string>;
+  fixedLines: Set<string>;
+  /** 一覧の例の文（記号を取ったもの） */
+  examples: Set<string>;
+  tableHeaders: string[][];
+  lineBlanks: string[][];
+  /** 項目とラベル付きの一覧の名前（最後の（…）を取ったものも）。長い順 */
+  labels: string[];
+}
+
+function allParts(shape: TemplateShape): Part[] {
+  return [
+    ...shape.root.parts,
+    ...shape.sections.flatMap((s) => [
+      ...s.parts,
+      ...s.subsections.flatMap((u) => u.parts),
+      ...(s.repeat ? s.repeat.parts : []),
+    ]),
+  ];
+}
+
+function placeholderPattern(placeholder: string): RegExp {
+  return new RegExp(`^${escapeRegExp(placeholder).replace(escapeRegExp("{n}"), "\\d*")}$`);
+}
+
+const factsCache = new WeakMap<TemplateShape, ShapeFacts>();
+
+function factsOf(shape: TemplateShape): ShapeFacts {
+  const cached = factsCache.get(shape);
+  if (cached) return cached;
+  const headingNames = new Set<string>([shape.title]);
+  const addName = (h: string) => {
+    headingNames.add(h);
+    headingNames.add(headingKey(h));
+  };
+  for (const s of shape.sections) {
+    addName(s.heading);
+    for (const u of s.subsections) addName(u.heading);
+  }
+  const facts: ShapeFacts = {
+    headingNames,
+    placeholders: shape.sections.flatMap((s) => (s.repeat ? [placeholderPattern(s.repeat.placeholder)] : [])),
+    headingBlanks: shape.sections.flatMap((s) => (s.headingPieces ? [s.headingPieces] : [])),
+    hintLines: new Set(),
+    fixedLines: new Set(),
+    examples: new Set(),
+    tableHeaders: [],
+    lineBlanks: [],
+    labels: [],
+  };
+  const labels = new Set<string>();
+  for (const p of allParts(shape)) {
+    if (p.kind === "text" && p.hint !== null) facts.hintLines.add(`（${p.hint}）`);
+    if (p.kind === "fixed") facts.fixedLines.add(p.line);
+    if (p.kind === "list" && p.example !== null) facts.examples.add(p.example);
+    if (p.kind === "table") facts.tableHeaders.push(p.header);
+    if (p.kind === "blanks") facts.lineBlanks.push(p.pieces);
+    const label = p.kind === "item" ? p.label : p.kind === "list" ? p.label : null;
+    if (label) {
+      labels.add(label);
+      if (headingKey(label)) labels.add(headingKey(label));
+    }
+  }
+  facts.labels = [...labels].sort((a, b) => b.length - a.length);
+  factsCache.set(shape, facts);
+  return facts;
+}
+
+/** ひな形の残り（（）の行・決まった文・一覧の例・記号だけの行）で、読み飛ばす行か */
+function isTemplateLeftover(facts: ShapeFacts, trimmed: string): boolean {
+  return (
+    facts.hintLines.has(trimmed) ||
+    facts.fixedLines.has(trimmed) ||
+    SYMBOL_ONLY.test(trimmed) ||
+    facts.examples.has(stripMarker(trimmed).trim())
+  );
+}
+
+function sameCells(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((c, i) => c === b[i]);
+}
+
+/** 行の頭の「名前:」（項目・ラベル付きの一覧の名前）を取る。取れなければ null */
+function stripLabel(facts: ShapeFacts, s: string): string | null {
+  for (const label of facts.labels) {
+    if (s.startsWith(label) && /^[:：]/.test(s.slice(label.length))) return s.slice(label.length + 1);
+  }
+  return null;
+}
+
+/**
+ * 本文から、学習者が書いた文だけを順に取り出す（設計書 §8）。
+ * 本文を欄に分ける処理とは別の、行ごとの簡単な決まりで作る（同じまちがいを両方でしないように）。
+ */
+export function learnerText(shape: TemplateShape, body: string): string[] {
+  const facts = factsOf(shape);
+  const out: string[] = [];
+  const pushPlain = (line: string) => {
+    let s = stripMarker(line.trim()).trim();
+    const rest = stripLabel(facts, s);
+    if (rest !== null) s = stripMarker(rest.trim()).trim();
+    if (s !== "") out.push(s);
+  };
+  const pushFilled = (values: string[]) => {
+    for (const v of values) if (v !== "") out.push(v);
+  };
+
+  for (const line of body.replace(/\r\n?/g, "\n").split("\n")) {
+    if (ESCAPED_HEADING.test(line)) {
+      pushPlain(line.slice(1));
+      continue;
+    }
+    const trimmed = line.trim();
+    if (trimmed === "") continue;
+    const h = line.match(HEADING);
+    if (h) {
+      const text = (h[2] ?? "").trim();
+      if (facts.headingNames.has(text) || facts.placeholders.some((re) => re.test(text))) continue;
+      const filled = facts.headingBlanks.map((p) => matchBlanks(p, text)).find((v) => v !== null);
+      if (filled) pushFilled(filled);
+      else if (text !== "") out.push(text);
+      continue;
+    }
+    if (isTableLine(line)) {
+      const cells = splitTableRow(line) ?? [];
+      if (isAlignRow(cells) || facts.tableHeaders.some((hd) => sameCells(hd, cells))) continue;
+      pushFilled(cells);
+      continue;
+    }
+    if (isTemplateLeftover(facts, trimmed)) continue;
+    const filled = facts.lineBlanks.map((p) => matchBlanks(p, trimmed)).find((v) => v !== null);
+    if (filled) {
+      pushFilled(filled);
+      continue;
+    }
+    pushPlain(line);
+  }
+  return out;
+}
