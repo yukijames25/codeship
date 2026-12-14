@@ -23,7 +23,7 @@ import {
 } from "@/app/development/[phase]/phase-editor";
 import { loadAllPhases } from "@/lib/content/phase";
 import { REVIEW_BODY_MAX } from "@/lib/development";
-import { bodyToFields, emptyValues, fieldsToBody, parseTemplate } from "@/lib/phases/structured";
+import { bodyToFields, emptyValues, fieldsToBody, parseTemplate, type TemplateShape } from "@/lib/phases/structured";
 import { setValue } from "@/lib/phases/structured-values";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
 
@@ -74,7 +74,12 @@ function renderView(props: Partial<PhaseEditorViewProps> = {}) {
       review={null}
       criteria={criteria}
       next={{ href: "/development/requirements", label: "次は要件定義へ" }}
+      view={FREE_VIEW}
+      shape={null}
       onChange={() => {}}
+      onFormChange={() => {}}
+      onUseForm={() => {}}
+      onUseFree={() => {}}
       onSave={() => {}}
       onReview={() => {}}
       {...props}
@@ -82,13 +87,17 @@ function renderView(props: Partial<PhaseEditorViewProps> = {}) {
   );
 }
 
-function viewProps(s: EditorState): PhaseEditorViewProps {
+function viewProps(s: EditorState, shape: TemplateShape | null = null, template = "# ひな形"): PhaseEditorViewProps {
   return {
-    ...editorViewState(s, "# ひな形"),
+    ...editorViewState(s, template),
     locked: false,
     criteria,
     next: { href: "/development/requirements", label: "次は要件定義へ" },
+    shape,
     onChange: () => {},
+    onFormChange: () => {},
+    onUseForm: () => {},
+    onUseFree: () => {},
     onSave: () => {},
     onReview: () => {},
   };
@@ -555,5 +564,59 @@ describe("書き方の切りかえ", () => {
     const start = initialEditorState(planTemplate, null, openEditorView(planShape, planTemplate, "open"));
     expect(editorReducer(start, { type: "restore", draft: null, shape: planShape })).toBe(start);
     expect(editorReducer(start, { type: "restore", draft: planTemplate, shape: planShape })).toBe(start);
+  });
+});
+
+describe("書く欄に、項目ごとの欄をつなぐ", () => {
+  it("保存版が無ければ、項目ごとに書く形で開き、切りかえのボタンを出す", () => {
+    const html = renderEditor({ template: planTemplate });
+    expect(buttonTag(html, "項目ごとに書く")).toContain('aria-pressed="true"');
+    expect(buttonTag(html, "まとめて書く（今の形）")).toContain('aria-pressed="false"');
+    expect(html).toMatch(/<div role="group" aria-label="書き方"/);
+    expect(html).toMatch(/<label[^>]*>困りごと（一文で）<\/label>/);
+    expect(html).not.toContain('id="phase-body"');
+    expect(html).toContain("見出しや記号は自動でつきます。それぞれの欄に、自分の言葉で書いてください");
+    // 主ボタンは「保存」だけ
+    expect(buttonTag(html, "項目ごとに書く")).not.toContain("btn-primary");
+    expect(buttonTag(html, "まとめて書く（今の形）")).not.toContain("btn-primary");
+  });
+
+  it("分けられない保存版は、まとめて書く形とお知らせで開く", () => {
+    const html = renderEditor({ template: planTemplate, savedBody: "# 企画\n\n## メモ\nあ\n" });
+    expect(html).toMatch(/<p role="status"[^>]*>[^<]*まとめて書く」形で開きました[^<]*<\/p>/);
+    expect(html).toMatch(/<textarea[^>]*id="phase-body"[^>]*>[^<]*## メモ/);
+    expect(buttonTag(html, "まとめて書く（今の形）")).toContain('aria-pressed="true"');
+  });
+
+  it("閉じているフェーズは今の読み取り専用の textarea だけで、切りかえを出さない", () => {
+    const html = renderEditor({ template: planTemplate, locked: true });
+    expect(html).toMatch(/<textarea[^>]*readOnly=""/i);
+    expect(html).not.toContain("書き方");
+    expect(buttonTag(html, "項目ごとに書く")).toBeNull();
+  });
+
+  it("ひな形が読めなければ切りかえを出さない", () => {
+    const html = renderEditor();
+    expect(buttonTag(html, "項目ごとに書く")).toBeNull();
+    expect(html).toContain('id="phase-body"');
+  });
+
+  it("項目ごとの形でも、字数と「保存していない変更があります」を出す", () => {
+    const values = setValue(emptyValues(planShape), "s0.p0", "困りごと");
+    const body = fieldsToBody(planShape, values);
+    const html = renderView({ view: { mode: "form", values }, shape: planShape, body, dirty: true });
+    expect(html).toContain(`${body.length}字・保存していない変更があります`);
+    expect(html).toMatch(/<textarea[^>]*>困りごと<\/textarea>/);
+  });
+
+  it("保存版と違う下書きがあれば、下書きを分けて項目ごとで開く", () => {
+    const draft = fieldsToBody(planShape, setValue(emptyValues(planShape), "s3.p0", "下書きの使う場所"));
+    const start = initialEditorState(planTemplate, null, openEditorView(planShape, planTemplate, "open"));
+    const restored = editorReducer(start, { type: "restore", draft, shape: planShape });
+    const html = renderToStaticMarkup(<PhaseEditorView {...viewProps(restored, planShape, planTemplate)} />);
+    expect(html).toContain("保存していない下書きがあります");
+    expect(html).toContain("保存していない変更があります");
+    expect(html).toMatch(/<textarea[^>]*>下書きの使う場所<\/textarea>/);
+    expect(buttonTag(html, "項目ごとに書く")).toContain('aria-pressed="true"');
   });
 });
