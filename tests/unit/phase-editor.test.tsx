@@ -5,6 +5,9 @@ vi.mock("@/app/development/actions", () => ({ saveArtifact: vi.fn(), reviewArtif
 
 import { reviewArtifact, saveArtifact } from "@/app/development/actions";
 import {
+  FREE_VIEW,
+  formBody,
+  openEditorView,
   PhaseEditor,
   PhaseEditorView,
   editorHandlers,
@@ -18,7 +21,10 @@ import {
   saveAndClearDraft,
   type PhaseEditorViewProps,
 } from "@/app/development/[phase]/phase-editor";
+import { loadAllPhases } from "@/lib/content/phase";
 import { REVIEW_BODY_MAX } from "@/lib/development";
+import { bodyToFields, emptyValues, fieldsToBody, parseTemplate } from "@/lib/phases/structured";
+import { setValue } from "@/lib/phases/structured-values";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
 
 const criteria = [
@@ -435,5 +441,119 @@ describe("レビューのあとの、次へのリンク", () => {
   it("レビューがまだのとき・断られたとき（message）は出さない", () => {
     expect(renderView()).not.toContain(nextLink);
     expect(renderView({ message: { text: "今日はもうレビューを受けられません", tone: "error" } })).not.toContain(nextLink);
+  });
+});
+
+const planTemplate = loadAllPhases().find((p) => p.id === "plan")!.template;
+const planShape = parseTemplate(planTemplate);
+const retroTemplate = loadAllPhases().find((p) => p.id === "retro")!.template;
+const retroShape = parseTemplate(retroTemplate);
+
+describe("書き方の切りかえ", () => {
+  it("openEditorView: ひな形そのものは項目ごとで開く", () => {
+    const view = openEditorView(planShape, planTemplate, "open");
+    expect(view.mode).toBe("form");
+  });
+
+  it("openEditorView: 分けられない本文はまとめてで開き、N1 の文に理由を入れる", () => {
+    expect(openEditorView(planShape, "# 企画\n\n## メモ\n", "open")).toEqual({
+      mode: "free",
+      notice:
+        "この文章は、ひな形と形がちがうところがあるので「まとめて書く」形で開きました（「## メモ」は、ひな形にない見出しです）。書いた文はそのままです",
+    });
+  });
+
+  it("openEditorView: ひな形が読めなければ notice の無いまとめて", () => {
+    expect(openEditorView(null, "なんでも", "open")).toEqual({ mode: "free", notice: null });
+  });
+
+  it("useFree は本文を変えない", () => {
+    const start = initialEditorState(planTemplate, null, openEditorView(planShape, planTemplate, "open"));
+    const next = editorReducer(start, { type: "useFree" });
+    expect(next.body).toBe(planTemplate);
+    expect(next.view).toEqual(FREE_VIEW);
+  });
+
+  it("useForm: 分けられないときは切りかえず N2 を出し、本文を変えない", () => {
+    const body = "# 企画\n\n## メモ\nあ\n";
+    const start = initialEditorState(body, body);
+    const next = editorReducer(start, { type: "useForm", opened: bodyToFields(planShape, body) });
+    expect(next.body).toBe(body);
+    expect(next.view).toEqual({
+      mode: "free",
+      notice: "項目ごとに分けられません（「## メモ」は、ひな形にない見出しです）。このまま「まとめて書く」形で書けます",
+    });
+  });
+
+  it("useForm: 分けられても本文は変えない", () => {
+    const body = "## 使う場所\n自分だけ\n";
+    const start = initialEditorState(body, body);
+    const next = editorReducer(start, { type: "useForm", opened: bodyToFields(planShape, body) });
+    expect(next.body).toBe(body);
+    expect(next.view.mode).toBe("form");
+  });
+
+  it("formChange は本文と値を変え、メッセージを消す", () => {
+    let s = initialEditorState(planTemplate, null, openEditorView(planShape, planTemplate, "open"));
+    s = editorReducer(s, { type: "reviewBlocked", message: "先に保存してください" });
+    const values = setValue(emptyValues(planShape), "s0.p0", "困りごと");
+    const next = editorReducer(s, { type: "formChange", values, body: "新しい本文" });
+    expect(next.body).toBe("新しい本文");
+    expect(next.view).toEqual({ mode: "form", values });
+    expect(next.message).toBeNull();
+  });
+
+  it("formBody: ひな形から何も書いていなければひな形の文字列そのもの", () => {
+    const body = formBody(planShape, emptyValues(planShape), planTemplate);
+    expect(body).toBe(planTemplate);
+    const s = initialEditorState(planTemplate, null, openEditorView(planShape, planTemplate, "open"));
+    expect(editorViewState(editorReducer(s, { type: "formChange", values: emptyValues(planShape), body }), planTemplate).dirty).toBe(false);
+  });
+
+  it("formBody: 書いて元に戻したら保存版の文字列そのもの", () => {
+    const saved = "# 振り返り\n\n## 作ったもの／作らなかったもの\n\n作ったもの: A\n";
+    const opened = bodyToFields(retroShape, saved);
+    if (!opened.ok) throw new Error(opened.reason);
+    // 組み立てると形は変わる（作ったもの: と - A の 2 行）が、本文は保存版のまま
+    expect(fieldsToBody(retroShape, opened.values)).not.toBe(saved);
+    const changed = setValue(opened.values, "s0.p0", "AB");
+    const back = setValue(changed, "s0.p0", "A");
+    expect(formBody(retroShape, back, saved)).toBe(saved);
+  });
+
+  it("formBody: 1 字でも変えたら組み立てた本文", () => {
+    const values = setValue(emptyValues(planShape), "s3.p0", "自分だけ");
+    expect(formBody(planShape, values, planTemplate)).toBe(fieldsToBody(planShape, values));
+    expect(formBody(planShape, values, planTemplate)).toContain("## 使う場所\n自分だけ\n");
+  });
+
+  it("restore: 下書きに置きかえたら、書き方と欄の値も下書きから作り直す", () => {
+    const saved = fieldsToBody(planShape, setValue(emptyValues(planShape), "s0.p0", "保存版の困りごと"));
+    const draft = fieldsToBody(planShape, setValue(emptyValues(planShape), "s0.p0", "下書きの困りごと"));
+    const start = initialEditorState(saved, saved, openEditorView(planShape, saved, "open"));
+    const restored = editorReducer(start, { type: "restore", draft, shape: planShape });
+    expect(restored.body).toBe(draft);
+    expect(restored.view.mode).toBe("form");
+    if (restored.view.mode !== "form") return;
+    expect(restored.view.values["s0.p0"]).toBe("下書きの困りごと");
+    const values = setValue(restored.view.values, "s3.p0", "自分だけ");
+    const next = editorReducer(restored, { type: "formChange", values, body: formBody(planShape, values, saved) });
+    expect(next.body).toContain("下書きの困りごと");
+    expect(next.body).toContain("自分だけ");
+  });
+
+  it("restore: 分けられない下書きなら、まとめて書く形と N1", () => {
+    const start = initialEditorState(planTemplate, null, openEditorView(planShape, planTemplate, "open"));
+    const draft = "# 企画\n\n## メモ\nあ\n";
+    const restored = editorReducer(start, { type: "restore", draft, shape: planShape });
+    expect(restored.body).toBe(draft);
+    expect(restored.view.mode).toBe("free");
+    expect(restored.view.mode === "free" && restored.view.notice).toContain("「## メモ」は、ひな形にない見出しです");
+  });
+
+  it("restore: 下書きが無い・保存版と同じなら state をそのまま返す", () => {
+    const start = initialEditorState(planTemplate, null, openEditorView(planShape, planTemplate, "open"));
+    expect(editorReducer(start, { type: "restore", draft: null, shape: planShape })).toBe(start);
+    expect(editorReducer(start, { type: "restore", draft: planTemplate, shape: planShape })).toBe(start);
   });
 });

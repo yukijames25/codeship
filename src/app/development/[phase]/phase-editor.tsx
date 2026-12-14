@@ -10,6 +10,15 @@ import {
 } from "@/app/development/actions";
 import type { PhaseId } from "@/lib/content/phase";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
+import {
+  bodyToFields,
+  fieldsToBody,
+  parseTemplate,
+  TemplateShapeError,
+  type FormValues,
+  type OpenResult,
+  type TemplateShape,
+} from "@/lib/phases/structured";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { ReviewView, type CriterionTitle } from "./review-view";
 
@@ -87,6 +96,66 @@ type Message = { text: string; tone: "info" | "error" } | null;
 const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
 const REVIEW_FAILED = "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください";
 
+/**
+ * 書き方。項目ごと（form）は欄の値を持つ。本文の「正」はいつも EditorState.body で、欄の値は本文を組み立てる材料。
+ * まとめて書く（free）は今の textarea。notice は、項目ごとに分けられずにまとめて書く形にしたときのお知らせ。
+ */
+export type EditorView = { mode: "form"; values: FormValues } | { mode: "free"; notice: string | null };
+
+export const FREE_VIEW: EditorView = { mode: "free", notice: null };
+
+/** 開いたとき、項目ごとに分けられずにまとめて書く形で開いたお知らせ（N1） */
+export function openedFreeNotice(reason: string): string {
+  return `この文章は、ひな形と形がちがうところがあるので「まとめて書く」形で開きました（${reason}）。書いた文はそのままです`;
+}
+
+/** 「項目ごとに書く」を押したが分けられないときのお知らせ（N2） */
+export function cannotSplitNotice(reason: string): string {
+  return `項目ごとに分けられません（${reason}）。このまま「まとめて書く」形で書けます`;
+}
+
+/** ひな形を読む。読めなければ null（まとめて書く形だけになる） */
+export function safeParseTemplate(template: string): TemplateShape | null {
+  try {
+    return parseTemplate(template);
+  } catch (e) {
+    if (e instanceof TemplateShapeError) return null;
+    throw e;
+  }
+}
+
+/** 開いたとき（"open"）・切りかえたとき（"toggle"）の書き方。分けられなければ free と N1 / N2 の文 */
+export function openEditorView(shape: TemplateShape | null, body: string, when: "open" | "toggle"): EditorView {
+  if (!shape) return FREE_VIEW;
+  const opened = bodyToFields(shape, body);
+  return viewFromOpened(opened, when);
+}
+
+function viewFromOpened(opened: OpenResult, when: "open" | "toggle"): EditorView {
+  if (opened.ok) return { mode: "form", values: opened.values };
+  return { mode: "free", notice: when === "open" ? openedFreeNotice(opened.reason) : cannotSplitNotice(opened.reason) };
+}
+
+// 保存版（無ければひな形）を分けて組み立てたもの。1 字打つたびに分け直さないよう、最後の 1 つだけ覚える
+let baselineCache: { shape: TemplateShape; baseline: string; built: string | null } | null = null;
+
+function builtBaseline(shape: TemplateShape, baseline: string): string | null {
+  if (baselineCache && baselineCache.shape === shape && baselineCache.baseline === baseline) return baselineCache.built;
+  const opened = bodyToFields(shape, baseline);
+  const built = opened.ok ? fieldsToBody(shape, opened.values) : null;
+  baselineCache = { shape, baseline, built };
+  return built;
+}
+
+/**
+ * 欄の値から本文を作る。保存版（無ければひな形）を分けた値と同じ組み立てなら、保存版の文字列そのものを返す（D6）。
+ * 欄を触って元に戻しただけで「保存していない変更があります」が出ないように。
+ */
+export function formBody(shape: TemplateShape, values: FormValues, baseline: string): string {
+  const next = fieldsToBody(shape, values);
+  return next === builtBaseline(shape, baseline) ? baseline : next;
+}
+
 /** 書く欄の状態。移り変わりは editorReducer だけで行う。 */
 export interface EditorState {
   body: string;
@@ -98,11 +167,18 @@ export interface EditorState {
   busy: Busy;
   message: Message;
   review: ShownReview | null;
+  /** 書き方（項目ごと／まとめて） */
+  view: EditorView;
 }
 
 export type EditorAction =
-  | { type: "restore"; draft: string | null }
+  // shape を渡したときは、本文を下書きに置きかえたときだけ view も openEditorView(shape, draft, "open") に置きかえる。
+  // 置きかえないと、保存版から作った欄の値が残り、欄を触った途端に組み立て直しで下書きの文が消える（設計書 §7）
+  | { type: "restore"; draft: string | null; shape?: TemplateShape | null }
   | { type: "change"; body: string }
+  | { type: "formChange"; values: FormValues; body: string }
+  | { type: "useFree" }
+  | { type: "useForm"; opened: OpenResult }
   | { type: "saveStart" }
   | { type: "saveDone"; sent: string; result: SaveArtifactResult }
   | { type: "saveError" }
@@ -111,18 +187,27 @@ export type EditorAction =
   | { type: "reviewDone"; outcome: { review: ShownReview } | { message: string } }
   | { type: "reviewError" };
 
-export function initialEditorState(initial: string, saved: string | null): EditorState {
-  return { body: initial, saved, initial, restored: false, busy: null, message: null, review: null };
+export function initialEditorState(initial: string, saved: string | null, view: EditorView = FREE_VIEW): EditorState {
+  return { body: initial, saved, initial, restored: false, busy: null, message: null, review: null, view };
 }
 
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case "restore": {
       const start = initialEditorBody(state.initial, action.draft);
-      return start.restored ? { ...state, body: start.body, restored: true } : state;
+      if (!start.restored) return state;
+      const view = action.shape === undefined ? state.view : openEditorView(action.shape, start.body, "open");
+      return { ...state, body: start.body, restored: true, view };
     }
     case "change":
       return { ...state, body: action.body, message: null };
+    case "formChange":
+      return { ...state, body: action.body, view: { mode: "form", values: action.values }, message: null };
+    // 切りかえただけでは本文を変えない（D8）
+    case "useFree":
+      return { ...state, view: FREE_VIEW };
+    case "useForm":
+      return { ...state, view: viewFromOpened(action.opened, "toggle") };
     case "saveStart":
       if (state.busy) return state;
       return { ...state, busy: "save", message: null };
