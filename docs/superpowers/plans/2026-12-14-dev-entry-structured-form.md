@@ -19,6 +19,8 @@
 - Next.js 16 はこれまでと違う。`Link` とクライアントコンポーネントを書く前に `node_modules/next/dist/docs/app/api-reference/components/link.md` と `node_modules/next/dist/docs/app/getting-started/server-and-client-components.md` を読む（`AGENTS.md`）。
 - 画面の文はやさしい日本語（です・ます。今の画面の言い方に合わせる）。文は設計書 §10 のとおり。
 - コードとドキュメントにモデルの名前を書かない。
+- `tests/unit/wording-consistency.test.ts` は `src/app`・`src/lib` の文字（コメントも）を見る。ページの読みこみ直しは「読みこみ直す」と書く（「再読み込み」「読み込み直」は落ちる）。待ちの表示は「保存しています…」、「キャンセル」は使わない。
+- `src/lib/phases/structured.ts`・`structured-values.ts` はクライアントにも束ねられる。`@/lib/content/phase`（`node:fs` を使う）と `@/lib/development` を **値として** import しない（型だけなら `import type`）。
 - 検証コマンドはこれだけ: `npx tsc --noEmit` ／ `npx vitest run tests/unit`（タスクの途中は対象のファイルだけでよい） ／ `npm run -s content:check` ／ `timeout 60 npx eslint <変えたファイル>`。**リポジトリ全体の eslint は流さない**。Playwright は `--trace off` だけ、`playwright install` はしない。
 - コミットのメッセージは日本語。末尾に次の 2 行。push しない。
 
@@ -168,14 +170,14 @@ export function parseTemplate(template: string): TemplateShape; // 読めなけ�
 ```
 
 - [ ] **Step 2: テストを書く**（`tests/unit/phases/structured-template.test.ts`）。ひな形は `loadAllPhases()`（`@/lib/content/phase`）で本物を読む。設計書 §4.4 の表を、そのまま期待値にする。テスト名と確かめること:
-  - `企画: 5 つの節と、作るアプリの文＋項目 3 つ` — `shape.title === "企画"`、`sections.map(s => s.heading)` が `["困りごと（一文で）","作るアプリ","作る範囲","使う場所","職場の許可と名前の守り方"]`、`sections[1].parts` が `[{kind:"text",key:"s1.p0",hint:"どんなアプリで、困りごとを楽にするか"},{kind:"item",key:"s1.p1",label:"入力するもの"},{…"一覧にするもの"},{…"保存するもの"}]`、`sections[2].subsections` の見出しが `["最初に作るもの","今回は作らないもの"]` で各 `parts` が `[{kind:"list",key:"s2.u0.p0",ordered:false,label:null,example:null}]`。
-  - `要件定義: 使う人ごとにできることは増やせるまとまり、画面の見出しに ○ が 1 つ` — `sections[1].repeat` が `{key:"s1.r",placeholder:"（使う人{n}）",nameLabel:"使う人",minEntries:2,parts:[{kind:"list",key:"p0",…}]}`、`sections[3].headingPieces` が `["画面（全部で "," 画面）"]`、`sections[3].parts[0]` が `ordered: true`。
+  - `企画: 5 つの節と、作るアプリの文＋項目 3 つ` — `shape.title === "企画"`、`root.parts` が `[]`（はじめの入れ物には欄を作らない）、`sections[2].parts` が `[]`（小節を持つ節の直下）、`sections.map(s => s.heading)` が `["困りごと（一文で）","作るアプリ","作る範囲","使う場所","職場の許可と名前の守り方"]`、`sections[1].parts` が `[{kind:"text",key:"s1.p0",hint:"どんなアプリで、困りごとを楽にするか"},{kind:"item",key:"s1.p1",label:"入力するもの"},{…"一覧にするもの"},{…"保存するもの"}]`、`sections[2].subsections` の見出しが `["最初に作るもの","今回は作らないもの"]` で各 `parts` が `[{kind:"list",key:"s2.u0.p0",ordered:false,label:null,example:null}]`。
+  - `要件定義: 使う人ごとにできることは増やせるまとまり、画面の見出しに ○ が 1 つ` — `sections[1].parts` が `[]`、`sections[1].repeat` が `{key:"s1.r",placeholder:"（使う人{n}）",nameLabel:"使う人",minEntries:2,parts:[{kind:"list",key:"p0",…}]}`、`sections[3].headingPieces` が `["画面（全部で "," 画面）"]`、`sections[3].parts[0]` が `ordered: true`。
   - `設計: 画面の下書きとデータは増やせるまとまり、画面の移り方は例の形つきの一覧、構成は固定の小節 2 つ` — `sections[0].repeat.placeholder === "（画面{n}の名前）"`、`nameLabel === "画面の名前"`、`sections[1].parts[0].example === "（画面）→（ボタンやリンク）→（画面）"`、`sections[2].repeat` は `placeholder: "（しまうものの名前）"`・`minEntries: 1`・parts が項目「項目」「例」、`sections[3].subsections[0].parts[0].hint === "画面はどこで動き、データをどこにしまうか"`。
   - `タスク分解: 節は無く、はじめに書き込む所・決まった文・表` — `sections` が `[]`、`root.parts` の kind が `["blanks","fixed","table"]`、`blanks.pieces` が `["残り日数: "," 日（試作 "," 日 + 本番化 "," 日）"]`、表の `header` が `["日","やること","できたと分かること"]`・`separator === "|---|---|---|"`・`seed` が `[["1日目","試作:",""],["2日目","試作:",""],["3日目","試作:",""],["4日目","本番化:",""]]`。
   - `振り返り: ラベル付きの一覧 2 つ、項目 3 つ、一覧、説明の無い文` — `sections[0].parts` が `[{kind:"list",key:"s0.p0",label:"作ったもの",…},{kind:"list",key:"s0.p1",label:"作らなかったもの（と、その理由）",…}]`、`sections[3].parts` が `[{kind:"text",key:"s3.p0",hint:null}]`。
   - `blankAriaLabel は「直前の語（直後の語）」` — タスク分解の pieces で `0→"残り日数（日）"`・`1→"試作（日）"`・`2→"本番化（日）"`、要件定義の見出しで `0→"全部で（画面）"`。
   - `headingKey は最後の（…）だけ取る` — `"困りごと（一文で）"→"困りごと"`、`"試作（codeship の中）"→"試作"`、`"作ったもの／作らなかったもの"` はそのまま。
-  - `読めないひな形は TemplateShapeError` — `"# a\n\n#### b\n"`（#### 以下）、`"# a\n\n## b\n### c\n### （d1）\n"`（固定と増やせるを混ぜる）、`"# a\n\n## b\nラベル:\n\n## c\n"`（ラベルの後に一覧が無い）、`"# a\n\n## b\n（x）\n\n（y）\n- z\n（w）\n"`（文が 2 つ）。
+  - `読めないひな形は TemplateShapeError` — `"# a\n\n#### b\n"`（#### 以下）、`"# a\n\n## b\n### c\n### （d1）\n"`（固定と増やせるを混ぜる）、`"# a\n\n## b\nラベル:\n\n## c\n"` と `"# ひな形\n困りごと:"`（`:` で終わる行のすぐ下に一覧が無い。設計書 §4.1。後者は今の `phase-editor.test.tsx` のひな形で、これが読めない形であることに今のテストが頼る）、`"# a\n\n## b\n（x）\n\n（y）\n- z\n（w）\n"`（文が 2 つ）。
 - [ ] **Step 3:** 落ちることを確かめる → `parseTemplate` を §4.1・§4.2 の順の決まりで書く（行の判定の順: 空行 → `（…）` → `- 名前:` → 記号だけ → `- 例の文` → `名前:`（次の一覧と組にする）→ `○` → `|` → 決まった文）。
 - [ ] **Step 4:** `npx vitest run tests/unit/phases/structured-template.test.ts` → 通る。`npx tsc --noEmit`。
 
@@ -206,7 +208,9 @@ export function fieldsToBody(shape: TemplateShape, values: FormValues): string;
   - `番号付きの一覧は 1. から振り直す` — 要件定義 `s3.p0 = "3. ログイン\n入力"` → `"1. ログイン\n2. 入力"`。
   - `見出しの ○ は値で埋め、空なら ○ のまま` — `s3.h = ["3"]` → `"## 画面（全部で 3 画面）"`、`[""]` → `"## 画面（全部で ○ 画面）"`。
   - `増やせるまとまり: 名前が空ならひな形の形、すべて空なら出さない` — 設計 `s0.r = [{name:"",values:{p0:"見出し"}},{name:"",values:{p0:""}},{name:"一覧画面",values:{p0:""}}]` → `"### （画面1の名前）\n- 見出し"` と `"### 一覧画面"` を含み、`（画面2の名前）` を含まない。
-  - `文の行の頭の # は \\# にする` — `"# メモ"` → 本文に `"\\# メモ"`、`"## メモ"` の行が無い。
+  - `文の行の頭の # は \\# にする` — 文の欄の `"# メモ\n## メモ2\n#タグ"` → 本文に `"\\# メモ\n\\## メモ2\n#タグ"`（`#タグ` は見出しでないので逃がさない）、`/^#{1,6} メモ/m` の行が無い。
+  - `一覧・項目の # は逃がさない` — 一覧の値 `"# メモ"` → `"- # メモ"`（`\\` が無い）、項目の値 `"A\n# B"` → `"- 入力するもの: A\n  # B"`。
+  - `項目の値の前後の空行を落とす` — `"\nA\n"` → `"- 入力するもの: A"`。
   - `表のセルの | と ｜ は \\| にし、今日やることの表として読める` — タスク分解の表の 1 行目を `["1日目","試作: A|B｜C","分かる"]` にして組み立て、`parseTaskTable(body)` の 1 行目が `{day:1,todo:"試作: A|B|C",done:"分かる"}`（`parseTaskTable` は `@/lib/development-today`）。
   - `書き込む所は値で埋める` — `root.p0 = ["14","8","5"]` → `"残り日数: 14 日（試作 8 日 + 本番化 5 日）"`。
 - [ ] **Step 3:** 落ちることを確かめる → 実装 → `npx vitest run tests/unit/phases/structured-assemble.test.ts` → 通る。
@@ -227,7 +231,8 @@ export function fieldsToBody(shape: TemplateShape, values: FormValues): string;
   - `最後の（…）を取ったラベルも取る` — `"作らなかったもの: B"` → `["B"]`。
   - `○ の見出し・行は中身だけ（○ は取らない）` — `"## 画面（全部で 3 画面）"` → `["3"]`、`"残り日数: 14 日（試作 ○ 日 + 本番化 ○ 日）"` → `["14"]`。
   - `ひな形にない見出しは文として返す` — `"## メモ"` → `["メモ"]`。まとめの名前 `"### 一覧画面"` → `["一覧画面"]`、`"### （画面3の名前）"` → `[]`。
-  - `\\# は # に戻して返す` — `"\\# メモ"` → `["# メモ"]`。
+  - `\\# は # に戻して返す` — `"\\# メモ"` → `["# メモ"]`。`"- # メモ"` → `["# メモ"]`（一覧の行は逃がしていないので、そのまま）。
+  - `項目名を取ったあとの記号ももう 1 つ取る` — 企画で `"- 入力するもの: - 希望の日"` と `"- 入力するもの:\n  - 希望の日"` がどちらも `["希望の日"]`。
 - [ ] **Step 3:** 実装 → `npx vitest run tests/unit/phases/structured-learner-text.test.ts` → 通る。
 
 ---
@@ -257,7 +262,15 @@ function expectRoundTrip(shape: TemplateShape, body: string) {
   - `{phase}: ひな形そのものは分けられ、どの欄も空` — `bodyToFields(shape, template)` が ok で、`fieldsToBody(values) === fieldsToBody(emptyValues(shape))`。`expectRoundTrip`。
   - `{phase}: 空の値の組み立ても往復で変わらない` — `expectRoundTrip(shape, fieldsToBody(shape, emptyValues(shape)))`。
   - `{phase}: すべての欄に文を入れた値も往復で変わらない` — 各欄に「欄の鍵＋改行入りの文」を入れた値（増やせるまとまりは 3 つ、表は 5 行、`#` で始まる行・`- ` で始まる行・`|` を含むセルを混ぜる）を組み立てて `expectRoundTrip`。さらに `bodyToFields(rebuilt).values` から組み立てたものが元の値を組み立てたものと同じ。
-  - `{phase}: 評価の問題集の例はどれも、分けられれば往復で変わらず、分けられなければ理由を返す` — `loadPhaseEvals()` の全部の例で、ok なら `expectRoundTrip`、そうでなければ `reason` が空でない。加えて分けられる例の id を `toMatchInlineSnapshot` ではなく明示の一覧で確かめる: 企画はすべて ok、要件定義の `shift-good` は ok・`shift-no-priority` は R7（`機能` の直下の一覧）、設計はすべて R1（`## 画面ごとにあるもの`）、タスク分解の `shift-good` は ok・`shift-no-production` は R7（`残り日数: 14 日` が書き込む所の形に合わない）、振り返りの `shift-good` は ok で `s0.p1`（作らなかったもの）に `"締め切り日の通知。…"` が入る。（実装のあとで全部の例の結果を一覧にして、この一覧を最新にする。ok でない例は理由がこの設計どおりかを 1 つずつ見る。）
+  - `{phase}: 評価の問題集の例はどれも、分けられれば往復で変わらず、分けられなければ理由を返す` — `loadPhaseEvals()` の全部の例で、ok なら `expectRoundTrip`、そうでなければ `reason` が空でない。加えて分けられない例の id と理由を `toMatchInlineSnapshot` ではなく明示の一覧で確かめる（設計書の決まりから手で読んだ見込み。下に無い例は ok）:
+    - 企画: `shift-all-vague` は R7（題のすぐ下の文。はじめの入れ物には欄が無い）。ほかは ok（`shift-real-name`・`expense-split-real-name` の空行をはさんだ「例: …」は文の欄に入る）。
+    - 要件定義: `shift-no-priority` は R7（`機能` の直下の一覧）、`shift-no-roles` は R7（`使う人ごとにできること` の直下の文）、`shift-all-bad` は R7（題のすぐ下）。`shift-vague-screens`（`## 画面` は（…）を取った名前で当たり、文は番号付きの一覧に入る）・`expense-too-much` は ok。
+    - 設計: すべて R1（`## 画面ごとにあるもの`）。
+    - タスク分解: `shift-no-production`（`残り日数: 14 日`）と `shift-production-first`（`本番化 4 日 + 試作 6 日` の順）は R7。`shift-good` は ok で `root.p0` が `["14","8","5 日、予備 1"]`、`expense-good` は ok で `root.p0[0] === "未設定"`。
+    - 振り返り: `shift-stumble-no-resolution` は R7（項目だけの節のふつうの文）、`shift-thin` は R7（題のすぐ下）。`shift-good` は ok で `s0.p1`（作らなかったもの）に `"締め切り日の通知。…"` が入る。`expense-no-ai`（AI の使い方が空）は ok。
+    （実装のあとで全部の例の結果を一覧にして、この一覧を最新にする。見込みとちがう例は、理由がこの設計どおりかを 1 つずつ見て、決まりの穴なら設計書を直す。）
+  - `{phase}: previous（前のフェーズの本文）も、前のフェーズの形で同じ確かめ` — `previous` がある例は、`previous` を前のフェーズ（`PHASE_IDS` の 1 つ前）の形で `bodyToFields` し、ok なら `expectRoundTrip`。
+  - `{phase}: 崩した本文でも文を失わない（決まった種の乱数で 200 通り）` — ひな形と評価の例から、行を 消す・2 行を入れかえる・空白 2 つで字下げする・頭に `- ` を足す・`##` の見出しの名前を変える・空行を足す、を 1〜4 回した本文を作る（乱数は種を固定した小さな関数をテストの中に書く。`Math.random` は使わない）。どれも `bodyToFields` が ok でないか、ok なら `expectRoundTrip` が通る。落ちたら、その本文を下の「崩れた本文」の例に足してから直す。
   - 崩れた本文（企画）:
     - `ひな形にない ## は R1` — `"# 企画\n\n## メモ\nあ\n"` → `{ok:false, reason:"「## メモ」は、ひな形にない見出しです"}`。
     - `同じ ## が 2 回は R2`、`## の順番が逆は R3`、`### がひな形に無いは R4`（`## 作る範囲\n### あとで\n`）、`#### は R5`、`# の題が違うは R6`（`# きかく`）、`項目のあとのふつうの文は R7`（`## 作るアプリ\n- 入力するもの: a\nメモ` → 理由に `「作るアプリ」` と `メモ` を含む）、`同じ項目が 2 回は R10`。
@@ -266,6 +279,10 @@ function expectRoundTrip(shape: TemplateShape, body: string) {
     - `# の見出しが無くてもよい` — `"## 使う場所\n自分だけ\n"` → ok。
     - `文の中の空行は残る` — `"## 使う場所\nA\n\nB\n"` → `s3.p0 === "A\n\nB"`。
     - `項目の続きの行（空白で始まる）は項目に入る` — `"- 入力するもの: A\n  B\n"` → `s1.p1 === "A\nB"`。
+    - `項目の次の行に字下げした一覧も項目に入り、往復で変わらない` — `"## 作るアプリ\n- 入力するもの:\n  - 希望の日\n"` → ok、`expectRoundTrip`。
+    - `項目の次の行に字下げせずに書いた値は R7` — `"## 作るアプリ\n- 入力するもの:\n希望の日\n"` → ok でない。
+    - `題のすぐ下の文は R7（いちばん上の見出しのすぐ下）` — `"# 企画\n\nアプリを作る\n"` → 理由が `いちばん上の見出しのすぐ下に、どの欄にも入らない文があります（「アプリを作る」）`。
+    - `インデントした ## は見出しにしない` — `"## 使う場所\n  ## メモ\n"` → ok、`s3.p0` に `"  ## メモ"`。
     - `\r\n の本文も読める`。
   - 崩れた本文（要件定義・設計・振り返り）:
     - `要件定義: ### の名前がまとめの名前、（使う人3）は名前が空、すべて空のまとまりは落としてひな形の数まで足す`。
@@ -322,7 +339,9 @@ export function setTableCell(values: FormValues, key: string, row: number, col: 
 export type EditorView = { mode: "form"; values: FormValues } | { mode: "free"; notice: string | null };
 // EditorState に足す: view: EditorView
 export type EditorAction =
-  | { type: "restore"; draft: string | null; view?: EditorView }   // view があれば置きかえる
+  // shape を渡したときは、本文を下書きに置きかえたときだけ view も openEditorView(shape, draft, "open") に置きかえる。
+  // 置きかえないと、保存版から作った欄の値が残り、欄を触った途端に組み立て直しで下書きの文が消える（設計書 §7）
+  | { type: "restore"; draft: string | null; shape?: TemplateShape | null }
   | { type: "formChange"; values: FormValues; body: string }
   | { type: "useFree" }
   | { type: "useForm"; opened: OpenResult }
@@ -347,7 +366,9 @@ export function formBody(shape: TemplateShape, values: FormValues, baseline: str
   - `formBody: ひな形から何も書いていなければひな形の文字列そのもの` — `formBody(shape, emptyValues(shape), template) === template`、よって `editorViewState(...).dirty === false`。
   - `formBody: 書いて元に戻したら保存版の文字列そのもの` — 保存版（往復で形が変わる書き方、例: `作ったもの: A`）を分けた値で `formBody` → 保存版と `toBe`。
   - `formBody: 1 字でも変えたら組み立てた本文`。
-  - `restore に view があれば置きかえ、無ければ今のまま`。
+  - `restore: 下書きに置きかえたら、書き方と欄の値も下書きから作り直す` — 企画の保存版（`s0.p0` が「保存版の困りごと」）を項目ごとで開いた状態に、`s0.p0` が「下書きの困りごと」の下書きで `restore`（`shape` つき）→ `view.mode === "form"` で `view.values["s0.p0"] === "下書きの困りごと"`。続けて別の欄を `formChange` で変えた本文に「下書きの困りごと」が残る。
+  - `restore: 分けられない下書きなら、まとめて書く形と N1` — 下書き `"# 企画\n\n## メモ\nあ\n"` → `view.mode === "free"`、`notice` に `「## メモ」は、ひな形にない見出しです`、本文は下書き。
+  - `restore: 下書きが無い・保存版と同じなら state をそのまま返す`（今のテストの `toBe(fresh)` と同じ）。`shape` を渡さない restore は今のまま本文だけ変える（今のテストが通る）。
 - [ ] **Step 3:** 実装 → `npx vitest run tests/unit/phase-editor.test.tsx` → 今のテストも含めて通る。
 
 ---
@@ -382,6 +403,9 @@ export function StructuredForm(props: StructuredFormProps): React.JSX.Element;
   - `タスク分解: 書き込む所は aria-label、表は行ごとに 3 つのラベル付きの入力欄` — `aria-label="残り日数（日）"`、`日`・`やること`・`できたと分かること` のラベルがそれぞれ 4 つ、`＋ 行を足す`、`この行を消す` が 4 つ、「やること」の入力欄の `aria-describedby` の先に `やることの頭に「試作:」か「本番化:」を書きます。`。
   - `要件定義: 見出しの書き込む所の aria-label は「全部で（画面）」`。
   - `振り返り: ラベル付きの一覧のラベルは「作ったもの」と「作らなかったもの（と、その理由）」`。
+  - `作るアプリの最初の欄は（）の文がラベルで、同じ文を説明・placeholder に重ねない` — `どんなアプリで、困りごとを楽にするか` が `<label` の中に 1 回だけ出る。
+  - `ラベルは欄の上（横に並べない）` — 欄の親に `flex-row`・`grid-cols-` を付けない（375px で押しつぶさない）。
+  - `表の行を消すときの確かめ` — `confirmRemove` を差しかえ、文のある行で呼ばれ、「試作:」だけの行では呼ばれない（消す処理は Task 6 の関数を直接呼ぶ小さな関数にして、それをテストする）。
   - `値は欄の中に出る` — `setValue(emptyValues, "s0.p0", "店長が困っている")` で textarea の中身に出る。
 - [ ] **Step 3:** 実装 → `npx vitest run tests/unit/structured-form.test.tsx` → 通る。`timeout 60 npx eslint src/app/development/[phase]/structured-form.tsx tests/unit/structured-form.test.tsx`。
 
@@ -401,14 +425,15 @@ onUseForm: () => void;
 onUseFree: () => void;
 ```
 
-  出し方（§9.1）: 閉じている（`locked`）ときは今の読み取り専用の textarea だけ（切りかえを出さない）。`shape` が null のときも今の textarea だけ。それ以外は、`role="group" aria-label="書き方"` の 2 つのボタン（`btn btn-sm`、選んでいる方は `btn-primary`・`aria-pressed="true"`、もう一方は `btn-secondary`）、字数と変更の印の行、`view.notice` があれば `role="status"` のお知らせ、`view.mode` が `form` なら説明の文と `StructuredForm`、`free` なら今の textarea（ラベル「本文」・記号の説明）。
+  出し方（§9.1）: 閉じている（`locked`）ときは今の読み取り専用の textarea だけ（切りかえを出さない）。`shape` が null のときも今の textarea だけ。それ以外は、`role="group" aria-label="書き方"` の 2 つのボタン（どちらも `btn btn-sm btn-secondary`、選んでいる方は `aria-pressed="true"` と `border-accent font-bold`。`btn-primary` は「保存」だけ）、字数と変更の印の行、`view.notice` があれば `role="status"` のお知らせ、`view.mode` が `form` なら説明の文と `StructuredForm`、`free` なら今の textarea（ラベル「本文」・記号の説明）。
 
 - [ ] **Step 2: `PhaseEditor` のつなぎ**
   - `const shape = useMemo(() => safeParseTemplate(template), [template])`。
   - `useReducer` の初期化: `initialEditorState(savedBody ?? template, savedBody, locked ? FREE : openEditorView(shape, savedBody ?? template, "open"))`。
-  - 下書きの復元の effect: `const draft = readDraft(key); const start = initialEditorBody(state.initial, draft);` → `dispatch({ type: "restore", draft, view: openEditorView(shape, start.body, "open") })`（`initialEditorBody` は今の関数）。
+  - 下書きの復元の effect: `dispatch({ type: "restore", draft: readDraft(key), shape })`、deps は `[key, locked, shape]`（`shape` は `useMemo` で変わらない）。effect の中で `state` を読まない（`react-hooks/exhaustive-deps` に掛かり、保存のあとの `revalidatePath` で props が変わったときに復元をやり直さないように）。書き方は reducer の `restore` が決める（Task 8）。
   - `onFormChange(values)`: `const body = formBody(shape, values, savedRef.current ?? template)` → `bodyRef.current = body` → `dispatch({ type: "formChange", values, body })` → `draft.call(body)`（今の `onChange` と同じ順）。
   - `onUseFree`: `dispatch({ type: "useFree" })`。`onUseForm`: `dispatch({ type: "useForm", opened: bodyToFields(shape, bodyRef.current) })`。
+  - `formBody` が毎回 `bodyToFields(baseline)` をしなくてよいよう、「保存版（無ければひな形）を分けて組み立てたもの」は保存版の文字列ごとに覚えておく（`structured.ts` に 1 つだけ覚える小さなキャッシュ、または `formBody` に組み立て済みの値を渡す形）。50,000 字の本文で 1 字打つたびに分け直さないため。
   - 保存・レビューの処理（`editorHandlers`）は変えない（本文は `bodyRef` から読む）。
 - [ ] **Step 3: テストを書く**（`renderEditor`・`renderView` の助けを、本物の企画のひな形でも呼べるようにする。今のテストのひな形 `"# ひな形\n困りごと:"` は読めない形なので、今のテストはまとめて書く形のまま通る）
   - `保存版が無ければ、項目ごとに書く形で開き、切りかえのボタンを出す` — 企画のひな形で `aria-pressed="true"` が `項目ごとに書く` のボタンに付く、`まとめて書く（今の形）` のボタンがある、`困りごと（一文で）` のラベルがある、`id="phase-body"` の textarea は無い。
@@ -440,7 +465,7 @@ export function EnterDevelopmentButton(): React.JSX.Element;
   `EnterDevelopmentButton`: `<Link href="/development/start" className="btn btn-secondary">開発期へ進む</Link>`。
 
 - [ ] **Step 2: テストを書く**
-  - `全部出したら、主ボタン「開発期へ進む →」で /development/start へ` — `href="/development/start"`、`class` に `btn-primary`、文に `開発期へ進む →` と `基礎期の課題はすべて提出しました`、`→` は `aria-hidden="true"` の中。
+  - `全部出したら、主ボタン「開発期へ進む →」で /development/start へ` — `href="/development/start"`、`class` に `btn-primary`、文に `基礎期の課題はすべて提出しました`、markup に `開発期へ進む<span aria-hidden="true"> →</span>`（`→` は span の中なので、`開発期へ進む →` という続いた文字列では探さない）。
   - `未提出があるうちは、副ボタン「開発期へ進む」` — `btn-secondary`、`→` が無い。
 - [ ] **Step 3: `page.tsx`** — `EnterDevelopmentLink` を消す。「今日やること」の `next` が無いときの中身を `<BasicsDone />` に。「進み具合」の欄の `{!inDevelopment && (<p className="mt-2"><EnterDevelopmentLink /></p>)}` を `{!inDevelopment && next && (<p className="mt-4"><EnterDevelopmentButton /></p>)}` に（全部出したら下には出さない）。ほかは変えない。
 - [ ] **Step 4:** `npx vitest run tests/unit/enter-development.test.tsx`、`npx tsc --noEmit`、`timeout 60 npx eslint src/app/enter-development.tsx src/app/page.tsx tests/unit/enter-development.test.tsx`。
@@ -460,8 +485,8 @@ export function EnterDevelopmentButton(): React.JSX.Element;
   3. `getByLabel("困りごと（一文で）")` に `E2E の確認 ${Date.now()}` を fill。字数の行に `保存していない変更があります` が出る。
   4. `まとめて書く（今の形）` を押す → `getByLabel("本文")` の値に `## 困りごと（一文で）\nE2E の確認` を含む。
   5. `項目ごとに書く` を押す → `getByLabel("困りごと（一文で）")` の値が 3 の文。
-  6. `page.reload()` → `保存していない下書きがあります` が出て、`getByLabel("困りごと（一文で）")` の値が 3 の文。
-  7. 後片づけ: `page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("codeship:phase-draft:")).forEach(k => localStorage.removeItem(k)))`。
+  6. 下書きは 500ms 待ってから書かれるので、`expect.poll(() => page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith("codeship:phase-draft:") && k.endsWith(":plan") && localStorage.getItem(k)!.includes("E2E の確認")))).toBe(true)` で書かれたのを待ってから `page.reload()` → `保存していない下書きがあります` が出て、`getByLabel("困りごと（一文で）")` の値が 3 の文。
+  7. 後片づけ（`finally` で）: 始める前に企画の下書きの key と値を覚えておき、終わったら元に戻す（無かったなら消す）。ほかのフェーズの下書きには触らない。
 - [ ] **Step 2:** 環境変数が無い場所では `npx playwright test tests/browser/development.spec.ts --trace off` が飛ばされて通ることを確かめる。ある場所では `E2E_BASE_URL=http://localhost:3000 E2E_DEV_EMAIL=… E2E_DEV_PASSWORD=… npx playwright test tests/browser/development.spec.ts --trace off`。
 
 ---
