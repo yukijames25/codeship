@@ -22,12 +22,7 @@
 - `tests/unit/wording-consistency.test.ts` は `src/app`・`src/lib` の文字（コメントも）を見る。ページの読みこみ直しは「読みこみ直す」と書く（「再読み込み」「読み込み直」は落ちる）。待ちの表示は「保存しています…」、「キャンセル」は使わない。
 - `src/lib/phases/structured.ts`・`structured-values.ts` はクライアントにも束ねられる。`@/lib/content/phase`（`node:fs` を使う）と `@/lib/development` を **値として** import しない（型だけなら `import type`）。
 - 検証コマンドはこれだけ: `npx tsc --noEmit` ／ `npx vitest run tests/unit`（タスクの途中は対象のファイルだけでよい） ／ `npm run -s content:check` ／ `timeout 60 npx eslint <変えたファイル>`。**リポジトリ全体の eslint は流さない**。Playwright は `--trace off` だけ、`playwright install` はしない。
-- コミットのメッセージは日本語。末尾に次の 2 行。push しない。
-
-```
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_019E2Xz9RNFCveFSuYjN1S3H
-```
+- コミットのメッセージは日本語。末尾に、そのセッションで指定された帰属の行（Co-Authored-By など）を付ける。push しない。
 
 ## Review Focus
 

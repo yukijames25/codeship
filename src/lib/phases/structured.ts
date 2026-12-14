@@ -424,10 +424,13 @@ function renderParts(parts: Part[], get: (key: string) => FieldValue | undefined
         const lines = asString(get(part.key))
           .split("\n")
           .filter((l) => !isBlankLine(l));
+        // 1 行目が「- 日付」のような箇条書きなら、名前の行は分けて、全部を下に字下げして並べる
         const out =
           lines.length === 0
             ? [`- ${part.label}:`]
-            : [`- ${part.label}: ${lines[0].trimStart()}`, ...lines.slice(1).map((l) => `  ${l}`)];
+            : MARKER.test(lines[0].trimStart())
+              ? [`- ${part.label}:`, ...lines.map((l) => `  ${l}`)]
+              : [`- ${part.label}: ${lines[0].trimStart()}`, ...lines.slice(1).map((l) => `  ${l}`)];
         if (itemBlock) itemBlock.push(...out);
         else {
           itemBlock = out;
@@ -580,6 +583,24 @@ function isTemplateLeftover(facts: ShapeFacts, trimmed: string): boolean {
     SYMBOL_ONLY.test(trimmed) ||
     facts.examples.has(stripMarker(trimmed).trim())
   );
+}
+
+/** isTemplateLeftover を、入れ物の欄のものだけに絞ったもの（本文を欄に分けるときに使う） */
+function isBoxLeftover(box: Box, trimmed: string): boolean {
+  if (SYMBOL_ONLY.test(trimmed)) return true;
+  const example = stripMarker(trimmed).trim();
+  return box.slots.some(({ part }) => {
+    switch (part.kind) {
+      case "text":
+        return part.hint !== null && trimmed === `（${part.hint}）`;
+      case "fixed":
+        return part.line === trimmed;
+      case "list":
+        return part.example !== null && part.example === example;
+      default:
+        return false;
+    }
+  });
 }
 
 function sameCells(a: string[], b: string[]): boolean {
@@ -859,7 +880,9 @@ function splitBody(shape: TemplateShape, body: string): FormValues {
       continue;
     }
     const trimmed = line.trim();
-    if (isTemplateLeftover(facts, trimmed)) {
+    // 読み飛ばすのは、今の入れ物の欄のひな形の残りだけ。
+    // ほかの欄の（）の行や例を学習者が書き写したときは、文として欄に残す（開き直して消えないように）
+    if (isBoxLeftover(box, trimmed)) {
       const fixedIndex = box.slots.findIndex((s) => s.part.kind === "fixed" && s.part.line === trimmed);
       if (fixedIndex >= 0) advance(fixedIndex, null);
       continue;

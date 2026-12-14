@@ -223,6 +223,29 @@ describe("崩れた本文（企画）", () => {
     const v = valuesOf(open("plan", "## 困りごと（一文で）\n（誰が、どんなことで困っているか）\n店長が困っている\n"));
     expect(v["s0.p0"]).toBe("店長が困っている");
   });
+  it("ほかの欄の（）の行を書き写した文は、欄に残り、往復で消えない", () => {
+    const { shape } = setup("plan");
+    const hint = "（自分だけで使う / 職場のみんなで使う）";
+    const v = valuesOf(open("plan", `## 困りごと（一文で）\n${hint}\n`));
+    expect(v["s0.p0"]).toBe(hint);
+    const rebuilt = fieldsToBody(shape, v);
+    expect(valuesOf(bodyToFields(shape, rebuilt))["s0.p0"]).toBe(hint);
+  });
+  it("ほかの欄の一覧の例を書き写した文も、欄に残る", () => {
+    const { shape } = setup("design");
+    const part = shape.sections.find((s) => s.heading === "構成")!.subsections[0].parts[0];
+    if (!("key" in part)) throw new Error("構成の試作の欄がありません");
+    const example = "- （画面）→（ボタンやリンク）→（画面）";
+    const rebuilt = fieldsToBody(shape, { ...emptyValues(shape), [part.key]: example });
+    expect(rebuilt).toContain(`### 試作（codeship の中）\n${example}\n`);
+    expect(valuesOf(bodyToFields(shape, rebuilt))[part.key]).toBe(example);
+  });
+  it("項目に箇条書きで書いた値は、組み立て直しても往復で変わらない", () => {
+    const { shape } = setup("plan");
+    const rebuilt = fieldsToBody(shape, { ...emptyValues(shape), "s1.p1": "- 日付\n- 名前" });
+    expect(valuesOf(bodyToFields(shape, rebuilt))["s1.p1"]).toBe("- 日付\n- 名前");
+    expectRoundTrip(shape, rebuilt);
+  });
   it("見出しの（…）を消した見出しも当たる", () => {
     expect(valuesOf(open("plan", "## 困りごと\nあ\n"))["s0.p0"]).toBe("あ");
   });

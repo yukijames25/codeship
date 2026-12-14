@@ -327,12 +327,16 @@ export function PhaseEditorView({
           保存していない下書きがあります
         </p>
       )}
-      {notice && (
-        <p role="status" className="panel border-l-4 border-l-warn px-4 py-3">
-          {notice}
-        </p>
+      {switchable && (
+        <div>
+          <ModeSwitch form={form !== null} onUseForm={onUseForm} onUseFree={onUseFree} />
+          {/* 切りかえられないときのお知らせ。入れ物はいつも置いておき、文だけを入れる
+              （あとから足した role="status" は、読み上げられないことがあるため） */}
+          <div role="status">
+            {notice && <p className="panel mt-3 border-l-4 border-l-warn px-4 py-3">{notice}</p>}
+          </div>
+        </div>
       )}
-      {switchable && <ModeSwitch form={form !== null} onUseForm={onUseForm} onUseFree={onUseFree} />}
       <div>
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
           {form ? (

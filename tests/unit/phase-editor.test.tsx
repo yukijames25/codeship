@@ -576,6 +576,8 @@ describe("書く欄に、項目ごとの欄をつなぐ", () => {
     expect(html).toMatch(/<label[^>]*>困りごと（一文で）<\/label>/);
     expect(html).not.toContain('id="phase-body"');
     expect(html).toContain("見出しや記号は自動でつきます。それぞれの欄に、自分の言葉で書いてください");
+    // お知らせの入れ物は、お知らせが無いときも先に置いておく（あとで入る文が読み上げられるように）
+    expect(html).toContain('<div role="status"></div>');
     // 主ボタンは「保存」だけ
     expect(buttonTag(html, "項目ごとに書く")).not.toContain("btn-primary");
     expect(buttonTag(html, "まとめて書く（今の形）")).not.toContain("btn-primary");
@@ -583,7 +585,7 @@ describe("書く欄に、項目ごとの欄をつなぐ", () => {
 
   it("分けられない保存版は、まとめて書く形とお知らせで開く", () => {
     const html = renderEditor({ template: planTemplate, savedBody: "# 企画\n\n## メモ\nあ\n" });
-    expect(html).toMatch(/<p role="status"[^>]*>[^<]*まとめて書く」形で開きました[^<]*<\/p>/);
+    expect(html).toMatch(/<div role="status"><p[^>]*>[^<]*まとめて書く」形で開きました[^<]*<\/p><\/div>/);
     expect(html).toMatch(/<textarea[^>]*id="phase-body"[^>]*>[^<]*## メモ/);
     expect(buttonTag(html, "まとめて書く（今の形）")).toContain('aria-pressed="true"');
   });

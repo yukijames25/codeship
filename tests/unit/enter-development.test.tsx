@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { BasicsDone, EnterDevelopmentButton } from "@/app/enter-development";
+import { BasicsDone, developmentEntry, EnterDevelopmentButton } from "@/app/enter-development";
 
 describe("ホームの開発期の入口", () => {
   it("全部出したら、主ボタン「開発期へ進む →」で /development/start へ", () => {
@@ -18,5 +18,12 @@ describe("ホームの開発期の入口", () => {
     expect(html).not.toContain("btn-primary");
     expect(html).toContain("開発期へ進む");
     expect(html).not.toContain("→");
+  });
+
+  it("入口の出し分け: 全部出したら主ボタン、未提出があれば副ボタン、開発期では出さない", () => {
+    expect(developmentEntry(false, false)).toBe("primary");
+    expect(developmentEntry(false, true)).toBe("secondary");
+    expect(developmentEntry(true, false)).toBeNull();
+    expect(developmentEntry(true, true)).toBeNull();
   });
 });

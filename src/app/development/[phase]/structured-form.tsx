@@ -117,6 +117,20 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     pendingFocus.current = null;
   });
 
+  // 表の行・まとまりの React の key。消したあとに下の行の欄がずれないように、位置ではなく行ごとの印を使う
+  // （本文には入れない。画面の中だけ）
+  const rowKeys = useRef(new Map<string, number[]>());
+  const nextRowKey = useRef(0);
+  function keysFor(key: string, length: number): number[] {
+    const keys = (rowKeys.current.get(key) ?? []).slice(0, length);
+    while (keys.length < length) keys.push(nextRowKey.current++);
+    rowKeys.current.set(key, keys);
+    return keys;
+  }
+  function forgetKey(key: string, index: number) {
+    rowKeys.current.get(key)?.splice(index, 1);
+  }
+
   const text = (key: string) => (typeof values[key] === "string" ? (values[key] as string) : "");
 
   /** 文・項目・一覧の textarea（ラベルは上） */
@@ -180,12 +194,13 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
   function tableField(part: Extract<Part, { kind: "table" }>, fixedIds: { id: string; line: string }[]) {
     const rows = Array.isArray(values[part.key]) ? (values[part.key] as string[][]) : [];
     const addId = idOf(`${part.key}.add`);
+    const keys = keysFor(part.key, rows.length);
     return (
       <div key={part.key} className="space-y-3">
         {rows.map((row, r) => {
           const legend = row[0]?.trim() || `${r + 1}行目`;
           return (
-            <fieldset key={r} className="panel min-w-0 space-y-2 px-3 py-3">
+            <fieldset key={keys[r]} className="panel min-w-0 space-y-2 px-3 py-3">
               <legend className="px-1 font-bold">{legend}</legend>
               {part.header.map((name, c) => {
                 const id = idOf(`${part.key}.${r}.${c}`);
@@ -209,10 +224,11 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
               <button
                 type="button"
                 className="btn btn-sm btn-secondary"
-                aria-label={`${legend}の行を消す`}
+                aria-label={`この行を消す（${legend}）`}
                 onClick={() => {
                   const next = removeRowWithConfirm(values, part.key, r, confirmRemove);
                   if (!next) return;
+                  forgetKey(part.key, r);
                   pendingFocus.current = addId;
                   onChange(next);
                 }}
@@ -289,6 +305,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     const entries = Array.isArray(values[repeat.key]) ? (values[repeat.key] as RepeatEntry[]) : [];
     const addId = idOf(`${repeat.key}.add`);
     const contentLabel = headingKey(section.heading);
+    const keys = keysFor(repeat.key, entries.length);
     return (
       <div className="space-y-3">
         {entries.map((entry, n) => {
@@ -296,7 +313,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
           const nameId = idOf(`${repeat.key}.${n}.name`);
           const setEntry = (next: RepeatEntry) => onChange(setRepeatEntry(values, repeat.key, n, next));
           return (
-            <fieldset key={n} className="panel min-w-0 space-y-3 px-3 py-3">
+            <fieldset key={keys[n]} className="panel min-w-0 space-y-3 px-3 py-3">
               <legend className="px-1 font-bold">{legend}</legend>
               <div className="space-y-1">
                 <label htmlFor={nameId} className="field-label block">
@@ -325,10 +342,11 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
               <button
                 type="button"
                 className="btn btn-sm btn-secondary"
-                aria-label={`${legend}を消す`}
+                aria-label={`消す（${legend}）`}
                 onClick={() => {
                   const next = removeEntryWithConfirm(values, repeat.key, n, confirmRemove);
                   if (!next) return;
+                  forgetKey(repeat.key, n);
                   pendingFocus.current = addId;
                   onChange(next);
                 }}

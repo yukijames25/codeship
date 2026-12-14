@@ -2,6 +2,16 @@ import Link from "next/link";
 
 const START = "/development/start";
 
+/**
+ * ホームのどこに開発期の入口を出すか。
+ * 基礎期で全部出したら「今日やること」の主ボタン（primary）、未提出があるうちは進み具合の副ボタン（secondary）。
+ * 開発期に入ったら出さない。
+ */
+export function developmentEntry(inDevelopment: boolean, hasNextAssignment: boolean): "primary" | "secondary" | null {
+  if (inDevelopment) return null;
+  return hasNextAssignment ? "secondary" : "primary";
+}
+
 /** 基礎期の課題をすべて出したときの「今日やること」の中身。いちばん目立つ主ボタンで開発期へ案内する */
 export function BasicsDone() {
   return (

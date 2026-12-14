@@ -130,6 +130,11 @@ describe("emptyValues と fieldsToBody", () => {
     expect(build("plan", { "s1.p1": "A\n# B" })).toContain("- 入力するもの: A\n  # B\n");
   });
 
+  it("項目の値の 1 行目が箇条書きなら、名前の行を分けて全部を字下げする", () => {
+    expect(build("plan", { "s1.p1": "- 日付\n- 名前" })).toContain("- 入力するもの:\n  - 日付\n  - 名前\n");
+    expect(build("plan", { "s1.p1": "1. 日付" })).toContain("- 入力するもの:\n  1. 日付\n");
+  });
+
   it("項目の値の前後の空行を落とす", () => {
     expect(build("plan", { "s1.p1": "\nA\n" })).toContain("- 入力するもの: A\n");
   });

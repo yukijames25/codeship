@@ -69,7 +69,7 @@ describe("StructuredForm", () => {
     const html = render("design");
     expect(labelFor(html, "画面の名前")).toHaveLength(2);
     expect(html).toMatch(/<button type="button"[^>]*aria-label="画面の下書きに、もう1つ足す"[^>]*>＋ もう1つ足す<\/button>/);
-    expect(html).toContain('aria-label="画面の名前 1を消す"');
+    expect(html).toContain('aria-label="消す（画面の名前 1）"');
   });
 
   it("タスク分解: 書き込む所は aria-label、表は行ごとに 3 つのラベル付きの入力欄", () => {
@@ -80,7 +80,7 @@ describe("StructuredForm", () => {
     for (const name of ["日", "やること", "できたと分かること"]) expect(labelFor(html, name), name).toHaveLength(4);
     expect(html).toContain("＋ 行を足す");
     expect(count(html, ">この行を消す</button>")).toBe(4);
-    expect(html).toContain('aria-label="1日目の行を消す"');
+    expect(html).toContain('aria-label="この行を消す（1日目）"');
     const todoId = labelFor(html, "やること")[0];
     const describedBy = tagWithId(html, todoId)!.match(/aria-describedby="([^"]+)"/)![1];
     expect(textById(html, describedBy)).toBe("やることの頭に「試作:」か「本番化:」を書きます。");

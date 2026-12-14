@@ -16,7 +16,7 @@ import { TargetDateSection } from "./target-date/target-date-section";
 import { loadMyDevelopment } from "./development/load-development";
 import { TodayTask } from "./today-task";
 import { BasicsNextLink } from "./basics-next-link";
-import { BasicsDone, EnterDevelopmentButton } from "./enter-development";
+import { BasicsDone, developmentEntry, EnterDevelopmentButton } from "./enter-development";
 
 export const metadata: Metadata = { title: "ホーム | codeship" };
 // ログイン中のユーザーを見るので、ビルド時に静的生成しない
@@ -62,6 +62,7 @@ export default async function HomePage() {
   // ただし提出済みの課題より前の解説は数えない（読んだ印は端末ごとなので、別の端末で振り出しに戻さない）
   const earlierLessons = next ? lessonsBefore(course, next.id, submittedIdsOf(byId)) : [];
   const remaining = profile.targetEndDate ? daysRemaining(profile.targetEndDate) : null;
+  const entry = developmentEntry(inDevelopment, next !== undefined);
 
   return (
     <>
@@ -109,7 +110,7 @@ export default async function HomePage() {
             </Link>
           </p>
           {/* 全部出したら、入口はいちばん上の「今日やること」の主ボタンだけにする */}
-          {!inDevelopment && next && (
+          {entry === "secondary" && (
             <p className="mt-4">
               <EnterDevelopmentButton />
             </p>

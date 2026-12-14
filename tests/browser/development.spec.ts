@@ -47,7 +47,11 @@ test.describe("ログインして使う", () => {
     const before = await planDrafts(page);
     try {
       const formButton = page.getByRole("button", { name: "項目ごとに書く" });
-      await expect(formButton).toBeVisible({ timeout: 30_000 });
+      // 閉じているフェーズは読み取り専用の「本文」だけで、切りかえのボタンが無い
+      await expect(formButton.or(page.getByLabel("本文", { exact: true })).first()).toBeVisible({ timeout: 30_000 });
+      if (!(await formButton.isVisible())) {
+        test.skip(true, "企画のフェーズが閉じているので飛ばします");
+      }
       if ((await formButton.getAttribute("aria-pressed")) !== "true") {
         test.skip(true, "保存版が項目ごとに分けられない形なので飛ばします");
       }
