@@ -1,0 +1,146 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import {
+  removeEntryWithConfirm,
+  removeRowWithConfirm,
+  StructuredForm,
+} from "@/app/development/[phase]/structured-form";
+import { loadAllPhases, type PhaseId } from "@/lib/content/phase";
+import { emptyValues, parseTemplate, type FormValues } from "@/lib/phases/structured";
+import { setValue } from "@/lib/phases/structured-values";
+
+const phases = loadAllPhases();
+function shapeOf(id: PhaseId) {
+  return parseTemplate(phases.find((p) => p.id === id)!.template);
+}
+function render(id: PhaseId, patch: (v: FormValues) => FormValues = (v) => v) {
+  const shape = shapeOf(id);
+  return renderToStaticMarkup(<StructuredForm shape={shape} values={patch(emptyValues(shape))} onChange={() => {}} />);
+}
+
+/** <label for="X">名前</label> の X（名前で探す） */
+function labelFor(html: string, name: string): string[] {
+  return [...html.matchAll(/<label[^>]*for="([^"]+)"[^>]*>([^<]*)<\/label>/g)].filter((m) => m[2] === name).map((m) => m[1]);
+}
+function tagWithId(html: string, id: string): string | null {
+  const m = html.match(new RegExp(`<(textarea|input)[^>]*id="${id.replace(/[^\w-]/g, "\\$&")}"[^>]*>`));
+  return m ? m[0] : null;
+}
+function textById(html: string, id: string): string | null {
+  const m = html.match(new RegExp(`id="${id.replace(/[^\w-]/g, "\\$&")}"[^>]*>([^<]*)<`));
+  return m ? m[1] : null;
+}
+function count(html: string, s: string): number {
+  return html.split(s).length - 1;
+}
+
+describe("StructuredForm", () => {
+  it("企画: 見出しごとに本物の label があり、for が textarea の id と同じ", () => {
+    const html = render("plan");
+    for (const name of ["困りごと（一文で）", "入力するもの", "最初に作るもの"]) {
+      const ids = labelFor(html, name);
+      expect(ids, name).toHaveLength(1);
+      expect(tagWithId(html, ids[0]), name).toMatch(/^<textarea/);
+    }
+  });
+
+  it("（）の文は説明と placeholder に出し、aria-describedby で結ぶ", () => {
+    const html = render("plan");
+    const [id] = labelFor(html, "困りごと（一文で）");
+    const tag = tagWithId(html, id)!;
+    expect(tag).toContain('placeholder="誰が、どんなことで困っているか"');
+    const describedBy = tag.match(/aria-describedby="([^"]+)"/)![1];
+    expect(textById(html, describedBy)).toBe("誰が、どんなことで困っているか");
+    // 本文の値（textarea の中身）には入っていない
+    expect(html).toMatch(new RegExp(`id="${id.replace(/[^\w-]/g, "\\$&")}"[^>]*></textarea>`));
+  });
+
+  it("欄が 2 つ以上の節は fieldset と legend", () => {
+    expect(render("plan")).toMatch(/<fieldset[^>]*><legend[^>]*>作るアプリ<\/legend>/);
+  });
+
+  it("一覧の欄の説明", () => {
+    expect(render("plan")).toContain("1行に1つ書きます。行の頭の「-」は要りません");
+    expect(render("requirements")).toContain("番号は自動でつきます");
+    expect(render("design")).toContain("例の形: （画面）→（ボタンやリンク）→（画面）");
+  });
+
+  it("設計: まとまりごとに名前の欄と「消す」、節に「＋ もう1つ足す」", () => {
+    const html = render("design");
+    expect(labelFor(html, "画面の名前")).toHaveLength(2);
+    expect(html).toMatch(/<button type="button"[^>]*aria-label="画面の下書きに、もう1つ足す"[^>]*>＋ もう1つ足す<\/button>/);
+    expect(html).toContain('aria-label="画面の名前 1を消す"');
+  });
+
+  it("タスク分解: 書き込む所は aria-label、表は行ごとに 3 つのラベル付きの入力欄", () => {
+    const html = render("tasks");
+    expect(html).toContain('aria-label="残り日数（日）"');
+    expect(html).toContain('aria-label="試作（日）"');
+    expect(html).toContain('aria-label="本番化（日）"');
+    for (const name of ["日", "やること", "できたと分かること"]) expect(labelFor(html, name), name).toHaveLength(4);
+    expect(html).toContain("＋ 行を足す");
+    expect(count(html, ">この行を消す</button>")).toBe(4);
+    expect(html).toContain('aria-label="1日目の行を消す"');
+    const todoId = labelFor(html, "やること")[0];
+    const describedBy = tagWithId(html, todoId)!.match(/aria-describedby="([^"]+)"/)![1];
+    expect(textById(html, describedBy)).toBe("やることの頭に「試作:」か「本番化:」を書きます。");
+    expect(tagWithId(html, labelFor(html, "日")[0])).toContain('value="1日目"');
+  });
+
+  it("要件定義: 見出しの書き込む所の aria-label は「全部で（画面）」", () => {
+    expect(render("requirements")).toContain('aria-label="全部で（画面）"');
+  });
+
+  it("振り返り: ラベル付きの一覧のラベルは「作ったもの」と「作らなかったもの（と、その理由）」", () => {
+    const html = render("retro");
+    expect(labelFor(html, "作ったもの")).toHaveLength(1);
+    expect(labelFor(html, "作らなかったもの（と、その理由）")).toHaveLength(1);
+  });
+
+  it("作るアプリの最初の欄は（）の文がラベルで、同じ文を説明・placeholder に重ねない", () => {
+    const html = render("plan");
+    expect(count(html, "どんなアプリで、困りごとを楽にするか")).toBe(1);
+    expect(labelFor(html, "どんなアプリで、困りごとを楽にするか")).toHaveLength(1);
+  });
+
+  it("ラベルは欄の上（横に並べない）", () => {
+    for (const id of ["plan", "requirements", "design", "tasks", "retro"] as const) {
+      const html = render(id);
+      expect(html).not.toContain("flex-row");
+      expect(html).not.toContain("grid-cols-");
+    }
+  });
+
+  it("表の行を消すときの確かめ", () => {
+    const shape = shapeOf("tasks");
+    const values = emptyValues(shape);
+    const written = { ...values, "root.p2": [["1日目", "試作: 画面", ""], ...(values["root.p2"] as string[][]).slice(1)] };
+    const confirm = vi.fn(() => false);
+    expect(removeRowWithConfirm(written, "root.p2", 0, confirm)).toBeNull();
+    expect(confirm).toHaveBeenCalledWith("この欄に書いた文も消えます。消しますか？");
+
+    const quiet = vi.fn(() => false);
+    const removed = removeRowWithConfirm(values, "root.p2", 0, quiet);
+    expect(quiet).not.toHaveBeenCalled();
+    expect((removed!["root.p2"] as string[][]).map((r) => r[0])).toEqual(["2日目", "3日目", "4日目"]);
+
+    const yes = vi.fn(() => true);
+    expect((removeRowWithConfirm(written, "root.p2", 0, yes)!["root.p2"] as string[][])).toHaveLength(3);
+  });
+
+  it("まとまりを消すときの確かめ", () => {
+    const shape = shapeOf("design");
+    const values = emptyValues(shape);
+    const quiet = vi.fn(() => false);
+    expect(removeEntryWithConfirm(values, "s0.r", 0, quiet)).not.toBeNull();
+    expect(quiet).not.toHaveBeenCalled();
+    const written = { ...values, "s0.r": [{ name: "一覧画面", values: { p0: "" } }] };
+    expect(removeEntryWithConfirm(written, "s0.r", 0, quiet)).toBeNull();
+    expect(quiet).toHaveBeenCalledTimes(1);
+  });
+
+  it("値は欄の中に出る", () => {
+    const html = render("plan", (v) => setValue(v, "s0.p0", "店長が困っている"));
+    expect(html).toMatch(/<textarea[^>]*>店長が困っている<\/textarea>/);
+  });
+});
