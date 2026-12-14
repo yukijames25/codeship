@@ -266,7 +266,7 @@ function expectRoundTrip(shape: TemplateShape, body: string) {
     - 企画: `shift-all-vague` は R7（題のすぐ下の文。はじめの入れ物には欄が無い）。ほかは ok（`shift-real-name`・`expense-split-real-name` の空行をはさんだ「例: …」は文の欄に入る）。
     - 要件定義: `shift-no-priority` は R7（`機能` の直下の一覧）、`shift-no-roles` は R7（`使う人ごとにできること` の直下の文）、`shift-all-bad` は R7（題のすぐ下）。`shift-vague-screens`（`## 画面` は（…）を取った名前で当たり、文は番号付きの一覧に入る）・`expense-too-much` は ok。
     - 設計: すべて R1（`## 画面ごとにあるもの`）。
-    - タスク分解: `shift-no-production`（`残り日数: 14 日`）と `shift-production-first`（`本番化 4 日 + 試作 6 日` の順）は R7。`shift-good` は ok で `root.p0` が `["14","8","5 日、予備 1"]`、`expense-good` は ok で `root.p0[0] === "未設定"`。
+    - タスク分解: `shift-no-production`（`残り日数: 14 日`）と `shift-production-first`（`本番化 4 日 + 試作 6 日` の順）は R7。`shift-good` は ok で `root.p0` が `["14","8","5 日、予備 1"]`。`expense-good`（`残り日数: 未設定（試作 6 日 …`）も R7（実装のあとで確かめた結果: 「未設定」のあとの「日」が無く、§6 の「書き込む所の形に合う行」にならない。文は失わず、まとめて書く形で開く）。
     - 振り返り: `shift-stumble-no-resolution` は R7（項目だけの節のふつうの文）、`shift-thin` は R7（題のすぐ下）。`shift-good` は ok で `s0.p1`（作らなかったもの）に `"締め切り日の通知。…"` が入る。`expense-no-ai`（AI の使い方が空）は ok。
     （実装のあとで全部の例の結果を一覧にして、この一覧を最新にする。見込みとちがう例は、理由がこの設計どおりかを 1 つずつ見て、決まりの穴なら設計書を直す。）
   - `{phase}: previous（前のフェーズの本文）も、前のフェーズの形で同じ確かめ` — `previous` がある例は、`previous` を前のフェーズ（`PHASE_IDS` の 1 つ前）の形で `bodyToFields` し、ok なら `expectRoundTrip`。

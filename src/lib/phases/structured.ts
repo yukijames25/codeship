@@ -643,3 +643,304 @@ export function learnerText(shape: TemplateShape, body: string): string[] {
   }
   return out;
 }
+
+// ---- 本文を欄に分ける（設計書 §6） ----
+
+export const REASON_UNKNOWN_HEADING = (marks: string, h: string) => `「${marks} ${h}」は、ひな形にない見出しです`; // R1・R4
+export const REASON_TWICE = (marks: string, h: string) => `「${marks} ${h}」が2回あります`; // R2
+export const REASON_ORDER = "見出しの順番が、ひな形とちがいます"; // R3
+export const REASON_ORDER_IN = (h: string) => `「${h}」の中の順番が、ひな形とちがいます`; // R3（入れ物の中）
+export const REASON_SMALL_HEADING = "「####」のような小さい見出しは、項目ごとの形では使えません"; // R5
+export const REASON_TITLE = (title: string) => `いちばん上の見出しが「# ${title}」ではありません`; // R6
+export const REASON_STRAY = (h: string, line: string) => `「${h}」の中に、どの欄にも入らない文があります（「${line}」）`; // R7
+export const REASON_STRAY_ROOT = (line: string) =>
+  `いちばん上の見出しのすぐ下に、どの欄にも入らない文があります（「${line}」）`; // R7（はじめの入れ物）
+export const REASON_TABLE_COLUMNS = "表の列の数が、ひな形とちがいます"; // R8
+export const REASON_CHANGED = "項目ごとに分けると、文の一部が変わってしまうところがあります"; // R9
+export const REASON_ITEM_TWICE = (name: string) => `「- ${name}:」が2回あります`; // R10
+export const REASON_LABEL_TWICE = (name: string) => `「${name}:」が2回あります`;
+
+class OpenFailure extends Error {}
+
+function fail(reason: string): never {
+  throw new OpenFailure(reason);
+}
+
+function snippet(line: string): string {
+  const chars = [...line.trim()];
+  return chars.length > 20 ? `${chars.slice(0, 20).join("")}…` : chars.join("");
+}
+
+interface Slot {
+  part: Part;
+  lines: string[];
+  rows: string[][] | null;
+  blanks: string[] | null;
+}
+
+interface Box {
+  heading: string;
+  isRoot: boolean;
+  slots: Slot[];
+  cursor: number;
+  seen: Set<number>;
+}
+
+function makeBox(heading: string, parts: Part[], isRoot = false): Box {
+  return {
+    heading,
+    isRoot,
+    slots: parts.map((part) => ({ part, lines: [], rows: null, blanks: null })),
+    cursor: -1,
+    seen: new Set(),
+  };
+}
+
+function nameMatches(name: string, label: string): boolean {
+  return name === label || name === headingKey(label);
+}
+
+/** 3 の (a)(c) の当て方。(a) を先に全部見てから (c) を見る */
+function findByName<T extends { heading: string }>(list: T[], text: string): number {
+  const exact = list.findIndex((c) => c.heading === text);
+  return exact >= 0 ? exact : list.findIndex((c) => headingKey(c.heading) === text);
+}
+
+function slotValue(slot: Slot): FieldValue | undefined {
+  const { part } = slot;
+  switch (part.kind) {
+    case "text":
+      return trimBlankLines(slot.lines).join("\n");
+    case "item":
+      return slot.lines.filter((l) => !isBlankLine(l)).join("\n");
+    case "list":
+      return slot.lines.join("\n");
+    case "blanks":
+      return slot.blanks ?? part.pieces.slice(1).map(() => "");
+    case "table":
+      return slot.rows ?? [];
+    case "fixed":
+      return undefined;
+  }
+}
+
+function boxValues(box: Box): Record<string, FieldValue> {
+  const out: Record<string, FieldValue> = {};
+  for (const slot of box.slots) {
+    const v = slotValue(slot);
+    if (v !== undefined && "key" in slot.part) out[slot.part.key] = v;
+  }
+  return out;
+}
+
+function splitBody(shape: TemplateShape, body: string): FormValues {
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
+  const facts = factsOf(shape);
+  const rootBox = makeBox(shape.title, shape.root.parts, true);
+  const sectionBoxes = shape.sections.map((s) => makeBox(s.heading, s.parts));
+  const subBoxes = shape.sections.map((s) => s.subsections.map((u) => makeBox(u.heading, u.parts)));
+  const entries = shape.sections.map(() => [] as { name: string; box: Box }[]);
+  const headingValues = shape.sections.map((s) => (s.headingPieces ? s.headingPieces.slice(1).map(() => "") : null));
+  const seenSections = new Set<number>();
+  const seenSubs = shape.sections.map(() => new Set<number>());
+
+  let box = rootBox;
+  let sectionIndex = -1;
+  let subIndex = -1;
+  let sawHeading = false;
+  let mode: { kind: "item"; slot: Slot } | { kind: "table"; slot: Slot; columns: number } | null = null;
+
+  const orderInBox = () => (box.isRoot ? REASON_ORDER_IN(shape.title) : REASON_ORDER_IN(box.heading));
+  const stray = (line: string) => (box.isRoot ? REASON_STRAY_ROOT(snippet(line)) : REASON_STRAY(box.heading, snippet(line)));
+  const advance = (index: number, twice: string | null) => {
+    if (twice !== null && box.seen.has(index)) fail(twice);
+    if (index < box.cursor) fail(orderInBox());
+    box.cursor = index;
+    box.seen.add(index);
+    return box.slots[index];
+  };
+  const pushPlain = (line: string) => {
+    let slot = box.cursor >= 0 ? box.slots[box.cursor] : null;
+    if (!slot || (slot.part.kind !== "text" && slot.part.kind !== "list")) {
+      const first = box.slots[0];
+      const takesFirst =
+        box.cursor === -1 &&
+        first !== undefined &&
+        (first.part.kind === "text" || (first.part.kind === "list" && first.part.label === null));
+      if (!takesFirst) fail(stray(line));
+      box.cursor = 0;
+      box.seen.add(0);
+      slot = first;
+    }
+    if (slot.part.kind === "text") slot.lines.push(line);
+    else slot.lines.push(/^[ \t]/.test(line) ? line : stripMarker(line));
+  };
+
+  for (const line of lines) {
+    if (mode?.kind === "item") {
+      if (!isBlankLine(line) && /^[ \t]/.test(line)) {
+        mode.slot.lines.push(line.replace(/^(?: {1,2}|\t)/, ""));
+        continue;
+      }
+      mode = null;
+    }
+    if (mode?.kind === "table") {
+      if (isTableLine(line)) {
+        const cells = splitTableRow(line) ?? [];
+        if (isAlignRow(cells)) continue;
+        if (cells.length !== mode.columns) fail(REASON_TABLE_COLUMNS);
+        mode.slot.rows!.push(cells);
+        continue;
+      }
+      mode = null;
+    }
+
+    const h = line.match(HEADING);
+    if (h) {
+      const level = h[1].length;
+      const text = (h[2] ?? "").trim();
+      if (level === 1) {
+        if (!sawHeading) {
+          sawHeading = true;
+          if (text !== shape.title) fail(REASON_TITLE(shape.title));
+          continue;
+        }
+        fail(REASON_UNKNOWN_HEADING("#", text));
+      }
+      sawHeading = true;
+      if (level >= 4) fail(REASON_SMALL_HEADING);
+      if (level === 2) {
+        let index = shape.sections.findIndex((s) => s.heading === text);
+        let filled: string[] | null = null;
+        if (index < 0) {
+          index = shape.sections.findIndex((s) => s.headingPieces !== null && matchBlanks(s.headingPieces, text) !== null);
+          if (index >= 0) filled = matchBlanks(shape.sections[index].headingPieces!, text);
+        }
+        if (index < 0) index = shape.sections.findIndex((s) => headingKey(s.heading) === text);
+        if (index < 0) fail(REASON_UNKNOWN_HEADING("##", text));
+        if (seenSections.has(index)) fail(REASON_TWICE("##", text));
+        if (index < sectionIndex) fail(REASON_ORDER);
+        seenSections.add(index);
+        sectionIndex = index;
+        subIndex = -1;
+        if (filled) headingValues[index] = filled;
+        box = sectionBoxes[index];
+        continue;
+      }
+      // level 3
+      const section = sectionIndex >= 0 ? shape.sections[sectionIndex] : null;
+      if (section && section.subsections.length > 0) {
+        const index = findByName(section.subsections, text);
+        if (index < 0) fail(REASON_UNKNOWN_HEADING("###", text));
+        if (seenSubs[sectionIndex].has(index)) fail(REASON_TWICE("###", text));
+        if (index < subIndex) fail(REASON_ORDER);
+        seenSubs[sectionIndex].add(index);
+        subIndex = index;
+        box = subBoxes[sectionIndex][index];
+        continue;
+      }
+      if (section?.repeat) {
+        const isPlaceholder = facts.placeholders.some((re) => re.test(text));
+        const name = isPlaceholder ? "" : text;
+        box = makeBox(text, section.repeat.parts);
+        entries[sectionIndex].push({ name, box });
+        continue;
+      }
+      fail(REASON_UNKNOWN_HEADING("###", text));
+    }
+
+    if (ESCAPED_HEADING.test(line)) {
+      pushPlain(line.slice(1));
+      continue;
+    }
+    if (isBlankLine(line)) {
+      const slot = box.cursor >= 0 ? box.slots[box.cursor] : null;
+      if (slot?.part.kind === "text") slot.lines.push(line);
+      continue;
+    }
+    const trimmed = line.trim();
+    if (isTemplateLeftover(facts, trimmed)) {
+      const fixedIndex = box.slots.findIndex((s) => s.part.kind === "fixed" && s.part.line === trimmed);
+      if (fixedIndex >= 0) advance(fixedIndex, null);
+      continue;
+    }
+    const atStart = !/^[ \t]/.test(line);
+    const item = atStart ? line.match(BODY_ITEM) : null;
+    if (item) {
+      const index = box.slots.findIndex((s) => s.part.kind === "item" && nameMatches(item[1].trim(), s.part.label));
+      if (index >= 0) {
+        const slot = advance(index, REASON_ITEM_TWICE(item[1].trim()));
+        slot.lines.push(item[2]);
+        mode = { kind: "item", slot };
+        continue;
+      }
+    }
+    const label = atStart && !MARKER.test(line) ? line.match(BODY_LABEL) : null;
+    if (label) {
+      const index = box.slots.findIndex(
+        (s) => s.part.kind === "list" && s.part.label !== null && nameMatches(label[1].trim(), s.part.label),
+      );
+      if (index >= 0) {
+        const slot = advance(index, REASON_LABEL_TWICE(label[1].trim()));
+        if (label[2].trim() !== "") slot.lines.push(stripMarker(label[2].trim()));
+        continue;
+      }
+    }
+    const blanksIndex = box.slots.findIndex(
+      (s) => s.part.kind === "blanks" && matchBlanks(s.part.pieces, trimmed) !== null,
+    );
+    if (blanksIndex >= 0) {
+      const slot = advance(blanksIndex, orderInBox());
+      slot.blanks = matchBlanks((slot.part as Extract<Part, { kind: "blanks" }>).pieces, trimmed);
+      continue;
+    }
+    if (isTableLine(line)) {
+      const cells = splitTableRow(line) ?? [];
+      const tableIndex = box.slots.findIndex((s) => s.part.kind === "table" && sameCells(s.part.header, cells));
+      if (tableIndex >= 0) {
+        const slot = advance(tableIndex, orderInBox());
+        slot.rows = [];
+        mode = { kind: "table", slot, columns: cells.length };
+        continue;
+      }
+    }
+    pushPlain(line);
+  }
+
+  const values: FormValues = { ...boxValues(rootBox) };
+  shape.sections.forEach((sec, si) => {
+    Object.assign(values, boxValues(sectionBoxes[si]));
+    const h = headingValues[si];
+    if (h) values[`${sec.key}.h`] = h;
+    subBoxes[si].forEach((b) => Object.assign(values, boxValues(b)));
+    if (sec.repeat) {
+      const repeat = sec.repeat;
+      const list: RepeatEntry[] = entries[si]
+        .map(({ name, box: b }) => ({ name, values: boxValues(b) as Record<string, string> }))
+        .filter((e) => !isEntryEmpty(e));
+      while (list.length < repeat.minEntries) list.push(emptyEntry(repeat.parts));
+      values[repeat.key] = list;
+    }
+  });
+  return values;
+}
+
+/**
+ * 本文を、ひな形の見出し・項目ごとの欄に分ける（設計書 §6）。
+ * 分けられないとき・分けて組み立て直すと学習者の文が 1 つでも変わるときは、理由を返す（本文は変えない）。
+ */
+export function bodyToFields(shape: TemplateShape, body: string): OpenResult {
+  let values: FormValues;
+  try {
+    values = splitBody(shape, body);
+  } catch (e) {
+    if (e instanceof OpenFailure) return { ok: false, reason: e.message };
+    throw e;
+  }
+  const before = learnerText(shape, body);
+  const after = learnerText(shape, fieldsToBody(shape, values));
+  if (before.length !== after.length || before.some((t, i) => t !== after[i])) {
+    return { ok: false, reason: REASON_CHANGED };
+  }
+  return { ok: true, values };
+}
