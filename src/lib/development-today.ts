@@ -1,4 +1,5 @@
 import { daysRemaining, todayInTokyo } from "@/lib/dates";
+import { isAlignRow, splitTableRow } from "@/lib/markdown-table";
 
 /** タスク分解の表の1行。 */
 export interface TaskRow {
@@ -9,42 +10,9 @@ export interface TaskRow {
 }
 
 const HEADER = ["日", "やること", "できたと分かること"] as const;
-const ALIGN_CELL = /^:?-+:?$/;
-
-/**
- * Markdown の表の1行をセルに分ける。表の行でなければ null。
- * 全角の「｜」も区切りとして扱い、`\|` はセルの中の「|」に戻す。
- */
-function splitRow(line: string): string[] | null {
-  const s = line.replace(/｜/g, "|").trim();
-  if (!s.includes("|")) return null;
-  const cells: string[] = [];
-  let cell = "";
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i];
-    if (ch === "\\" && s[i + 1] === "|") {
-      cell += "|";
-      i++;
-    } else if (ch === "|") {
-      cells.push(cell);
-      cell = "";
-    } else {
-      cell += ch;
-    }
-  }
-  cells.push(cell);
-  // 行の両端の「|」の外側は空のセルになるので落とす
-  if (s.startsWith("|")) cells.shift();
-  if (s.endsWith("|") && !s.endsWith("\\|")) cells.pop();
-  return cells.map((c) => c.trim());
-}
 
 function isHeader(cells: string[]): boolean {
   return cells.length >= 3 && HEADER.every((h, i) => cells[i].replace(/\*\*/g, "").trim() === h);
-}
-
-function isAlignRow(cells: string[]): boolean {
-  return cells.length > 0 && cells.every((c) => ALIGN_CELL.test(c));
 }
 
 /** 日の列（「1」「1日目」「Day 1」「１日目」など）から日数を読む。読めなければ null。 */
@@ -66,14 +34,14 @@ function parseDay(cell: string): number | null {
 export function parseTaskTable(md: string): TaskRow[] | null {
   const lines = md.replace(/\r\n?/g, "\n").split("\n");
   const start = lines.findIndex((l) => {
-    const cells = splitRow(l);
+    const cells = splitTableRow(l);
     return cells !== null && isHeader(cells);
   });
   if (start < 0) return null;
 
   const rows: TaskRow[] = [];
   for (const line of lines.slice(start + 1)) {
-    const cells = splitRow(line);
+    const cells = splitTableRow(line);
     if (cells === null) break;
     if (isAlignRow(cells)) continue;
     const day = parseDay(cells[0] ?? "");
