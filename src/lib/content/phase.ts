@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
 import { z } from "zod";
+import { bodyToFields, emptyValues, fieldsToBody, parseTemplate, TemplateShapeError } from "@/lib/phases/structured";
 
 /** フェーズの順番。タスク分解のあとに実装（/development/project）があり、そのあとが振り返り。 */
 export const PHASE_IDS = ["plan", "requirements", "design", "tasks", "retro"] as const;
@@ -186,6 +187,25 @@ export function checkPhases(phases: Phase[]): string[] {
     for (const c of phase.criteria) {
       if (seen.has(c.id)) errors.push(`フェーズ「${phase.id}」の基準 id「${c.id}」が重複しています`);
       seen.add(c.id);
+    }
+  }
+
+  // 書く欄は、ひな形から項目ごとの欄を自動で作る（src/lib/phases/structured.ts）。読めない形のひな形はここで止める
+  for (const phase of phases) {
+    let shape;
+    try {
+      shape = parseTemplate(phase.template);
+    } catch (e) {
+      if (!(e instanceof TemplateShapeError)) throw e;
+      errors.push(`フェーズ「${phase.id}」のひな形を項目ごとの欄に分けられません（${e.message}）`);
+      continue;
+    }
+    for (const body of [phase.template, fieldsToBody(shape, emptyValues(shape))]) {
+      const opened = bodyToFields(shape, body);
+      if (!opened.ok) {
+        errors.push(`フェーズ「${phase.id}」のひな形が、項目ごとの欄から組み立て直せません（${opened.reason}）`);
+        break;
+      }
     }
   }
 

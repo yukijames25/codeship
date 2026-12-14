@@ -74,6 +74,16 @@ describe("フェーズの読み込み", () => {
     expect(errors.some((m) => m.includes("タスク分解のひな形"))).toBe(true);
   });
 
+  test("checkPhases: ひな形が項目ごとの形で読めなければエラー", () => {
+    const phases = loadAllPhases().map((p) => (p.id === "plan" ? { ...p, template: "# 企画\n\n#### x\n" } : p));
+    const errors = checkPhases(phases);
+    expect(errors.some((m) => m.startsWith("フェーズ「plan」のひな形を項目ごとの欄に分けられません（"))).toBe(true);
+  });
+
+  test("checkPhases: 今のひな形ではエラーが無い", () => {
+    expect(checkPhases(loadAllPhases())).toEqual([]);
+  });
+
   test("基準が3つ未満・id の重複・フェーズの不足はエラー", () => {
     const phases = loadAllPhases();
     const plan = phases[0];

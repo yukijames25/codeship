@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import {
   reviewArtifact,
   saveArtifact,
@@ -10,8 +10,18 @@ import {
 } from "@/app/development/actions";
 import type { PhaseId } from "@/lib/content/phase";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
+import {
+  bodyToFields,
+  fieldsToBody,
+  parseTemplate,
+  TemplateShapeError,
+  type FormValues,
+  type OpenResult,
+  type TemplateShape,
+} from "@/lib/phases/structured";
 import { useDebouncedCallback } from "@/lib/use-debounced-callback";
 import { ReviewView, type CriterionTitle } from "./review-view";
+import { StructuredForm } from "./structured-form";
 
 const DRAFT_DELAY_MS = 500;
 const NOT_SAVED = "先に保存してください";
@@ -87,6 +97,66 @@ type Message = { text: string; tone: "info" | "error" } | null;
 const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
 const REVIEW_FAILED = "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください";
 
+/**
+ * 書き方。項目ごと（form）は欄の値を持つ。本文の「正」はいつも EditorState.body で、欄の値は本文を組み立てる材料。
+ * まとめて書く（free）は今の textarea。notice は、項目ごとに分けられずにまとめて書く形にしたときのお知らせ。
+ */
+export type EditorView = { mode: "form"; values: FormValues } | { mode: "free"; notice: string | null };
+
+export const FREE_VIEW: EditorView = { mode: "free", notice: null };
+
+/** 開いたとき、項目ごとに分けられずにまとめて書く形で開いたお知らせ（N1） */
+export function openedFreeNotice(reason: string): string {
+  return `この文章は、ひな形と形がちがうところがあるので「まとめて書く」形で開きました（${reason}）。書いた文はそのままです`;
+}
+
+/** 「項目ごとに書く」を押したが分けられないときのお知らせ（N2） */
+export function cannotSplitNotice(reason: string): string {
+  return `項目ごとに分けられません（${reason}）。このまま「まとめて書く」形で書けます`;
+}
+
+/** ひな形を読む。読めなければ null（まとめて書く形だけになる） */
+export function safeParseTemplate(template: string): TemplateShape | null {
+  try {
+    return parseTemplate(template);
+  } catch (e) {
+    if (e instanceof TemplateShapeError) return null;
+    throw e;
+  }
+}
+
+/** 開いたとき（"open"）・切りかえたとき（"toggle"）の書き方。分けられなければ free と N1 / N2 の文 */
+export function openEditorView(shape: TemplateShape | null, body: string, when: "open" | "toggle"): EditorView {
+  if (!shape) return FREE_VIEW;
+  const opened = bodyToFields(shape, body);
+  return viewFromOpened(opened, when);
+}
+
+function viewFromOpened(opened: OpenResult, when: "open" | "toggle"): EditorView {
+  if (opened.ok) return { mode: "form", values: opened.values };
+  return { mode: "free", notice: when === "open" ? openedFreeNotice(opened.reason) : cannotSplitNotice(opened.reason) };
+}
+
+// 保存版（無ければひな形）を分けて組み立てたもの。1 字打つたびに分け直さないよう、最後の 1 つだけ覚える
+let baselineCache: { shape: TemplateShape; baseline: string; built: string | null } | null = null;
+
+function builtBaseline(shape: TemplateShape, baseline: string): string | null {
+  if (baselineCache && baselineCache.shape === shape && baselineCache.baseline === baseline) return baselineCache.built;
+  const opened = bodyToFields(shape, baseline);
+  const built = opened.ok ? fieldsToBody(shape, opened.values) : null;
+  baselineCache = { shape, baseline, built };
+  return built;
+}
+
+/**
+ * 欄の値から本文を作る。保存版（無ければひな形）を分けた値と同じ組み立てなら、保存版の文字列そのものを返す（D6）。
+ * 欄を触って元に戻しただけで「保存していない変更があります」が出ないように。
+ */
+export function formBody(shape: TemplateShape, values: FormValues, baseline: string): string {
+  const next = fieldsToBody(shape, values);
+  return next === builtBaseline(shape, baseline) ? baseline : next;
+}
+
 /** 書く欄の状態。移り変わりは editorReducer だけで行う。 */
 export interface EditorState {
   body: string;
@@ -98,11 +168,18 @@ export interface EditorState {
   busy: Busy;
   message: Message;
   review: ShownReview | null;
+  /** 書き方（項目ごと／まとめて） */
+  view: EditorView;
 }
 
 export type EditorAction =
-  | { type: "restore"; draft: string | null }
+  // shape を渡したときは、本文を下書きに置きかえたときだけ view も openEditorView(shape, draft, "open") に置きかえる。
+  // 置きかえないと、保存版から作った欄の値が残り、欄を触った途端に組み立て直しで下書きの文が消える（設計書 §7）
+  | { type: "restore"; draft: string | null; shape?: TemplateShape | null }
   | { type: "change"; body: string }
+  | { type: "formChange"; values: FormValues; body: string }
+  | { type: "useFree" }
+  | { type: "useForm"; opened: OpenResult }
   | { type: "saveStart" }
   | { type: "saveDone"; sent: string; result: SaveArtifactResult }
   | { type: "saveError" }
@@ -111,18 +188,27 @@ export type EditorAction =
   | { type: "reviewDone"; outcome: { review: ShownReview } | { message: string } }
   | { type: "reviewError" };
 
-export function initialEditorState(initial: string, saved: string | null): EditorState {
-  return { body: initial, saved, initial, restored: false, busy: null, message: null, review: null };
+export function initialEditorState(initial: string, saved: string | null, view: EditorView = FREE_VIEW): EditorState {
+  return { body: initial, saved, initial, restored: false, busy: null, message: null, review: null, view };
 }
 
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case "restore": {
       const start = initialEditorBody(state.initial, action.draft);
-      return start.restored ? { ...state, body: start.body, restored: true } : state;
+      if (!start.restored) return state;
+      const view = action.shape === undefined ? state.view : openEditorView(action.shape, start.body, "open");
+      return { ...state, body: start.body, restored: true, view };
     }
     case "change":
       return { ...state, body: action.body, message: null };
+    case "formChange":
+      return { ...state, body: action.body, view: { mode: "form", values: action.values }, message: null };
+    // 切りかえただけでは本文を変えない（D8）
+    case "useFree":
+      return { ...state, view: FREE_VIEW };
+    case "useForm":
+      return { ...state, view: viewFromOpened(action.opened, "toggle") };
     case "saveStart":
       if (state.busy) return state;
       return { ...state, busy: "save", message: null };
@@ -155,8 +241,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 export function editorViewState(
   state: EditorState,
   template: string,
-): Pick<PhaseEditorViewProps, "body" | "dirty" | "restored" | "busy" | "message" | "review"> {
+): Pick<PhaseEditorViewProps, "body" | "dirty" | "restored" | "busy" | "message" | "review" | "view"> {
   return {
+    view: state.view,
     body: state.body,
     dirty: state.body !== (state.saved ?? template),
     restored: state.restored,
@@ -178,9 +265,35 @@ export interface PhaseEditorViewProps {
   criteria: CriterionTitle[];
   /** レビューを受けたあとに出す「次へ」のリンク */
   next: NextLink;
+  /** 書き方（項目ごと／まとめて） */
+  view: EditorView;
+  /** ひな形の形。読めなければ null（まとめて書く形だけ。切りかえを出さない） */
+  shape: TemplateShape | null;
   onChange: (value: string) => void;
+  onFormChange: (values: FormValues) => void;
+  onUseForm: () => void;
+  onUseFree: () => void;
   onSave: () => void;
   onReview: () => void;
+}
+
+export const FORM_MODE_LABEL = "項目ごとに書く";
+export const FREE_MODE_LABEL = "まとめて書く（今の形）";
+const FORM_HELP = "見出しや記号は自動でつきます。それぞれの欄に、自分の言葉で書いてください";
+
+/** 書き方の切りかえの 2 つのボタン。主ボタン（保存）と見分けるため、どちらも btn-secondary */
+function ModeSwitch({ form, onUseForm, onUseFree }: { form: boolean; onUseForm: () => void; onUseFree: () => void }) {
+  const cls = (on: boolean) => `btn btn-sm btn-secondary ${on ? "border-accent font-bold" : ""}`;
+  return (
+    <div role="group" aria-label="書き方" className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={form} className={cls(form)} onClick={form ? undefined : onUseForm}>
+        {FORM_MODE_LABEL}
+      </button>
+      <button type="button" aria-pressed={!form} className={cls(!form)} onClick={form ? onUseFree : undefined}>
+        {FREE_MODE_LABEL}
+      </button>
+    </div>
+  );
 }
 
 /** 書く欄・ボタン・今回のレビュー（見た目だけ。状態は PhaseEditor が持つ） */
@@ -194,10 +307,19 @@ export function PhaseEditorView({
   review,
   criteria,
   next,
+  view,
+  shape,
   onChange,
+  onFormChange,
+  onUseForm,
+  onUseFree,
   onSave,
   onReview,
 }: PhaseEditorViewProps) {
+  // 閉じているとき・ひな形が読めないときは、今の textarea だけ（切りかえを出さない）
+  const switchable = !locked && shape !== null;
+  const form = switchable && view.mode === "form" ? view : null;
+  const notice = switchable && view.mode === "free" ? view.notice : null;
   return (
     <div className="space-y-4">
       {restored && !locked && (
@@ -205,31 +327,51 @@ export function PhaseEditorView({
           保存していない下書きがあります
         </p>
       )}
+      {switchable && (
+        <div>
+          <ModeSwitch form={form !== null} onUseForm={onUseForm} onUseFree={onUseFree} />
+          {/* 切りかえられないときのお知らせ。入れ物はいつも置いておき、文だけを入れる
+              （あとから足した role="status" は、読み上げられないことがあるため） */}
+          <div role="status">
+            {notice && <p className="panel mt-3 border-l-4 border-l-warn px-4 py-3">{notice}</p>}
+          </div>
+        </div>
+      )}
       <div>
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-4">
-          <label htmlFor="phase-body" className="field-label">
-            本文
-          </label>
+          {form ? (
+            <p className="meta">{FORM_HELP}</p>
+          ) : (
+            <label htmlFor="phase-body" className="field-label">
+              本文
+            </label>
+          )}
           <span className="meta">
             {chars(body.length)}
             {dirty && !locked && "・保存していない変更があります"}
           </span>
         </div>
-        {!locked && (
-          <p id="phase-body-hint" className="meta mb-1">
-            行の頭の # は見出し、- は箇条書き、| で区切った行は表です。記号は消さずに、その後ろや間に書きます
-          </p>
+        {form && shape ? (
+          <StructuredForm shape={shape} values={form.values} onChange={onFormChange} />
+        ) : (
+          <>
+            {!locked && (
+              <p id="phase-body-hint" className="meta mb-1">
+                行の頭の # は見出し、- は箇条書き、| で区切った行は表です。記号は消さずに、その後ろや間に書きます
+              </p>
+            )}
+            <textarea
+              id="phase-body"
+              value={body}
+              readOnly={locked}
+              aria-describedby={locked ? undefined : "phase-body-hint"}
+              onChange={(e) => onChange(e.target.value)}
+              rows={20}
+              spellCheck={false}
+              className={`field block w-full min-w-0 whitespace-pre-wrap ${locked ? "text-fg-muted" : ""}`}
+            />
+          </>
         )}
-        <textarea
-          id="phase-body"
-          value={body}
-          readOnly={locked}
-          aria-describedby={locked ? undefined : "phase-body-hint"}
-          onChange={(e) => onChange(e.target.value)}
-          rows={20}
-          spellCheck={false}
-          className={`field block w-full min-w-0 whitespace-pre-wrap ${locked ? "text-fg-muted" : ""}`}
-        />
       </div>
 
       {!locked && (
@@ -389,8 +531,13 @@ export function PhaseEditor({
   next,
 }: PhaseEditorProps) {
   const key = draftKey(userId, phase);
+  const shape = useMemo(() => safeParseTemplate(template), [template]);
   const [state, dispatch] = useReducer(editorReducer, null, () =>
-    initialEditorState(savedBody ?? template, savedBody),
+    initialEditorState(
+      savedBody ?? template,
+      savedBody,
+      locked ? FREE_VIEW : openEditorView(shape, savedBody ?? template, "open"),
+    ),
   );
   // イベントの中で最新の値を読むための ref。本文は onChange で、保存版は保存できたときに、すぐ書き換える
   // （保存の返事を待つ間の書き足しを見分けるため・保存直後のレビューを正しく判定するため）
@@ -403,11 +550,12 @@ export function PhaseEditor({
     bodyRef.current = state.body;
   }, [state.body]);
 
-  // 下書きを読むのは最初の1回だけ（localStorage はサーバーの描画では読めないので、マウントしてから）
+  // 下書きを読むのは最初の1回だけ（localStorage はサーバーの描画では読めないので、マウントしてから）。
+  // 書き方は reducer の restore が、復元した本文から決め直す（shape は useMemo で変わらない）
   useEffect(() => {
     if (locked) return;
-    dispatch({ type: "restore", draft: readDraft(key) });
-  }, [key, locked]);
+    dispatch({ type: "restore", draft: readDraft(key), shape });
+  }, [key, locked, shape]);
 
   const persist = useCallback((value: string) => writeDraft(key, value), [key]);
   const draft = useDebouncedCallback(persist, DRAFT_DELAY_MS);
@@ -421,6 +569,23 @@ export function PhaseEditor({
     },
     [draft, locked],
   );
+
+  // 項目ごとの欄を変えたら、本文を組み立て直して、まとめて書くときと同じ道（下書き・変更の印）を通す
+  const onFormChange = useCallback(
+    (values: FormValues) => {
+      if (locked || !shape) return;
+      const body = formBody(shape, values, savedRef.current ?? template);
+      bodyRef.current = body;
+      dispatch({ type: "formChange", values, body });
+      draft.call(body);
+    },
+    [draft, locked, shape, template],
+  );
+  const onUseFree = useCallback(() => dispatch({ type: "useFree" }), []);
+  const onUseForm = useCallback(() => {
+    if (!shape) return;
+    dispatch({ type: "useForm", opened: bodyToFields(shape, bodyRef.current) });
+  }, [shape]);
 
   // ref は押したとき（イベントの中）にだけ渡す。描画中には読まない
   const handlers = useCallback(
@@ -444,7 +609,11 @@ export function PhaseEditor({
       locked={locked}
       criteria={criteria}
       next={next}
+      shape={shape}
       onChange={onChange}
+      onFormChange={onFormChange}
+      onUseForm={onUseForm}
+      onUseFree={onUseFree}
       onSave={onSave}
       onReview={onReview}
     />
