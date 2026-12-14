@@ -16,18 +16,11 @@ import { TargetDateSection } from "./target-date/target-date-section";
 import { loadMyDevelopment } from "./development/load-development";
 import { TodayTask } from "./today-task";
 import { BasicsNextLink } from "./basics-next-link";
+import { BasicsDone, EnterDevelopmentButton } from "./enter-development";
 
 export const metadata: Metadata = { title: "ホーム | codeship" };
 // ログイン中のユーザーを見るので、ビルド時に静的生成しない
 export const dynamic = "force-dynamic";
-
-function EnterDevelopmentLink() {
-  return (
-    <Link href="/development/start" className="text-link underline underline-offset-4">
-      開発期へ進む
-    </Link>
-  );
-}
 
 /**
  * 開発期のホーム（今日やること・開発期・終了日）。
@@ -91,12 +84,7 @@ export default async function HomePage() {
                 earlierLessons={earlierLessons}
               />
             ) : (
-              <div className="space-y-3">
-                <p>基礎期の課題はすべて提出しました</p>
-                <p>
-                  <EnterDevelopmentLink />
-                </p>
-              </div>
+              <BasicsDone />
             )}
           </section>
         )}
@@ -120,9 +108,10 @@ export default async function HomePage() {
               課題の一覧を見る
             </Link>
           </p>
-          {!inDevelopment && (
-            <p className="mt-2">
-              <EnterDevelopmentLink />
+          {/* 全部出したら、入口はいちばん上の「今日やること」の主ボタンだけにする */}
+          {!inDevelopment && next && (
+            <p className="mt-4">
+              <EnterDevelopmentButton />
             </p>
           )}
         </section>
