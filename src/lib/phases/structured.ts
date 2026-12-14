@@ -295,3 +295,201 @@ export function parseTemplate(template: string): TemplateShape {
 
   return { title, root, sections: shaped };
 }
+
+// ---- 空の値と、組み立て（設計書 §5） ----
+
+function emptyPartValue(part: Part): FieldValue | undefined {
+  switch (part.kind) {
+    case "text":
+    case "item":
+    case "list":
+      return "";
+    case "blanks":
+      return part.pieces.slice(1).map(() => "");
+    case "table":
+      return part.seed.map((row) => [...row]);
+    case "fixed":
+      return undefined;
+  }
+}
+
+function emptyEntry(parts: Part[]): RepeatEntry {
+  const values: Record<string, string> = {};
+  for (const p of parts) if ("key" in p) values[p.key] = "";
+  return { name: "", values };
+}
+
+/** どの欄も空の値（増やせるまとまりは minEntries 個の空、表はひな形の行、書き込む所は空文字） */
+export function emptyValues(shape: TemplateShape): FormValues {
+  const values: FormValues = {};
+  const fill = (parts: Part[]) => {
+    for (const p of parts) {
+      const v = emptyPartValue(p);
+      if (v !== undefined && "key" in p) values[p.key] = v;
+    }
+  };
+  fill(shape.root.parts);
+  for (const sec of shape.sections) {
+    if (sec.headingPieces) values[`${sec.key}.h`] = sec.headingPieces.slice(1).map(() => "");
+    fill(sec.parts);
+    for (const sub of sec.subsections) fill(sub.parts);
+    if (sec.repeat) {
+      const repeat = sec.repeat;
+      values[repeat.key] = Array.from({ length: repeat.minEntries }, () => emptyEntry(repeat.parts));
+    }
+  }
+  return values;
+}
+
+function asString(v: FieldValue | undefined): string {
+  return typeof v === "string" ? v.replace(/\r\n?/g, "\n") : "";
+}
+
+function asStrings(v: FieldValue | undefined): string[] {
+  return Array.isArray(v) && v.every((x) => typeof x === "string") ? (v as string[]) : [];
+}
+
+function asRows(v: FieldValue | undefined): string[][] {
+  return Array.isArray(v) && v.every((x) => Array.isArray(x)) ? (v as string[][]) : [];
+}
+
+function asEntries(v: FieldValue | undefined): RepeatEntry[] {
+  return Array.isArray(v) && v.every((x) => typeof x === "object" && x !== null && !Array.isArray(x))
+    ? (v as RepeatEntry[])
+    : [];
+}
+
+/** 前後の空行（空白だけの行も）を落とす */
+function trimBlankLines(lines: string[]): string[] {
+  let start = 0;
+  let end = lines.length;
+  while (start < end && isBlankLine(lines[start])) start++;
+  while (end > start && isBlankLine(lines[end - 1])) end--;
+  return lines.slice(start, end);
+}
+
+const HEADING_START = /^#{1,6}(?:[ \t]|$)/;
+
+function fillBlanks(pieces: string[], values: string[]): string {
+  return pieces
+    .map((piece, i) => {
+      if (i === 0) return piece;
+      const v = (values[i - 1] ?? "").replace(/\s+/g, " ").trim();
+      return (v === "" ? BLANK : v) + piece;
+    })
+    .join("");
+}
+
+function oneLine(s: string): string {
+  return s.replace(/\r\n?|\n/g, " ").trim();
+}
+
+function listLines(value: string, ordered: boolean): string[] {
+  const out: string[] = [];
+  let n = 0;
+  for (const line of value.split("\n")) {
+    if (isBlankLine(line)) continue;
+    if (/^[ \t]/.test(line)) {
+      // 空白で始まる行は入れ子。記号を付けずにそのまま（番号も数えない）
+      out.push(line);
+      continue;
+    }
+    const rest = stripMarker(line);
+    if (rest.trim() === "") continue;
+    n++;
+    out.push(ordered ? `${n}. ${rest}` : `- ${rest}`);
+  }
+  return out;
+}
+
+function tableCell(s: string): string {
+  return oneLine(s).replace(/[|｜]/g, "\\|");
+}
+
+/** 部品を行のかたまりにする。続く項目は 1 つのかたまり */
+function renderParts(parts: Part[], get: (key: string) => FieldValue | undefined): string[][] {
+  const blocks: string[][] = [];
+  let itemBlock: string[] | null = null;
+  for (const part of parts) {
+    if (part.kind !== "item") itemBlock = null;
+    switch (part.kind) {
+      case "text": {
+        const lines = trimBlankLines(asString(get(part.key)).split("\n")).map((l) =>
+          HEADING_START.test(l) ? `\\${l}` : l,
+        );
+        if (lines.length > 0) blocks.push(lines);
+        break;
+      }
+      case "item": {
+        const lines = asString(get(part.key))
+          .split("\n")
+          .filter((l) => !isBlankLine(l));
+        const out =
+          lines.length === 0
+            ? [`- ${part.label}:`]
+            : [`- ${part.label}: ${lines[0].trimStart()}`, ...lines.slice(1).map((l) => `  ${l}`)];
+        if (itemBlock) itemBlock.push(...out);
+        else {
+          itemBlock = out;
+          blocks.push(itemBlock);
+        }
+        break;
+      }
+      case "list": {
+        const lines = listLines(asString(get(part.key)), part.ordered);
+        if (part.label !== null) blocks.push([`${part.label}:`, ...lines]);
+        else if (lines.length > 0) blocks.push(lines);
+        break;
+      }
+      case "blanks":
+        blocks.push([fillBlanks(part.pieces, asStrings(get(part.key)))]);
+        break;
+      case "fixed":
+        blocks.push([part.line]);
+        break;
+      case "table": {
+        const rows = asRows(get(part.key)).map(
+          (row) => `| ${part.header.map((_, c) => tableCell(row[c] ?? "")).join(" | ")} |`,
+        );
+        blocks.push([`| ${part.header.join(" | ")} |`, part.separator, ...rows]);
+        break;
+      }
+    }
+  }
+  return blocks;
+}
+
+function joinBlocks(blocks: string[][]): string[] {
+  return blocks.flatMap((b, i) => (i === 0 ? b : ["", ...b]));
+}
+
+/** 名前も値もすべて空白だけのまとまりか */
+export function isEntryEmpty(entry: RepeatEntry): boolean {
+  return entry.name.trim() === "" && Object.values(entry.values).every((v) => v.trim() === "");
+}
+
+/** 欄の値を、ひな形と同じ形の Markdown にする（設計書 §5）。最後は改行 1 つ */
+export function fieldsToBody(shape: TemplateShape, values: FormValues): string {
+  const get = (key: string) => values[key];
+  const out: string[] = [`# ${shape.title}`];
+  const rootBlocks = renderParts(shape.root.parts, get);
+  if (rootBlocks.length > 0) out.push("", ...joinBlocks(rootBlocks));
+  for (const sec of shape.sections) {
+    const heading = sec.headingPieces ? fillBlanks(sec.headingPieces, asStrings(get(`${sec.key}.h`))) : sec.heading;
+    out.push("", `## ${heading}`, ...joinBlocks(renderParts(sec.parts, get)));
+    for (const sub of sec.subsections) {
+      out.push("", `### ${sub.heading}`, ...joinBlocks(renderParts(sub.parts, get)));
+    }
+    if (sec.repeat) {
+      let n = 0;
+      for (const entry of asEntries(get(sec.repeat.key))) {
+        if (isEntryEmpty(entry)) continue;
+        n++;
+        const name = oneLine(entry.name) || sec.repeat.placeholder.replace("{n}", String(n));
+        const blocks = renderParts(sec.repeat.parts, (k) => entry.values[k]);
+        out.push("", `### ${name}`, ...joinBlocks(blocks));
+      }
+    }
+  }
+  return `${out.join("\n")}\n`;
+}
