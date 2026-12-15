@@ -19,10 +19,13 @@ import {
   type EditorState,
   reviewIfReady,
   saveAndClearDraft,
+  scheduleListSlow,
+  startListSlowTimer,
+  LIST_SLOW_MS,
   type PhaseEditorViewProps,
 } from "@/app/development/[phase]/phase-editor";
 import { loadAllPhases } from "@/lib/content/phase";
-import { REVIEW_BODY_MAX } from "@/lib/development";
+import { DAILY_REVIEW_LIMIT, REVIEW_BODY_MAX } from "@/lib/development";
 import { bodyToFields, emptyValues, fieldsToBody, parseTemplate, type TemplateShape } from "@/lib/phases/structured";
 import { setValue } from "@/lib/phases/structured-values";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
@@ -57,6 +60,8 @@ function renderEditor(props: Partial<Parameters<typeof PhaseEditor>[0]> = {}) {
       reviewMax={REVIEW_BODY_MAX}
       criteria={criteria}
       next={{ href: "/development/requirements", label: "次は要件定義へ" }}
+      listedLatestId={null}
+      reviewDailyLimit={DAILY_REVIEW_LIMIT}
       {...props}
     />,
   );
@@ -76,6 +81,7 @@ function renderView(props: Partial<PhaseEditorViewProps> = {}) {
       next={{ href: "/development/requirements", label: "次は要件定義へ" }}
       view={FREE_VIEW}
       shape={null}
+      reviewDailyLimit={DAILY_REVIEW_LIMIT}
       onChange={() => {}}
       onFormChange={() => {}}
       onUseForm={() => {}}
@@ -94,6 +100,7 @@ function viewProps(s: EditorState, shape: TemplateShape | null = null, template 
     criteria,
     next: { href: "/development/requirements", label: "次は要件定義へ" },
     shape,
+    reviewDailyLimit: DAILY_REVIEW_LIMIT,
     onChange: () => {},
     onFormChange: () => {},
     onUseForm: () => {},
@@ -337,7 +344,12 @@ describe("PhaseEditor", () => {
     function harness(initialBody: string, saved: string | null) {
       let state = initialEditorState(initialBody, saved);
       const actions: EditorAction[] = [];
-      const refs = { body: { current: initialBody }, saved: { current: saved }, busy: { current: false } };
+      const refs = {
+        body: { current: initialBody },
+        saved: { current: saved },
+        busy: { current: null as "save" | "review" | null },
+        reviewQueued: { current: false },
+      };
       const dispatch = (a: EditorAction) => {
         actions.push(a);
         state = editorReducer(state, a);
@@ -408,6 +420,112 @@ describe("PhaseEditor", () => {
       expect(reviewArtifact).toHaveBeenCalledTimes(1);
       expect(t.state.busy).toBeNull();
     });
+
+    /** 保存の返事を待たせる。resolve で返す */
+    function pendingSave() {
+      let resolve!: (v: Awaited<ReturnType<typeof saveArtifact>>) => void;
+      vi.mocked(saveArtifact).mockImplementation(() => new Promise((r) => (resolve = r)));
+      return (v: Awaited<ReturnType<typeof saveArtifact>>) => resolve(v);
+    }
+
+    it("保存中にレビューを押すと、保存が終わってからレビューを1回だけ頼む", async () => {
+      const answer = pendingSave();
+      vi.mocked(reviewArtifact).mockResolvedValue({ ok: true, review: { status: "unavailable", message: "いまは無理" } });
+      const t = harness("# ひな形", null);
+      t.refs.body.current = "企画A";
+      t.dispatch({ type: "change", body: "企画A" });
+      t.actions.length = 0;
+
+      const saving = t.h.onSave();
+      await t.h.onReview();
+      await t.h.onReview();
+      expect(reviewArtifact).not.toHaveBeenCalled();
+      expect(t.state.reviewQueued).toBe(true);
+      expect(t.actions.filter((a) => a.type === "reviewQueued")).toHaveLength(1);
+
+      answer({ ok: true, id: "a1" });
+      await saving;
+      expect(reviewArtifact).toHaveBeenCalledTimes(1);
+      expect(t.actions.map((a) => a.type)).toEqual(["saveStart", "reviewQueued", "saveDone", "reviewStart", "reviewDone"]);
+      expect(t.state.reviewQueued).toBe(false);
+      expect(t.state.busy).toBeNull();
+      expect(t.refs.reviewQueued.current).toBe(false);
+    });
+
+    it("保存に失敗したら、待っていたレビューは頼まない", async () => {
+      const answer = pendingSave();
+      const t = harness("# ひな形", null);
+      t.refs.body.current = "企画A";
+      t.dispatch({ type: "change", body: "企画A" });
+      const saving = t.h.onSave();
+      await t.h.onReview();
+      expect(t.state.reviewQueued).toBe(true);
+      answer({ ok: false, message: "保存できませんでした" });
+      await saving;
+      expect(reviewArtifact).not.toHaveBeenCalled();
+      expect(t.state.reviewQueued).toBe(false);
+      expect(t.refs.reviewQueued.current).toBe(false);
+      expect(t.state.message).toEqual({ text: "保存できませんでした", tone: "error" });
+    });
+
+    it("保存中に書き足したら、待っていたレビューは「保存しました。そのあと書き足した分を、先に保存してください」で断る", async () => {
+      const answer = pendingSave();
+      const t = harness("# ひな形", null);
+      t.refs.body.current = "企画A";
+      t.dispatch({ type: "change", body: "企画A" });
+      const saving = t.h.onSave();
+      await t.h.onReview();
+      t.refs.body.current = "企画AB";
+      t.dispatch({ type: "change", body: "企画AB" });
+      answer({ ok: true, id: "a1" });
+      await saving;
+      expect(reviewArtifact).not.toHaveBeenCalled();
+      // 「保存しました」が消えて失敗に見えないよう、保存できたことも書く
+      expect(t.actions.at(-1)).toEqual({
+        type: "reviewBlocked",
+        message: "保存しました。そのあと書き足した分を、先に保存してください",
+      });
+      expect(t.state.reviewQueued).toBe(false);
+      expect(t.state.busy).toBeNull();
+    });
+
+    it("レビュー中にレビューを押しても、待ちにはしない", async () => {
+      let resolve!: (v: Awaited<ReturnType<typeof reviewArtifact>>) => void;
+      vi.mocked(reviewArtifact).mockImplementation(() => new Promise((r) => (resolve = r)));
+      const t = harness("保存版", "保存版");
+      const first = t.h.onReview();
+      await t.h.onReview();
+      expect(t.actions.some((a) => a.type === "reviewQueued")).toBe(false);
+      expect(t.refs.reviewQueued.current).toBe(false);
+      resolve({ ok: true, review: { status: "unavailable", message: "x" } });
+      await first;
+      expect(reviewArtifact).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe("保存中のレビュー（F1）", () => {
+  it("保存中はレビューのボタンを押せ、保存のボタンは押せない", () => {
+    const html = renderView({ busy: "save" });
+    expect(buttonTag(html, "保存")).toContain("disabled");
+    expect(buttonTag(html, "AI にレビューしてもらう")).not.toContain("disabled");
+  });
+
+  it("保存のあとのレビューを待っているあいだは、そのことを知らせる", () => {
+    let s = editorReducer(initialEditorState("# ひな形", null), { type: "change", body: "企画A" });
+    s = editorReducer(s, { type: "saveStart" });
+    s = editorReducer(s, { type: "reviewQueued" });
+    expect(s.reviewQueued).toBe(true);
+    const html = renderToStaticMarkup(<PhaseEditorView {...viewProps(s)} />);
+    expect(html).toMatch(/<p role="status"[^>]*>保存が終わったら、続けて AI のレビューを頼みます<\/p>/);
+    expect(renderView()).not.toContain("保存が終わったら、続けて");
+
+    // 保存が終わったら（できても・できなくても）下ろす
+    expect(editorReducer(s, { type: "saveDone", sent: "企画A", result: { ok: true, id: "a1" } }).reviewQueued).toBe(false);
+    expect(editorReducer(s, { type: "saveDone", sent: "企画A", result: { ok: false, message: "x" } }).reviewQueued).toBe(false);
+    expect(editorReducer(s, { type: "saveError" }).reviewQueued).toBe(false);
+    expect(editorReducer(s, { type: "reviewStart" }).reviewQueued).toBe(false);
+    expect(editorReducer(s, { type: "reviewBlocked", message: "先に保存してください" }).reviewQueued).toBe(false);
   });
 });
 
@@ -620,5 +738,191 @@ describe("書く欄に、項目ごとの欄をつなぐ", () => {
     expect(html).toContain("保存していない変更があります");
     expect(html).toMatch(/<textarea[^>]*>下書きの使う場所<\/textarea>/);
     expect(buttonTag(html, "項目ごとに書く")).toContain('aria-pressed="true"');
+  });
+});
+
+describe("保存した版が一覧に出るまでのお知らせ（F2）", () => {
+  const PENDING = "下の「保存した版」に出るまで、数秒かかることがあります";
+  const SLOW = "下の「保存した版」が変わらないときは、ページを開き直してください";
+  const AFTER_REVIEW = "下の「保存した版」に出るのは、レビューが終わってからになることがあります";
+  const saving = (listed: string | null) =>
+    editorReducer(editorReducer(initialEditorState("本文", null, FREE_VIEW, listed), { type: "change", body: "企画A" }), {
+      type: "saveStart",
+    });
+  const html = (s: EditorState) => renderToStaticMarkup(<PhaseEditorView {...viewProps(s)} />);
+  const statusP = (text: string) => new RegExp(`<p role="status" class="meta">${text}</p>`);
+
+  it("保存した版が一覧に出るまで、数秒かかることを知らせる", () => {
+    let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    expect(s.pendingListId).toBe("b");
+    expect(html(s)).toMatch(statusP(PENDING));
+    expect(html(s)).toContain("保存しました");
+    s = editorReducer(s, { type: "listed", id: "b" });
+    expect(s.pendingListId).toBeNull();
+    expect(html(s)).not.toContain(PENDING);
+  });
+
+  it("はじめての保存（一覧が空）でも知らせる", () => {
+    const s = editorReducer(saving(null), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    expect(html(s)).toContain(PENDING);
+  });
+
+  it("一覧の描き直しが先に届いても、お知らせは残らない", () => {
+    let s = editorReducer(saving("a"), { type: "listed", id: "b" });
+    s = editorReducer(s, { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    expect(s.pendingListId).toBeNull();
+    expect(html(s)).not.toContain(PENDING);
+  });
+
+  it("同じ本文で保存したとき（最新の版の id が返る）は、お知らせを出さない", () => {
+    const s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "a" } });
+    expect(html(s)).not.toContain(PENDING);
+  });
+
+  it("保存に失敗したら、お知らせを出さない", () => {
+    const s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: false, message: "x" } });
+    expect(s.pendingListId).toBeNull();
+  });
+
+  it("レビューを押しても、一覧のお知らせは消えない（レビュー中は、レビューのあとに出ると知らせる）", () => {
+    let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    s = editorReducer(s, { type: "reviewStart" });
+    expect(html(s)).toMatch(statusP(AFTER_REVIEW));
+    expect(html(s)).not.toContain(PENDING);
+    s = editorReducer(s, { type: "reviewDone", outcome: { review: { status: "unavailable", message: "x" } } });
+    expect(html(s)).toContain(PENDING);
+  });
+
+  it("同じ一覧が届いても、state はそのまま", () => {
+    const s = saving("a");
+    expect(editorReducer(s, { type: "listed", id: "a" })).toBe(s);
+  });
+
+  it("15秒たっても一覧に出なければ、開き直すように知らせる", () => {
+    vi.useFakeTimers();
+    try {
+      let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+      const dispatch = (a: EditorAction) => (s = editorReducer(s, a));
+      const stop = scheduleListSlow("b", dispatch);
+      vi.advanceTimersByTime(LIST_SLOW_MS - 1);
+      expect(s.listSlow).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect(s.listSlow).toBe(true);
+      expect(html(s)).toMatch(statusP(SLOW));
+      expect(html(s)).not.toContain(PENDING);
+      stop();
+      // 一覧に出たら消える
+      s = editorReducer(s, { type: "listed", id: "b" });
+      expect(s.listSlow).toBe(false);
+      expect(html(s)).not.toContain(SLOW);
+
+      // 止めたら知らせない・古い id の知らせは無視する
+      let t = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "c" } });
+      const stop2 = scheduleListSlow("c", (a) => (t = editorReducer(t, a)));
+      stop2();
+      vi.advanceTimersByTime(LIST_SLOW_MS);
+      expect(t.listSlow).toBe(false);
+      expect(editorReducer(t, { type: "listSlow", id: "old" })).toBe(t);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("「保存しました」のあとに、一覧のお知らせを出す", () => {
+    const s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    const out = html(s);
+    expect(out.indexOf("保存しました")).toBeLessThan(out.indexOf(PENDING));
+  });
+
+  it("レビュー中は、開き直すようには知らせない（待っているレビューが消えるため）", () => {
+    let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    s = editorReducer(s, { type: "reviewStart" });
+    // レビュー中に届いた知らせは無視する
+    expect(editorReducer(s, { type: "listSlow", id: "b" })).toBe(s);
+    expect(html(s)).not.toContain(SLOW);
+    // 先に「開き直して」が出ていても、レビューを押したら引っこめる
+    let t = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    t = editorReducer(t, { type: "listSlow", id: "b" });
+    expect(html(t)).toContain(SLOW);
+    t = editorReducer(t, { type: "reviewStart" });
+    expect(t.listSlow).toBe(false);
+    expect(html(t)).not.toContain(SLOW);
+    expect(html(t)).toContain(AFTER_REVIEW);
+  });
+
+  it("保存のすぐあとのレビュー（F1 の待ち）が 15 秒をこえても、レビュー中は「開き直して」を出さない", async () => {
+    vi.useFakeTimers();
+    try {
+      let answerReview!: (v: Awaited<ReturnType<typeof reviewArtifact>>) => void;
+      let answerSave!: (v: Awaited<ReturnType<typeof saveArtifact>>) => void;
+      vi.mocked(saveArtifact).mockImplementation(() => new Promise((r) => (answerSave = r)));
+      vi.mocked(reviewArtifact).mockImplementation(() => new Promise((r) => (answerReview = r)));
+      let s = initialEditorState("本文", null, FREE_VIEW, "a");
+      // PhaseEditor の effect と同じく、pendingListId か「レビュー中か」が変わったら時計をかけ直す
+      let stop: (() => void) | undefined;
+      let deps = "";
+      const dispatch = (a: EditorAction) => {
+        s = editorReducer(s, a);
+        const next = `${s.pendingListId}|${s.busy === "review"}`;
+        if (next === deps) return;
+        deps = next;
+        stop?.();
+        stop = startListSlowTimer(s, dispatch);
+      };
+      const refs = {
+        body: { current: "企画A" },
+        saved: { current: null as string | null },
+        busy: { current: null as "save" | "review" | null },
+        reviewQueued: { current: false },
+      };
+      const h = editorHandlers({ phase: "plan", draftKeyName: draftKey("u1", "plan"), reviewMax: REVIEW_BODY_MAX, refs, dispatch, flushDraft: () => {} });
+      dispatch({ type: "change", body: "企画A" });
+      const saving = h.onSave();
+      await h.onReview(); // 保存中に押す → 保存のあと続けて頼む
+      answerSave({ ok: true, id: "b" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reviewArtifact).toHaveBeenCalledTimes(1);
+      expect(s.busy).toBe("review");
+      expect(html(s)).toContain(AFTER_REVIEW);
+      // レビューが 15 秒をこえても、開き直すようには言わない
+      await vi.advanceTimersByTimeAsync(LIST_SLOW_MS + 5_000);
+      expect(s.listSlow).toBe(false);
+      expect(html(s)).not.toContain(SLOW);
+      // レビューが終わったら、そこから数え直す
+      answerReview({ ok: true, review: { status: "unavailable", message: "いまは無理" } });
+      await saving;
+      expect(s.busy).toBeNull();
+      expect(html(s)).toContain(PENDING);
+      await vi.advanceTimersByTimeAsync(LIST_SLOW_MS - 1);
+      expect(html(s)).not.toContain(SLOW);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(html(s)).toContain(SLOW);
+      stop?.();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("15秒は LIST_SLOW_MS", () => {
+    expect(LIST_SLOW_MS).toBe(15_000);
+  });
+});
+
+describe("レビューの回数（F5）", () => {
+  const LIMIT = "AI のレビューは、企画〜振り返りを合わせて1日20回までです。「AI に相談」の回数とは別に数えます";
+  it("レビューの回数の上限と、相談とは別に数えることを出す", () => {
+    const html = renderView({ reviewDailyLimit: 20 });
+    expect(html).toMatch(new RegExp(`<p class="meta">${LIMIT}</p>`));
+    // ボタンの下に出す
+    expect(html.indexOf("AI にレビューしてもらう")).toBeLessThan(html.indexOf(LIMIT));
+    expect(renderEditor()).toContain(LIMIT);
+    // 閉じているフェーズでは出さない（ボタンが無い）
+    expect(renderView({ reviewDailyLimit: 20, locked: true })).not.toContain(LIMIT);
+  });
+
+  it("振り返り（「AI に相談」が無い画面）では、相談の文を付けない", () => {
+    const html = renderEditor({ phase: "retro" });
+    expect(html).toContain("AI のレビューは、企画〜振り返りを合わせて1日20回までです<");
+    expect(html).not.toContain("「AI に相談」の回数とは別に数えます");
   });
 });

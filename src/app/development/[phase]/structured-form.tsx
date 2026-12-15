@@ -3,7 +3,11 @@
 import { useEffect, useId, useRef } from "react";
 import {
   blankAriaLabel,
+  blankRows,
+  daysNote,
   headingKey,
+  isDaysRows,
+  isListItem,
   isEntryEmpty,
   type Container,
   type FormValues,
@@ -24,6 +28,8 @@ import {
 } from "@/lib/phases/structured-values";
 
 export const LIST_HELP = "1行に1つ書きます。行の頭の「-」は要りません";
+/** 「1 行に 1 つ」を書く項目（isListItem）の欄の説明。2 行以上は行ごとに箇条書きになる（F4 の D9・D11）。文で書く項目には出さない */
+export const ITEM_HELP = "いくつかあるときは、1行に1つ書きます。行の頭の「-」は要りません";
 export const ORDERED_LIST_HELP = "1行に1つ書きます。番号は自動でつきます";
 export const REMOVE_CONFIRM = "この欄に書いた文も消えます。消しますか？";
 
@@ -76,7 +82,7 @@ function describe(part: Part, fallbackLabel: string): { label: string; help: str
     case "text":
       return part.hint ? { label: part.hint, help: null, placeholder: null } : { label: fallbackLabel, help: null, placeholder: null };
     case "item":
-      return { label: part.label, help: null, placeholder: null };
+      return { label: part.label, help: isListItem(part.label) ? ITEM_HELP : null, placeholder: null };
     case "list":
       return { label: part.label ?? fallbackLabel, help: listHelp(part), placeholder: null };
     default:
@@ -167,27 +173,38 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     );
   }
 
+  /** 書き込む所。1 つの欄ごとに「前の語 [欄] 後の語」の行にして縦に並べる（D7） */
   function blanksField(key: string, pieces: string[], current: string[], set: (v: string[]) => void) {
+    const rows = blankRows(pieces);
+    const days = isDaysRows(rows);
+    const noteId = idOf(`${key}.days`);
     return (
-      <p key={key} className="flex flex-wrap items-center gap-x-1 gap-y-2">
-        {pieces.map((piece, i) => (
-          <span key={i} className="contents">
-            {piece.trim() !== "" && <span>{piece.trim()}</span>}
-            {i < pieces.length - 1 && (
-              <input
-                type="text"
-                inputMode="numeric"
-                id={idOf(`${key}.${i}`)}
-                aria-label={blankAriaLabel(pieces, i)}
-                value={current[i] ?? ""}
-                onChange={(e) => set(pieces.slice(1).map((_, j) => (j === i ? e.target.value : (current[j] ?? ""))))}
-                className="field min-w-0"
-                style={{ width: "4em" }}
-              />
-            )}
-          </span>
+      <div key={key} className="space-y-2">
+        {rows.map((row, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {row.before && <span>{row.before}</span>}
+            <input
+              type="text"
+              inputMode="numeric"
+              id={idOf(`${key}.${i}`)}
+              aria-label={blankAriaLabel(pieces, i)}
+              aria-describedby={days ? noteId : undefined}
+              value={current[i] ?? ""}
+              onChange={(e) => set(rows.map((_, j) => (j === i ? e.target.value : (current[j] ?? ""))))}
+              className="field min-w-0"
+              style={{ width: "4em" }}
+            />
+            {row.after && <span>{row.after}</span>}
+          </div>
         ))}
-      </p>
+        {/* 試作と本番化の合計と残り日数の比べ（D8）。1 字打つたびに読み上げないよう aria-live にはせず、
+            欄の説明（aria-describedby）として結ぶ（次の欄へ移ったときに読まれる） */}
+        {days && (
+          <p id={noteId} className="meta">
+            {daysNote(rows, current) ?? ""}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -201,7 +218,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
           const legend = row[0]?.trim() || `${r + 1}行目`;
           return (
             <fieldset key={keys[r]} className="panel min-w-0 space-y-2 px-3 py-3">
-              <legend className="px-1 font-bold">{legend}</legend>
+              <legend className="max-w-full px-1 font-bold [overflow-wrap:anywhere]">{legend}</legend>
               {part.header.map((name, c) => {
                 const id = idOf(`${part.key}.${r}.${c}`);
                 const described = fixedIds.filter((f) => f.line.includes(name)).map((f) => f.id);
@@ -295,7 +312,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     }
     return (
       <fieldset key={container.key} className="min-w-0 space-y-3">
-        <legend className="field-label font-bold">{container.heading}</legend>
+        <legend className="field-label max-w-full font-bold [overflow-wrap:anywhere]">{container.heading}</legend>
         {partsOf(container, headingKey(container.heading))}
       </fieldset>
     );
@@ -314,7 +331,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
           const setEntry = (next: RepeatEntry) => onChange(setRepeatEntry(values, repeat.key, n, next));
           return (
             <fieldset key={keys[n]} className="panel min-w-0 space-y-3 px-3 py-3">
-              <legend className="px-1 font-bold">{legend}</legend>
+              <legend className="max-w-full px-1 font-bold [overflow-wrap:anywhere]">{legend}</legend>
               <div className="space-y-1">
                 <label htmlFor={nameId} className="field-label block">
                   {repeat.nameLabel}
@@ -390,7 +407,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     const headingBlanks = Array.isArray(values[`${sec.key}.h`]) ? (values[`${sec.key}.h`] as string[]) : [];
     return (
       <fieldset key={sec.key} className="min-w-0 space-y-3">
-        <legend className="field-label font-bold">{legend}</legend>
+        <legend className="field-label max-w-full font-bold [overflow-wrap:anywhere]">{legend}</legend>
         {sec.headingPieces &&
           blanksField(`${sec.key}.h`, sec.headingPieces, headingBlanks, (v) => onChange(setValue(values, `${sec.key}.h`, v)))}
         {partsOf(sec, headingKey(sec.heading))}

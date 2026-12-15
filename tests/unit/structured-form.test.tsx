@@ -65,6 +65,24 @@ describe("StructuredForm", () => {
     expect(render("design")).toContain("例の形: （画面）→（ボタンやリンク）→（画面）");
   });
 
+  it("項目の欄に「いくつかあるときは、1行に1つ書きます。…」の説明を aria-describedby で結ぶ", () => {
+    const help = "いくつかあるときは、1行に1つ書きます。行の頭の「-」は要りません";
+    for (const [phase, name] of [["plan", "入力するもの"], ["design", "項目"], ["design", "例"]] as const) {
+      const html = render(phase);
+      const [id] = labelFor(html, name);
+      const describedBy = tagWithId(html, id)!.match(/aria-describedby="([^"]+)"/)?.[1];
+      expect(describedBy, `${phase} ${name}`).toBeDefined();
+      expect(textById(html, describedBy!)).toBe(help);
+    }
+  });
+
+  it("文で書く項目（振り返りの「何が起きた？」など）には、「1行に1つ」の説明を出さない", () => {
+    const html = render("retro");
+    expect(html).not.toContain("いくつかあるときは");
+    const [id] = labelFor(html, "何が起きた？");
+    expect(tagWithId(html, id)).not.toContain("aria-describedby");
+  });
+
   it("設計: まとまりごとに名前の欄と「消す」、節に「＋ もう1つ足す」", () => {
     const html = render("design");
     expect(labelFor(html, "画面の名前")).toHaveLength(2);
@@ -85,6 +103,38 @@ describe("StructuredForm", () => {
     const describedBy = tagWithId(html, todoId)!.match(/aria-describedby="([^"]+)"/)![1];
     expect(textById(html, describedBy)).toBe("やることの頭に「試作:」か「本番化:」を書きます。");
     expect(tagWithId(html, labelFor(html, "日")[0])).toContain('value="1日目"');
+  });
+
+  it("タスク分解: 書き込む所は1つずつ「前の語・欄・後の語」の行に並び、aria-label は今のまま", () => {
+    const html = render("tasks");
+    const row = (before: string, label: string) =>
+      new RegExp(`<div class="[^"]*"><span>${before}</span><input[^>]*aria-label="${label}"[^>]*/><span>日</span></div>`);
+    expect(html).toMatch(row("残り日数", "残り日数（日）"));
+    expect(html).toMatch(row("試作", "試作（日）"));
+    expect(html).toMatch(row("本番化", "本番化（日）"));
+    // 文の途中に欄を挟んだ形（「日（試作」など）は出さない
+    expect(html).not.toContain("日（試作");
+    expect(html).not.toContain("日 + 本番化");
+  });
+
+  it("要件定義: 見出しの書き込む所は、節の名前「画面」の下に「全部で [ ] 画面」", () => {
+    const html = render("requirements");
+    expect(html).toMatch(/<legend[^>]*>画面<\/legend><div[^>]*><div class="[^"]*"><span>全部で<\/span><input[^>]*\/><span>画面<\/span><\/div>/);
+  });
+
+  it("タスク分解: 3つの数が入ると、合計と残り日数の比べを欄の下に出す", () => {
+    // 1 字打つたびに読み上げないよう aria-live にはせず、3 つの欄の説明（aria-describedby）として結ぶ
+    const note = /<p id="([^"]+)" class="meta">([^<]*)<\/p>/;
+    expect(render("tasks").match(note)?.[2]).toBe("");
+    const html = render("tasks", (v) => setValue(v, "root.p0", ["50", "30", "15"]));
+    const m = html.match(note)!;
+    expect(m[2]).toBe("試作と本番化で、合わせて 45 日です。残り日数より 5 日少ないので、5 日は予備になります");
+    expect(html).not.toContain("aria-live");
+    expect(count(html, `aria-describedby="${m[1]}"`)).toBe(3);
+    // 書き込む所の下（表より前）
+    expect(html.indexOf("合わせて 45 日")).toBeLessThan(html.indexOf("＋ 行を足す"));
+    // 要件定義の画面の数には出さない
+    expect(render("requirements", (v) => setValue(v, "s3.h", ["3"]))).not.toContain("合わせて");
   });
 
   it("要件定義: 見出しの書き込む所の aria-label は「全部で（画面）」", () => {
@@ -137,6 +187,20 @@ describe("StructuredForm", () => {
     const written = { ...values, "s0.r": [{ name: "一覧画面", values: { p0: "" } }] };
     expect(removeEntryWithConfirm(written, "s0.r", 0, quiet)).toBeNull();
     expect(quiet).toHaveBeenCalledTimes(1);
+  });
+
+  it("まとまりと表の行の legend は、長い1語でも折り返す", () => {
+    for (const id of ["plan", "requirements", "design", "tasks", "retro"] as const) {
+      const legends = [...render(id).matchAll(/<legend class="([^"]*)"/g)].map((m) => m[1]);
+      for (const cls of legends) {
+        expect(cls, id).toContain("[overflow-wrap:anywhere]");
+        expect(cls, id).toContain("max-w-full");
+      }
+    }
+    // 表の行（タスク分解）・まとまり（設計）・節（企画）の legend がある
+    expect(render("tasks")).toMatch(/<legend class="[^"]*">1日目<\/legend>/);
+    expect(render("design")).toMatch(/<legend class="[^"]*">画面の名前 1<\/legend>/);
+    expect(render("plan")).toMatch(/<legend class="[^"]*">作るアプリ<\/legend>/);
   });
 
   it("値は欄の中に出る", () => {
