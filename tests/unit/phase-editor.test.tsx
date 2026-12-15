@@ -19,6 +19,8 @@ import {
   type EditorState,
   reviewIfReady,
   saveAndClearDraft,
+  scheduleListSlow,
+  LIST_SLOW_MS,
   type PhaseEditorViewProps,
 } from "@/app/development/[phase]/phase-editor";
 import { loadAllPhases } from "@/lib/content/phase";
@@ -57,6 +59,7 @@ function renderEditor(props: Partial<Parameters<typeof PhaseEditor>[0]> = {}) {
       reviewMax={REVIEW_BODY_MAX}
       criteria={criteria}
       next={{ href: "/development/requirements", label: "次は要件定義へ" }}
+      listedLatestId={null}
       {...props}
     />,
   );
@@ -727,5 +730,95 @@ describe("書く欄に、項目ごとの欄をつなぐ", () => {
     expect(html).toContain("保存していない変更があります");
     expect(html).toMatch(/<textarea[^>]*>下書きの使う場所<\/textarea>/);
     expect(buttonTag(html, "項目ごとに書く")).toContain('aria-pressed="true"');
+  });
+});
+
+describe("保存した版が一覧に出るまでのお知らせ（F2）", () => {
+  const PENDING = "下の「保存した版」に出るまで、数秒かかることがあります";
+  const SLOW = "下の「保存した版」が変わらないときは、ページを開き直してください";
+  const saving = (listed: string | null) =>
+    editorReducer(editorReducer(initialEditorState("本文", null, FREE_VIEW, listed), { type: "change", body: "企画A" }), {
+      type: "saveStart",
+    });
+  const html = (s: EditorState) => renderToStaticMarkup(<PhaseEditorView {...viewProps(s)} />);
+  const statusP = (text: string) => new RegExp(`<p role="status" class="meta">${text}</p>`);
+
+  it("保存した版が一覧に出るまで、数秒かかることを知らせる", () => {
+    let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    expect(s.pendingListId).toBe("b");
+    expect(html(s)).toMatch(statusP(PENDING));
+    expect(html(s)).toContain("保存しました");
+    s = editorReducer(s, { type: "listed", id: "b" });
+    expect(s.pendingListId).toBeNull();
+    expect(html(s)).not.toContain(PENDING);
+  });
+
+  it("はじめての保存（一覧が空）でも知らせる", () => {
+    const s = editorReducer(saving(null), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    expect(html(s)).toContain(PENDING);
+  });
+
+  it("一覧の描き直しが先に届いても、お知らせは残らない", () => {
+    let s = editorReducer(saving("a"), { type: "listed", id: "b" });
+    s = editorReducer(s, { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    expect(s.pendingListId).toBeNull();
+    expect(html(s)).not.toContain(PENDING);
+  });
+
+  it("同じ本文で保存したとき（最新の版の id が返る）は、お知らせを出さない", () => {
+    const s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "a" } });
+    expect(html(s)).not.toContain(PENDING);
+  });
+
+  it("保存に失敗したら、お知らせを出さない", () => {
+    const s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: false, message: "x" } });
+    expect(s.pendingListId).toBeNull();
+  });
+
+  it("レビューを押しても、一覧のお知らせは消えない", () => {
+    let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    s = editorReducer(s, { type: "reviewStart" });
+    expect(html(s)).toContain(PENDING);
+    s = editorReducer(s, { type: "reviewDone", outcome: { review: { status: "unavailable", message: "x" } } });
+    expect(html(s)).toContain(PENDING);
+  });
+
+  it("同じ一覧が届いても、state はそのまま", () => {
+    const s = saving("a");
+    expect(editorReducer(s, { type: "listed", id: "a" })).toBe(s);
+  });
+
+  it("15秒たっても一覧に出なければ、開き直すように知らせる", () => {
+    vi.useFakeTimers();
+    try {
+      let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+      const dispatch = (a: EditorAction) => (s = editorReducer(s, a));
+      const stop = scheduleListSlow("b", dispatch);
+      vi.advanceTimersByTime(LIST_SLOW_MS - 1);
+      expect(s.listSlow).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect(s.listSlow).toBe(true);
+      expect(html(s)).toMatch(statusP(SLOW));
+      expect(html(s)).not.toContain(PENDING);
+      stop();
+      // 一覧に出たら消える
+      s = editorReducer(s, { type: "listed", id: "b" });
+      expect(s.listSlow).toBe(false);
+      expect(html(s)).not.toContain(SLOW);
+
+      // 止めたら知らせない・古い id の知らせは無視する
+      let t = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "c" } });
+      const stop2 = scheduleListSlow("c", (a) => (t = editorReducer(t, a)));
+      stop2();
+      vi.advanceTimersByTime(LIST_SLOW_MS);
+      expect(t.listSlow).toBe(false);
+      expect(editorReducer(t, { type: "listSlow", id: "old" })).toBe(t);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("15秒は LIST_SLOW_MS", () => {
+    expect(LIST_SLOW_MS).toBe(15_000);
   });
 });

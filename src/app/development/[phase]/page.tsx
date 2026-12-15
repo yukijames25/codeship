@@ -128,6 +128,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
             reviewMax={REVIEW_BODY_MAX}
             criteria={criteria}
             next={next}
+            listedLatestId={status.latest?.id ?? null}
           />
         </section>
 

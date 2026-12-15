@@ -96,6 +96,12 @@ type Message = { text: string; tone: "info" | "error" } | null;
 
 /** 保存中にレビューを押したとき（保存が終わってから続けて頼む）のお知らせ */
 export const REVIEW_QUEUED = "保存が終わったら、続けて AI のレビューを頼みます";
+/** 保存できたが、下の「保存した版」にまだ出ていないときのお知らせ（F2） */
+export const LIST_PENDING = "下の「保存した版」に出るまで、数秒かかることがあります";
+/** LIST_SLOW_MS たっても一覧に出ないときのお知らせ */
+export const LIST_SLOW = "下の「保存した版」が変わらないときは、ページを開き直してください";
+/** 一覧に出るのをこれだけ待っても出なければ、LIST_SLOW に変える */
+export const LIST_SLOW_MS = 15_000;
 const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
 const REVIEW_FAILED = "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください";
 
@@ -174,6 +180,12 @@ export interface EditorState {
   view: EditorView;
   /** 保存中にレビューが押され、保存が終わってから頼む（表示用。頼むかは editorHandlers が refs で決める） */
   reviewQueued: boolean;
+  /** ページ（サーバー）の「保存した版」に出ている最新の版の id。描き直しが届くたびに listed で書きかえる */
+  listedLatestId: string | null;
+  /** 保存できたが、まだ一覧（listedLatestId）に出ていない版の id。出ていれば null */
+  pendingListId: string | null;
+  /** pendingListId が LIST_SLOW_MS たっても一覧に出ない */
+  listSlow: boolean;
 }
 
 export type EditorAction =
@@ -191,9 +203,18 @@ export type EditorAction =
   | { type: "reviewBlocked"; message: string }
   | { type: "reviewStart" }
   | { type: "reviewDone"; outcome: { review: ShownReview } | { message: string } }
-  | { type: "reviewError" };
+  | { type: "reviewError" }
+  // ページの描き直しで、一覧に出ている最新の版の id が届いた
+  | { type: "listed"; id: string | null }
+  // scheduleListSlow が、id の版がまだ一覧に出ないと知らせた
+  | { type: "listSlow"; id: string };
 
-export function initialEditorState(initial: string, saved: string | null, view: EditorView = FREE_VIEW): EditorState {
+export function initialEditorState(
+  initial: string,
+  saved: string | null,
+  view: EditorView = FREE_VIEW,
+  listedLatestId: string | null = null,
+): EditorState {
   return {
     body: initial,
     saved,
@@ -204,6 +225,9 @@ export function initialEditorState(initial: string, saved: string | null, view: 
     review: null,
     view,
     reviewQueued: false,
+    listedLatestId,
+    pendingListId: null,
+    listSlow: false,
   };
 }
 
@@ -237,6 +261,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state,
         busy: null,
         reviewQueued: false,
+        // 描き直しが先に届いていれば（listedLatestId が同じ id）、もう一覧に出ている
+        pendingListId: action.result.id === state.listedLatestId ? null : action.result.id,
+        listSlow: false,
         saved: action.sent,
         restored: false,
         message: { text: "保存しました", tone: "info" },
@@ -254,15 +281,37 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         : { ...state, busy: null, message: { text: action.outcome.message, tone: "error" } };
     case "reviewError":
       return { ...state, busy: null, message: { text: REVIEW_FAILED, tone: "error" } };
+    case "listed":
+      if (action.id === state.listedLatestId) return state;
+      if (action.id !== null && action.id === state.pendingListId) {
+        return { ...state, listedLatestId: action.id, pendingListId: null, listSlow: false };
+      }
+      return { ...state, listedLatestId: action.id };
+    case "listSlow":
+      if (action.id !== state.pendingListId || state.listSlow) return state;
+      return { ...state, listSlow: true };
   }
 }
+
+/** id の版が LIST_SLOW_MS たっても一覧に出なければ listSlow を送る。返す関数で止める（effect の後始末） */
+export function scheduleListSlow(id: string, dispatch: (action: EditorAction) => void): () => void {
+  const timer = setTimeout(() => dispatch({ type: "listSlow", id }), LIST_SLOW_MS);
+  return () => clearTimeout(timer);
+}
+
+/** 一覧のお知らせ。まだ出ていない → pending、長く出ない → slow */
+export type ListNote = "pending" | "slow" | null;
 
 /** 状態から、見た目に渡すもの（ボタンを押せるかは busy で決まる）。 */
 export function editorViewState(
   state: EditorState,
   template: string,
-): Pick<PhaseEditorViewProps, "body" | "dirty" | "restored" | "busy" | "message" | "review" | "view" | "reviewQueued"> {
+): Pick<
+  PhaseEditorViewProps,
+  "body" | "dirty" | "restored" | "busy" | "message" | "review" | "view" | "reviewQueued" | "listNote"
+> {
   return {
+    listNote: state.pendingListId === null ? null : state.listSlow ? "slow" : "pending",
     reviewQueued: state.reviewQueued,
     view: state.view,
     body: state.body,
@@ -283,6 +332,8 @@ export interface PhaseEditorViewProps {
   busy: Busy;
   /** 保存が終わったら続けてレビューを頼む（そのことを知らせる） */
   reviewQueued?: boolean;
+  /** 保存した版が、下の「保存した版」にまだ出ていない（そのことを知らせる） */
+  listNote?: ListNote;
   message: Message;
   review: ShownReview | null;
   criteria: CriterionTitle[];
@@ -327,6 +378,7 @@ export function PhaseEditorView({
   restored,
   busy,
   reviewQueued = false,
+  listNote = null,
   message,
   review,
   criteria,
@@ -423,6 +475,12 @@ export function PhaseEditorView({
       {busy === "save" && (
         <p role="status" className="text-fg-muted">
           保存しています…
+        </p>
+      )}
+      {/* 保存しました・エラー（message）とは別に持つ。レビューを押しても消さない（D6） */}
+      {listNote && !locked && (
+        <p role="status" className="meta">
+          {listNote === "slow" ? LIST_SLOW : LIST_PENDING}
         </p>
       )}
       {message && (
@@ -565,6 +623,8 @@ export interface PhaseEditorProps {
   criteria: CriterionTitle[];
   /** レビューを受けたあとに出す「次へ」のリンク（クライアントから development.ts を読まないため渡す） */
   next: NextLink;
+  /** 下の「保存した版」に出ている最新の版の id（ページの描き直しで変わる）。無ければ null */
+  listedLatestId: string | null;
 }
 
 /** フェーズの書く欄（クライアント）。保存していない変更は localStorage に下書きとして残す。 */
@@ -577,6 +637,7 @@ export function PhaseEditor({
   reviewMax,
   criteria,
   next,
+  listedLatestId,
 }: PhaseEditorProps) {
   const key = draftKey(userId, phase);
   const shape = useMemo(() => safeParseTemplate(template), [template]);
@@ -585,6 +646,7 @@ export function PhaseEditor({
       savedBody ?? template,
       savedBody,
       locked ? FREE_VIEW : openEditorView(shape, savedBody ?? template, "open"),
+      listedLatestId,
     ),
   );
   // イベントの中で最新の値を読むための ref。本文は onChange で、保存版は保存できたときに、すぐ書き換える
@@ -606,6 +668,16 @@ export function PhaseEditor({
     if (locked) return;
     dispatch({ type: "restore", draft: readDraft(key), shape });
   }, [key, locked, shape]);
+
+  // 保存のあとのページの描き直しで、一覧の最新の版が変わったら知らせる（F2）
+  useEffect(() => {
+    dispatch({ type: "listed", id: listedLatestId });
+  }, [listedLatestId]);
+  // 保存した版が長く一覧に出なければ、開き直すように知らせる
+  useEffect(() => {
+    if (state.pendingListId === null) return;
+    return scheduleListSlow(state.pendingListId, dispatch);
+  }, [state.pendingListId]);
 
   const persist = useCallback((value: string) => writeDraft(key, value), [key]);
   const draft = useDebouncedCallback(persist, DRAFT_DELAY_MS);
