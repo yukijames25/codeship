@@ -2,7 +2,7 @@
 
 - 日付: 2026-12-15
 - 親の設計書: `docs/superpowers/specs/2026-12-14-dev-entry-structured-form-design.md`（項目ごとに書く欄）、`docs/superpowers/specs/2026-12-09-r3-development-planning-design.md`（企画〜タスク分解）、`docs/superpowers/specs/2026-12-09-r4-implementation-design.md`（振り返り）
-- 状態: 本番の test アカウントで、開発期の企画 → 要件定義 → 設計 → タスク分解 → 振り返りを通しで確かめた結果（F1〜F7）。原因を調べて、直し方を決めた。まだ直していない（この設計書を書いただけ）。下の決めごとの細かいところは Claude の判断で、理由と、変えるときの場所を書く。
+- 状態: 本番の test アカウントで、開発期の企画 → 要件定義 → 設計 → タスク分解 → 振り返りを通しで確かめた結果（F1〜F7）。原因を調べて、直し方を決めた。このブランチで直した（F6 は記録だけ）。下の決めごとの細かいところは Claude の判断で、理由と、変えるときの場所を書く。
 
 ## 1. 目的
 
