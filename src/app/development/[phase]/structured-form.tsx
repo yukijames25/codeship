@@ -3,7 +3,10 @@
 import { useEffect, useId, useRef } from "react";
 import {
   blankAriaLabel,
+  blankRows,
+  daysNote,
   headingKey,
+  isDaysRows,
   isEntryEmpty,
   type Container,
   type FormValues,
@@ -167,27 +170,35 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     );
   }
 
+  /** 書き込む所。1 つの欄ごとに「前の語 [欄] 後の語」の行にして縦に並べる（D7） */
   function blanksField(key: string, pieces: string[], current: string[], set: (v: string[]) => void) {
+    const rows = blankRows(pieces);
+    const days = isDaysRows(rows);
     return (
-      <p key={key} className="flex flex-wrap items-center gap-x-1 gap-y-2">
-        {pieces.map((piece, i) => (
-          <span key={i} className="contents">
-            {piece.trim() !== "" && <span>{piece.trim()}</span>}
-            {i < pieces.length - 1 && (
-              <input
-                type="text"
-                inputMode="numeric"
-                id={idOf(`${key}.${i}`)}
-                aria-label={blankAriaLabel(pieces, i)}
-                value={current[i] ?? ""}
-                onChange={(e) => set(pieces.slice(1).map((_, j) => (j === i ? e.target.value : (current[j] ?? ""))))}
-                className="field min-w-0"
-                style={{ width: "4em" }}
-              />
-            )}
-          </span>
+      <div key={key} className="space-y-2">
+        {rows.map((row, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {row.before && <span>{row.before}</span>}
+            <input
+              type="text"
+              inputMode="numeric"
+              id={idOf(`${key}.${i}`)}
+              aria-label={blankAriaLabel(pieces, i)}
+              value={current[i] ?? ""}
+              onChange={(e) => set(rows.map((_, j) => (j === i ? e.target.value : (current[j] ?? ""))))}
+              className="field min-w-0"
+              style={{ width: "4em" }}
+            />
+            {row.after && <span>{row.after}</span>}
+          </div>
         ))}
-      </p>
+        {/* 試作と本番化の合計と残り日数の比べ（D8）。入れ物はいつも置いておき、文だけを入れる */}
+        {days && (
+          <p aria-live="polite" className="meta">
+            {daysNote(rows, current) ?? ""}
+          </p>
+        )}
+      </div>
     );
   }
 

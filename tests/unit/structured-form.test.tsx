@@ -87,6 +87,34 @@ describe("StructuredForm", () => {
     expect(tagWithId(html, labelFor(html, "日")[0])).toContain('value="1日目"');
   });
 
+  it("タスク分解: 書き込む所は1つずつ「前の語・欄・後の語」の行に並び、aria-label は今のまま", () => {
+    const html = render("tasks");
+    const row = (before: string, label: string) =>
+      new RegExp(`<div class="[^"]*"><span>${before}</span><input[^>]*aria-label="${label}"[^>]*/><span>日</span></div>`);
+    expect(html).toMatch(row("残り日数", "残り日数（日）"));
+    expect(html).toMatch(row("試作", "試作（日）"));
+    expect(html).toMatch(row("本番化", "本番化（日）"));
+    // 文の途中に欄を挟んだ形（「日（試作」など）は出さない
+    expect(html).not.toContain("日（試作");
+    expect(html).not.toContain("日 + 本番化");
+  });
+
+  it("要件定義: 見出しの書き込む所は、節の名前「画面」の下に「全部で [ ] 画面」", () => {
+    const html = render("requirements");
+    expect(html).toMatch(/<legend[^>]*>画面<\/legend><div[^>]*><div class="[^"]*"><span>全部で<\/span><input[^>]*\/><span>画面<\/span><\/div>/);
+  });
+
+  it("タスク分解: 3つの数が入ると、合計と残り日数の比べを欄の下に出す", () => {
+    const live = /<p aria-live="polite" class="meta">([^<]*)<\/p>/;
+    expect(render("tasks").match(live)?.[1]).toBe("");
+    const html = render("tasks", (v) => setValue(v, "root.p0", ["50", "30", "15"]));
+    expect(html.match(live)?.[1]).toBe("試作と本番化で、合わせて 45 日です。残り日数より 5 日少ないので、5 日は予備になります");
+    // 書き込む所の下（表より前）
+    expect(html.indexOf("合わせて 45 日")).toBeLessThan(html.indexOf("＋ 行を足す"));
+    // 要件定義の画面の数には出さない
+    expect(render("requirements", (v) => setValue(v, "s3.h", ["3"]))).not.toContain("aria-live");
+  });
+
   it("要件定義: 見出しの書き込む所の aria-label は「全部で（画面）」", () => {
     expect(render("requirements")).toContain('aria-label="全部で（画面）"');
   });

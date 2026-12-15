@@ -125,6 +125,50 @@ export function blankAriaLabel(pieces: string[], index: number): string {
   return before || after || `${index + 1}つ目の書き込む所`;
 }
 
+/** 書き込む所の 1 つ。画面では「前の語 [欄] 後の語」を 1 行に並べる */
+export interface BlankRow {
+  before: string;
+  after: string;
+}
+
+/**
+ * 書き込む所を、1 つの欄ごとの「前の語・後の語」にする（見た目だけ。本文の形は変えない。F3 の D7）。
+ * 語の切り方は blankAriaLabel と同じ。「残り日数: ○ 日（試作 ○ 日…」→ 残り日数／日、試作／日…
+ */
+export function blankRows(pieces: string[]): BlankRow[] {
+  return pieces.slice(1).map((_, i) => ({
+    before: (pieces[i] ?? "").split(WORD_SPLIT).filter(Boolean).at(-1) ?? "",
+    after: (pieces[i + 1] ?? "").split(WORD_SPLIT).filter(Boolean)[0] ?? "",
+  }));
+}
+
+const DAYS_ROWS = ["残り日数", "試作", "本番化"];
+
+/** タスク分解の「残り日数・試作・本番化」の書き込む所か（ひな形の言葉を変えたら、テストと一緒に直す） */
+export function isDaysRows(rows: BlankRow[]): boolean {
+  return rows.length === DAYS_ROWS.length && rows.every((r, i) => r.before === DAYS_ROWS[i]);
+}
+
+function wholeNumber(s: string | undefined): number | null {
+  const t = (s ?? "").normalize("NFKC").trim();
+  return /^\d+$/.test(t) ? Number(t) : null;
+}
+
+/**
+ * 試作と本番化の合計を、残り日数と比べたひとこと（F3 の D8）。止めはしない。
+ * 3 つとも数として読めないとき・タスク分解の書き込む所でないときは null。
+ */
+export function daysNote(rows: BlankRow[], values: string[]): string | null {
+  if (!isDaysRows(rows)) return null;
+  const [total, proto, prod] = DAYS_ROWS.map((_, i) => wholeNumber(values[i]));
+  if (total === null || proto === null || prod === null) return null;
+  const sum = proto + prod;
+  const head = `試作と本番化で、合わせて ${sum} 日です。`;
+  if (sum === total) return `${head}残り日数と合っています`;
+  if (sum < total) return `${head}残り日数より ${total - sum} 日少ないので、${total - sum} 日は予備になります`;
+  return `${head}残り日数より ${sum - total} 日多いので、どちらかを減らしましょう`;
+}
+
 // ---- ひな形を読む ----
 
 function placeholderOf(heading: string): string {
