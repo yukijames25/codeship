@@ -214,7 +214,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
           const legend = row[0]?.trim() || `${r + 1}行目`;
           return (
             <fieldset key={keys[r]} className="panel min-w-0 space-y-2 px-3 py-3">
-              <legend className="px-1 font-bold">{legend}</legend>
+              <legend className="max-w-full px-1 font-bold [overflow-wrap:anywhere]">{legend}</legend>
               {part.header.map((name, c) => {
                 const id = idOf(`${part.key}.${r}.${c}`);
                 const described = fixedIds.filter((f) => f.line.includes(name)).map((f) => f.id);
@@ -308,7 +308,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     }
     return (
       <fieldset key={container.key} className="min-w-0 space-y-3">
-        <legend className="field-label font-bold">{container.heading}</legend>
+        <legend className="field-label max-w-full font-bold [overflow-wrap:anywhere]">{container.heading}</legend>
         {partsOf(container, headingKey(container.heading))}
       </fieldset>
     );
@@ -327,7 +327,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
           const setEntry = (next: RepeatEntry) => onChange(setRepeatEntry(values, repeat.key, n, next));
           return (
             <fieldset key={keys[n]} className="panel min-w-0 space-y-3 px-3 py-3">
-              <legend className="px-1 font-bold">{legend}</legend>
+              <legend className="max-w-full px-1 font-bold [overflow-wrap:anywhere]">{legend}</legend>
               <div className="space-y-1">
                 <label htmlFor={nameId} className="field-label block">
                   {repeat.nameLabel}
@@ -403,7 +403,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
     const headingBlanks = Array.isArray(values[`${sec.key}.h`]) ? (values[`${sec.key}.h`] as string[]) : [];
     return (
       <fieldset key={sec.key} className="min-w-0 space-y-3">
-        <legend className="field-label font-bold">{legend}</legend>
+        <legend className="field-label max-w-full font-bold [overflow-wrap:anywhere]">{legend}</legend>
         {sec.headingPieces &&
           blanksField(`${sec.key}.h`, sec.headingPieces, headingBlanks, (v) => onChange(setValue(values, `${sec.key}.h`, v)))}
         {partsOf(sec, headingKey(sec.heading))}

@@ -178,6 +178,20 @@ describe("StructuredForm", () => {
     expect(quiet).toHaveBeenCalledTimes(1);
   });
 
+  it("まとまりと表の行の legend は、長い1語でも折り返す", () => {
+    for (const id of ["plan", "requirements", "design", "tasks", "retro"] as const) {
+      const legends = [...render(id).matchAll(/<legend class="([^"]*)"/g)].map((m) => m[1]);
+      for (const cls of legends) {
+        expect(cls, id).toContain("[overflow-wrap:anywhere]");
+        expect(cls, id).toContain("max-w-full");
+      }
+    }
+    // 表の行（タスク分解）・まとまり（設計）・節（企画）の legend がある
+    expect(render("tasks")).toMatch(/<legend class="[^"]*">1日目<\/legend>/);
+    expect(render("design")).toMatch(/<legend class="[^"]*">画面の名前 1<\/legend>/);
+    expect(render("plan")).toMatch(/<legend class="[^"]*">作るアプリ<\/legend>/);
+  });
+
   it("値は欄の中に出る", () => {
     const html = render("plan", (v) => setValue(v, "s0.p0", "店長が困っている"));
     expect(html).toMatch(/<textarea[^>]*>店長が困っている<\/textarea>/);
