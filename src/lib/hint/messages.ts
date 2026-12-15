@@ -8,6 +8,8 @@ export const HINT_AI_NOTICE =
 /** 企画などの相談の欄の上にいつも出す（質問と、保存した最新の文章を毎回 AI に送るため） */
 export const PHASE_HINT_AI_NOTICE =
   "質問と、保存した最新の文章が、外部の AI サービス（Groq）に送られます。同僚の実名やパスワードは書かないでください";
+/** 企画などの相談の説明に足す（相談とレビューは別に数える。F5） */
+export const PHASE_HINT_COUNT_NOTE = `相談の回数は、実装の画面の相談と合わせて1日${HINT_DAILY_LIMIT}回です。AI のレビューでは減りません`;
 /** まだ開いていない段階で相談しようとしたとき */
 export const PHASE_LOCKED = "先に前の段階のレビューを受けましょう";
 export const SESSION_EXPIRED = "ログインが切れました。もう一度ログインしてください";

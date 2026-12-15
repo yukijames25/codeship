@@ -24,7 +24,7 @@ import {
   type PhaseEditorViewProps,
 } from "@/app/development/[phase]/phase-editor";
 import { loadAllPhases } from "@/lib/content/phase";
-import { REVIEW_BODY_MAX } from "@/lib/development";
+import { DAILY_REVIEW_LIMIT, REVIEW_BODY_MAX } from "@/lib/development";
 import { bodyToFields, emptyValues, fieldsToBody, parseTemplate, type TemplateShape } from "@/lib/phases/structured";
 import { setValue } from "@/lib/phases/structured-values";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/lib/phase-draft";
@@ -60,6 +60,7 @@ function renderEditor(props: Partial<Parameters<typeof PhaseEditor>[0]> = {}) {
       criteria={criteria}
       next={{ href: "/development/requirements", label: "次は要件定義へ" }}
       listedLatestId={null}
+      reviewDailyLimit={DAILY_REVIEW_LIMIT}
       {...props}
     />,
   );
@@ -79,6 +80,7 @@ function renderView(props: Partial<PhaseEditorViewProps> = {}) {
       next={{ href: "/development/requirements", label: "次は要件定義へ" }}
       view={FREE_VIEW}
       shape={null}
+      reviewDailyLimit={DAILY_REVIEW_LIMIT}
       onChange={() => {}}
       onFormChange={() => {}}
       onUseForm={() => {}}
@@ -97,6 +99,7 @@ function viewProps(s: EditorState, shape: TemplateShape | null = null, template 
     criteria,
     next: { href: "/development/requirements", label: "次は要件定義へ" },
     shape,
+    reviewDailyLimit: DAILY_REVIEW_LIMIT,
     onChange: () => {},
     onFormChange: () => {},
     onUseForm: () => {},
@@ -820,5 +823,18 @@ describe("保存した版が一覧に出るまでのお知らせ（F2）", () =>
 
   it("15秒は LIST_SLOW_MS", () => {
     expect(LIST_SLOW_MS).toBe(15_000);
+  });
+});
+
+describe("レビューの回数（F5）", () => {
+  const LIMIT = "AI のレビューは、企画〜振り返りを合わせて1日20回までです。「AI に相談」の回数とは別に数えます";
+  it("レビューの回数の上限と、相談とは別に数えることを出す", () => {
+    const html = renderView({ reviewDailyLimit: 20 });
+    expect(html).toMatch(new RegExp(`<p class="meta">${LIMIT}</p>`));
+    // ボタンの下に出す
+    expect(html.indexOf("AI にレビューしてもらう")).toBeLessThan(html.indexOf(LIMIT));
+    expect(renderEditor()).toContain(LIMIT);
+    // 閉じているフェーズでは出さない（ボタンが無い）
+    expect(renderView({ reviewDailyLimit: 20, locked: true })).not.toContain(LIMIT);
   });
 });

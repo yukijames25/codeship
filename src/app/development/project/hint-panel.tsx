@@ -13,6 +13,7 @@ import {
   HINT_AI_NOTICE,
   NO_REPLY,
   PHASE_HINT_AI_NOTICE,
+  PHASE_HINT_COUNT_NOTE,
   SEND_FAILED,
 } from "@/lib/hint/messages";
 
@@ -53,7 +54,7 @@ export const HINT_COPY: HintCopy = {
 
 /** 企画・要件定義などの画面の相談の文 */
 export const PHASE_HINT_COPY: HintCopy = {
-  intro: "AI は考えるための問いとヒントだけを出します。文章は自分で書きます",
+  intro: `AI は考えるための問いとヒントだけを出します。文章は自分で書きます。${PHASE_HINT_COUNT_NOTE}`,
   notice: PHASE_HINT_AI_NOTICE,
   empty:
     "迷っているところを書いて「送る」を押してください。保存した最新の文章と AI が見る基準を読んで、考えるための問いや、作るものの絞り方のヒントを返します。",

@@ -7,7 +7,7 @@ import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
 import { requireUser } from "@/lib/auth";
 import { PHASE_IDS, getPhase, isPhaseId } from "@/lib/content/phase";
 import { dateTimeInTokyo } from "@/lib/dates";
-import { RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepLink, remainingDaysLabel } from "@/lib/development";
+import { DAILY_REVIEW_LIMIT, RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepLink, remainingDaysLabel } from "@/lib/development";
 import { loadMyDevelopment } from "../load-development";
 import { PhaseEditor } from "./phase-editor";
 import { PhaseHint } from "./phase-hint";
@@ -129,6 +129,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
             criteria={criteria}
             next={next}
             listedLatestId={status.latest?.id ?? null}
+            reviewDailyLimit={DAILY_REVIEW_LIMIT}
           />
         </section>
 

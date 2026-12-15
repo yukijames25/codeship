@@ -96,6 +96,11 @@ type Message = { text: string; tone: "info" | "error" } | null;
 
 /** 保存中にレビューを押したとき（保存が終わってから続けて頼む）のお知らせ */
 export const REVIEW_QUEUED = "保存が終わったら、続けて AI のレビューを頼みます";
+/** 保存とレビューのボタンの下にいつも出す、レビューの回数（相談とは別に数える。F5） */
+export function reviewLimitNote(limit: number): string {
+  return `AI のレビューは、企画〜振り返りを合わせて1日${limit}回までです。「AI に相談」の回数とは別に数えます`;
+}
+
 /** 保存できたが、下の「保存した版」にまだ出ていないときのお知らせ（F2） */
 export const LIST_PENDING = "下の「保存した版」に出るまで、数秒かかることがあります";
 /** LIST_SLOW_MS たっても一覧に出ないときのお知らせ */
@@ -343,6 +348,8 @@ export interface PhaseEditorViewProps {
   view: EditorView;
   /** ひな形の形。読めなければ null（まとめて書く形だけ。切りかえを出さない） */
   shape: TemplateShape | null;
+  /** AI のレビューの1日の上限（DAILY_REVIEW_LIMIT） */
+  reviewDailyLimit: number;
   onChange: (value: string) => void;
   onFormChange: (values: FormValues) => void;
   onUseForm: () => void;
@@ -385,6 +392,7 @@ export function PhaseEditorView({
   next,
   view,
   shape,
+  reviewDailyLimit,
   onChange,
   onFormChange,
   onUseForm,
@@ -451,14 +459,17 @@ export function PhaseEditorView({
       </div>
 
       {!locked && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="btn btn-primary" onClick={onSave} disabled={busy !== null}>
-            保存
-          </button>
-          {/* 保存中も押せる（保存が終わってから続けて頼む）。レビュー中だけ押せない */}
-          <button type="button" className="btn btn-secondary" onClick={onReview} disabled={busy === "review"}>
-            AI にレビューしてもらう
-          </button>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="btn btn-primary" onClick={onSave} disabled={busy !== null}>
+              保存
+            </button>
+            {/* 保存中も押せる（保存が終わってから続けて頼む）。レビュー中だけ押せない */}
+            <button type="button" className="btn btn-secondary" onClick={onReview} disabled={busy === "review"}>
+              AI にレビューしてもらう
+            </button>
+          </div>
+          <p className="meta">{reviewLimitNote(reviewDailyLimit)}</p>
         </div>
       )}
       {reviewQueued && !locked && (
@@ -625,6 +636,8 @@ export interface PhaseEditorProps {
   next: NextLink;
   /** 下の「保存した版」に出ている最新の版の id（ページの描き直しで変わる）。無ければ null */
   listedLatestId: string | null;
+  /** AI のレビューの1日の上限（DAILY_REVIEW_LIMIT。クライアントから development.ts を読まないため渡す） */
+  reviewDailyLimit: number;
 }
 
 /** フェーズの書く欄（クライアント）。保存していない変更は localStorage に下書きとして残す。 */
@@ -638,6 +651,7 @@ export function PhaseEditor({
   criteria,
   next,
   listedLatestId,
+  reviewDailyLimit,
 }: PhaseEditorProps) {
   const key = draftKey(userId, phase);
   const shape = useMemo(() => safeParseTemplate(template), [template]);
@@ -732,6 +746,7 @@ export function PhaseEditor({
       criteria={criteria}
       next={next}
       shape={shape}
+      reviewDailyLimit={reviewDailyLimit}
       onChange={onChange}
       onFormChange={onFormChange}
       onUseForm={onUseForm}

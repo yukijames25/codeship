@@ -11,6 +11,7 @@ import {
   HintAnswerText,
   HintPanelView,
   PHASE_HINT_COPY,
+  HINT_COPY,
   canSend,
   hintConversationKey,
   hintReducer,
@@ -516,5 +517,24 @@ describe("企画などの相談（phase 付き）", () => {
     expect(html).not.toContain(HINT_INTRO);
     expect(html).not.toContain(HINT_AI_NOTICE);
     expect(html).not.toContain("プロジェクトのコード");
+  });
+
+  it("企画などの相談の説明に、回数は実装の相談と合わせて1日30回で、レビューでは減らないことを書く", () => {
+    const note = "相談の回数は、実装の画面の相談と合わせて1日30回です。AI のレビューでは減りません";
+    expect(PHASE_HINT_COPY.intro).toContain(note);
+    const html = renderToStaticMarkup(
+      <HintPanelView
+        state={initialHintState}
+        draft=""
+        onDraft={() => {}}
+        onSend={() => {}}
+        onReset={() => {}}
+        copy={PHASE_HINT_COPY}
+      />,
+    );
+    expect(html).toContain(note);
+    // 実装の画面の説明は変えない
+    expect(HINT_COPY.intro).toBe("AI はヒントだけを出します。コードは自分で書きます");
+    expect(HINT_COPY.intro).not.toContain("回数");
   });
 });
