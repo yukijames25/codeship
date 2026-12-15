@@ -20,6 +20,7 @@ import {
   reviewIfReady,
   saveAndClearDraft,
   scheduleListSlow,
+  startListSlowTimer,
   LIST_SLOW_MS,
   type PhaseEditorViewProps,
 } from "@/app/development/[phase]/phase-editor";
@@ -467,7 +468,7 @@ describe("PhaseEditor", () => {
       expect(t.state.message).toEqual({ text: "保存できませんでした", tone: "error" });
     });
 
-    it("保存中に書き足したら、待っていたレビューは「先に保存してください」で断る", async () => {
+    it("保存中に書き足したら、待っていたレビューは「保存しました。そのあと書き足した分を、先に保存してください」で断る", async () => {
       const answer = pendingSave();
       const t = harness("# ひな形", null);
       t.refs.body.current = "企画A";
@@ -479,7 +480,11 @@ describe("PhaseEditor", () => {
       answer({ ok: true, id: "a1" });
       await saving;
       expect(reviewArtifact).not.toHaveBeenCalled();
-      expect(t.actions.at(-1)).toEqual({ type: "reviewBlocked", message: "先に保存してください" });
+      // 「保存しました」が消えて失敗に見えないよう、保存できたことも書く
+      expect(t.actions.at(-1)).toEqual({
+        type: "reviewBlocked",
+        message: "保存しました。そのあと書き足した分を、先に保存してください",
+      });
       expect(t.state.reviewQueued).toBe(false);
       expect(t.state.busy).toBeNull();
     });
@@ -739,6 +744,7 @@ describe("書く欄に、項目ごとの欄をつなぐ", () => {
 describe("保存した版が一覧に出るまでのお知らせ（F2）", () => {
   const PENDING = "下の「保存した版」に出るまで、数秒かかることがあります";
   const SLOW = "下の「保存した版」が変わらないときは、ページを開き直してください";
+  const AFTER_REVIEW = "下の「保存した版」に出るのは、レビューが終わってからになることがあります";
   const saving = (listed: string | null) =>
     editorReducer(editorReducer(initialEditorState("本文", null, FREE_VIEW, listed), { type: "change", body: "企画A" }), {
       type: "saveStart",
@@ -778,10 +784,11 @@ describe("保存した版が一覧に出るまでのお知らせ（F2）", () =>
     expect(s.pendingListId).toBeNull();
   });
 
-  it("レビューを押しても、一覧のお知らせは消えない", () => {
+  it("レビューを押しても、一覧のお知らせは消えない（レビュー中は、レビューのあとに出ると知らせる）", () => {
     let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
     s = editorReducer(s, { type: "reviewStart" });
-    expect(html(s)).toContain(PENDING);
+    expect(html(s)).toMatch(statusP(AFTER_REVIEW));
+    expect(html(s)).not.toContain(PENDING);
     s = editorReducer(s, { type: "reviewDone", outcome: { review: { status: "unavailable", message: "x" } } });
     expect(html(s)).toContain(PENDING);
   });
@@ -821,6 +828,81 @@ describe("保存した版が一覧に出るまでのお知らせ（F2）", () =>
     }
   });
 
+  it("「保存しました」のあとに、一覧のお知らせを出す", () => {
+    const s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    const out = html(s);
+    expect(out.indexOf("保存しました")).toBeLessThan(out.indexOf(PENDING));
+  });
+
+  it("レビュー中は、開き直すようには知らせない（待っているレビューが消えるため）", () => {
+    let s = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    s = editorReducer(s, { type: "reviewStart" });
+    // レビュー中に届いた知らせは無視する
+    expect(editorReducer(s, { type: "listSlow", id: "b" })).toBe(s);
+    expect(html(s)).not.toContain(SLOW);
+    // 先に「開き直して」が出ていても、レビューを押したら引っこめる
+    let t = editorReducer(saving("a"), { type: "saveDone", sent: "企画A", result: { ok: true, id: "b" } });
+    t = editorReducer(t, { type: "listSlow", id: "b" });
+    expect(html(t)).toContain(SLOW);
+    t = editorReducer(t, { type: "reviewStart" });
+    expect(t.listSlow).toBe(false);
+    expect(html(t)).not.toContain(SLOW);
+    expect(html(t)).toContain(AFTER_REVIEW);
+  });
+
+  it("保存のすぐあとのレビュー（F1 の待ち）が 15 秒をこえても、レビュー中は「開き直して」を出さない", async () => {
+    vi.useFakeTimers();
+    try {
+      let answerReview!: (v: Awaited<ReturnType<typeof reviewArtifact>>) => void;
+      let answerSave!: (v: Awaited<ReturnType<typeof saveArtifact>>) => void;
+      vi.mocked(saveArtifact).mockImplementation(() => new Promise((r) => (answerSave = r)));
+      vi.mocked(reviewArtifact).mockImplementation(() => new Promise((r) => (answerReview = r)));
+      let s = initialEditorState("本文", null, FREE_VIEW, "a");
+      // PhaseEditor の effect と同じく、pendingListId か「レビュー中か」が変わったら時計をかけ直す
+      let stop: (() => void) | undefined;
+      let deps = "";
+      const dispatch = (a: EditorAction) => {
+        s = editorReducer(s, a);
+        const next = `${s.pendingListId}|${s.busy === "review"}`;
+        if (next === deps) return;
+        deps = next;
+        stop?.();
+        stop = startListSlowTimer(s, dispatch);
+      };
+      const refs = {
+        body: { current: "企画A" },
+        saved: { current: null as string | null },
+        busy: { current: null as "save" | "review" | null },
+        reviewQueued: { current: false },
+      };
+      const h = editorHandlers({ phase: "plan", draftKeyName: draftKey("u1", "plan"), reviewMax: REVIEW_BODY_MAX, refs, dispatch, flushDraft: () => {} });
+      dispatch({ type: "change", body: "企画A" });
+      const saving = h.onSave();
+      await h.onReview(); // 保存中に押す → 保存のあと続けて頼む
+      answerSave({ ok: true, id: "b" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reviewArtifact).toHaveBeenCalledTimes(1);
+      expect(s.busy).toBe("review");
+      expect(html(s)).toContain(AFTER_REVIEW);
+      // レビューが 15 秒をこえても、開き直すようには言わない
+      await vi.advanceTimersByTimeAsync(LIST_SLOW_MS + 5_000);
+      expect(s.listSlow).toBe(false);
+      expect(html(s)).not.toContain(SLOW);
+      // レビューが終わったら、そこから数え直す
+      answerReview({ ok: true, review: { status: "unavailable", message: "いまは無理" } });
+      await saving;
+      expect(s.busy).toBeNull();
+      expect(html(s)).toContain(PENDING);
+      await vi.advanceTimersByTimeAsync(LIST_SLOW_MS - 1);
+      expect(html(s)).not.toContain(SLOW);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(html(s)).toContain(SLOW);
+      stop?.();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("15秒は LIST_SLOW_MS", () => {
     expect(LIST_SLOW_MS).toBe(15_000);
   });
@@ -836,5 +918,11 @@ describe("レビューの回数（F5）", () => {
     expect(renderEditor()).toContain(LIMIT);
     // 閉じているフェーズでは出さない（ボタンが無い）
     expect(renderView({ reviewDailyLimit: 20, locked: true })).not.toContain(LIMIT);
+  });
+
+  it("振り返り（「AI に相談」が無い画面）では、相談の文を付けない", () => {
+    const html = renderEditor({ phase: "retro" });
+    expect(html).toContain("AI のレビューは、企画〜振り返りを合わせて1日20回までです<");
+    expect(html).not.toContain("「AI に相談」の回数とは別に数えます");
   });
 });

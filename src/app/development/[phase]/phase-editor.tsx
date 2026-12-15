@@ -96,17 +96,25 @@ type Message = { text: string; tone: "info" | "error" } | null;
 
 /** 保存中にレビューを押したとき（保存が終わってから続けて頼む）のお知らせ */
 export const REVIEW_QUEUED = "保存が終わったら、続けて AI のレビューを頼みます";
-/** 保存とレビューのボタンの下にいつも出す、レビューの回数（相談とは別に数える。F5） */
-export function reviewLimitNote(limit: number): string {
-  return `AI のレビューは、企画〜振り返りを合わせて1日${limit}回までです。「AI に相談」の回数とは別に数えます`;
+/**
+ * 保存とレビューのボタンの下にいつも出す、レビューの回数（相談とは別に数える。F5）。
+ * 「AI に相談」の無い画面（振り返り）では、相談の文を付けない。
+ */
+export function reviewLimitNote(limit: number, consult = true): string {
+  const head = `AI のレビューは、企画〜振り返りを合わせて1日${limit}回までです`;
+  return consult ? `${head}。「AI に相談」の回数とは別に数えます` : head;
 }
 
 /** 保存できたが、下の「保存した版」にまだ出ていないときのお知らせ（F2） */
 export const LIST_PENDING = "下の「保存した版」に出るまで、数秒かかることがあります";
-/** LIST_SLOW_MS たっても一覧に出ないときのお知らせ */
+/** レビュー中は一覧の描き直しがレビューのあとになるので、そのことを知らせる（開き直すようには言わない） */
+export const LIST_AFTER_REVIEW = "下の「保存した版」に出るのは、レビューが終わってからになることがあります";
+/** LIST_SLOW_MS たっても一覧に出ないときのお知らせ（レビュー中は出さない。開き直すと待っているレビューが消えるため） */
 export const LIST_SLOW = "下の「保存した版」が変わらないときは、ページを開き直してください";
-/** 一覧に出るのをこれだけ待っても出なければ、LIST_SLOW に変える */
+/** 一覧に出るのをこれだけ待っても出なければ、LIST_SLOW に変える（レビューが終わってから数え直す） */
 export const LIST_SLOW_MS = 15_000;
+/** 保存中に押したレビューを、保存のあとに書き足していたので頼まなかったとき（保存はできている） */
+export const SAVED_BUT_CHANGED = "保存しました。そのあと書き足した分を、先に保存してください";
 const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
 const REVIEW_FAILED = "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください";
 
@@ -189,7 +197,7 @@ export interface EditorState {
   listedLatestId: string | null;
   /** 保存できたが、まだ一覧（listedLatestId）に出ていない版の id。出ていれば null */
   pendingListId: string | null;
-  /** pendingListId が LIST_SLOW_MS たっても一覧に出ない */
+  /** pendingListId が LIST_SLOW_MS たっても一覧に出ない（レビュー中は数えない） */
   listSlow: boolean;
 }
 
@@ -278,8 +286,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     // 頼めるかどうかは editorHandlers の onReview が1回だけ決める。reducer は決まったことを映すだけ
     case "reviewBlocked":
       return { ...state, reviewQueued: false, message: { text: action.message, tone: "error" } };
+    // レビュー中は一覧の描き直しがレビューのあとになる。開き直すようには言わず、終わってから数え直す
     case "reviewStart":
-      return { ...state, busy: "review", reviewQueued: false, message: null, review: null };
+      return { ...state, busy: "review", reviewQueued: false, message: null, review: null, listSlow: false };
     case "reviewDone":
       return "review" in action.outcome
         ? { ...state, busy: null, review: action.outcome.review }
@@ -293,19 +302,47 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       }
       return { ...state, listedLatestId: action.id };
     case "listSlow":
-      if (action.id !== state.pendingListId || state.listSlow) return state;
+      if (action.id !== state.pendingListId || state.listSlow || state.busy === "review") return state;
       return { ...state, listSlow: true };
   }
 }
 
-/** id の版が LIST_SLOW_MS たっても一覧に出なければ listSlow を送る。返す関数で止める（effect の後始末） */
+/**
+ * id の版が LIST_SLOW_MS たっても一覧に出なければ listSlow を送る。返す関数で止める（effect の後始末）。
+ * レビュー中は呼ばない（PhaseEditor の effect。レビューが終わったら、そこから数え直す）
+ */
 export function scheduleListSlow(id: string, dispatch: (action: EditorAction) => void): () => void {
   const timer = setTimeout(() => dispatch({ type: "listSlow", id }), LIST_SLOW_MS);
   return () => clearTimeout(timer);
 }
 
-/** 一覧のお知らせ。まだ出ていない → pending、長く出ない → slow */
-export type ListNote = "pending" | "slow" | null;
+/**
+ * 「開き直して」の時計を動かすか（PhaseEditor の effect が、pendingListId と レビュー中か が変わるたびに呼ぶ）。
+ * レビュー中は動かさない（一覧の描き直しはレビューのあとになり、開き直すと待っているレビューが消える）。
+ * レビューが終わったら、そこから LIST_SLOW_MS を数え直す。返す関数で止める
+ */
+export function startListSlowTimer(
+  state: Pick<EditorState, "pendingListId" | "busy">,
+  dispatch: (action: EditorAction) => void,
+): (() => void) | undefined {
+  if (state.pendingListId === null || state.busy === "review") return undefined;
+  return scheduleListSlow(state.pendingListId, dispatch);
+}
+
+/** 一覧のお知らせ。まだ出ていない → pending、レビュー中 → afterReview、長く出ない → slow */
+export type ListNote = "pending" | "afterReview" | "slow" | null;
+
+function listNoteOf(state: EditorState): ListNote {
+  if (state.pendingListId === null) return null;
+  if (state.busy === "review") return "afterReview";
+  return state.listSlow ? "slow" : "pending";
+}
+
+const LIST_NOTE_TEXT: Record<Exclude<ListNote, null>, string> = {
+  pending: LIST_PENDING,
+  afterReview: LIST_AFTER_REVIEW,
+  slow: LIST_SLOW,
+};
 
 /** 状態から、見た目に渡すもの（ボタンを押せるかは busy で決まる）。 */
 export function editorViewState(
@@ -316,7 +353,7 @@ export function editorViewState(
   "body" | "dirty" | "restored" | "busy" | "message" | "review" | "view" | "reviewQueued" | "listNote"
 > {
   return {
-    listNote: state.pendingListId === null ? null : state.listSlow ? "slow" : "pending",
+    listNote: listNoteOf(state),
     reviewQueued: state.reviewQueued,
     view: state.view,
     body: state.body,
@@ -350,6 +387,8 @@ export interface PhaseEditorViewProps {
   shape: TemplateShape | null;
   /** AI のレビューの1日の上限（DAILY_REVIEW_LIMIT） */
   reviewDailyLimit: number;
+  /** この画面に「AI に相談」がある（振り返りには無い）。回数の文に「相談とは別」を付けるか */
+  consult?: boolean;
   onChange: (value: string) => void;
   onFormChange: (values: FormValues) => void;
   onUseForm: () => void;
@@ -393,6 +432,7 @@ export function PhaseEditorView({
   view,
   shape,
   reviewDailyLimit,
+  consult = true,
   onChange,
   onFormChange,
   onUseForm,
@@ -469,7 +509,7 @@ export function PhaseEditorView({
               AI にレビューしてもらう
             </button>
           </div>
-          <p className="meta">{reviewLimitNote(reviewDailyLimit)}</p>
+          <p className="meta">{reviewLimitNote(reviewDailyLimit, consult)}</p>
         </div>
       )}
       {reviewQueued && !locked && (
@@ -488,15 +528,15 @@ export function PhaseEditorView({
           保存しています…
         </p>
       )}
-      {/* 保存しました・エラー（message）とは別に持つ。レビューを押しても消さない（D6） */}
-      {listNote && !locked && (
-        <p role="status" className="meta">
-          {listNote === "slow" ? LIST_SLOW : LIST_PENDING}
-        </p>
-      )}
       {message && (
         <p role={message.tone === "error" ? "alert" : "status"} className={message.tone === "error" ? "text-ng" : ""}>
           {message.text}
+        </p>
+      )}
+      {/* 保存しました・エラー（message）とは別に持ち、そのあとに出す。レビューを押しても消さない（D6） */}
+      {listNote && !locked && (
+        <p role="status" className="meta">
+          {LIST_NOTE_TEXT[listNote]}
         </p>
       )}
 
@@ -583,7 +623,13 @@ export function editorHandlers({
     }
     if (refs.reviewQueued.current) {
       refs.reviewQueued.current = false;
-      if (saved) await onReview();
+      if (!saved) return;
+      // 保存を待つあいだに書き足していたら頼まない。「保存しました」が消えて失敗に見えないよう、保存できたことも書く
+      if (reviewBlockMessage(refs.body.current, refs.saved.current, reviewMax) === NOT_SAVED) {
+        dispatch({ type: "reviewBlocked", message: SAVED_BUT_CHANGED });
+        return;
+      }
+      await onReview();
     }
   }
 
@@ -687,11 +733,12 @@ export function PhaseEditor({
   useEffect(() => {
     dispatch({ type: "listed", id: listedLatestId });
   }, [listedLatestId]);
-  // 保存した版が長く一覧に出なければ、開き直すように知らせる
-  useEffect(() => {
-    if (state.pendingListId === null) return;
-    return scheduleListSlow(state.pendingListId, dispatch);
-  }, [state.pendingListId]);
+  // 保存した版が長く一覧に出なければ、開き直すように知らせる（レビュー中は数えない。startListSlowTimer）
+  const reviewing = state.busy === "review";
+  useEffect(
+    () => startListSlowTimer({ pendingListId: state.pendingListId, busy: reviewing ? "review" : null }, dispatch),
+    [state.pendingListId, reviewing],
+  );
 
   const persist = useCallback((value: string) => writeDraft(key, value), [key]);
   const draft = useDebouncedCallback(persist, DRAFT_DELAY_MS);
@@ -747,6 +794,8 @@ export function PhaseEditor({
       next={next}
       shape={shape}
       reviewDailyLimit={reviewDailyLimit}
+      // 振り返りには「AI に相談」が無い（page.tsx の PhaseHint は振り返りで出さない）
+      consult={phase !== "retro"}
       onChange={onChange}
       onFormChange={onFormChange}
       onUseForm={onUseForm}

@@ -76,6 +76,13 @@ describe("StructuredForm", () => {
     }
   });
 
+  it("文で書く項目（振り返りの「何が起きた？」など）には、「1行に1つ」の説明を出さない", () => {
+    const html = render("retro");
+    expect(html).not.toContain("いくつかあるときは");
+    const [id] = labelFor(html, "何が起きた？");
+    expect(tagWithId(html, id)).not.toContain("aria-describedby");
+  });
+
   it("設計: まとまりごとに名前の欄と「消す」、節に「＋ もう1つ足す」", () => {
     const html = render("design");
     expect(labelFor(html, "画面の名前")).toHaveLength(2);
@@ -116,14 +123,18 @@ describe("StructuredForm", () => {
   });
 
   it("タスク分解: 3つの数が入ると、合計と残り日数の比べを欄の下に出す", () => {
-    const live = /<p aria-live="polite" class="meta">([^<]*)<\/p>/;
-    expect(render("tasks").match(live)?.[1]).toBe("");
+    // 1 字打つたびに読み上げないよう aria-live にはせず、3 つの欄の説明（aria-describedby）として結ぶ
+    const note = /<p id="([^"]+)" class="meta">([^<]*)<\/p>/;
+    expect(render("tasks").match(note)?.[2]).toBe("");
     const html = render("tasks", (v) => setValue(v, "root.p0", ["50", "30", "15"]));
-    expect(html.match(live)?.[1]).toBe("試作と本番化で、合わせて 45 日です。残り日数より 5 日少ないので、5 日は予備になります");
+    const m = html.match(note)!;
+    expect(m[2]).toBe("試作と本番化で、合わせて 45 日です。残り日数より 5 日少ないので、5 日は予備になります");
+    expect(html).not.toContain("aria-live");
+    expect(count(html, `aria-describedby="${m[1]}"`)).toBe(3);
     // 書き込む所の下（表より前）
     expect(html.indexOf("合わせて 45 日")).toBeLessThan(html.indexOf("＋ 行を足す"));
     // 要件定義の画面の数には出さない
-    expect(render("requirements", (v) => setValue(v, "s3.h", ["3"]))).not.toContain("aria-live");
+    expect(render("requirements", (v) => setValue(v, "s3.h", ["3"]))).not.toContain("合わせて");
   });
 
   it("要件定義: 見出しの書き込む所の aria-label は「全部で（画面）」", () => {

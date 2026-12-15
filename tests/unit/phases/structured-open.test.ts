@@ -279,6 +279,16 @@ describe("崩れた本文（企画）", () => {
       expectRoundTrip(shape, built);
     }
   });
+  it("文で書く項目（振り返り）は、続きの行の「- 」を取らずに欄へ戻し、往復で変わらない", () => {
+    const { shape } = setup("retro");
+    for (const value of ["ボタンが動かなかった\nコンソールに赤い文", "A\n- 箇条書きで書いた", "- 再読み込み\n- 調べた"]) {
+      const built = fieldsToBody(shape, { ...emptyValues(shape), "s1.p0": value });
+      const opened = valuesOf(bodyToFields(shape, built));
+      expect(opened["s1.p0"], value).toBe(value);
+      expect(fieldsToBody(shape, opened), value).toBe(built);
+      expectRoundTrip(shape, built);
+    }
+  });
   it("見出しの（…）を消した見出しも当たる", () => {
     expect(valuesOf(open("plan", "## 困りごと\nあ\n"))["s0.p0"]).toBe("あ");
   });

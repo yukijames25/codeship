@@ -138,6 +138,10 @@ export interface BlankRow {
 /**
  * 書き込む所を、1 つの欄ごとの「前の語・後の語」にする（見た目だけ。本文の形は変えない。F3 の D7）。
  * 語の切り方は blankAriaLabel と同じ。「残り日数: ○ 日（試作 ○ 日…」→ 残り日数／日、試作／日…
+ * 前の語は ○ の直前の 1 語、後の語は直後の 1 語だけを出す（それより前後の文は画面に出さない）。
+ * 今のひな形（要件定義の「画面（全部で ○ 画面）」・タスク分解の「残り日数…」）は、どの ○ も前後 1 語ずつで
+ * 文が全部出る。○ の間に 2 語以上の文があるひな形を足すときは、ここを直す
+ * （tests/unit/phases/structured-blanks.test.ts の「今のひな形の書き込む所は、語を落とさない」が知らせる）。
  */
 export function blankRows(pieces: string[]): BlankRow[] {
   return pieces.slice(1).map((_, i) => ({
@@ -451,11 +455,33 @@ function listLines(value: string, ordered: boolean): string[] {
 }
 
 /**
- * 項目の行（F4 の D9）。空でない行が 1 行なら「- 名前: 行」。2 行以上なら「- 名前:」のあとに
+ * 「1 行に 1 つ」を書く項目の名前（F4 の D9・D11 はこの項目だけに効かせる）。
+ * 設計の「データ」の 項目・例 と、企画の「作るアプリ」の 入力するもの・一覧にするもの・保存するもの。
+ * 振り返りの「何が起きた？」などは文で答える項目なので入れない（2 行でも 1 つの箇条書きの続きのまま）。
+ * ひな形は変えないので、名前はここに決めて書く（ひな形の名前を変えたら、こことテストを一緒に直す）。
+ */
+const LIST_ITEM_LABELS: ReadonlySet<string> = new Set(["項目", "例", "入力するもの", "一覧にするもの", "保存するもの"]);
+
+/** 「1 行に 1 つ」を書く項目か（D9・D11）。そうでない項目は文で書く */
+export function isListItem(label: string): boolean {
+  return LIST_ITEM_LABELS.has(headingKey(label));
+}
+
+/** 文で書く項目の行。「- 名前: 1行目」、2 行目からは頭に空白 2 つの続きの行（1 行目が箇条書きなら名前の行を分ける） */
+function proseItemLines(label: string, value: string): string[] {
+  const lines = value.split("\n").filter((l) => !isBlankLine(l));
+  if (lines.length === 0) return [`- ${label}:`];
+  if (MARKER.test(lines[0].trimStart())) return [`- ${label}:`, ...lines.map((l) => `  ${l}`)];
+  return [`- ${label}: ${lines[0].trimStart()}`, ...lines.slice(1).map((l) => `  ${l}`)];
+}
+
+/**
+ * 項目の行（F4 の D9。isListItem の項目だけ）。空でない行が 1 行なら「- 名前: 行」。2 行以上なら「- 名前:」のあとに
  * 行ごとに「  - 行」（一覧の欄と同じく 1 行に 1 つ）。行の頭の - * + は 1 つ取る。
  * 番号の行と空白で始まる行は、頭に空白 2 つを付けてそのまま（入れ子・番号を残す）。
  */
 function itemLines(label: string, value: string): string[] {
+  if (!isListItem(label)) return proseItemLines(label, value);
   const lines = value.split("\n").filter((l) => !isBlankLine(l));
   if (lines.length === 1) {
     // 取ったあとも記号で始まる行（「- - 名前」「1. 日付」）は、下の入れ子の形にする（開き直しても同じ本文に戻るように）
@@ -866,9 +892,11 @@ function splitBody(shape: TemplateShape, body: string): FormValues {
       if (!isBlankLine(line) && /^[ \t]/.test(line)) {
         // 字下げを取り、頭の - * + を 1 つ取る（itemLines で付けた記号。欄には打った行だけを戻す。D10）。
         // 取ったあとも記号で始まる行（「- - 名前」「- 1. 日付」）は、取らずにそのまま（組み立て直して同じ本文に戻るように）
+        // 文で書く項目（isListItem でない）は字下げを取るだけ（D10 は「1 行に 1 つ」の項目だけ）
         const rest = line.replace(/^(?: {1,2}|\t)/, "");
         const unmarked = rest.replace(BULLET, "");
-        mode.slot.lines.push(/^[ \t]/.test(rest) || MARKER.test(unmarked) ? rest : unmarked);
+        const listy = mode.slot.part.kind === "item" && isListItem(mode.slot.part.label);
+        mode.slot.lines.push(!listy || /^[ \t]/.test(rest) || MARKER.test(unmarked) ? rest : unmarked);
         continue;
       }
       mode = null;

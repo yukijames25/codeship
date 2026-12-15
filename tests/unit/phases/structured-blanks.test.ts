@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadAllPhases } from "@/lib/content/phase";
-import { blankRows, daysNote, parseTemplate } from "@/lib/phases/structured";
+import { blankRows, daysNote, headingKey, parseTemplate, type Part } from "@/lib/phases/structured";
 
 const TASKS = ["残り日数: ", " 日（試作 ", " 日 + 本番化 ", " 日）"];
 const SCREENS = ["画面（全部で ", " 画面）"];
@@ -19,6 +19,41 @@ describe("blankRows（書き込む所を 1 つずつの行にする）", () => {
     const tasks = parseTemplate(loadAllPhases().find((p) => p.id === "tasks")!.template);
     const part = tasks.root.parts[0];
     expect(part.kind === "blanks" && blankRows(part.pieces).map((r) => r.before)).toEqual(["残り日数", "試作", "本番化"]);
+  });
+
+  it("今のひな形の書き込む所は、語を落とさない（○ の前後 1 語ずつで、文が全部出る）", () => {
+    // blankRows は ○ の直前の 1 語と直後の 1 語だけを出す。それより多い語があるひな形を足したら、blankRows を直す
+    const words = (s: string) => s.split(/[\s（）()：:+、,]+/).filter(Boolean);
+    let checked = 0;
+    for (const phase of loadAllPhases()) {
+      const shape = parseTemplate(phase.template);
+      const found: { pieces: string[]; heading: string | null }[] = [];
+      const collect = (parts: Part[]) => {
+        for (const p of parts) if (p.kind === "blanks") found.push({ pieces: p.pieces, heading: null });
+      };
+      collect(shape.root.parts);
+      for (const sec of shape.sections) {
+        if (sec.headingPieces) found.push({ pieces: sec.headingPieces, heading: sec.heading });
+        collect(sec.parts);
+        sec.subsections.forEach((sub) => collect(sub.parts));
+        if (sec.repeat) collect(sec.repeat.parts);
+      }
+      for (const { pieces, heading } of found) {
+        checked++;
+        const last = pieces.length - 1;
+        pieces.forEach((piece, i) => {
+          const n = words(piece).length;
+          if (i === 0) {
+            // 見出しの書き込む所は、最初の語までが見出し（legend の headingKey）に出る
+            const shown = heading ? words(headingKey(heading)).length + 1 : 1;
+            expect(n, `${phase.id}: 「${piece}」`).toBeLessThanOrEqual(shown);
+          } else {
+            expect(n, `${phase.id}: 「${piece}」`).toBeLessThanOrEqual(i === last ? 1 : 2);
+          }
+        });
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(2);
   });
 
   it("前や後ろに語が無ければ空", () => {

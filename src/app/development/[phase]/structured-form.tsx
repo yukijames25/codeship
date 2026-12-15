@@ -7,6 +7,7 @@ import {
   daysNote,
   headingKey,
   isDaysRows,
+  isListItem,
   isEntryEmpty,
   type Container,
   type FormValues,
@@ -27,7 +28,7 @@ import {
 } from "@/lib/phases/structured-values";
 
 export const LIST_HELP = "1行に1つ書きます。行の頭の「-」は要りません";
-/** 項目の欄の説明。2 行以上は行ごとに箇条書きになる（F4 の D9・D11） */
+/** 「1 行に 1 つ」を書く項目（isListItem）の欄の説明。2 行以上は行ごとに箇条書きになる（F4 の D9・D11）。文で書く項目には出さない */
 export const ITEM_HELP = "いくつかあるときは、1行に1つ書きます。行の頭の「-」は要りません";
 export const ORDERED_LIST_HELP = "1行に1つ書きます。番号は自動でつきます";
 export const REMOVE_CONFIRM = "この欄に書いた文も消えます。消しますか？";
@@ -81,7 +82,7 @@ function describe(part: Part, fallbackLabel: string): { label: string; help: str
     case "text":
       return part.hint ? { label: part.hint, help: null, placeholder: null } : { label: fallbackLabel, help: null, placeholder: null };
     case "item":
-      return { label: part.label, help: ITEM_HELP, placeholder: null };
+      return { label: part.label, help: isListItem(part.label) ? ITEM_HELP : null, placeholder: null };
     case "list":
       return { label: part.label ?? fallbackLabel, help: listHelp(part), placeholder: null };
     default:
@@ -176,6 +177,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
   function blanksField(key: string, pieces: string[], current: string[], set: (v: string[]) => void) {
     const rows = blankRows(pieces);
     const days = isDaysRows(rows);
+    const noteId = idOf(`${key}.days`);
     return (
       <div key={key} className="space-y-2">
         {rows.map((row, i) => (
@@ -186,6 +188,7 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
               inputMode="numeric"
               id={idOf(`${key}.${i}`)}
               aria-label={blankAriaLabel(pieces, i)}
+              aria-describedby={days ? noteId : undefined}
               value={current[i] ?? ""}
               onChange={(e) => set(rows.map((_, j) => (j === i ? e.target.value : (current[j] ?? ""))))}
               className="field min-w-0"
@@ -194,9 +197,10 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
             {row.after && <span>{row.after}</span>}
           </div>
         ))}
-        {/* 試作と本番化の合計と残り日数の比べ（D8）。入れ物はいつも置いておき、文だけを入れる */}
+        {/* 試作と本番化の合計と残り日数の比べ（D8）。1 字打つたびに読み上げないよう aria-live にはせず、
+            欄の説明（aria-describedby）として結ぶ（次の欄へ移ったときに読まれる） */}
         {days && (
-          <p aria-live="polite" className="meta">
+          <p id={noteId} className="meta">
             {daysNote(rows, current) ?? ""}
           </p>
         )}
