@@ -94,6 +94,8 @@ type Busy = "save" | "review" | null;
 export type NextLink = { href: string; label: string };
 type Message = { text: string; tone: "info" | "error" } | null;
 
+/** 保存中にレビューを押したとき（保存が終わってから続けて頼む）のお知らせ */
+export const REVIEW_QUEUED = "保存が終わったら、続けて AI のレビューを頼みます";
 const SAVE_FAILED = "保存できませんでした。時間をおいてもう一度お試しください";
 const REVIEW_FAILED = "いまは AI のレビューを受けられませんでした。時間をおいてもう一度お試しください";
 
@@ -170,6 +172,8 @@ export interface EditorState {
   review: ShownReview | null;
   /** 書き方（項目ごと／まとめて） */
   view: EditorView;
+  /** 保存中にレビューが押され、保存が終わってから頼む（表示用。頼むかは editorHandlers が refs で決める） */
+  reviewQueued: boolean;
 }
 
 export type EditorAction =
@@ -181,6 +185,7 @@ export type EditorAction =
   | { type: "useFree" }
   | { type: "useForm"; opened: OpenResult }
   | { type: "saveStart" }
+  | { type: "reviewQueued" }
   | { type: "saveDone"; sent: string; result: SaveArtifactResult }
   | { type: "saveError" }
   | { type: "reviewBlocked"; message: string }
@@ -189,7 +194,17 @@ export type EditorAction =
   | { type: "reviewError" };
 
 export function initialEditorState(initial: string, saved: string | null, view: EditorView = FREE_VIEW): EditorState {
-  return { body: initial, saved, initial, restored: false, busy: null, message: null, review: null, view };
+  return {
+    body: initial,
+    saved,
+    initial,
+    restored: false,
+    busy: null,
+    message: null,
+    review: null,
+    view,
+    reviewQueued: false,
+  };
 }
 
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -212,22 +227,27 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "saveStart":
       if (state.busy) return state;
       return { ...state, busy: "save", message: null };
+    case "reviewQueued":
+      return { ...state, reviewQueued: true };
     case "saveDone":
-      if (!action.result.ok) return { ...state, busy: null, message: { text: action.result.message, tone: "error" } };
+      if (!action.result.ok) {
+        return { ...state, busy: null, reviewQueued: false, message: { text: action.result.message, tone: "error" } };
+      }
       return {
         ...state,
         busy: null,
+        reviewQueued: false,
         saved: action.sent,
         restored: false,
         message: { text: "保存しました", tone: "info" },
       };
     case "saveError":
-      return { ...state, busy: null, message: { text: SAVE_FAILED, tone: "error" } };
+      return { ...state, busy: null, reviewQueued: false, message: { text: SAVE_FAILED, tone: "error" } };
     // 頼めるかどうかは editorHandlers の onReview が1回だけ決める。reducer は決まったことを映すだけ
     case "reviewBlocked":
-      return { ...state, message: { text: action.message, tone: "error" } };
+      return { ...state, reviewQueued: false, message: { text: action.message, tone: "error" } };
     case "reviewStart":
-      return { ...state, busy: "review", message: null, review: null };
+      return { ...state, busy: "review", reviewQueued: false, message: null, review: null };
     case "reviewDone":
       return "review" in action.outcome
         ? { ...state, busy: null, review: action.outcome.review }
@@ -241,8 +261,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 export function editorViewState(
   state: EditorState,
   template: string,
-): Pick<PhaseEditorViewProps, "body" | "dirty" | "restored" | "busy" | "message" | "review" | "view"> {
+): Pick<PhaseEditorViewProps, "body" | "dirty" | "restored" | "busy" | "message" | "review" | "view" | "reviewQueued"> {
   return {
+    reviewQueued: state.reviewQueued,
     view: state.view,
     body: state.body,
     dirty: state.body !== (state.saved ?? template),
@@ -260,6 +281,8 @@ export interface PhaseEditorViewProps {
   locked: boolean;
   restored: boolean;
   busy: Busy;
+  /** 保存が終わったら続けてレビューを頼む（そのことを知らせる） */
+  reviewQueued?: boolean;
   message: Message;
   review: ShownReview | null;
   criteria: CriterionTitle[];
@@ -303,6 +326,7 @@ export function PhaseEditorView({
   locked,
   restored,
   busy,
+  reviewQueued = false,
   message,
   review,
   criteria,
@@ -379,10 +403,16 @@ export function PhaseEditorView({
           <button type="button" className="btn btn-primary" onClick={onSave} disabled={busy !== null}>
             保存
           </button>
-          <button type="button" className="btn btn-secondary" onClick={onReview} disabled={busy !== null}>
+          {/* 保存中も押せる（保存が終わってから続けて頼む）。レビュー中だけ押せない */}
+          <button type="button" className="btn btn-secondary" onClick={onReview} disabled={busy === "review"}>
             AI にレビューしてもらう
           </button>
         </div>
+      )}
+      {reviewQueued && !locked && (
+        <p role="status" className="meta">
+          {REVIEW_QUEUED}
+        </p>
       )}
 
       {busy === "review" && (
@@ -437,13 +467,17 @@ export interface EditorRefs {
   body: Ref<string>;
   /** 最新の保存版の本文（保存できたらすぐ書き換える） */
   saved: Ref<string | null>;
-  /** 保存中・レビュー中（二重押しを防ぐ） */
-  busy: Ref<boolean>;
+  /** 保存中・レビュー中（二重押しを防ぐ。保存中かレビュー中かも見分ける） */
+  busy: Ref<Busy>;
+  /** 保存中にレビューが押された（保存が終わってから1回だけ頼む） */
+  reviewQueued: Ref<boolean>;
 }
 
 /**
  * 保存とレビューのボタンの処理。レビューを頼めるかは refs から onReview で1回だけ決め、
  * 断るなら reviewBlocked、頼むなら reviewStart を送る（reducer と判定が食い違って busy が残らないように）。
+ * 保存中にレビューが押されたら reviewQueued を送って待ち、保存できたら続けて onReview を呼ぶ（F1）。
+ * 保存できなかったら頼まずに捨てる。待っているあいだに書き足していたら、onReview が「先に保存してください」で断る。
  */
 export function editorHandlers({
   phase,
@@ -462,7 +496,8 @@ export function editorHandlers({
 }): { onSave: () => Promise<void>; onReview: () => Promise<void> } {
   async function onSave() {
     if (refs.busy.current) return;
-    refs.busy.current = true;
+    refs.busy.current = "save";
+    let saved = false;
     // 保存に失敗しても書いた内容が残るよう、先に下書きを書いておく
     flushDraft();
     const sending = refs.body.current;
@@ -470,15 +505,28 @@ export function editorHandlers({
     try {
       const result = await saveAndClearDraft(phase, sending, draftKeyName, () => refs.body.current);
       if (result.ok) refs.saved.current = sending;
+      saved = result.ok;
       dispatch({ type: "saveDone", sent: sending, result });
     } catch {
       dispatch({ type: "saveError" });
     } finally {
-      refs.busy.current = false;
+      refs.busy.current = null;
+    }
+    if (refs.reviewQueued.current) {
+      refs.reviewQueued.current = false;
+      if (saved) await onReview();
     }
   }
 
   async function onReview() {
+    // 保存中に押されたら、保存が終わってから1回だけ頼む（何回押しても1回）
+    if (refs.busy.current === "save") {
+      if (!refs.reviewQueued.current) {
+        refs.reviewQueued.current = true;
+        dispatch({ type: "reviewQueued" });
+      }
+      return;
+    }
     if (refs.busy.current) return;
     const body = refs.body.current;
     const saved = refs.saved.current;
@@ -488,7 +536,7 @@ export function editorHandlers({
       dispatch({ type: "reviewBlocked", message: blocked });
       return;
     }
-    refs.busy.current = true;
+    refs.busy.current = "review";
     dispatch({ type: "reviewStart" });
     try {
       // 同じ body・saved で決めたので、ここで断られることはない
@@ -497,7 +545,7 @@ export function editorHandlers({
     } catch {
       dispatch({ type: "reviewError" });
     } finally {
-      refs.busy.current = false;
+      refs.busy.current = null;
     }
   }
 
@@ -544,7 +592,9 @@ export function PhaseEditor({
   const bodyRef = useRef(state.body);
   const savedRef = useRef(state.saved);
   // 二重押しを防ぐ（state の反映を待たずに分かるように ref で持つ）
-  const busyRef = useRef(false);
+  const busyRef = useRef<Busy>(null);
+  // 保存中に押されたレビュー（保存が終わってから頼む）
+  const reviewQueuedRef = useRef(false);
   // 下書きの復元（reducer の restore）で変わった本文も拾う
   useEffect(() => {
     bodyRef.current = state.body;
@@ -594,7 +644,7 @@ export function PhaseEditor({
         phase,
         draftKeyName: key,
         reviewMax,
-        refs: { body: bodyRef, saved: savedRef, busy: busyRef },
+        refs: { body: bodyRef, saved: savedRef, busy: busyRef, reviewQueued: reviewQueuedRef },
         dispatch,
         flushDraft: () => draft.flush(),
       }),
