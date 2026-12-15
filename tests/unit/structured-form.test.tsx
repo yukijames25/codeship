@@ -65,6 +65,17 @@ describe("StructuredForm", () => {
     expect(render("design")).toContain("例の形: （画面）→（ボタンやリンク）→（画面）");
   });
 
+  it("項目の欄に「いくつかあるときは、1行に1つ書きます。…」の説明を aria-describedby で結ぶ", () => {
+    const help = "いくつかあるときは、1行に1つ書きます。行の頭の「-」は要りません";
+    for (const [phase, name] of [["plan", "入力するもの"], ["design", "項目"], ["design", "例"]] as const) {
+      const html = render(phase);
+      const [id] = labelFor(html, name);
+      const describedBy = tagWithId(html, id)!.match(/aria-describedby="([^"]+)"/)?.[1];
+      expect(describedBy, `${phase} ${name}`).toBeDefined();
+      expect(textById(html, describedBy!)).toBe(help);
+    }
+  });
+
   it("設計: まとまりごとに名前の欄と「消す」、節に「＋ もう1つ足す」", () => {
     const html = render("design");
     expect(labelFor(html, "画面の名前")).toHaveLength(2);

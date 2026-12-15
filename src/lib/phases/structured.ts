@@ -105,6 +105,10 @@ function matchBlanks(pieces: string[], text: string): string[] | null {
   });
 }
 
+/** 箇条書きの記号（- * +。番号は入れない） */
+const BULLET = /^[-*+](?:[ \t]+|$)/;
+const NUMBERED = /^\d+\.(?:[ \t]+|$)/;
+
 /** 行の頭の記号（- * + 1.）を 1 つ取る */
 function stripMarker(s: string): string {
   return s.replace(MARKER, "");
@@ -446,6 +450,31 @@ function listLines(value: string, ordered: boolean): string[] {
   return out;
 }
 
+/**
+ * 項目の行（F4 の D9）。空でない行が 1 行なら「- 名前: 行」。2 行以上なら「- 名前:」のあとに
+ * 行ごとに「  - 行」（一覧の欄と同じく 1 行に 1 つ）。行の頭の - * + は 1 つ取る。
+ * 番号の行と空白で始まる行は、頭に空白 2 つを付けてそのまま（入れ子・番号を残す）。
+ */
+function itemLines(label: string, value: string): string[] {
+  const lines = value.split("\n").filter((l) => !isBlankLine(l));
+  if (lines.length === 1) {
+    // 取ったあとも記号で始まる行（「- - 名前」「1. 日付」）は、下の入れ子の形にする（開き直しても同じ本文に戻るように）
+    const rest = lines[0].trimStart().replace(BULLET, "");
+    if (rest.trim() === "") return [`- ${label}:`];
+    if (!MARKER.test(rest)) return [`- ${label}: ${rest}`];
+  }
+  const out = [`- ${label}:`];
+  for (const l of lines) {
+    if (/^[ \t]/.test(l) || NUMBERED.test(l)) {
+      out.push(`  ${l}`);
+      continue;
+    }
+    const rest = l.replace(BULLET, "");
+    if (rest.trim() !== "") out.push(`  - ${rest}`);
+  }
+  return out;
+}
+
 function tableCell(s: string): string {
   return oneLine(s).replace(/[|｜]/g, "\\|");
 }
@@ -465,16 +494,7 @@ function renderParts(parts: Part[], get: (key: string) => FieldValue | undefined
         break;
       }
       case "item": {
-        const lines = asString(get(part.key))
-          .split("\n")
-          .filter((l) => !isBlankLine(l));
-        // 1 行目が「- 日付」のような箇条書きなら、名前の行は分けて、全部を下に字下げして並べる
-        const out =
-          lines.length === 0
-            ? [`- ${part.label}:`]
-            : MARKER.test(lines[0].trimStart())
-              ? [`- ${part.label}:`, ...lines.map((l) => `  ${l}`)]
-              : [`- ${part.label}: ${lines[0].trimStart()}`, ...lines.slice(1).map((l) => `  ${l}`)];
+        const out = itemLines(part.label, asString(get(part.key)));
         if (itemBlock) itemBlock.push(...out);
         else {
           itemBlock = out;
@@ -844,7 +864,11 @@ function splitBody(shape: TemplateShape, body: string): FormValues {
   for (const line of lines) {
     if (mode?.kind === "item") {
       if (!isBlankLine(line) && /^[ \t]/.test(line)) {
-        mode.slot.lines.push(line.replace(/^(?: {1,2}|\t)/, ""));
+        // 字下げを取り、頭の - * + を 1 つ取る（itemLines で付けた記号。欄には打った行だけを戻す。D10）。
+        // 取ったあとも記号で始まる行（「- - 名前」「- 1. 日付」）は、取らずにそのまま（組み立て直して同じ本文に戻るように）
+        const rest = line.replace(/^(?: {1,2}|\t)/, "");
+        const unmarked = rest.replace(BULLET, "");
+        mode.slot.lines.push(/^[ \t]/.test(rest) || MARKER.test(unmarked) ? rest : unmarked);
         continue;
       }
       mode = null;

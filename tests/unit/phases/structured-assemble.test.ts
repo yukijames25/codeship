@@ -87,8 +87,26 @@ describe("emptyValues と fieldsToBody", () => {
     );
   });
 
-  it("項目の 2 行目からは空白 2 つを付け、中の空行は落とす", () => {
-    expect(build("plan", { "s1.p1": "A\n\nB" })).toContain("- 入力するもの: A\n  B\n");
+  it("項目: 1行ならこれまでどおり「- 名前: 行」", () => {
+    expect(build("plan", { "s1.p1": "希望の日" })).toContain("\n- 入力するもの: 希望の日\n");
+    expect(build("plan", { "s1.p1": "  希望の日" })).toContain("\n- 入力するもの: 希望の日\n");
+  });
+
+  it("項目: 2行以上なら、行ごとに入れ子の箇条書き（中の空行は落とす）", () => {
+    expect(build("design", { "s2.r": [{ name: "希望", values: { p0: "日付\n時間", p1: "" } }] })).toContain(
+      "### 希望\n- 項目:\n  - 日付\n  - 時間\n- 例:\n",
+    );
+    expect(build("plan", { "s1.p1": "A\n\nB" })).toContain("- 入力するもの:\n  - A\n  - B\n");
+  });
+
+  it("項目: 行の頭の「- 」は1つ取る・番号と字下げの行はそのまま", () => {
+    expect(build("plan", { "s1.p1": "- 日付" })).toContain("\n- 入力するもの: 日付\n");
+    expect(build("plan", { "s1.p1": "* 日付\n+ 時間\n- - 名前" })).toContain(
+      "- 入力するもの:\n  - 日付\n  - 時間\n  - - 名前\n",
+    );
+    expect(build("plan", { "s1.p1": "日付\n  入れ子\n1. 一つ目\n2. 二つ目" })).toContain(
+      "- 入力するもの:\n  - 日付\n    入れ子\n  1. 一つ目\n  2. 二つ目\n",
+    );
   });
 
   it("一覧は 1 行に 1 つ、記号を付け、打った記号は 1 つだけ取る", () => {
@@ -127,7 +145,7 @@ describe("emptyValues と fieldsToBody", () => {
 
   it("一覧・項目の # は逃がさない", () => {
     expect(build("plan", { "s2.u0.p0": "# メモ" })).toContain("\n- # メモ\n");
-    expect(build("plan", { "s1.p1": "A\n# B" })).toContain("- 入力するもの: A\n  # B\n");
+    expect(build("plan", { "s1.p1": "A\n# B" })).toContain("- 入力するもの:\n  - A\n  - # B\n");
   });
 
   it("項目の値の 1 行目が箇条書きなら、名前の行を分けて全部を字下げする", () => {

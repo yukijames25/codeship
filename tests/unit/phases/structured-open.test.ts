@@ -240,11 +240,44 @@ describe("崩れた本文（企画）", () => {
     expect(rebuilt).toContain(`### 試作（codeship の中）\n${example}\n`);
     expect(valuesOf(bodyToFields(shape, rebuilt))[part.key]).toBe(example);
   });
-  it("項目に箇条書きで書いた値は、組み立て直しても往復で変わらない", () => {
+  it("項目に箇条書きで書いた値は、組み立て直しても往復で変わらない（欄には打った行だけが戻る）", () => {
     const { shape } = setup("plan");
     const rebuilt = fieldsToBody(shape, { ...emptyValues(shape), "s1.p1": "- 日付\n- 名前" });
-    expect(valuesOf(bodyToFields(shape, rebuilt))["s1.p1"]).toBe("- 日付\n- 名前");
+    expect(valuesOf(bodyToFields(shape, rebuilt))["s1.p1"]).toBe("日付\n名前");
     expectRoundTrip(shape, rebuilt);
+  });
+  it("項目: 入れ子の箇条書きで組み立てた本文を開くと、欄には打った行だけが戻る", () => {
+    const { shape } = setup("design");
+    const body = "## データ\n### 希望\n- 項目:\n  - 日付\n  - 時間\n- 例: 1/10\n";
+    const entry = (valuesOf(bodyToFields(shape, body))["s2.r"] as RepeatEntry[])[0];
+    expect(entry.values.p0).toBe("日付\n時間");
+    expectRoundTrip(shape, body);
+    // 組み立て → 開く → 組み立て で 1 字も変わらない
+    const built = fieldsToBody(shape, { ...emptyValues(shape), "s2.r": [{ name: "希望", values: { p0: "日付\n時間", p1: "" } }] });
+    expect(fieldsToBody(shape, valuesOf(bodyToFields(shape, built)))).toBe(built);
+  });
+  it("項目: 前の形（続きの行）の本文もそのまま開け、学習者の文は変わらない", () => {
+    const { shape } = setup("design");
+    const body = "## データ\n### 希望\n- 項目: 日付\n  時間\n- 例: 1/10\n";
+    const opened = valuesOf(bodyToFields(shape, body));
+    expect((opened["s2.r"] as RepeatEntry[])[0].values.p0).toBe("日付\n時間");
+    expect(learnerText(shape, fieldsToBody(shape, opened))).toEqual(learnerText(shape, body));
+  });
+  it("項目: 番号と字下げの続きの行は、そのまま欄に戻る", () => {
+    const { shape } = setup("plan");
+    const value = "日付\n  入れ子\n1. 一つ目";
+    const built = fieldsToBody(shape, { ...emptyValues(shape), "s1.p1": value });
+    expect(valuesOf(bodyToFields(shape, built))["s1.p1"]).toBe(value);
+  });
+  it("項目: 記号を重ねて打った行も、開いて組み立て直すと同じ本文に戻る", () => {
+    const { shape } = setup("plan");
+    for (const value of ["- - 名前", "- 1. 日付", "A\n- - 名前\n- 1. 日付", "1. 日付", "* 日付\n+ 時間"]) {
+      const built = fieldsToBody(shape, { ...emptyValues(shape), "s1.p1": value });
+      const opened = bodyToFields(shape, built);
+      expect(opened.ok, value).toBe(true);
+      expect(fieldsToBody(shape, valuesOf(opened)), value).toBe(built);
+      expectRoundTrip(shape, built);
+    }
   });
   it("見出しの（…）を消した見出しも当たる", () => {
     expect(valuesOf(open("plan", "## 困りごと\nあ\n"))["s0.p0"]).toBe("あ");
