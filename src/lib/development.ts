@@ -35,6 +35,8 @@ export interface PhaseStatus {
   latest: ArtifactRow | null;
   latestReview: ReviewRow | null;
   reviewed: boolean;
+  /** レビューのあとに直して保存した（最新の版が、最新のレビューの版ではない） */
+  changedSinceReview: boolean;
   unlocked: boolean;
 }
 
@@ -65,6 +67,7 @@ export function phaseStatuses(
       latest: mine[0] ?? null,
       latestReview: myReviews[0] ?? null,
       reviewed: myReviews.length > 0,
+      changedSinceReview: !!mine[0] && !!myReviews[0] && myReviews[0].artifact_id !== mine[0].id,
       unlocked: phase === "retro" ? projectSaved : i === 0 || statuses[i - 1].reviewed,
     });
   });
@@ -94,8 +97,14 @@ export function remainingDaysLabel(targetEndDate: string | null, now: Date = new
   return days >= 0 ? `残り ${days} 日` : `目標の終了日を ${-days} 日過ぎています`;
 }
 
+/** レビューのあとに直して、まだその版のレビューを受けていないときの状態の名前。 */
+export const CHANGED_LABEL = "直した版はレビュー前";
+
 /** ホームに出すフェーズの状態。 */
-export function phaseStatusLabel(status: PhaseStatus): "未着手" | "保存済み" | "レビュー済み" {
+export function phaseStatusLabel(
+  status: PhaseStatus,
+): "未着手" | "保存済み" | "レビュー済み" | typeof CHANGED_LABEL {
+  if (status.changedSinceReview) return CHANGED_LABEL;
   if (status.reviewed) return "レビュー済み";
   if (status.versions > 0) return "保存済み";
   return "未着手";
@@ -138,4 +147,20 @@ export function reviewFirstLink(
   if (!phase) return null;
   const title = titleOf(phase);
   return { href: `/development/${phase}`, text: `先に${title}のレビューを受けましょう`, label: `${title}へ` };
+}
+
+/**
+ * この段階を保存したあとに直された、前の段階（実装の前の段階だけ）。PHASE_IDS の順。
+ * この段階にまだ版が無いとき・振り返りのときは空（合わせて見直す相手がない）。
+ */
+export function changedBefore(statuses: PhaseStatus[], phase: PhaseId): PhaseId[] {
+  const pre: readonly PhaseId[] = PRE_IMPLEMENTATION_PHASES;
+  const me = statuses.find((s) => s.phase === phase);
+  if (!me?.latest || !pre.includes(phase)) return [];
+  const mine = Date.parse(me.latest.created_at);
+  const index = PHASE_IDS.indexOf(phase);
+  return statuses
+    .filter((s) => PHASE_IDS.indexOf(s.phase) < index && pre.includes(s.phase))
+    .filter((s) => s.latest && Date.parse(s.latest.created_at) > mine)
+    .map((s) => s.phase);
 }
