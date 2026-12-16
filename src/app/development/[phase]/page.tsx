@@ -7,8 +7,16 @@ import { LessonMarkdown } from "@/app/lessons/_components/lesson-markdown";
 import { requireUser } from "@/lib/auth";
 import { PHASE_IDS, getPhase, isPhaseId } from "@/lib/content/phase";
 import { dateTimeInTokyo } from "@/lib/dates";
-import { DAILY_REVIEW_LIMIT, RETRO_NEEDS_VERSION, REVIEW_BODY_MAX, nextStepLink, remainingDaysLabel } from "@/lib/development";
+import {
+  DAILY_REVIEW_LIMIT,
+  RETRO_NEEDS_VERSION,
+  REVIEW_BODY_MAX,
+  changedBefore,
+  nextStepLink,
+  remainingDaysLabel,
+} from "@/lib/development";
 import { loadMyDevelopment } from "../load-development";
+import { CHANGED_NOT_REVIEWED, ChangeLaterGuide, ChangedBeforeNotice } from "./change-notes";
 import { PhaseEditor } from "./phase-editor";
 import { PhaseHint } from "./phase-hint";
 import { ReviewView } from "./review-view";
@@ -49,6 +57,7 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
   const criteria = phase.criteria.map((c) => ({ id: c.id, title: c.title }));
   const remaining = remainingDaysLabel(profile.targetEndDate);
   const next = nextStepLink(phaseId);
+  const changed = changedBefore(statuses, phaseId);
 
   return (
     <>
@@ -66,7 +75,10 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           <h1 className="page-title">{phase.title}</h1>
           <p className="mt-3 text-prose">{phase.purpose}</p>
           <p className="meta mt-3">{remainingLine(remaining)}</p>
-          {status.reviewed && (
+          {status.changedSinceReview && (
+            <p className="panel mt-4 border-l-4 border-l-warn px-4 py-3">{CHANGED_NOT_REVIEWED}</p>
+          )}
+          {status.reviewed && !status.changedSinceReview && (
             <p className="panel mt-4 border-l-4 border-l-ok px-4 py-3">
               {phase.title}のレビューを受けました。
               <Link href={next.href} className="ml-1 font-bold text-link underline underline-offset-4">
@@ -82,6 +94,8 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
           </h2>
           <LessonMarkdown body={phase.guide} />
         </section>
+
+        <ChangeLaterGuide />
 
         <section aria-labelledby="criteria-heading">
           <h2 id="criteria-heading" className="section-title">
@@ -101,6 +115,11 @@ export default async function PhasePage(props: { params: Promise<{ phase: string
             書く
           </h2>
           <p className="panel border-l-4 border-l-highlight px-4 py-3">{AI_NOTICE}</p>
+          <ChangedBeforeNotice
+            changed={changed}
+            currentTitle={phase.title}
+            titleOf={(id) => getPhase(id).title}
+          />
           {locked && isRetro && (
             <p className="panel border-l-4 border-l-warn px-4 py-3">
               {RETRO_NEEDS_VERSION}

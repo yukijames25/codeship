@@ -9,6 +9,7 @@ const base: PhaseStatus = {
   latest: null,
   latestReview: null,
   reviewed: false,
+  changedSinceReview: false,
   unlocked: true,
 };
 

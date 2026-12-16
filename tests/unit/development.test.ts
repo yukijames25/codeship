@@ -6,6 +6,7 @@ import {
   nextStepLink,
   reviewFirstLink,
   phaseStatusLabel,
+  changedBefore,
   phaseStatuses,
   remainingDaysLabel,
   type ArtifactRow,
@@ -139,7 +140,9 @@ describe("phaseStatuses の振り返り", () => {
     );
     expect(s[4]).toMatchObject({ phase: "retro", versions: 2, reviewed: true, unlocked: true });
     expect(s[4].latest?.body).toBe("新しい");
-    expect(phaseStatusLabel(s[4])).toBe("レビュー済み");
+    // 最新の版（e2）はまだレビューを受けていない
+    expect(s[4].changedSinceReview).toBe(true);
+    expect(phaseStatusLabel(s[4])).toBe("直した版はレビュー前");
     // 振り返りがあっても、実装の前のフェーズの鍵は変わらない
     expect(s.slice(0, 4).map((x) => x.unlocked)).toEqual([true, false, false, false]);
   });
@@ -236,5 +239,48 @@ describe("canWriteRetro", () => {
     await expect(canWriteRetro(client({ data: null, error: { message: "boom" } }).supabase, "user-1")).rejects.toThrow(
       "project_versions",
     );
+  });
+});
+
+describe("レビューのあとに直したとき", () => {
+  const A = (n: number) => `2026-12-1${n}T00:00:00.000Z`;
+
+  test("最新の版が最新のレビューの版でなければ changedSinceReview、次の段階は閉じない", () => {
+    const s = phaseStatuses([art("p1", "plan", A(0)), art("p2", "plan", A(2))], [rev("r1", "p1", "plan", "ok")]);
+    expect(s[0]).toMatchObject({ reviewed: true, changedSinceReview: true });
+    expect(phaseStatusLabel(s[0])).toBe("直した版はレビュー前");
+    expect(s[1].unlocked).toBe(true);
+  });
+
+  test("直した版のレビューを受ければ、レビュー済みに戻る", () => {
+    const s = phaseStatuses(
+      [art("p1", "plan", A(0)), art("p2", "plan", A(2))],
+      [rev("r1", "p1", "plan", "ok"), { ...rev("r2", "p2", "plan", "ok"), created_at: A(3) }],
+    );
+    expect(s[0].changedSinceReview).toBe(false);
+    expect(phaseStatusLabel(s[0])).toBe("レビュー済み");
+  });
+
+  test("レビュー前に保存を重ねただけなら changedSinceReview ではない", () => {
+    const s = phaseStatuses([art("p1", "plan", A(0)), art("p2", "plan", A(2))], []);
+    expect(s[0].changedSinceReview).toBe(false);
+    expect(phaseStatusLabel(s[0])).toBe("保存済み");
+  });
+
+  test("changedBefore: この段階を保存したあとに直された前の段階を、順に返す", () => {
+    const s = phaseStatuses(
+      [art("p", "plan", A(5)), art("q", "requirements", A(1)), art("d", "design", A(6)), art("t", "tasks", A(4))],
+      [],
+    );
+    expect(changedBefore(s, "tasks")).toEqual(["plan", "design"]);
+    expect(changedBefore(s, "design")).toEqual([]);
+    expect(changedBefore(s, "requirements")).toEqual(["plan"]);
+    expect(changedBefore(s, "plan")).toEqual([]);
+  });
+
+  test("changedBefore: この段階に版が無いとき・振り返りでは空", () => {
+    const s = phaseStatuses([art("p", "plan", A(5)), art("e", "retro", A(1))], [], { projectSaved: true });
+    expect(changedBefore(s, "requirements")).toEqual([]);
+    expect(changedBefore(s, "retro")).toEqual([]);
   });
 });
