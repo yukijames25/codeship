@@ -22,7 +22,7 @@ export function PhaseVersionList({ versions }: { versions: PhaseVersion[] }) {
           <details>
             <summary className="cursor-pointer">
               <span className="font-bold">版 {v.no}</span>
-              {i === 0 && <span className="meta ml-2">（最新）</span>}
+              {i === 0 && <span className="meta ml-2">（最新）</span>}{" "}
               <time dateTime={v.created_at} className="meta ml-3">
                 {dateTimeInTokyo(v.created_at)}
               </time>

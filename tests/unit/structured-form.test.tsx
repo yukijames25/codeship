@@ -108,10 +108,13 @@ describe("StructuredForm", () => {
   it("タスク分解: 書き込む所は1つずつ「前の語・欄・後の語」の行に並び、aria-label は今のまま", () => {
     const html = render("tasks");
     const row = (before: string, label: string) =>
-      new RegExp(`<div class="[^"]*"><span>${before}</span><input[^>]*aria-label="${label}"[^>]*/><span>日</span></div>`);
+      new RegExp(`<div class="[^"]*"><span[^>]*>${before}</span><input[^>]*aria-label="${label}"[^>]*/><span>日</span></div>`);
     expect(html).toMatch(row("残り日数", "残り日数（日）"));
     expect(html).toMatch(row("試作", "試作（日）"));
     expect(html).toMatch(row("本番化", "本番化（日）"));
+    // 3 つの欄の左端がそろうよう、前の語は同じ最小幅にする
+    expect(html).toContain('<span class="inline-block min-w-[4em]">残り日数</span>');
+    expect(html).toContain('<span class="inline-block min-w-[4em]">試作</span>');
     // 文の途中に欄を挟んだ形（「日（試作」など）は出さない
     expect(html).not.toContain("日（試作");
     expect(html).not.toContain("日 + 本番化");
