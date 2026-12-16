@@ -182,7 +182,8 @@ export function StructuredForm({ shape, values, onChange, confirmRemove = defaul
       <div key={key} className="space-y-2">
         {rows.map((row, i) => (
           <div key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {row.before && <span>{row.before}</span>}
+            {/* 行が 2 つ以上のときは前の語の幅をそろえ、欄の左端を縦にそろえる（「残り日数」が 4 字） */}
+            {row.before && <span className={rows.length > 1 ? "inline-block min-w-[4em]" : undefined}>{row.before}</span>}
             <input
               type="text"
               inputMode="numeric"
