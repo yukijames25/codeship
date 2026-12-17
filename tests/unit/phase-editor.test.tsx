@@ -288,6 +288,22 @@ describe("PhaseEditor", () => {
     expect(idle).not.toContain("レビュー中…");
   });
 
+  it("レビュー中はボタンに進みの帯（data-progress）と、結果の場所に骨組みを出し、終われば消す", () => {
+    const busy = renderView({ busy: "review" });
+    expect(buttonTag(busy, "AI にレビューしてもらう")).toContain("data-progress");
+    expect(busy).toContain('data-testid="review-skeleton"');
+    // 骨組みは読み上げない
+    expect(busy).toMatch(/<div aria-hidden="true" data-testid="review-skeleton"/);
+
+    const idle = renderView();
+    expect(buttonTag(idle, "AI にレビューしてもらう")).not.toContain("data-progress");
+    expect(idle).not.toContain("review-skeleton");
+    // 保存中はレビューの帯も骨組みも出さない
+    const saving = renderView({ busy: "save" });
+    expect(buttonTag(saving, "AI にレビューしてもらう")).not.toContain("data-progress");
+    expect(saving).not.toContain("review-skeleton");
+  });
+
   it("unavailable の文言を出す", async () => {
     const message = "いまは AI のレビューを受けられませんでした。先に進めます。あとでもう一度レビューできます";
     vi.mocked(reviewArtifact).mockResolvedValue({ ok: true, review: { status: "unavailable", message } });
@@ -691,6 +707,8 @@ describe("書く欄に、項目ごとの欄をつなぐ", () => {
     expect(buttonTag(html, "項目ごとに書く")).toContain('aria-pressed="true"');
     expect(buttonTag(html, "まとめて書く（今の形）")).toContain('aria-pressed="false"');
     expect(html).toMatch(/<div role="group" aria-label="書き方"/);
+    // 選んだ側（左＝項目ごとに書く）に下地が来る
+    expect(html).toMatch(/<div role="group" aria-label="書き方" data-on="0" class="pill-switch/);
     expect(html).toMatch(/<label[^>]*>困りごと（一文で）<\/label>/);
     expect(html).not.toContain('id="phase-body"');
     expect(html).toContain("見出しや記号は自動でつきます。それぞれの欄に、自分の言葉で書いてください");
