@@ -401,17 +401,38 @@ export const FORM_MODE_LABEL = "項目ごとに書く";
 export const FREE_MODE_LABEL = "まとめて書く（今の形）";
 const FORM_HELP = "見出しや記号は自動でつきます。それぞれの欄に、自分の言葉で書いてください";
 
-/** 書き方の切りかえの 2 つのボタン。主ボタン（保存）と見分けるため、どちらも btn-secondary */
+/**
+ * 書き方の切りかえの 2 つのボタン。主ボタン（保存）と見分けるため、どちらも btn-secondary。
+ * 選んだ側の下地が滑って動く（pill-switch。data-on は右＝まとめて書くを選んだとき 1）
+ */
 function ModeSwitch({ form, onUseForm, onUseFree }: { form: boolean; onUseForm: () => void; onUseFree: () => void }) {
-  const cls = (on: boolean) => `btn btn-sm btn-secondary ${on ? "border-accent font-bold" : ""}`;
+  const cls = (on: boolean) => `btn btn-sm btn-secondary ${on ? "font-bold" : "text-fg-muted"}`;
   return (
-    <div role="group" aria-label="書き方" className="flex flex-wrap gap-2">
+    <div role="group" aria-label="書き方" data-on={form ? "0" : "1"} className="pill-switch max-w-md">
       <button type="button" aria-pressed={form} className={cls(form)} onClick={form ? undefined : onUseForm}>
         {FORM_MODE_LABEL}
       </button>
       <button type="button" aria-pressed={!form} className={cls(!form)} onClick={form ? onUseFree : undefined}>
         {FREE_MODE_LABEL}
       </button>
+    </div>
+  );
+}
+
+/** レビュー中に「今回のレビュー」の場所へ出す骨組み。読み上げない（aria-hidden。状態は「レビュー中…」の文で伝える） */
+export function ReviewSkeleton({ criteria }: { criteria: { id: string; title: string }[] }) {
+  return (
+    <div aria-hidden="true" data-testid="review-skeleton" className="space-y-3">
+      <p className="font-bold text-fg-muted">今回のレビュー</p>
+      <ul className="panel divide-y divide-line">
+        {criteria.map((c) => (
+          <li key={c.id} className="space-y-2 px-4 py-3">
+            <p className="font-bold text-fg-muted">{c.title}</p>
+            <span className="skeleton-bar w-24" />
+            <span className="skeleton-bar w-full" />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -505,7 +526,14 @@ export function PhaseEditorView({
               保存
             </button>
             {/* 保存中も押せる（保存が終わってから続けて頼む）。レビュー中だけ押せない */}
-            <button type="button" className="btn btn-secondary" onClick={onReview} disabled={busy === "review"}>
+            {/* レビュー中はボタンの中に進みの帯を出す（btn-progress。帯は飾りで、読み上げは下の「レビュー中…」） */}
+            <button
+              type="button"
+              className="btn btn-secondary btn-progress"
+              onClick={onReview}
+              disabled={busy === "review"}
+              data-progress={busy === "review" ? "" : undefined}
+            >
               AI にレビューしてもらう
             </button>
           </div>
@@ -544,8 +572,10 @@ export function PhaseEditorView({
       <p aria-live="polite" className="sr-only">
         {review ? "レビューが届きました" : ""}
       </p>
+      {/* レビュー中は、結果が来る場所に基準の名前つきの骨組みを出す（届いたら中身に入れかわる） */}
+      {busy === "review" && <ReviewSkeleton criteria={criteria} />}
       {review && (
-        <section aria-labelledby="review-now-heading" className="space-y-3">
+        <section aria-labelledby="review-now-heading" className="handoff-in space-y-3">
           <h3 id="review-now-heading" className="font-bold">
             今回のレビュー
           </h3>
