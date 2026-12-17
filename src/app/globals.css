@@ -588,6 +588,8 @@ a.text-link:visited,
 details::details-content {
   block-size: 0;
   overflow-y: clip;
+  /* 中のボタンのフォーカス枠（外へ約 4px）が切れないように少し余白を残す */
+  overflow-clip-margin: 6px;
   transition:
     block-size 200ms ease-out,
     content-visibility 200ms allow-discrete;
@@ -606,5 +608,13 @@ details[open]::details-content {
   }
   .btn:active {
     transform: none;
+  }
+  /* 透明から現れる読み込み中の表示は、動きを止めると見えないままになるので、はじめから見せる */
+  .loading-delayed {
+    opacity: 1;
+  }
+  /* 止まった 90% の棒は「もうすぐ終わる」と誤解させるので出さない（文字の「レビュー中…」だけ残す） */
+  .btn-progress[data-progress]::after {
+    display: none;
   }
 }
