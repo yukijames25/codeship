@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DevelopmentSection } from "@/app/mentor/learners/[id]/development-section";
+import {
+  DevelopmentSection,
+  MENTOR_CHANGED_LABEL,
+  MENTOR_CHANGED_NOTE,
+} from "@/app/mentor/learners/[id]/development-section";
 import { phaseStatuses, type ArtifactRow, type ReviewRow } from "@/lib/development";
 
 const art = (id: string, body: string, at: string): ArtifactRow => ({
@@ -103,5 +107,44 @@ describe("DevelopmentSection の前の版", () => {
       <DevelopmentSection statuses={phaseStatuses(one, [])} artifacts={one} reviews={[]} />,
     );
     expect(html).not.toContain("前の版");
+  });
+
+  it("レビューのあとに直した版は、前の版へのレビューを最新版のものとして出さない", () => {
+    const review: ReviewRow = {
+      id: "r1",
+      artifact_id: "a1",
+      phase: "plan",
+      status: "ok",
+      result: { criteria: [{ id: "c1", verdict: "ok", reason: "古い版の理由" }], summary: "古い版のまとめ" },
+      model: "m",
+      created_at: "2026-12-02T00:01:00Z",
+    };
+    const artifacts = [art("a1", "直す前", "2026-12-02T00:00:00Z"), art("a2", "直した後", "2026-12-03T00:00:00Z")];
+    const html = renderToStaticMarkup(
+      <DevelopmentSection statuses={phaseStatuses(artifacts, [review])} artifacts={artifacts} reviews={[review]} />,
+    );
+    expect(html).toContain(MENTOR_CHANGED_LABEL);
+    expect(html).toContain(MENTOR_CHANGED_NOTE);
+    // 古いレビューは「前の版」の中にだけ出る（最新の AI レビューの欄より後ろ）
+    const latestAt = html.indexOf("最新の AI レビュー");
+    const olderAt = html.indexOf("前の版（1）");
+    expect(html.indexOf("古い版のまとめ")).toBeGreaterThan(olderAt);
+    expect(olderAt).toBeGreaterThan(latestAt);
+  });
+
+  it("最新版のレビューがあれば、直した印は出さない", () => {
+    const review: ReviewRow = {
+      id: "r2",
+      artifact_id: "a1",
+      phase: "plan",
+      status: "unavailable",
+      result: null,
+      model: "m",
+      created_at: "2026-12-02T00:01:00Z",
+    };
+    const html = renderToStaticMarkup(
+      <DevelopmentSection statuses={phaseStatuses([art("a1", "x", "2026-12-02T00:00:00Z")], [review])} />,
+    );
+    expect(html).not.toContain(MENTOR_CHANGED_LABEL);
   });
 });
