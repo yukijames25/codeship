@@ -2,6 +2,12 @@ import { getPhase } from "@/lib/content/phase";
 import { dateTimeInTokyo } from "@/lib/dates";
 import type { ArtifactRow, PhaseStatus, ReviewRow } from "@/lib/development";
 
+/** レビューのあとに直して、最新版がまだレビュー前のときの見出しの印 */
+export const MENTOR_CHANGED_LABEL = "レビュー後に直した";
+/** 同じとき、「最新の AI レビュー」の欄に出す文（前のレビューを最新版のものと読み違えないため） */
+export const MENTOR_CHANGED_NOTE =
+  "レビューのあとに直した版で、まだレビューを受けていません。直す前の版へのレビューは「前の版」にあります";
+
 function ReviewView({ review, phase }: { review: ReviewRow; phase: PhaseStatus["phase"] }) {
   if (review.status !== "ok" || !review.result) {
     return <p className="text-warn">AI のレビューを受けられなかった（unavailable）</p>;
@@ -90,6 +96,7 @@ export function DevelopmentSection({
           <h3 id={`dev-${s.phase}`} className="font-bold break-words">
             {getPhase(s.phase).title}
             <span className="meta">{` ・ ${s.versions}版`}</span>
+            {s.changedSinceReview && <span className="meta text-warn">{` ・ ${MENTOR_CHANGED_LABEL}`}</span>}
           </h3>
           {s.latest === null ? (
             <p className="text-fg-muted">まだ書いていません</p>
@@ -104,7 +111,9 @@ export function DevelopmentSection({
               </pre>
               <div>
                 <h4 className="meta">最新の AI レビュー</h4>
-                {s.latestReview ? (
+                {s.changedSinceReview ? (
+                  <p className="text-warn">{MENTOR_CHANGED_NOTE}</p>
+                ) : s.latestReview ? (
                   <ReviewView review={s.latestReview} phase={s.phase} />
                 ) : (
                   <p className="text-fg-muted">まだレビューを受けていません</p>
